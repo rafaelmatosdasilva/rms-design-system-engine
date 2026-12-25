@@ -8,6 +8,7 @@ import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { namingFromCode, namingWords, settleFromCapture, FROM_CAPTURE } from '../lib/setup-facts.mjs';
+import { resolveNamingSpec, tokenToVar } from '../lib/naming-convention.mjs';
 import { varsFromDesign } from '../lib/figma-cli-import.mjs';
 import { tidepoolDesign } from './figma-cli-design.mjs';
 import { tempDir } from './helpers.mjs';
@@ -127,4 +128,21 @@ test('end to end: setup lists what it cannot know, and the first capture fills d
   r = run('--from-figma-cli', 'design.json');
   assert.equal(readFileSync(join(dir, 'ds-config.json'), 'utf8'), before);
   assert.ok(existsSync(join(dir, 'src', 'styles', 'figma-vars.snapshot.json')));
+});
+
+test('a capture\'s modes are matched to the CSS\'s themes, and its folders and the CSS\'s prefix are read as they are', () => {
+  const block = (c, n) => `${c} { --acme-ground: #${n}0; --acme-sheet-1: #${n}1; --acme-ink-main: #${n}2; --acme-edge-calm-1: #${n}3; --acme-jump-over: #${n}4 }`;
+  // A chip's own colour classes share a word with the themes (ash, snow), and set none of what the themes set.
+  const css = ['.acme--chip--ash { --acme-chip-ink: #111111 }', '.acme--chip--cold-ash { --acme-chip-ink: #222222 }', '.acme--chip--snow { --acme-chip-ink: #333333 }',
+    block('.acme--snow', 'fffff'), block('.acme--a10', 'eeeee'), block('.acme--a90', '22222')].join('\n');
+  const names = ['Ground/ground', 'Sheet/sheet-1', 'Ink/ink-main', 'Edge/edge-calm-1', 'Jump/jump-over', 'Chip/Mint/chip-ink'];
+  const mode = Object.fromEntries(names.map((n) => [n, '#000000']));
+  const { figma, unsure } = settleFromCapture({ figma: { fromCapture: ['modes', 'namingConvention'], modes: [] } },
+    { color: { 'snow-look': mode, 'ash-10-look': mode, 'ash-90-look': mode }, _modeOrder: { color: ['snow-look', 'ash-10-look', 'ash-90-look'] } }, css);
+  assert.deepEqual(figma.modes.map((m) => m.cssSelector), ['class:acme--snow', 'class:acme--a10', 'class:acme--a90']);
+  assert.deepEqual(unsure, []);
+  assert.deepEqual(figma.namingConvention, { prefix: '--acme-', dropRestatedFolders: true });
+  const spec = resolveNamingSpec({ figma });
+  assert.equal(tokenToVar('Edge/edge-calm-1', spec), '--acme-edge-calm-1');
+  assert.notEqual(tokenToVar('Chip/Mint/chip-ink', spec), '--acme-chip-ink', 'one of several chips is never read as the chip\'s own');
 });

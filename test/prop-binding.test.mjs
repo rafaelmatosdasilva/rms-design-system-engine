@@ -88,3 +88,21 @@ test('a Figma slot is the code\'s slot of its name, of the same word, or the onl
   // With no Figma slot, an on/off is never read as one.
   assert.equal(bindFigmaProp('showFooter', { type: 'BOOLEAN' }, { slots: { named: ['footer'] } }), null);
 });
+
+test('a property the code says in other words is suggested, when what each holds agrees', async () => {
+  const { besideFor } = await import('../lib/prop-binding.mjs');
+  const text = { type: 'TEXT', defaultValue: 'Words' }, onOff = { type: 'BOOLEAN', defaultValue: true };
+  const codeProps = { invalid: { type: 'boolean' }, invalidText: { type: 'ReactNode' }, warnText: { type: 'ReactNode' }, dialogHeading: { type: 'string' }, isPassword: { type: 'boolean' }, kind: { type: 'string', options: ['primary', 'ghost'] } };
+  const may = (fp, def, component = 'Dialog') => suggestionFor(fp, Object.keys(codeProps), { def, codeProps, component });
+  assert.equal(may('Error text', text), 'invalidText', 'an error is what the code calls invalid');
+  assert.equal(may('Warning message', text), 'warnText');
+  assert.equal(may('Title text', text), 'dialogHeading', 'the component\'s own name says nothing in its prop');
+  assert.equal(may('Password', text), null, 'a text is never offered an on or off');
+  assert.equal(may('Error text', onOff), null, 'nor an on or off a text');
+  assert.equal(may('Style', { type: 'VARIANT', variantOptions: ['Primary', 'Ghost'] }), 'kind', 'its options are the code\'s');
+  assert.equal(may('Style', { type: 'VARIANT', variantOptions: ['Line', 'Contained'] }), null, 'other options: another thing');
+  assert.equal(suggestionFor('Error text', ['invalidText', 'errorMessage'], { def: text }), null, 'two could be it: neither is chosen');
+  const parts = [{ name: 'DialogField', named: true, props: { captionText: { type: 'string' }, disabled: { type: 'boolean' } } }];
+  assert.deepEqual(besideFor('Caption text', text, parts, { component: 'Dialog' }), { component: 'DialogField', prop: 'captionText' });
+  assert.equal(besideFor('Ornament', text, parts), null);
+});

@@ -6,7 +6,7 @@
 /* Labels: mono capitals, a little letter spacing, sizes unchanged */
 /* One label style everywhere: breadcrumbs, the label over a title, table heads, area titles, a card's label, What to do:
    the same font, size, weight, spacing and colour (the owner's, 1 December 2026) */
-.cc-main th, .cc-main th .cc-mx-sort, .cc-health-label, .pg-inspect.cc-lead-card > .pg-inspect-head, .cc-section-badge, .cc-panel-crumbs, .cc-area-title, .cc-sidebar-header > p:not(.cc-title) {
+.cc-main th:not(:is(.pg-preview, .pg-frame, .pg-variants, .pg-story, .pg-example-stage, .cc-thumb) *), .cc-main th .cc-mx-sort, .cc-health-label, .pg-inspect.cc-lead-card > .pg-inspect-head, .cc-section-badge, .cc-panel-crumbs, .cc-area-title, .cc-sidebar-header > p:not(.cc-title) {
   font-family: var(--cc-font-mono);
   text-transform: uppercase; letter-spacing: 0.05em; font-size: var(--cc-xs); font-weight: var(--cc-control-weight);
   color: var(--cc-label-colour);

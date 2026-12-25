@@ -224,6 +224,7 @@ var pgSelN = 0;
       else if (ok) note = 'Said by ' + ok.by + ' on ' + dayShort(ok.at) + withSaid + ', before ' + c.name + ' changed - and their word, not a measurement. ' + person;
       if (k.person && st === 'check' && !its.some(function (it) { return it.st === 'todo'; })) note += ' Once someone has checked it, record it as checked and this row reads Done.';
       if (!st) return null;
+      if (live && live.standIn && st !== 'todo') return null;   // not drawn from its code: only what its code or Figma says holds
       return { k: k, st: st, its: its, note: note, how: how, fig: fig, said: said };
     }).filter(Boolean);
     return rows;
@@ -414,6 +415,21 @@ var pgSelN = 0;
   // A control with no name only in the variants where an on/off prop hides its words (an icon-only button, a box with no
   // text): it fails as it is, and what to do is the product's, which names it where it uses it that way. sets: the props
   // of each variant it fails in; props: the component's. → what to do, or '' when it fails with its words shown too.
+  // The code hides these words from sight and keeps them for a screen reader (hideLabel): out of sight here too, never
+  // taken out, or the field would read as one with no name.
+  function unseen(el) { el.style.cssText += ';position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;border:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important'; }
+  // What a switch turned off takes away, when its part is a guess by its name ([class*="label"], [class*="text"], span):
+  // the first of the guesses that holds words, never what another switch names as its own, and only the innermost, so a
+  // label that also holds the box or the track is left with it. null when the part is no guess of words.
+  function wordsOff(e, p, props) {
+    var alts = String(p.part || '').split(/\s*,\s*/); if (alts.length < 2 || !/^\[class\*=/.test(alts[0])) return null;
+    var others = props.filter(function (o) { return o !== p && o.type === 'BOOLEAN' && /^\[class\*=/.test(o.part || ''); }).map(function (o) { return o.part.split(/\s*,\s*/)[0]; }).filter(function (s) { return s !== alts[0]; });
+    for (var i = 0; i < alts.length; i++) {
+      var hit = partsOf(e, alts[i]).filter(function (k) { return k.textContent.trim() && !others.some(function (o) { return k.matches(o); }); });
+      if (hit.length) return hit.filter(function (k) { return !hit.some(function (o) { return o !== k && k.contains(o); }); });
+    }
+    return [];
+  }
   function namedWhereUsed(sets, props) {
     var bools = props.filter(function (b) { return props.some(function (x) { return showsText(b, x); }); }), offs = [];
     var every = sets.length && sets.every(function (set) {
@@ -586,6 +602,8 @@ var pgSelN = 0;
         (c.codeOnly ? '<p class="pg-status pg-code-only"><span class="cc-status cc-status--code-only">Only in the code</span><span>' + (c.codeOnly.figma ? 'Figma has no component for it, so nothing on this page is compared with Figma.' : 'Figma has not been read yet, so nothing on this page is compared with Figma.') + '</span></p>' : '') +
         // One the code has only as a CSS class: said at its top, so its preview and its missing props read for what they are.
         (cssOnly(c) ? '<p class="pg-status pg-code-only"><span class="cc-status cc-status--code-only">Missing in the code</span><span>' + esc('The code has only its CSS class' + (c.cls ? ' (.' + c.cls + ')' : '') + ', no component file: it is not a component of the code yet, so it has no props to read or try, and its preview is drawn from Figma.') + '</span></p>' : '') +
+        // One whose own code could not be drawn here: said at its top, so its preview is not taken for the component.
+        (c.notDrawn ? '<p class="pg-status pg-not-drawn"><span class="cc-status">Not drawn</span><span>' + esc('Its own code could not be drawn here (' + c.notDrawn + '). ' + (c.markup ? 'Its preview is read from its source and may differ from the real component.' : 'It has no preview.')) + '</span></p>' : '') +
         // Connected by the project's own Code Connect: a badge, its file named on hover.
         // (its status, Code Connect and test coverage open the line of its class, version and last change, below)
         // Retired and still in use: what replaces it and how much still moves, each place a row of the Status page.
@@ -1981,7 +1999,7 @@ var pgSelN = 0;
       var meets = !n.todo && !n.check && !n.pending && n.done ? esc('Meets WCAG 2.2 at level A and AA' + saidRest(a11yRows) + '.') : '';
       var ch = c.a11y && c.a11y.checked;
       // Only what a row cannot say: when each check ran is in its own row.
-      a11yNote.innerHTML = [meets, !ch ? '' : ch.notRead ? '<span class="cc-mx-why">' + esc('The last audit (' + when(ch.at) + ') could not try it: ' + plainWhy(ch.why) + '. Run the audit again once that is fixed.') + whyTip(ch.why) + '</span>' : '',
+      a11yNote.innerHTML = [meets, liveNow && liveNow.standIn ? esc(liveNow.standIn) : '', !ch ? '' : ch.notRead ? '<span class="cc-mx-why">' + esc('The last audit (' + when(ch.at) + ') could not try it: ' + plainWhy(ch.why) + '. Run the audit again once that is fixed.') + whyTip(ch.why) + '</span>' : '',
         (c.a11y && c.a11y.excused || []).length ? esc('Not asked of it, ' + c.a11y.excused.map(function (x) { return x.says + ' (' + x.reason + ')'; }).join(' · ') + '.') : ''].filter(Boolean).join(' ');
       a11yNote.hidden = !a11yNote.textContent;
       stickHeight(sec);   // its chips, now filled, measured for the table's head under them
@@ -2008,6 +2026,9 @@ var pgSelN = 0;
         axes[i].opts.forEach(function (o) { if (pairWith(set, axes[i].label, o.val)) return; var next = {}; Object.keys(set).forEach(function (k) { next[k] = set[k]; }); next[axes[i].label] = o.val; rec(i + 1, next, names.concat(axes[i].label + '=' + o.label)); });
       })(0, {}, []);
       else { combos.push({ set: {}, name: 'its defaults' }); axes.forEach(function (a) { a.opts.forEach(function (o) { var one = {}; one[a.label] = o.val; combos.push({ set: one, name: a.label + '=' + o.label }); }); }); }
+      // And once as it is in error, where that is an on or off of its own: what a field owes a person then (its input saying
+      // so, its message joined to it) shows in no other variant.
+      props.filter(function (p) { return p.type === 'BOOLEAN' && /^(is|has)?[\s_-]*(invalid|error)$/i.test(p.label) && !byDefault(p); }).slice(0, 1).forEach(function (p) { var bad = {}; bad[p.label] = true; combos.push({ set: bad, name: p.label }); });
       return { combos: combos, every: total <= 32 };
     }
     // The Status page has every component tried in the background, as its Accessibility area does; cb when it is done.
@@ -2045,6 +2066,9 @@ var pgSelN = 0;
       if (checking) return;
       var sig = modesSig();
       if (sig === liveSig) return;
+      // What stands for a component is never measured as the component: said instead, with why.
+      var apart = standInWhy(c, cur);
+      if (apart) { liveSig = sig; liveItems = []; a11yRender({ ran: {}, tried: 0, standIn: apart }); return; }
       setChecking(true); liveSig = sig; ranIn = A11Y_THEME;
       var play = sec.querySelector('[data-area="play"]'), keep = {}, wasPreview = preview.hidden, wasPlay = play.hidden;
       Object.keys(state).forEach(function (k) { keep[k] = state[k]; });
@@ -2111,7 +2135,7 @@ var pgSelN = 0;
         } catch (e) { /* the other variants' facts stand */ }
         // WCAG 2.1 (wcag-page.js): what its markup and its CSS show in this variant.
         if (window.__wcag21) try {
-          var w = window.__wcag21.check(root, { name: c.name }), byKind = {};
+          var w = window.__wcag21.check(root, { name: c.name, example: true, takes: c.takes || [] }), byKind = {};
           w.ran.forEach(function (k) { wran[k] = 1; });
           // What a screen reader says on each control, gathered across the variants (the same words said once).
           (w.spoken || []).forEach(function (sp) { if (!spoken[sp.says]) { spoken[sp.says] = []; spokenOrder.push(sp.says); } spoken[sp.says].push(cb.name); });
@@ -2332,12 +2356,10 @@ var pgSelN = 0;
     function refresh() {
       if (anatZoom !== 1) zoomWidth();   // zoomed: its own width as this mode and these props draw it
       setTimeout(placeW, 0);   // the width handles follow what is drawn
+      setTimeout(sayBare, 0);   // and whether anything shows
       // The stage takes the colour mode set here, its surface and checker light or dark with the component on it.
-      var stageBg = sec.querySelector('.pg-preview-col'), stageCs = getComputedStyle(preview).colorScheme;
-      // A system that never says its one colour scheme (none in its CSS, or both) still draws in one: its own text colour
-      // says which, dark text on a light surface, light text on a dark one. The stage takes that, never the page's own
-      // mode, or a component with no fill of its own is drawn dark on dark (a tile's words, unreadable).
-      if (!/^\s*(?:only\s+)?(?:light|dark)\s*$/.test(stageCs)) { var tx = (getComputedStyle(preview).color.match(/[\d.]+/g) || []).map(Number), lum = tx.length >= 3 ? (0.2126 * tx[0] + 0.7152 * tx[1] + 0.0722 * tx[2]) / 255 : 0.5; stageCs = lum < 0.35 ? 'light' : lum > 0.65 ? 'dark' : stageCs; }
+      var stageBg = sec.querySelector('.pg-preview-col'); if (stageBg) stageBg.style.colorScheme = '';   // read as the system says it, never as it was set here before
+      var stageCs = drawnScheme(preview);   // a system that names no colour scheme too: its own text colour says which
       if (stageBg) stageBg.style.colorScheme = stageCs;
       // What sits on the stage in the stage's own mode, so it reads on it whatever the page's: its tools, its corners and
       // the zoom too (the owner's, 8 December 2026: a mode changed, the buttons on the stage change with it).
@@ -2380,7 +2402,9 @@ var pgSelN = 0;
         // screen reader says so; a look of disabled alone leaves them working.
         if (/^\s*disabled\s*$/i.test(p.label) && (p.type === 'BOOLEAN' || p.type === 'VARIANT')) {
           var off = p.type === 'BOOLEAN' ? !!v : /^(true|yes|on)$/i.test(String(v));
-          [e].concat(Array.prototype.slice.call(e.querySelectorAll('input, button, select, textarea'))).forEach(function (k) { if (/^(INPUT|BUTTON|SELECT|TEXTAREA)$/.test(k.tagName)) k.disabled = off; });
+          // Off, what it drew disabled of its own (the first page's "Previous") stays so: only a component disabled whole is let go.
+          var ctls = [e].concat(Array.prototype.slice.call(e.querySelectorAll('input, button, select, textarea'))).filter(function (k) { return /^(INPUT|BUTTON|SELECT|TEXTAREA)$/.test(k.tagName); });
+          if (off || ctls.every(function (k) { return k.disabled; })) ctls.forEach(function (k) { k.disabled = off; });
         }
         if (p.type === 'VARIANT') (p.options || []).forEach(function (o) { applyEffect(e, o, o.label === v); });
         else if (p.type === 'BOOLEAN') {
@@ -2389,8 +2413,8 @@ var pgSelN = 0;
             if (v && p.part && !partsOf(e, p.part).some(function (k) { return k !== e; })) addPart(e, p);   // an off modifier's part no instance holds
           }
           else if (p.part) {
-            var have = partsOf(e, p.part).filter(function (k) { return k !== e; });
-            if (!v) { have.forEach(function (k) { k.remove(); }); hidden = hidden.concat(lastCompound(p.part)); }
+            var have = v ? partsOf(e, p.part).filter(function (k) { return k !== e; }) : wordsOff(e, p, props) || partsOf(e, p.part).filter(function (k) { return k !== e; });
+            if (!v) { have.forEach(function (k) { if (/^hide[A-Z]/.test(p.prop || '')) unseen(k); else k.remove(); }); hidden = hidden.concat(lastCompound(p.part)); }
             else if (!have.length) addPart(e, p);   // no instance in the products has it: drawn from the code's own CSS
           }
         } else if (p.type === 'TEXT' && p.fromCode) {
@@ -2399,6 +2423,9 @@ var pgSelN = 0;
           if (drawn) { setText(drawn, v); written.push(drawn); leaves[p.label] = drawn; }
         } else if (p.type === 'TEXT' && v) {
           if (lastCompound(p.part).some(function (x) { return hidden.indexOf(x) >= 0; })) return;   // its show prop is off
+          var shown = leaves[p.label] && e.contains(leaves[p.label]) ? leaves[p.label] : drawnText(c, e, p);
+          if (shown === false) return;
+          if (shown) { if (/^(INPUT|TEXTAREA)$/.test(shown.tagName)) { if (shown.getAttribute('value') === String(p.default)) { shown.value = v; shown.setAttribute('value', v); } else shown.placeholder = v; } else setText(shown, v); written.push(shown); return; }
           // Its own part missing from the instance (a class the code styles): drawn, never written into another part.
           if (/^\.[\w-]+$/.test(lastCompound(p.part)[0]) && !partsInOrder(e, p.part).some(function (k) { return k !== e && written.indexOf(k) < 0; })) { addPart(e, p); return; }
           var leaf = textLeaf(e, p.part, written);   // a part another text prop already wrote is not this one's
@@ -2551,6 +2578,26 @@ var pgSelN = 0;
       mixEl.textContent = added ? 'This mix is put together from each option\'s own drawing. The component was not drawn with all of them at once.' : '';
       mixEl.hidden = !added;
     }
+    // One that shows nothing as it is set (a panel closed until something opens it, a menu with nothing in it): said, so
+    // an empty stage is not taken for a drawing that failed. Read once it is laid out.
+    var bareEl = null;
+    function drawsNothing(root) {
+      return ![root].concat(Array.prototype.slice.call(root.querySelectorAll('*'))).some(function (n) {
+        if (n.tagName === 'STYLE' || n.checkVisibility && !n.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
+        var r = n.getBoundingClientRect(); if (r.width <= 2 || r.height <= 2) return false;
+        for (var up = n.parentElement; up && root.contains(up); up = up.parentElement) { var b = up.getBoundingClientRect(); if ((b.width <= 2 || b.height <= 2) && /hidden|clip/.test(getComputedStyle(up).overflow)) return false; }
+        return true;
+      });
+    }
+    function sayBare() {
+      if (drawingVariants || probing || checking || !cur || !controlsEl || !preview.getClientRects().length) return;
+      var on = cur.isConnected && !cur.shadowRoot && drawsNothing(cur);
+      if (!on && !bareEl) return;
+      if (!bareEl) { bareEl = document.createElement('p'); bareEl.className = 'pg-ctl-none pg-bare'; bareEl.setAttribute('role', 'status'); controlsEl.parentNode.insertBefore(bareEl, controlsEl.nextSibling); }
+      bareEl.textContent = on ? 'Nothing shows as it is set now. ' + c.name + ' is closed, or empty, until something opens or fills it.' : '';
+      bareEl.hidden = !on;
+    }
+    if (window.ResizeObserver) new ResizeObserver(sayBare).observe(preview);   // once its page is opened, the first time it is laid out
     function inspect(e) {
       if (inspecting && !anatQueued) { anatQueued = true; requestAnimationFrame(function () { anatQueued = false; drawAnatomy(); }); }
       var el = (c.cls && (e.classList.contains(clsName(c)) ? e : e.querySelector(clsSel(clsName(c))))) || e;

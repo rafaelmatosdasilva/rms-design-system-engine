@@ -430,3 +430,11 @@ test('a size bound to a scale\'s variable (s) points at that scale\'s style: the
   assert.equal(token('tag'), '{typography.s/regular}', 'no weight named: the regular one');
   assert.equal(token('label'), '{typography.strong}', 'the weight it recorded (its style\'s short name)');
 });
+
+test('a component whose name has spaces gets an id the contract schema takes', async () => {
+  const dir = makeFixture({ 'theme.css': ':root{}\n', 'vars.json': { color: { light: {}, dark: {} }, sizing: {}, typography: {} },
+    'struct.json': { components: { 'Shelf - Wide': { nodeId: '1:2', h: 24 } } }, 'props.json': { 'Shelf - Wide': { nodeId: '1:2', properties: {}, annotations: [] } }, 'structure-contract.mjs': 'export const CONTRACT = {};\n' });
+  const r = await generateContracts(dir, { ...cfg, contracts: { pilot: ['Shelf - Wide'] } }, {});
+  assert.deepEqual(r.invalid, []);
+  assert.equal(JSON.parse(readFileSync(join(r.outDir, 'Shelf - Wide.contract.json'), 'utf8')).id, 'rms.Shelf-Wide');
+});

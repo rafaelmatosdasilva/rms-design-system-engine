@@ -539,3 +539,10 @@ test('components: padding and gap around layers all placed outside the layout dr
   assert.ok(differ.includes('pill padding left') && differ.includes('pill gap') && differ.includes('old padding right'));
   assert.match(r.notComparable.find((n) => n.component === 'chipdot' && n.field === 'padding left')?.why ?? '', /placed outside it/);
 });
+
+test('a measured check that compared nothing says so, never that everything matches', async () => {
+  const { measuredAgreed } = await import('../lib/capture-compare.mjs');
+  assert.match(measuredAgreed(12), /^✅ .*matches Figma \(12\)$/);
+  assert.match(measuredAgreed(0), /^⏭ .*nothing was compared/);
+  assert.doesNotMatch(measuredAgreed(0), /✅|matches/);
+});

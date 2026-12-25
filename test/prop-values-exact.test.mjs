@@ -4,7 +4,7 @@
 // letters that differ.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { runGate } from './helpers.mjs';
+import { runGate, tempDir } from './helpers.mjs';
 import { counterpart, rejectedNames, rightFor } from '../lib/prop-vocabulary.mjs';
 
 const GATE = 'component-prop-check.mjs';
@@ -137,4 +137,45 @@ test('code written inside a string is never read as the component\'s own props',
   const { textComponentApi } = await import('../lib/component-source.mjs');
   const vue = `<script setup>\nconst help = "use it like defineProps({ fake: String })"\ndefineProps({ label: String, size: { type: String, default: 'm' } })\n</script>\n<template><span class="tag"></span></template>`;
   assert.deepEqual(Object.keys(textComponentApi('/x/Tag.vue', vue).props).sort(), ['label', 'size']);
+});
+
+test('the values a prop takes are read through the names its type and its propTypes give them', async () => {
+  const { textComponentApi } = await import('../lib/component-source.mjs');
+  const { writeFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const dir = tempDir('named-values-');
+    writeFileSync(join(dir, 'moods.ts'), "export const Moods = ['calm', 'loud'] as const;\nexport type Mood = (typeof Moods)[number];\n");
+    const text = `import { Mood } from './moods';
+export const TileKinds = ['plain', 'raised'] as const;
+export type TileKind = (typeof TileKinds)[number];
+const RIMS = { thin: 'a', 'extra-thick': 'b' };
+interface TileProps {
+  kind?: TileKind;
+  mood?: Mood;
+  rim?: keyof typeof RIMS;
+  pick?: TileProps['wide'] extends true
+    ? 'one'
+    : TileKind;
+  other?: SomethingElse;
+  wide?: boolean;
+}
+const Tile = ({ kind = 'plain', mood, rim, pick, other, place, wide }: TileProps) => {
+  if (wide) return null;
+  return <div />;
+};
+Tile.propTypes = { place: PropTypes.oneOf(['top', 'end']), heading: PropTypes.string };
+export default Tile as TileComponent;
+`;
+    const { props } = textComponentApi(join(dir, 'Tile.tsx'), text);
+    assert.deepEqual(props.kind.options, ['plain', 'raised']);
+    assert.deepEqual(props.mood.options, ['calm', 'loud']);
+    assert.deepEqual(props.rim.options, ['thin', 'extra-thick']);
+    assert.deepEqual(props.pick.options, ['one', 'plain', 'raised']);
+    assert.equal(props.other.options, undefined, 'a type not known whole gives no values');
+    assert.ok(!('if' in props));
+    const { extractOptions } = await import('../lib/component-source.mjs');
+    assert.deepEqual([...extractOptions(text).get('place')], ['top', 'end']);
+  // A long type no part of which ends it: read in one pass, never by every way to split its lines.
+  const long = `interface TileProps {\n  kind: ${'Word |\n  '.repeat(60)}{ a: string }\n}\n`;
+  assert.equal(extractOptions(long).size, 0);
 });

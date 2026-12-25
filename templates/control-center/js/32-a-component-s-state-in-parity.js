@@ -52,7 +52,7 @@
     // Unsure: nothing known to differ, only things to decide (none the same yet, none different either).
     var par = !p.n ? stateC('none', 'N/A', 0, 0, c.codeOnly ? NA_WHY.codeOnly : NA_WHY.Parity) : !p.fix && !p.dec ? stateC('match', 'Match') : p.n - p.fix - p.dec > 0 ? stateC('figma', 'Partial', p.fix, p.dec) : !p.fix ? stateC('figma', 'Unsure', 0, p.dec) : stateC('differs', 'Differs', p.fix, p.dec);
     // Met: nothing to fix or decide. Issues: something to fix. Review: something to decide. Untested: not tried yet.
-    var acc = untested ? stateC('none', 'Untested') : a.fix ? stateC('differs', 'Issues', a.fix, a.dec) : a.dec ? stateC('figma', 'Review', 0, a.dec) : a.n ? stateC('match', 'Met') : stateC('none', 'N/A', 0, 0, NA_WHY.Accessibility);
+    var acc = untested ? stateC('none', 'Untested') : a.fix ? stateC('differs', 'Issues', a.fix, a.dec) : a.dec ? stateC('figma', 'Review', 0, a.dec) : a.n ? stateC('match', 'Met') : stateC('none', 'N/A', 0, 0, (c.__a11y && c.__a11y.live && c.__a11y.live.standIn) || NA_WHY.Accessibility);
     // Written: everything written. Missing: nothing written at all. Partial: anything between, text to check included.
     var doc = !d.n ? stateC('none', 'N/A', 0, 0, c.codeOnly ? NA_WHY.codeOnly : NA_WHY.Documentation) : !d.fix && !d.dec ? stateC('match', 'Done') : d.fix === d.n ? stateC('differs', 'Missing', d.fix, d.dec) : stateC('figma', 'Review', d.fix, d.dec);
     // How many checks each state counts, so a card can say how much of them is done (its percentage).
@@ -523,7 +523,9 @@
   var BAKING = !ALL && /(^|[?&])bake=\d+\/\d+/.test(location.hash);
   var BAKED = null;
   try { BAKED = JSON.parse((document.getElementById('cc-a11y-baked') || {}).textContent || 'null'); } catch (e) { BAKED = null; }
-  function compSig(c) { return PAGE_SIG + '.' + MEASURE_SIG + '.' + sigOf(COMP_DATA[c.name] || ''); }
+  // How the page tries the focus and the keyboard signs them too, as how it measures text does (MEASURE_SIG).
+  var FOCUS_SIG = sigOf([wordsOff, unseen, accName, labelsNear, nearCopy, tabStops, unreachedClicks, seenBox, scriptedFocus, opensOnFocus, within, focusLook, liveA11yHTML, standInWhy].map(String).join('\u0000'));
+  function compSig(c) { return PAGE_SIG + '.' + MEASURE_SIG + '.' + FOCUS_SIG + '.' + sigOf(COMP_DATA[c.name] || ''); }
   // Each theme its own results (a theme changes the colours contrast is measured on): the ones shown are the chosen
   // theme's, the default one when none is. An older page's single set (BAKED.results) is the default one's.
   var themeKey = function (k) { return k && ((DATA.brands && DATA.brands.list) || []).some(function (b) { return b.key === k; }) ? k : 'default'; };

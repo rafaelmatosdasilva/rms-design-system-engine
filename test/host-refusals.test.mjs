@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { HOSTS, HOST_KEYS, refusal, said, isRefusal } from '../lib/host-refusals.mjs';
 
 test('every host answers the same three questions: what is missing, where it is given, what it reaches', () => {
@@ -84,4 +85,26 @@ test('every host that refuses in the engine reads its words from this table', ()
     assert.doesNotMatch(src, /needs the read_api scope/, `${f} still spells a scope of its own`);
   }
   assert.doesNotMatch(readFileSync('lib/notion-fetch.mjs', 'utf8'), /`Notion API \$\{/, 'the bare status is gone');
+});
+
+test('a Figma file somebody else owns: what works is said, and a community page is known for what it is', async () => {
+  const { isCommunityLink, COPY_IT, figmaFileKeyOf } = await import('../lib/figma-link.mjs');
+  for (const code of [403, 404]) assert.ok(refusal('figma', code).includes(COPY_IT), `${code}`);
+  assert.ok(!refusal('figma', 401).includes(COPY_IT), 'a wrong token is another problem');
+  assert.ok(!refusal('github', 404).includes('duplicate it'), 'Figma\'s own way');
+  for (const u of ['https://www.figma.com/community/file/123/acme-kit', 'figma.com/community/file/123']) assert.equal(isCommunityLink(u), true, u);
+  for (const u of ['https://www.figma.com/design/AbC123/Acme', 'AbC123', null]) assert.equal(isCommunityLink(u), false, String(u));
+  assert.equal(figmaFileKeyOf('https://www.figma.com/design/AbC123/Acme'), 'AbC123');
+  // Said before anything runs, and nothing is written.
+  const { spawnSync } = await import('node:child_process');
+  const { readdirSync } = await import('node:fs');
+  const { tempDir } = await import('./helpers.mjs');
+  const dir = tempDir('community-'), audit = fileURLToPath(new URL('../lib/audit.mjs', import.meta.url));
+  const link = 'https://www.figma.com/community/file/123/acme-kit';
+  for (const args of [['--init', '--project=.', `--figma-url=${link}`], ['--look', `--figma-url=${link}`], ['--export-tokens', link, '--as', 'css']]) {
+    const r = spawnSync(process.execPath, [audit, ...args], { cwd: dir, encoding: 'utf8' });
+    assert.equal(r.status, 2, r.stdout + r.stderr);
+    assert.match(r.stdout, /a page of Figma's community, not a file.*Nothing was written\.\nNEXT: tell the person/);
+    assert.deepEqual(readdirSync(dir), []);
+  }
 });
