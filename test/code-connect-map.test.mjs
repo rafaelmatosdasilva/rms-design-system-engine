@@ -323,3 +323,10 @@ test('a condition that picks between two fixed texts gives each side its own wor
   assert.deepEqual(of('label').values, { true: 'Close menu', false: 'Open menu' });
   assert.equal(of('isOpen').values, undefined, 'the on or off itself, where the code takes it');
 });
+
+test('in a copy of the Figma file, whose ids are its own, a component is found by its words, and only when one alone has them', () => {
+  const map = (id) => ({ id, tag: id, nodeId: '1:2', slug: null, props: [] });
+  assert.equal(codeConnectFor([map('OpenShelf'), map('Shelf')], 'Shelf - Open', '9:9')?.id, 'OpenShelf');
+  assert.equal(codeConnectFor([map('OpenShelf'), map('OpenShelf')], 'Shelf - Open', '9:9'), null);
+  assert.equal(codeConnectFor([map('OpenShelf')], 'Shelf - Closed', '9:9'), null);
+});

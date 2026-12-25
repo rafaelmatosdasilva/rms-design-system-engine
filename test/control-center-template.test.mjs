@@ -1194,6 +1194,10 @@ test('the code shown: the tag with every prop the Playground sets, in its framew
   const has = [{ label: 'Size', prop: 'size', type: 'VARIANT' }, { label: 'Type', prop: 'inline', type: 'VARIANT' }, { label: 'Words', prop: 'hideWords', type: 'BOOLEAN' }];
   assert.equal(callCode(shelf, has, { Size: 'Large', Type: 'Alone', Words: true }), '<Tile size="lg" inline={false} hideWords={false} />');
   assert.equal(callCode(shelf, has, { Size: 'Huge', Type: 'Inline', Words: false }), '<Tile inline hideWords />', 'a choice the file writes nothing for is left out');
+  const body = { api: { tag: 'Tile', syntax: 'jsx', props: [{ name: 'value' }] }, codeConnect: { props: [{ role: 'condition', figma: 'Filled', code: 'value' }, { role: 'value', figma: 'Body', code: 'value', kind: 'string' }] } };
+  const two = [{ label: 'Body', prop: 'value', type: 'TEXT' }, { label: 'Rows', prop: 'Rows', type: 'VARIANT' }];
+  assert.equal(callCode(body, two, { Body: 'Books', Filled: true, Rows: '3' }), '<Tile value="Books" />', 'an option only Figma has is no prop of the code');
+  assert.equal(callCode(body, two, { Body: 'Books', Filled: false, Rows: '3' }), '<Tile />', 'written only while what it depends on is on');
 });
 
 test('accessibility per component: its role\'s obligations and behaviours with WCAG, part roles, and what the last browser check found on it', async () => {

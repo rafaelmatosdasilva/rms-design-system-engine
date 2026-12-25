@@ -30,8 +30,17 @@
     };
     // What the project's Code Connect file says a control's value is in the code (Large is lg, Alone is false).
     var inCode = function (p, name, v) {
-      var cc = ((c.codeConnect || {}).props || []).filter(function (x) { return x.role === 'value' && x.code === name && !x.event && !x.slot && low(x.figma) === low(p.label) && (x.values || x.negated); })[0];
+      var all = (c.codeConnect || {}).props || [], cc = all.filter(function (x) { return x.role === 'value' && x.code === name && !x.event && !x.slot && low(x.figma) === low(p.label); })[0];
       if (!cc || p.fromCode) return { v: v };
+      // One it writes only while another is on (the body's words, while Filled is).
+      var off = all.some(function (x) {
+        if (x.role !== 'condition' || x.unclear || x.code !== name || low(x.figma) === low(p.label)) return false;
+        var at = Object.keys(state).filter(function (k) { return low(k) === low(x.figma); })[0]; if (at === undefined) return false;
+        var is = state[at], on = x.equals != null ? String(is) === String(x.equals) : x.values ? x.values[is] != null : !(is === false || is === '' || is == null);
+        return on === !!x.negated;
+      });
+      if (off) return { out: true };
+      if (cc.kind === 'enum' && !cc.values) return { none: true };
       if (p.type === 'BOOLEAN') return { v: cc.values ? (cc.values[v] == null ? v : String(cc.values[v]) === 'true') !== !!cc.negated : !!v !== !!cc.negated };
       if (!cc.values) return { v: v };
       var to = cc.values[v];
@@ -44,7 +53,9 @@
       var name = p.prop || p.label, q = codeProp(name), v = state[p.label];
       // As the code spells it. A name only Figma has, that no tag could hold (Show icon), is left out.
       if (q) name = q.name; else if (!/^[A-Za-z_][\w:.-]*$/.test(name)) return;
+      if (!q && !p.fromCode && /^[A-Z]/.test(name) && (api.props || []).length) return;   // Figma's alone: the code declares no such prop
       var said = inCode(p, name, v);
+      if (said.out) return;
       if (said.none && !(q && (q.values || []).some(function (x) { return low(x) === low(v); }))) return;   // a choice of Figma's the code writes nothing for
       if (!said.none) v = said.v;
       // Every prop the Playground sets, at its value now, the defaults too: the code draws what the preview shows.
