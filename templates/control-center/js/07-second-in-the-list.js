@@ -1327,6 +1327,8 @@
     var figmaBys = function (c) { return (c.editors || []).filter(function (b, i, a) { return b && a.indexOf(b) === i; }); };
     // Who changed it, when the read could not tell: nobody is named, and the row says how many people saved the file
     // between the reads (16 December 2026: naming them all put everyone on every row).
+    // Why the day a component was made is not said, when the token is the reason.
+    var notDated = function (names) { var why = names.some(function (n) { return madeIn[n]; }) ? '' : DATA.figmaToken ? DATA.figmaToken.says : DATA.noFigmaToken ? 'Figma gives it only with a FIGMA_TOKEN' : ''; return why ? line(quiet('The day it was made in Figma is not known. ' + esc(why) + '.')) : ''; };
     var figmaNotKnown = function (c) { var n = (c.maybe || []).length; return !figmaBys(c).length && n > 1 ? line(quiet('Who changed it is not known: ' + n + ' people saved the file between these reads.')) : ''; };
     // When each was made (figma-created.mjs), by who saved the version that first held it: those made in one save are one row
     var madeIn = {}, madeAt = {};
@@ -1339,7 +1341,8 @@
       // The first time the engine looked says nothing of when a component was made: one whose day is known is a row of its own, on that day
       var first = x.comps.filter(isFirst).map(function (c) { return c.name; }).filter(function (n) { return !(madeIn[n] && madeIn[n].at); }).sort();
       var older = first.map(function (n) { return madeIn[n] && madeIn[n].before; }).filter(Boolean)[0];
-      if (first.length) add(x.r.date, 'figma', 'Figma', saved + line('Read for the first time') + (older && first.every(function (n) { return madeIn[n]; }) ? line(quiet('Made before ' + esc(dayShort(older)) + ', the oldest version Figma keeps')) : ''), [], pillsHTML(first, 'history'), null, 'figma:' + (x.r.sha || x.r.date), null, first, null, { act: 'First read', said: 'Read for the first time', place: saved });
+      var day0 = older && first.every(function (n) { return madeIn[n]; }) ? line(quiet('Made before ' + esc(dayShort(older)) + ', the oldest version Figma keeps')) : notDated(first);
+      if (first.length) add(x.r.date, 'figma', 'Figma', saved + line('Read for the first time') + day0, [], pillsHTML(first, 'history'), null, 'figma:' + (x.r.sha || x.r.date), null, first, null, { act: 'First read', said: 'Read for the first time', more: day0, place: saved });
     });
     // The comments left on a component in Figma (figma-comments.mjs): a thread a row, what it says, its replies, and
     // whether it is resolved; who wrote it and who answered. No link to the file: only a Figma task carries one.
