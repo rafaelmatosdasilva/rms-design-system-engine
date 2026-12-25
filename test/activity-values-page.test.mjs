@@ -1,0 +1,48 @@
+// Activity shows each value that moved since the last build, before and after, under the side it moved on: a token in
+// Figma, the same in the code, a theme, a difference fixed.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { cpSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { budget, tempDir } from './helpers.mjs';
+
+const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
+
+test('in Chrome: a token, a theme and a difference fixed are rows of Activity, with the value before and after', { timeout: budget(300000) }, async (t) => {
+  const dir = tempDir('cc-activity-values-');
+  cpSync(join(ENGINE, 'test', 'fixtures', 'harbor-ds'), dir, { recursive: true });
+  const out = join(dir, '.design-system-engine-out'), varsPath = join(dir, 'figma', 'vars.snapshot.json'), brandsPath = join(dir, 'figma', 'figma-brands.snapshot.json'), cssPath = join(dir, 'styles', 'tokens.css');
+  const theme = (v) => writeFileSync(brandsPath, JSON.stringify({ collections: [{ name: 'Coast Theme', parent: 'Theme', root: 'Theme', modes: ['Light', 'Dark'], overrides: { 'text/default/color': { Dark: v } } }] }));
+  const build = () => { const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake', '--no-publish'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } }); assert.equal(r.status, 0, r.stdout + r.stderr); };
+  const audited = (at, items) => writeFileSync(join(out, 'differences.json'), JSON.stringify({ at, engine: 'one', total: items.length, groups: [{ component: 'badge', items }] }));
+  theme('#cccccc'); build();
+  audited('2026-02-01T10:00:00.000Z', [{ check: 'Token values', what: 'badge radius 4px, Figma 6px' }]); build();
+  const read = () => JSON.parse(readFileSync(join(out, 'values-history.json'), 'utf8'));
+  assert.deepEqual(read().log, [], 'nothing moved yet');
+  const vars = JSON.parse(readFileSync(varsPath, 'utf8')); vars._updated = '2026-02-02T09:00:00.000Z'; vars.color.dark['text/default/color'] = '#fafafa'; writeFileSync(varsPath, JSON.stringify(vars));
+  const css = readFileSync(cssPath, 'utf8'), at = /--hb-radius-control:\s*4px/; assert.match(css, at); writeFileSync(cssPath, css.replace(at, '--hb-radius-control: 9px'));
+  theme('#dddddd'); audited('2026-02-03T10:00:00.000Z', []); build();
+  assert.deepEqual(read().log.map((e) => `${e.source} ${e.kind}`).sort(), ['code fixed', 'code tokens', 'figma theme', 'figma tokens']);
+
+  const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
+  const chromePath = findChrome({ playwright: true });
+  if (!chromePath || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }
+  const c = await launchChrome(chromePath);
+  try {
+    const { send, on, close } = await connectCDP(c.wsUrl);
+    const errors = []; on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
+    const { sessionId } = await openPage(send, `file://${join(out, 'control-center', 'index.html')}#history`);
+    await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
+    await waitForTrue(send, sessionId, `!!document.querySelector('#history .cc-log tbody tr')`);
+    const rows = (await send('Runtime.evaluate', { returnByValue: true, expression: `[...document.querySelectorAll('#history .cc-log tbody tr')].map((r) => r.innerText.replace(/\\s+/g, ' '))` }, sessionId)).result.value;
+    const has = (...words) => assert.ok(rows.some((r) => words.every((w) => r.includes(w))), `${words.join(' · ')} in ${JSON.stringify(rows)}`);
+    has('Figma', '1 token changed', 'text/default/color', 'in Dark', '#e7edf3', '#fafafa');
+    has('Code', '1 token changed', '--hb-radius-control', '4px → 9px');
+    has('Figma', 'The Coast theme: 1 value changed', '#cccccc', '#dddddd');
+    has('Fixed', '1 difference from Figma fixed', 'badge');
+    assert.deepEqual(errors, []);
+    close();
+  } finally { c.kill(); }
+});

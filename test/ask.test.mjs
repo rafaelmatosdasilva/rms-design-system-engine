@@ -572,6 +572,27 @@ test('in a built control center: Ask is in the search, and answers what people a
       assert.ok(!/pebbleTile/.test(off.text) && (off.none || !off.names.length), 'off the subject: ' + off.text);
       assert.match(hide.text, /Show Caption/); assert.match(cross.text, /Show Close Button/); assert.match(version.text, /4\.2\.0/);
     });
+    await t.test('what changed last is counted from every source Activity counts, and the source of the newest is named', async () => {
+      // One tile per newest source, each with an older commit in the code.
+      const old = (more = {}) => ({ changelog: [{ sha: 'aa1', subject: 'Older commit', date: '2026-10-01T09:00:00Z', by: 'developer.two', release: 'v4.0.0' }], ...more });
+      const EVERY = { ...CONTRACTED, releaseLog: undefined, components: [tile('inkTile', undefined, old({ figmaLog: [{ sha: 'bb2', date: '2026-11-05T09:00:00Z', changed: ['fill #111 → #222'], editors: ['designer.two'] }] })), tile('pactTile', undefined, old()), tile('pageTile', undefined, old()), tile('choiceTile', undefined, old()), tile('mendTile', undefined, old()), tile('codeTile', undefined, old())],
+        contractChanges: [{ at: '2026-11-06T09:00:00Z', by: 'QA Lead', changes: [{ name: 'pactTile', kind: 'component', change: 'changed', items: [{ what: 'prop size', change: 'removed' }] }] }],
+        intentChanges: [{ at: '2026-11-07T09:00:00Z', says: 'Clearer words', by: 'writer.two', components: ['pageTile'], pages: ['Page Tile'] }],
+        decisions: [{ component: 'choiceTile', at: '2026-11-08T09:00:00Z', what: 'No large size', by: 'mira.holt' }],
+        valueChanges: [{ at: '2026-11-09T09:00:00Z', source: 'code', kind: 'fixed', name: 'mendTile', total: 1, items: ['radius 4px, Figma 6px'] }, { at: '2026-11-10T09:00:00Z', source: 'figma', kind: 'tokens', total: 1, items: [{ name: 'text/color', change: 'changed', from: '#111', to: '#000' }] }] };
+      await load(); await ev(`(() => { window.CC_DATA = ${asCode(EVERY)}; })()`);
+      const [ink, pact, page, choice, mend, code, whole, recent, count, pt] = await answers(['when did inkTile last change?', 'when did pactTile last change?', 'when did pageTile last change?', 'when did choiceTile last change?', 'when did mendTile last change?', 'when did codeTile last change?',
+        'who made the last change to the system?', 'what changed recently?', 'how many changes does codeTile have?', 'quem fez a última alteração ao pactTile?']);
+      assert.match(ink.text, /in Figma/); assert.match(ink.text, /designer\.two|#111 → #222/);
+      assert.match(pact.text, /in the contract/); assert.match(pact.text, /prop size removed/);
+      assert.match(page.text, /in the intent layer/); assert.match(choice.text, /as a decision/); assert.match(mend.text, /difference from Figma fixed/);
+      assert.match(code.text, /in the code/); assert.match(code.text, /Older commit/);
+      assert.match(whole.text, /in Figma/); assert.match(whole.text, /text\/color #111 → #000/, 'a token\'s value, before and after');
+      assert.match(recent.text, /In Figma: text\/color/); assert.match(recent.text, /No large size/); assert.match(recent.text, /Clearer words/);
+      assert.match(count.text, /\b1 recorded change\b(?!s)/, 'one is said in the singular: ' + count.text);
+      assert.match(pt.text, /no contrato/, pt.text); assert.ok(![ink, pact, page, choice, mend, code, whole, recent, count, pt].some((a) => /undefined|\[object|NaN/.test(a.text)));
+      await load(); await ev(`(() => { window.CC_DATA = ${asCode(CONTRACTED)}; })()`);
+    });
     await t.test('a rule that says no is told as a no, and a question that leans on the one before keeps its component', async () => {
       const got = JSON.parse(await ev(`(async () => { await CC_ASK._ready();
         const ask = (q) => { const d = document.createElement('div'); d.innerHTML = CC_ASK._answer(q); return { lead: (d.querySelector('.cc-ask-lead') || {}).textContent || '', text: d.textContent.replace(/\\s+/g, ' ') }; };

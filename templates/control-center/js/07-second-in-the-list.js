@@ -1144,7 +1144,7 @@
   var RLOG = DATA.releaseLog || [];
   var DECISIONS = (DATA.decisions || []).slice();
   // The contracts' changes and what a Figma branch would change open it too, alone as much as with the rest.
-  if (CHANGES.length || RLOG.length || DECISIONS.length || FCH.length || (DATA.intentChanges || []).length || (DATA.contractChanges || []).length || DATA.figmaBranchChanges) {
+  if (CHANGES.length || RLOG.length || DECISIONS.length || FCH.length || (DATA.intentChanges || []).length || (DATA.contractChanges || []).length || (DATA.valueChanges || []).length || DATA.figmaBranchChanges) {
     hr(); navLink('history');
     // Named History again, in the Activity area (the owner's, 3 December 2026), at its address #history. Its table is drawn the first time the page
     // opens, never as the guide loads: on a large system it held 48,000 of the page's 67,000 elements, built for a page
@@ -1421,9 +1421,33 @@
         var items = (c.items || []).map(function (x) { return line(whatHTML(x.what) + esc(' ' + x.change + (x.detail ? ': ' + x.detail : '')) + (x.breaking ? ' <span class="pg-missing">' + esc('Breaks a product') + '</span>' : '')); }).join('');
         var known = c.kind === 'component' && COMPONENTS.some(function (x) { return x.name === c.name; });
         add(b.at, 'contracts', 'Contract', (items || line('<strong>' + esc(head) + '</strong>')) + (c.change === 'removed' && c.kind === 'component' ? line('<span class="pg-missing">' + esc('Breaks a product that uses it') + '</span>') : ''),
-          b.by ? ['Done by ' + b.by] : b.run ? ['Done by the ' + b.run] : [], known ? pillsHTML([c.name]) : esc(kind + c.name), null, 'contracts:' + b.at, null, known ? [c.name] : [], null, { act: c.change === 'added' ? 'Created' : c.change === 'removed' ? 'Removed' : 'Updated', said: esc(head), more: items });
+          b.by ? ['Done by ' + b.by] : b.run ? ['Done by the ' + b.run] : [], known ? pillsHTML([c.name]) : esc(kind + c.name), null, 'contracts:' + b.at, null, known ? [c.name] : [], null, { act: c.change === 'added' ? 'Created' : c.change === 'removed' ? 'Removed' : 'Updated', said: esc(head) + ((c.items || []).length > 1 ? esc(', ' + c.items.length + ' changes') : ''), more: items });
       });
     });
+    // What moved from one build to the next, with its value before and after (value-history.mjs): the tokens, in Figma or
+    // in the code, a theme, a difference from Figma that is gone, a request that is built. The build finds the change and
+    // does not make it, so no one is named: the commit or the read beside it says who.
+    (DATA.valueChanges || []).forEach(function (b) {
+      var val = function (v) { return v === '' || v == null ? quiet('nothing') : pill(v); };
+      var moved = function (x) { return pill(x.name) + (x.mode ? ' ' + quiet(esc('in ' + capital(x.mode))) : '') + (x.change === 'changed' ? ' ' + val(x.from) + ' → ' + val(x.to) : x.change === 'added' ? ' added' + (x.to != null ? ', ' + pill(x.to) : '') : ' removed' + (x.from != null ? ', it was ' + pill(x.from) : '')); };
+      var list = function (l, one) { return l.length ? '<div class="cc-log-changes">' + l.map(function (x, i) { return '<p class="cc-il-line"' + (i >= CHANGES_SHOWN ? ' hidden' : '') + '>' + one(x) + '</p>'; }).join('') + (l.length > CHANGES_SHOWN ? pillsMore(l.length - CHANGES_SHOWN) : '') + '</div>' : ''; };
+      var type = LOG_SOURCE[b.source], l = b.items || [], n = b.total || l.length;
+      // More values than the entry keeps: how many there were in all.
+      var cut = n > l.length && l.length ? line(quiet(esc('The first ' + l.length + ' of ' + n))) : '';
+      if (b.kind === 'fixed') {
+        var c = COMPONENTS.filter(function (x) { return x.name === b.name || cid(x.name) === cid(b.name || ''); })[0], head = plural(n, 'difference', 'differences') + ' from Figma fixed';
+        add(b.at, b.source, type, line('<strong>' + esc(head) + '</strong>') + list(l, function (x) { return esc(x); }) + cut, [], c ? pillsHTML([c.name], 'history') : quiet('The whole system'), null, null, null, c ? [c.name] : [], null, { act: 'Fixed', said: esc(head), more: list(l, function (x) { return esc(x); }) + cut });
+      } else if (b.kind === 'built') {
+        add(b.at, b.source, type, line('<strong>' + esc('A request is built') + '</strong>') + line(esc(b.name)), [], quiet('The whole system'), null, null, null, [], null, { act: 'Built', said: esc('A request is built: ' + b.name) });
+      } else {
+        var theme = b.kind === 'theme' ? 'The ' + b.name + ' theme' : '', whole = b.change ? theme + ' ' + b.change : theme ? theme + ': ' + plural(n, 'value', 'values') + ' changed' : plural(n, 'token', 'tokens') + ' changed';
+        var only1 = l.length === 1 && n === 1;
+        add(b.at, b.source, type, line('<strong>' + esc(whole) + '</strong>') + list(l, moved) + cut, [], quiet(esc(theme || 'Tokens')), null, null, null, [], null,
+          { act: b.change === 'added' ? 'Created' : b.change === 'removed' ? 'Removed' : 'Updated', said: only1 ? (theme ? esc(theme) + ': ' : '') + moved(l[0]) : esc(whole), more: only1 ? '' : list(l, moved) + cut, tokens: true });
+      }
+    });
+    // A change asked for in Figma and made: the day Figma was read again and showed it.
+    FCH.forEach(function (x) { if (x.status === 'made' && x.readAt) add(x.readAt, 'figma', 'Figma', line('<strong>' + esc('Made as asked') + '</strong>') + line(esc(x.asked || x.steps[0] || x.component)), fcWho(x), pillsHTML([x.component], 'history'), null, null, null, [x.component], null, { act: 'Made', said: esc('Made as asked: ' + (x.asked || x.steps[0] || x.component)) }); });
     // What merging a Figma branch would change, said before it merges (--figma-branch): one row a contract, under
     // Contracts, the branch named; nothing has changed yet, so no one is said to have done it.
     (function (fb) {
