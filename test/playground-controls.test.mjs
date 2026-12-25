@@ -114,3 +114,9 @@ test('a prop the drawing was not given, with no default of its own, is left out 
   assert.deepEqual(neverGiven(controls, api, { props: { title: 'Words' }, left: ['icon'] }), ['size', 'hint']);
   assert.deepEqual(neverGiven(controls, api, null), [], 'what it was given is not known, so nothing is left out');
 });
+
+test('a switch of the code never takes the name of a text in Figma', () => {
+  const api = { props: [{ name: 'hideCaptionText', type: 'boolean', default: 'false' }] };
+  const said = (type) => codeControls([], api, { 'Caption text#1:2': { type, defaultValue: 'Words' } }, [{ code: 'hideCaptionText', figma: 'Caption text', kind: 'string' }]).map((k) => [k.label, k.type]);
+  assert.deepEqual(said('TEXT').filter(([, t]) => t === 'BOOLEAN').map(([l]) => l), ['hideCaptionText']);
+});

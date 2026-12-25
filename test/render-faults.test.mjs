@@ -269,3 +269,10 @@ test('alignment has a tolerance: a sub-pixel, a block placed far from the grid, 
     assert.deepEqual(off.findings.filter((f) => f.kind === 'offgrid'), []);
   });
 });
+
+test('a hard edge in the element\'s own colour, or a clear one, is no shadow cut; a line of another colour is', { skip, timeout: 120000 }, async () => {
+  const page = (shadow) => `<style>body{margin:0}.box{width:200px;overflow:hidden;background:#fff}.head{width:200px;height:30px;background:rgb(250, 250, 250);box-shadow:${shadow}}</style><div class="box"><div class="head">Head</div><p>Row</p></div>`;
+  const cut = async (shadow) => { let n; await withPage(page(shadow), async (send, sessionId) => { n = (await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'] })).findings.filter((f) => f.kind === 'clippedshadow').length; }); return n; };
+  assert.equal(await cut('rgb(250, 250, 250) 3px 0 0 0, rgba(0, 0, 0, 0) 4px 0 6px 0'), 0);
+  assert.equal(await cut('rgb(200, 0, 0) 3px 0 0 0'), 1);
+});
