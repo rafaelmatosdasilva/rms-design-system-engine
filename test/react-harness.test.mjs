@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { cpSync, existsSync, readFileSync, symlinkSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { startReactHarness, reactBuild, harnessModule, styleSpecifier, partOf, storyArgs } from '../lib/react-harness.mjs';
+import { startReactHarness, renderedReact, reactBuild, harnessModule, styleSpecifier, partOf, storyArgs } from '../lib/react-harness.mjs';
 import { storyOf, storyImports, storiesUsing, storyGivesId, missingShapes } from '../lib/react-stories.mjs';
 import { codeComponents, rendersNothingOfItsOwn } from '../lib/component-source.mjs';
 import { findChrome, launchChrome, connectCDP, openPage, waitForTrue } from '../lib/cdp.mjs';
@@ -347,4 +347,13 @@ test('an old version in a folder named deprecated gives way to the component of 
   at('src/components/Tile/Tile.jsx'); at('src/components/TileDeprecated/Tile.jsx'); at('src/components/LampDeprecated/Lamp.jsx');
   const files = codeComponents(dir, {}).map((k) => k.file.replace(/\\/g, '/')).sort();
   assert.deepEqual(files, ['src/components/LampDeprecated/Lamp.jsx', 'src/components/Tile/Tile.jsx'], 'one with nothing in its place is still a component');
+});
+
+test('a component that draws several elements side by side is kept whole, and one that draws one as it is', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-whole-');
+  writeFileSync(join(dir, 'src', 'components', 'Pair.jsx'), 'export function Pair() { return <><label className="bc-pair-name">Shelf</label><ul className="bc-pair-list"><li>Atlas</li></ul></>; }');
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Pair', 'Disclosure'], { locate: locate(dir), chromePath: CHROME });
+  assert.equal(r.markup?.Pair, '<div data-dse-whole=""><label class="bc-pair-name">Shelf</label><ul class="bc-pair-list"><li>Atlas</li></ul></div>', JSON.stringify(r.failed ?? r.why));
+  assert.ok(r.markup.Disclosure);
+  assert.doesNotMatch(r.markup.Disclosure, /data-dse-whole/);
 });

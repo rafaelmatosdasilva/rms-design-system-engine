@@ -1202,6 +1202,17 @@ test('the code shown: the tag with every prop the Playground sets, in its framew
   const own = [{ label: 'Tile words', prop: 'Tile words', type: 'TEXT' }];
   assert.equal(callCode(said, own, { 'Tile words': 'A < B', Type: 'Full' }), '<Tile>A &lt; B</Tile>', 'the words between its tags');
   assert.equal(callCode(said, own, { 'Tile words': 'Books', Type: 'Bare' }), '<Tile />', 'none where it says there are none');
+  // What a choice gives the component besides its own value, as its case was drawn, each in its framework's syntax.
+  const bar = (syntax) => ({ api: { tag: 'Tile', syntax, props: [{ name: 'value' }, { name: 'renderIcon' }, { name: 'size', values: ['sm', 'lg'] }] }, controls: [], renders: [{ label: 'default', props: { Progress: 'None', Icon: false } },
+    { label: 'a', props: { Progress: '25%', Icon: false }, code: { props: { value: 25 } } }, { label: 'b', props: { Progress: 'None', Icon: true }, code: { left: ['renderIcon'] } }] });
+  const does = [{ label: 'Progress', prop: 'Progress', type: 'VARIANT', default: 'None' }, { label: 'Icon', prop: 'Icon', type: 'BOOLEAN', default: false }];
+  const at = (syntax, state) => callCode({ ...bar(syntax), controls: does }, does, state);
+  assert.equal(at('jsx', { Progress: '25%', Icon: false }), '<Tile value={25} />');
+  assert.equal(at('vue', { Progress: '25%', Icon: true }), '<Tile :value="25" renderIcon="…" />', 'two choices give both');
+  assert.equal(at('angular', { Progress: '25%', Icon: false }), '<Tile [value]="25"></Tile>');
+  assert.equal(at('lit', { Progress: '25%', Icon: false }), '<Tile .value=${25}></Tile>');
+  assert.equal(at('jsx', { Progress: 'None', Icon: false }), '<Tile />');
+  assert.equal(callCode(bar('jsx'), [{ label: 'Size', prop: 'size', type: 'VARIANT' }], { Size: 'Medium' }), '<Tile />', 'a value the code has no word for sets nothing');
 });
 
 test('accessibility per component: its role\'s obligations and behaviours with WCAG, part roles, and what the last browser check found on it', async () => {

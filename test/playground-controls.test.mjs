@@ -2,7 +2,7 @@
 // an icon chosen from the system's, a slot filled where the component itself puts it, and a reason for each prop left.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { playgroundFills, openAsDrawn, neverGiven, propsAnswered, slotFor, iconNamed } from '../lib/playground-controls.mjs';
+import { playgroundFills, openAsDrawn, drawnValues, caseCode, neverGiven, propsAnswered, slotFor, iconNamed } from '../lib/playground-controls.mjs';
 import { codeControls } from '../lib/control-center-data.mjs';
 import { asCode, asideOut, pairCases, pairLimit, playgroundCases, slotMark, SLOT_CASE } from '../lib/component-harness.mjs';
 import { playgroundRead, playgroundLines } from '../lib/playground-check.mjs';
@@ -128,6 +128,7 @@ test('a part of a table offers no words to put in it, since only rows or cells c
   assert.equal(at(`<tbody class="rows">${mark}</tbody>`).fills.length, 0);
   assert.equal(at(`<tr>${mark}</tr>`).noControl[0].short, 'Rows or cells');
   assert.equal(at(`<td>${mark}</td>`).fills.length, 1);
+  assert.equal(at(mark).noControl[0].short, 'Only its content', 'a provider round a page');
 });
 
 test('words the code leaves out by default are a text, as Figma has them', () => {
@@ -141,4 +142,28 @@ test('a state starts as the code starts it, and words the code has open the fiel
   assert.equal(of({ name: 'active', type: 'boolean' }), false);
   assert.equal(of({ name: 'closeLabel', type: 'string', default: 'Empty the shelf' }), 'Empty the shelf');
   assert.equal(of({ name: 'closeLabel', type: 'string', default: "t('close')" }), 'Close label');
+});
+
+test('a Figma value the code has no word for reads as the value the component drew', () => {
+  const size = { label: 'Size', prop: 'size', type: 'VARIANT', fromCode: true, inFigma: true, default: 'xs', options: [{ label: 'xs' }, { label: 'm' }] };
+  const cases = [{ label: 'default', props: { Size: '64px', on: false } }, { label: 'on=true', props: { Size: '64px', on: true } }, { label: 'Size=16px', props: { Size: '16px' } }, { label: 'Size=m', props: { Size: 'm' } }];
+  assert.deepEqual(drawnValues([size], cases, {}).map((c) => c.props.Size), ['xs', 'xs', '16px', 'm'], "nothing given: the code's default");
+  assert.equal(drawnValues([size], cases, { size: 'm' })[0].props.Size, 'm', 'what a story gave it');
+  assert.equal(drawnValues([{ ...size, default: '', options: [{ label: '' }, { label: 'm' }] }], cases, {})[0].props.Size, '', 'an option that sets nothing');
+  assert.equal(drawnValues([size], [{ label: 'default', props: { Size: 'M' } }], {})[0].props.Size, 'M', 'one of its options is left alone');
+});
+
+test("a case that sets the code's own switch keeps it, whatever Figma's state stands at", async () => {
+  const { inCodeWords } = await import('../lib/control-center-data.mjs');
+  const controls = [{ label: 'disabled', prop: 'disabled', type: 'BOOLEAN', fromCode: true }], connect = [{ figma: 'State', code: 'disabled', role: 'value', values: { Disabled: 'true' } }];
+  assert.deepEqual(inCodeWords([{ label: 'disabled=true', props: { State: 'Rest', disabled: true } }, { label: 'default', props: { State: 'Rest' } }], controls, connect).map((c) => c.props.disabled), [true, false]);
+});
+
+test('what a case was given beside the first drawing goes with it: a value, one taken away, one that is no data, never a handler', () => {
+  const c = { api: { props: ['value', 'title', 'icon', 'onClose', 'children'].map((name) => ({ name })) } };
+  const first = { props: { title: 'Words', value: 1 }, left: ['onClose'] };
+  assert.deepEqual(caseCode(c, first, { props: { title: 'Words', value: 25, extra: true }, left: ['icon', 'onClose'] }), { props: { value: 25 }, left: ['icon'] });
+  assert.deepEqual(caseCode(c, first, { props: { value: 1 }, left: ['onClose'] }), { props: { title: null } });
+  assert.equal(caseCode(c, first, first), null);
+  assert.equal(caseCode(c, null, first), null, 'what the first was given is not known');
 });

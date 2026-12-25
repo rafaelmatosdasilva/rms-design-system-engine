@@ -20,6 +20,27 @@
   var indent = function (t) { return String(t).split('\n').map(function (l) { return '  ' + l; }).join('\n'); };
   // HTML as JSX writes it: class as className, for as htmlFor, every empty element closed.
   var jsxText = function (t) { return String(t).replace(/(\s)class=/g, '$1className=').replace(/(\s)for=/g, '$1htmlFor=').replace(/<(use|img|input|br|hr|path)\b([^>]*?)\/?>(?:<\/\1>)?/g, '<$1$2 />'); };
+  // What the code gives the component for the choices made: of each set away from the first drawing, what its own case was
+  // given (caseCode in playground-controls.mjs). own: the props other controls hold, which say their own value.
+  function givenFor(c, state) {
+    var base = (c.renders || [])[0], out = { props: {}, left: [] }; if (!base) return out;
+    var eq = function (x, y) { return String(x).toLowerCase() === String(y).toLowerCase(); };
+    var at = function (r, k) { return k.label in r.props ? r.props[k.label] : (k.type === 'BOOLEAN' ? !!k.default : (k.default == null ? '' : k.default)); };
+    var away = (c.controls || []).filter(function (k) { return /^(BOOLEAN|VARIANT)$/.test(k.type) && !eq(at(base, k), state[k.label]); });
+    away.forEach(function (k) {
+      var r = c.renders.filter(function (x) { return x.code && eq(at(x, k), state[k.label]) && Object.keys(base.props).concat(Object.keys(x.props)).every(function (n) { return n === k.label || low(n) === low(k.label) || eq(x.props[n], base.props[n]); }); })[0];
+      if (!r) return;
+      Object.keys(r.code.props || {}).forEach(function (n) { if (!away.some(function (o) { return o !== k && low(o.prop || o.label) === low(n); })) out.props[n] = r.code.props[n]; });
+      (r.code.left || []).forEach(function (n) { if (out.left.indexOf(n) < 0) out.left.push(n); });
+    });
+    return out;
+  }
+  // A list or an object (a chart's slices, a box's params), each value as the code writes it, nested ones too.
+  function written(v) {
+    if (Array.isArray(v)) return '[' + v.map(written).join(', ') + ']';
+    if (v && typeof v === 'object') return '{ ' + Object.keys(v).map(function (f) { return f + ': ' + written(v[f]); }).join(', ') + ' }';
+    return typeof v === 'string' ? "'" + v.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'" : String(v);
+  }
   function callCode(c, props, state, put) {
     var api = c.api, syn = api.framework === 'lit' ? 'lit' : api.syntax, attrs = [];
     // A value bound as each framework writes it: Vue's :name="…", Angular's [name]="…", Lit's .name=${…}, React's
@@ -69,7 +90,8 @@
         // An Angular input takes the value written as it is: a bare name gives it an empty string, which is not true.
         attrs.push(!v ? bind(name, 'false') : syn === 'angular' ? bind(name, 'true') : name);
       } else if (p.type === 'VARIANT') {
-        var val = q && q.values ? (q.values.find(function (x) { return low(x) === low(v); }) || v) : v;
+        // A value of Figma's its code has no word for sets nothing there, so none is written.
+        var val = q && (q.values || []).length ? q.values.find(function (x) { return low(x) === low(v); }) : v;
         if (val != null && val !== '') attrs.push(name + '="' + attrText(val) + '"');
       } else if (p.type === 'TEXT' && v) {
         attrs.push(name + '="' + attrText(v) + '"');
@@ -81,16 +103,19 @@
     });
     // Each list it was drawn with (a bar's tabs), written as the code takes it.
     Object.keys(c.codeLists || {}).forEach(function (k) {
-      // A list or an object (a chart's slices, a box's params), each value as the code writes it, nested ones too.
-      var lit = function (v) {
-        if (Array.isArray(v)) return '[' + v.map(lit).join(', ') + ']';
-        if (v && typeof v === 'object') return '{ ' + Object.keys(v).map(function (f) { return f + ': ' + lit(v[f]); }).join(', ') + ' }';
-        return typeof v === 'string' ? "'" + v.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'" : String(v);
-      };
       var v = c.codeLists[k];
       if (v === '') return;
-      attrs.push(typeof v === 'string' && syn !== 'lit' ? k + '="' + attrText(v) + '"' : bind(k, lit(v)));
+      attrs.push(typeof v === 'string' && syn !== 'lit' ? k + '="' + attrText(v) + '"' : bind(k, written(v)));
     });
+    // What the choice made gives the component besides its own value, as its case was drawn (a bar at 25%: value={25}).
+    var more = givenFor(c, state), named = function (a, n) { return a && low(a.replace(/^[:.?[]/, '').split(/[=\s\]]/)[0]) === low(n); };
+    Object.keys(more.props).forEach(function (n) {
+      var v = more.props[n]; attrs = attrs.filter(function (a) { return !named(a, n); });
+      if (v == null || v === '' || (typeof v === 'object' && syn === 'html')) return;
+      if (n === 'children') { if (typeof v === 'string') words = v.replace(/&/g, '&amp;').replace(/</g, '&lt;'); return; }
+      attrs.push(typeof v === 'string' ? n + '="' + attrText(v) + '"' : v === true && syn !== 'angular' ? n : bind(n, written(v)));
+    });
+    more.left.forEach(function (n) { if (!attrs.some(function (a) { return named(a, n); })) attrs.push(syn === 'html' || syn === 'vue' ? n + '="…"' : bind(n, '…')); });
     // An icon the code names by a word, and what is put in each slot, as this framework takes it.
     var inside = [];
     (put || []).forEach(function (x) {

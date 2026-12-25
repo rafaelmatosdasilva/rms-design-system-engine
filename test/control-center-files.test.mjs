@@ -411,3 +411,21 @@ test('a picture inside a component\'s drawing goes into a file of its own too, a
   writeControlCenter(join(d, 'index.html'), pageWith(data));
   assert.deepEqual(pageData(join(d, 'index.html')), data);
 });
+
+test('data that repeats itself is written once: far smaller, the same data in the page, in a panel and read back', () => {
+  const rules = Array.from({ length: 4000 }, (_, i) => `.acme-${i % 900} .tile-${i} { color: var(--tone-${i}); content: "\\\\\\u003c" }`).join('\n');
+  const big = { title: 'Acme', sheets: Object.fromEntries(Array.from({ length: 24 }, (_, i) => [`s${i}`, `${rules}\n.own-${i} { top: ${i}px }`])), components: [{ name: 'tile', markup: '<p>`${x}`</p>'.repeat(90), n: null, on: false, list: [1, 'two'] }] };
+  const text = JSON.stringify(big), js = dataScript(text.replace(/</g, '\\u003c')), plain = text.length;
+  assert.ok(js.length < plain / 4, `${js.length} of ${plain}`);
+  assert.deepEqual(JSON.parse(dataOfScript(js)), big);
+  const ctx = { self: {} };
+  runInNewContext(js, ctx);
+  assert.deepEqual(JSON.parse(JSON.stringify(ctx.self.CC_DATA)), big);
+  // The component panel makes its copy from the function's own text, where nothing else of the engine's is.
+  assert.deepEqual(JSON.parse(JSON.stringify(runInNewContext(`(${ctx.self.CC_DATA_OF})()`))), big);
+  ctx.self.CC_DATA.components[0].markup = 'changed by the page';
+  assert.deepEqual(JSON.parse(JSON.stringify(ctx.self.CC_DATA_OF())), big);
+  // Data that already uses the mark is written as it is.
+  const marked = JSON.stringify({ ...big, $said: 1 });
+  assert.deepEqual(JSON.parse(dataOfScript(dataScript(marked))), { ...big, $said: 1 });
+});

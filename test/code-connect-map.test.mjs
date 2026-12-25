@@ -330,3 +330,56 @@ test('in a copy of the Figma file, whose ids are its own, a component is found b
   assert.equal(codeConnectFor([map('OpenShelf'), map('OpenShelf')], 'Shelf - Open', '9:9'), null);
   assert.equal(codeConnectFor([map('OpenShelf')], 'Shelf - Closed', '9:9'), null);
 });
+
+test('attributes written by functions of a file it imports are read as the attributes they write', () => {
+  const helpers = `import figma from 'figma';
+export function yes(name: string, value: unknown) {
+  return value === true ? figma.code\` \${name}\` : null;
+}
+
+export function text(name: string, value: unknown) {
+  if (typeof value !== 'string') {
+    return null;
+  }
+
+  const safe = value.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
+
+  return figma.code\` \${name}="\${safe}"\`;
+}
+`;
+  const file = `// url=https://www.figma.com/design/x/?node-id=1-2
+// component=acme-tile
+import figma from 'figma';
+import {
+  yes,
+  text,
+} from '../writers';
+
+const instance = figma.selectedInstance;
+const size = instance.getEnum('Size', { Large: 'lg', Small: 'sm' });
+const off = instance.getEnum('State', {
+  Disabled: true,
+});
+const wrong = instance.getEnum('State', { Error: true });
+const wrongText = wrong ? instance.getString('Error text') : undefined;
+const hideTitle = !instance.getBoolean('Show title');
+
+export default {
+  example: figma.code\`<acme-tile\${text(
+    'size',
+    size
+  )}\${yes('disabled', off)}\${yes('hide-title', hideTitle)}\${text('error-text', wrongText)}></acme-tile>\`,
+};
+`;
+  const asked = [];
+  const [{ props }] = parseConnectFile(file, 'tile.figma.ts', { read: (p) => { asked.push(p); return helpers; } });
+  assert.deepEqual(asked, ['../writers']);
+  const at = (figma, code) => props.find((p) => p.figma === figma && p.code === code);
+  assert.deepEqual(at('Size', 'size')?.values, { Large: 'lg', Small: 'sm' });
+  assert.deepEqual([at('State', 'disabled')?.role, at('State', 'disabled')?.values], ['value', { Disabled: 'true' }]);
+  assert.equal(at('Show title', 'hideTitle')?.negated, true);
+  assert.equal(at('Error text', 'errorText')?.role, 'value');
+  assert.equal(at('State', 'errorText')?.role, 'condition', 'the state decides whether the words are written, and is never the words');
+  // With the imported file out of reach, the same file is read as before, and nothing fails.
+  assert.equal(parseConnectFile(file, 'tile.figma.ts')[0].props.some((p) => p.code), false);
+});

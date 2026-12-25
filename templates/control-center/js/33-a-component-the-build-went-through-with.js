@@ -417,7 +417,8 @@ var pgSelN = 0;
   // of each variant it fails in; props: the component's. → what to do, or '' when it fails with its words shown too.
   // The code hides these words from sight and keeps them for a screen reader (hideLabel): out of sight here too, never
   // taken out, or the field would read as one with no name.
-  function unseen(el) { el.style.cssText += ';position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;border:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important'; }
+  // Words its build already drew out of sight are left as the component has them.
+  function unseen(el) { var cs = getComputedStyle(el); if (cs.position === 'absolute' && parseFloat(cs.width) <= 1) return; el.style.cssText += ';position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;border:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important'; }
   // What a switch turned off takes away, when its part is a guess by its name ([class*="label"], [class*="text"], span):
   // the first of the guesses that holds words, never what another switch names as its own, and only the innermost, so a
   // label that also holds the box or the track is left with it. null when the part is no guess of words.

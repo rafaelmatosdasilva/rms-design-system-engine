@@ -258,3 +258,22 @@ export class AcmeAction extends AcmeBase {
     assert.equal(api.tag, 'button[acmeAction]');
   }
 });
+
+test('Lit: a property written as an accessor is read by its name, and one the class keeps private is no prop', () => {
+  const api = classComponentApi('acme-tile.ts', `import { LitElement, html } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
+@customElement('acme-tile')
+export class AcmeTile extends LitElement {
+  @property()
+  get hint(): string { return this._hint; }
+  set hint(v: string) { this._hint = v; }
+  @property({ type: Boolean })
+  set wide(v: boolean) { this._wide = v; }
+  @property({ type: Boolean, reflect: true }) private _open = false;
+  @property() get = 'kept';
+  render() { return html\`<p>\${this.hint}</p>\`; }
+}`);
+  assert.deepEqual(Object.keys(api.props).sort(), ['get', 'hint', 'wide']);
+  assert.equal(api.props.hint.type, 'string');
+  assert.equal(api.props.wide.type, 'boolean');
+});
