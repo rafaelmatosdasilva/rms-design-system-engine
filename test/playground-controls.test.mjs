@@ -120,3 +120,11 @@ test('a switch of the code never takes the name of a text in Figma', () => {
   const said = (type) => codeControls([], api, { 'Caption text#1:2': { type, defaultValue: 'Words' } }, [{ code: 'hideCaptionText', figma: 'Caption text', kind: 'string' }]).map((k) => [k.label, k.type]);
   assert.deepEqual(said('TEXT').filter(([, t]) => t === 'BOOLEAN').map(([l]) => l), ['hideCaptionText']);
 });
+
+test('a part of a table offers no words to put in it, since only rows or cells can stand there', () => {
+  const c = { api: { props: [], slots: ['default'] }, controls: [] }, at = (html) => playgroundFills(c, { drawn: html });
+  const mark = '<span data-dse-slot="default"></span>';
+  assert.equal(at(`<tbody class="rows">${mark}</tbody>`).fills.length, 0);
+  assert.equal(at(`<tr>${mark}</tr>`).noControl[0].short, 'Rows or cells');
+  assert.equal(at(`<td>${mark}</td>`).fills.length, 1);
+});
