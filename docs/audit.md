@@ -780,7 +780,7 @@ See [Who decides](documentation.md#who-decides) for what the Documentation page 
 
 #### Brands, Figma against the code
 
-For a system whose brands are in Figma (its extended collections, read with `--figma-brands`) and in the code (each brand's own stylesheet, listed in `brands.css`), the full check compares the two. Each variable a brand sets in Figma, in each mode, is looked for in its stylesheet, under the name the code gives it:
+For a system whose brands are in Figma (its extended collections, read with `--figma-brands`) and in the code (each brand's own stylesheet, listed in `brands.css`), the full check compares the two. The values those stylesheets give the tokens are the brand itself, so none is counted as a value written by hand. Each variable a brand sets in Figma, in each mode, is looked for in its stylesheet, under the name the code gives it:
 
 - **A brand the code lacks:** in Figma, with no stylesheet.
 - **A value it does not set:** the stylesheet leaves the variable as the system has it.

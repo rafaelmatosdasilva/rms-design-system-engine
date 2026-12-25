@@ -89,6 +89,19 @@ test('the baseline: written first, lowered when the count falls, and a file with
   assert.match(censusLines(census(4), censusAgainst(census(4), base)).at(-1), /^✗ More values written by hand than the baseline in 1 file: a\.css \(3 → 4\)/);
 });
 
+test('a brand\'s own stylesheet gives the tokens its values: only its other rules are read, and no value of it becomes the system\'s', () => {
+  const dir = tempDir('census-brands-');
+  const put = (p, t) => { mkdirSync(dirname(join(dir, p)), { recursive: true }); writeFileSync(join(dir, p), t); };
+  put('src/theme.css', THEME);
+  put('brands/Acme.css', ':root { --brand-ink: #123456; }\n@media (prefers-color-scheme: dark) { :root { --brand-ink: #abcdef; } }\n.card { color: #654321; }\n');
+  put('src/card.css', '.card { color: #123456; }\n');
+  const cfg = { paths: { themeCSS: 'src/theme.css' } }, errors = (c) => c.files.map((f) => [f.file, f.findings.map((x) => x.value)]).sort();
+  assert.deepEqual(errors(censusOf(dir, cfg)), [['brands/Acme.css', ['#123456', '#abcdef', '#654321']], ['src/card.css', ['#123456']]], 'a sheet nothing names is any other');
+  const c = censusOf(dir, { ...cfg, brands: { css: ['./brands/Acme.css', 'https://example.com/Other.css'] } });
+  assert.deepEqual(errors(c), [['brands/Acme.css', ['#654321']], ['src/card.css', ['#123456']]]);
+  assert.equal(c.files.find((f) => f.file === 'src/card.css').findings[0].token, null, 'a brand\'s value is no token of the system');
+});
+
 test('the whole project: style files, component files and pages, the theme\'s own rules, the files that guess most first; --census keeps the count falling', () => {
   const dir = tempDir('census-');
   const put = (p, t) => { mkdirSync(dirname(join(dir, p)), { recursive: true }); writeFileSync(join(dir, p), t); };
