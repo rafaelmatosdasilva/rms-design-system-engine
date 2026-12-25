@@ -1707,7 +1707,8 @@
     q0 = teamSaid(String(q0));
     if (ctx.meaning) return ruled(q0);
     var sum = reckoned(q0); if (sum) { ctx.guess = false; ctx.none = false; ctx.clarify = null; return stampWhen(sum); }
-    return described(q0, weighed(q0, ruled(q0)));
+    var since = sinceAnswer(q0); if (since) return since;
+    return doubted(q0, described(q0, weighed(q0, ruled(q0))));
   }
   // What the rules know, by the kind of question
   function ruled(q0) {
@@ -1995,6 +1996,60 @@
     var got = (D.components || []).map(function (c) { var w = splitName(c.name).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(), one = w.replace(/ /g, ''); return t.indexOf(' ' + w + ' ') >= 0 || j.indexOf(' ' + one + ' ') >= 0 || j.indexOf(' ' + one + 's ') >= 0 ? { n: c.name, l: one.length, at: Math.max(t.indexOf(' ' + w + ' '), j.indexOf(' ' + one)) } : null; }).filter(Boolean).sort(function (a, b) { return b.l - a.l; });
     if (!got.length || (got[1] && got[0].n.toLowerCase().indexOf(got[1].n.toLowerCase()) < 0 && got[1].l === got[0].l)) return [];
     return [got[0].n];
+  }
+  // ── What the last full check found against the one before it ──
+  var SINCE = /\b(since|from|than|after|compared (to|with)|against|versus|vs)\b[^?]{0,12}\b(last|previous|prior|earlier) (full )?(check|run|audit|scan|verification|time|one|report)\b|\b(new|gone|fixed|solved|worse|better|different) (in|on) the (last|latest) (check|run|audit|scan)\b|\bdesde (a|o) [uú]ltim[ao] (verifica\S+|auditoria|corrida|execu\S+|vez|an[aá]lise|check|run|audit)|\b(em rela[cç][aã]o|comparad\w*|face) ([aà]|com a|ao) (verifica\S+ |auditoria )?([uú]ltima|anterior)/i;
+  function sinceAnswer(q) {
+    if (ctx.meaning || !(SINCE.test(q) || SINCE.test(String(ctx.asked || '')))) return '';
+    var S = D.sinceLast, PT = LANG === 'pt', who = whoIsIt(q, true).slice(0, 3), of = who.length ? (PT ? ' em ' : ' on ') + who.map(pillLink).join(', ') : '';
+    ctx.none = false; ctx.guess = false;
+    if (!S) return stampWhen('<p class="cc-ask-lead">' + (PT ? 'Ainda não há uma verificação anterior com que comparar.' : 'There is no earlier check to compare with yet.') + '</p><p>' + (PT ? 'A próxima verificação completa diz o que é novo e o que desapareceu.' : 'The next full check says what is new and what is gone.') + '</p>');
+    var mine = function (l) { return who.length ? l.filter(function (x) { return who.indexOf(x.component) >= 0; }) : l; }, A = mine(S.added), G = mine(S.gone), C = mine(S.changed);
+    var sumOf = function (l) { return l.reduce(function (m, x) { return m + (x.count || 1); }, 0); };
+    var n = who.length ? { added: sumOf(A), gone: sumOf(G), changed: sumOf(C) } : S.n, day = esc(whenOf(S.from));
+    var log = (D.components || []).filter(function (c) { return (!who.length || who.indexOf(c.name) >= 0) && (c.changelog || []).some(function (e) { return e.date && Date.parse(e.date) > Date.parse(S.from); }); }).map(function (c) { return c.name; });
+    var shownOf = function (l) { return l.slice(0, 6).reduce(function (m, x) { return m + (x.count || 1); }, 0); };
+    var part = function (t, l, k) { return l.length ? '<p class="cc-ask-sub">' + t + '</p><ul class="cc-ask-key">' + l.slice(0, 6).map(function (x) { return '<li>' + (x.component && who.length !== 1 ? pillLink(x.component) + ': ' : '') + '<span class="cc-ask-fact" lang="en">' + inline(x.plain) + '</span></li>'; }).join('') + (k > shownOf(l) ? '<li>' + (k - shownOf(l)) + (PT ? ' na lista de diferenças' : ' further ones in the list of differences') + '</li>' : '') + '</ul>' : ''; };
+    var lead = !n.added && !n.gone && !n.changed ? (PT ? 'Nada de novo' + of + ' desde a verificação de ' + day + '.' : 'Nothing new' + of + ' since the check of ' + day + '.')
+      : PT ? 'Desde a verificação de ' + day + of + ': ' + n.added + (n.added === 1 ? ' problema novo' : ' problemas novos') + ', ' + n.gone + ' que já não ' + (n.gone === 1 ? 'aparece' : 'aparecem') + ' e ' + n.changed + (n.changed === 1 ? ' que mudou.' : ' que mudaram.')
+        : 'Since the check of ' + day + of + ': ' + n.added + ' new, ' + n.gone + ' no longer found and ' + n.changed + ' changed.';
+    return stampWhen('<p class="cc-ask-lead">' + lead + '</p>' + part(PT ? 'Novos' : 'New', A, n.added) + part(PT ? 'Já não aparecem' : 'No longer found', G, n.gone) + part(PT ? 'Mudaram' : 'Changed', C, n.changed) +
+      (log.length ? '<p class="cc-ask-sub">' + (PT ? 'Componentes alterados entretanto' : 'Components changed meanwhile') + '</p><div class="cc-ask-pills">' + log.slice(0, 8).map(pillLink).join('') + '</div>' : ''));
+  }
+  // How much of what a question asks its answer speaks of, from 0 to 1, the component's own name left out. -1: nothing to weigh
+  function coverOf(q, html) {
+    var ev = saidIn(plainAnswer(html)), us = askParts(q).units.filter(function (u) { return u.w > 0 && !u.own; }), all = 0, got = 0;
+    us.forEach(function (u) { all += u.w; got += u.w * coveredBy(u, ev); });
+    return all > 0 ? got / all : -1;
+  }
+  // Said of a component whatever was asked: its state, its parts, how many props it has. An answer only to a question about that
+  var SAYSANYWAY = /\b(is built from|is made (of|from)|has no recorded changes|has \d+ (slots?|events?)\b|takes \d+ props|has no prop for that|in Figma and in the code|no approved guidance|found no issue on|Its code lives in|Import it and write it)\b|é feito com|não é feito com|não tem alterações registadas|tem \d+ slots|recebe \d+ props|não tem nenhuma prop para isso|no Figma e no código|não há orientaç\S+ aprovada|não encontrou nenhum problema/i;
+  // Nothing approved is written about the component, and what was found speaks of next to nothing the question asks: the
+  // nearest things recorded are shown as such, or it says it does not know. Never told as the answer.
+  function doubted(q, html) {
+    if (!html || ctx.meaning || ctx.clarify || ctx.engine || ctx.exact) return html;
+    // What it is for, with nothing approved written and a description in the code: the description, said as one
+    var one = whoIsIt(q, true), c1 = one.length === 1 ? compByName(one[0]) : null;
+    if (c1 && c1.description && !(DOCS[c1.name] || {}).forWhat && /cc-ask-(none|near|short)/.test(html) && /\b(what is|what's|whats|what does)\b.*\b(for|do)\b|\bserve\b/i.test(String(ctx.asked || q)) && !askParts(q).units.some(function (u) { return u.w > 0 && !u.own; })) {
+      ctx.none = false; ctx.guess = false;
+      return stampWhen('<p class="cc-ask-lead">' + (LANG === 'pt' ? 'Ainda não há orientação aprovada para ' : 'There is no approved guidance for ') + pillLink(c1.name) + (LANG === 'pt' ? '.' : ' yet.') + '</p><p class="cc-ask-key">' + (LANG === 'pt' ? 'A descrição diz: ' : 'Its description says: ') + inline(ended(c1.description)) + '</p>');
+    }
+    if (/cc-ask-(none|near|short)/.test(html)) return html;
+    var who = whoIsIt(q, true), lq = String(q).toLowerCase(), told = plainAnswer(html), PT = LANG === 'pt', said0 = String(ctx.asked || q), lead0 = told.slice(0, 160);
+    // How to change something is no question about its history, and what goes in it is none about the components it is built from
+    var BUILT = /\b(is built from|é feito com|não é feito com)\b/i, ofParts = /\bcomponent(e|s|es)?\b|\b(built|made|composed|feit[oa]s?|compost[oa])\b/i.test(said0);
+    var beside = (/\b(changed last|last changed|has no recorded changes)\b|mudou pela última vez|não tem alterações registadas/i.test(lead0) && /\b(how (do|can|to|would)|can i|como|posso|quero|trocar|mudar)\b/i.test(said0) && !/\b(when|who|last|latest|history|since|quando|quem|[uú]ltima|hist[oó]rico)\b/i.test(said0)) || (/built from none|não é feito com nenhum/i.test(lead0) && !ofParts);
+    if (!beside && BUILT.test(lead0) && ofParts) return html;
+    if (!beside && (coverOf(q, html) < 0 || coverOf(q, html) >= 0.26)) return html;
+    // A text of the engine's documentation, in a question with no word about the engine
+    if (ctx.written && !ENGINEISH.test(lq) && !TOOLISH.test(lq) && !ENGINEWORD.test(lq)) return noneAnswer(q, []);
+    if (!who.length || (!beside && (who.some(function (n) { return (DOCS[n] || {}).forWhat; }) || !SAYSANYWAY.test(told) || WORKEDOUT.test(q)))) return html;
+    if (/\b(what is|what's|whats|what does|when (do|should|to)|purpose|meant for|used for)\b.*\b(for|do|use|is)\b|\bserve\b|\bpara que\b/i.test(String(ctx.asked || q)) && askParts(q).units.filter(function (u) { return u.w > 0 && !u.own; }).length < 3) return html;
+    var c = compByName(who[0]), m = c && who.length === 1 ? propMeant(c, q) : null, L = m && m.s >= 0.2 ? m.near.map(function (p) { return propLine(c, p); }).filter(Boolean) : [];
+    if (!L.length && c && c.description) L = [(PT ? 'A descrição diz: ' : 'Its description says: ') + inline(ended(c.description))];
+    if (!L.length) return noneAnswer(q, []);
+    ctx.none = false; ctx.guess = false;
+    return '<p class="cc-ask-lead cc-ask-short">' + (PT ? 'Não tenho a certeza. O mais próximo sobre ' : 'I’m not certain. The closest on ') + pillLink(c.name) + ':</p><ul class="cc-ask-key">' + L.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' + handoff();
   }
   function described(q, html) {
     if (!html || ctx.meaning || ctx.clarify || ctx.written || ctx.engine) return html;

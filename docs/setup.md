@@ -251,6 +251,7 @@ With the engine's own command:
 - **The same road as in Claude Code.** The request is routed to the same recipe and the same command an agent would run.
 - **It asks what it needs**, one question at a time, with the default shown, and puts your answer where the command needs it (a Figma link, a folder).
 - **It follows each next step by itself**: when a command's next step is another of the engine's commands, it runs it.
+- **A question gets an answer, not an audit.** "How many components are there?" is answered by the control center's Ask, from the page already built. When it does not know, it says so and starts nothing.
 - **It stops where you decide**: a commit, an approval, a fix to make, or a step in Figma, said in plain words.
 - **It shows a fix as a patch** and applies it with `git apply` only on your yes. When your request asked for that one change ("fix it in the code"), the request is the yes, as in Claude Code. A patch with more than one change is always asked about.
 - **It changes Figma only on your yes**, and only through a Figma tool the engine runs itself (Figma Console MCP, set up in the project or for you). It then writes the way back and reads Figma again. With no such tool, it says what to connect.
