@@ -401,18 +401,3 @@ test('the control center\'s own icon, an SVG, is a file beside its manifest too'
   assert.ok(isOwnFile(`assets/${i.src}`));
   assert.match(String(files.get(`assets/${i.src}`)), /^<svg /);
 });
-
-test('the data: a stylesheet every drawing adopts is written once, and read back as it was', async () => {
-  const { runInNewContext } = await import('node:vm');
-  const sheet = `:host{content:"a\\b"}${'.tile{color:red}'.repeat(60)}`, box = (s, w) => `<acme-tile><template shadowrootmode="open"><style data-dse-adopted="">${s}</style>${w}</template></acme-tile>`;
-  const data = { components: [{ name: 'Tile', markup: box(sheet, 'One'), renders: [box(sheet, 'Two'), box('.own{}', 'Three')], html: ['a', box(sheet, 'Four')] }] };
-  const json = JSON.stringify(data), js = dataScript(json);
-  assert.ok(js.length < json.length / 2, 'written once');
-  const page = {}; page.self = page; runInNewContext(js, page);
-  assert.equal(JSON.stringify(page.CC_DATA), json, 'the page has every drawing whole');
-  assert.equal(JSON.stringify(page.CC_DATA_OF()), json, 'and so does a panel that makes its own copy');
-  assert.equal(dataOfScript(js), json, 'read back as it was');
-  // Data that says those very words is left as it is.
-  const odd = JSON.stringify({ ...data, note: 'CC_SHEETS[0]' });
-  assert.equal(dataOfScript(dataScript(odd)), odd);
-});

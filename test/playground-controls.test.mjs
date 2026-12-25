@@ -2,7 +2,7 @@
 // an icon chosen from the system's, a slot filled where the component itself puts it, and a reason for each prop left.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { playgroundFills, propsAnswered, slotFor, iconNamed } from '../lib/playground-controls.mjs';
+import { playgroundFills, openAsDrawn, propsAnswered, slotFor, iconNamed } from '../lib/playground-controls.mjs';
 import { codeControls } from '../lib/control-center-data.mjs';
 import { asCode, asideOut, pairCases, pairLimit, playgroundCases, slotMark, SLOT_CASE } from '../lib/component-harness.mjs';
 import { playgroundRead, playgroundLines } from '../lib/playground-check.mjs';
@@ -95,4 +95,14 @@ test('a control in the code\'s values finds the drawing Figma\'s name asked for,
   assert.deepEqual(controls.map((k) => [k.label, k.default]), [['Size', 'lg'], ['disabled', false], ['invalid', false]]);
   const cases = inCodeWords([{ label: 'default', props: { Size: 'Large', State: 'Rest', state: 'Rest' } }, { label: 'State=Error', props: { Size: 'Small', State: 'Error', state: 'Error' } }], controls, connect);
   assert.deepEqual(cases.map((c) => c.props), [{ Size: 'lg', disabled: false, invalid: false }, { Size: 'sm', disabled: false, invalid: true }]);
+});
+
+test('a control opens on what the first drawing was given, never on the code\'s default beside it', () => {
+  const controls = [{ label: 'open', type: 'BOOLEAN', default: false }, { label: 'kind', type: 'VARIANT', default: 'one', options: [{ label: 'one' }, { label: 'Multi' }] },
+    { label: 'Size', prop: 'size', type: 'VARIANT', default: 'md', options: ['md', 'lg'] }, { label: 'flush', type: 'BOOLEAN', default: false }, { label: 'title', type: 'TEXT', default: 'Words' }];
+  const renders = [{ label: 'default', props: { Size: 'md' }, markup: '<dialog open></dialog>' }, { label: 'open=false', props: { Size: 'md', open: false }, markup: '<dialog></dialog>' }];
+  const got = openAsDrawn(controls, renders, { open: true, kind: 'multi', size: 'lg', title: 'Other', flush: 'yes' });
+  assert.deepEqual(got.map((k) => k.default), [true, 'Multi', 'md', false, 'Words'], 'a prop the case names keeps its own, and so does a value that is none of its options');
+  assert.equal(controls[0].default, false, 'the controls given are left as they were');
+  assert.deepEqual(openAsDrawn(controls, [], { open: true }), controls, 'nothing drawn, nothing changed');
 });

@@ -12,6 +12,11 @@
   // which a browser attaches only while it parses a page: markup put in later (a case, a thumbnail, a drawing in a
   // panel) keeps it inert, and the component shows its bare text. Each is attached as it arrives, wherever the page
   // puts it, so every place a component is shown draws it as it ships.
+  // A stylesheet many drawings share is in the page once (DATA.sheets), and each drawing names it.
+  function fillSheets(sr) {
+    var sheets = (self.CC_DATA || DATA || {}).sheets, st = sheets ? sr.querySelectorAll('style[data-dse-adopted]') : [];
+    for (var i = 0; i < st.length; i++) { var css = sheets[st[i].getAttribute('data-dse-adopted')]; if (css && !st[i].textContent) st[i].textContent = css; }
+  }
   function attachShadows(root) {
     var ts = root && root.querySelectorAll ? root.querySelectorAll('template[shadowrootmode]') : [];
     for (var i = 0; i < ts.length; i++) {
@@ -21,11 +26,10 @@
         var sr = host.attachShadow({ mode: t.getAttribute('shadowrootmode') === 'closed' ? 'closed' : 'open' });
         sr.appendChild(t.content.cloneNode(true));
         t.remove();
-        attachShadows(sr);
+        fillSheets(sr); attachShadows(sr);
       } catch (e) { /* the element takes no shadow root */ }
     }
   }
-  attachShadows(document);
   if (typeof MutationObserver !== 'undefined') new MutationObserver(function (ms) {
     for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) {
       var n = ms[i].addedNodes[j];
@@ -35,6 +39,9 @@
   // The page's data: set by its data file beside it (control-center-files.mjs), or written in the page itself.
   var DATA_TAG = document.getElementById('cc-data');
   var DATA = self.CC_DATA || JSON.parse(self.CC_DATA_JSON || (DATA_TAG && DATA_TAG.type === 'application/json' && DATA_TAG.textContent) || '{}');
+  attachShadows(document);
+  // Those the browser attached itself, as it read the page.
+  if (DATA.sheets) Array.prototype.forEach.call(document.querySelectorAll('*'), function (e) { if (e.shadowRoot) fillSheets(e.shadowRoot); });
   var TOKENS = DATA.tokens || { colors: [], spacing: [], radii: [], sizing: [], typography: [] };
   var COMPONENTS = DATA.components || [];
   // A component's part (control-center-files.mjs): what only its own page reads, in a file of its own (DATA.ccParts names
