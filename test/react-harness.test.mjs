@@ -369,3 +369,14 @@ test('a group given nothing to hold is drawn with what its story puts in it, and
   assert.match(r.cases.Picks.find((c) => c.props.wide)?.markup ?? '', /bc-picks--wide.*Atlas/, 'in each of its cases, with the case\'s own props');
   assert.match(r.markup.Plain, /<h3>Plain<\/h3><\/section>/, 'a story that puts nothing in it changes nothing');
 });
+
+test('what a component got in a story that uses the published copy of it, and a knob the story spreads on it by mistake', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-copy-'), put = (n, t) => writeFileSync(join(dir, 'src', 'components', n), t);
+  put('Sheet.jsx', 'export function Sheet({ tone, children, ...rest }) { return <form className="bc-sheet" {...rest}>{children}</form>; }');
+  put('published.jsx', 'export function Sheet({ tone, children, ...rest }) { return <form className="bc-sheet" {...rest}>{children}</form>; }');
+  put('Sheet.stories.jsx', "import { Sheet as Own } from './Sheet.jsx';\nimport { Sheet } from './published.jsx';\nexport default { component: Own, args: { rows: 3 } };\nexport const Default = (args) => <Sheet aria-label=\"New shelf\" {...args}><b>Atlas</b></Sheet>;\n");
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Sheet'], { locate: locate(dir), chromePath: CHROME });
+  assert.equal(r.markup?.Sheet, '<form class="bc-sheet" aria-label="New shelf"><b>Atlas</b></form>', JSON.stringify(r.failed ?? r.why));
+  assert.equal(r.given.Sheet.default.props['aria-label'], 'New shelf');
+  assert.deepEqual(r.given.Sheet.default.left, ['children']);
+});

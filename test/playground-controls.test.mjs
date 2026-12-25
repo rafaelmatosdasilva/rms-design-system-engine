@@ -159,6 +159,14 @@ test("a case that sets the code's own switch keeps it, whatever Figma's state st
   assert.deepEqual(inCodeWords([{ label: 'disabled=true', props: { State: 'Rest', disabled: true } }, { label: 'default', props: { State: 'Rest' } }], controls, connect).map((c) => c.props.disabled), [true, false]);
 });
 
+test('a value the file never hands over reads as what the case drew: the code\'s own default, or what it was given', () => {
+  const controls = [{ label: 'Position', prop: 'side', type: 'VARIANT', fromCode: true, options: [{ label: 'left' }, { label: 'right' }] }];
+  const renders = [{ label: 'default', props: { Position: 'Left' } }, { label: 'Position=left', props: { Position: 'left' } }, { label: 'Position=Right', props: { Position: 'Right' } }];
+  const by = { default: { props: {} }, 'Position=left': { props: { side: 'left' } }, 'Position=Right': { props: { side: 'right' } } };
+  assert.deepEqual(drawnValues(controls, renders, {}, by, { side: 'right' }).map((r) => r.props.Position), ['right', 'left', 'Right']);
+  assert.deepEqual(drawnValues(controls, renders, {}, by).map((r) => r.props.Position), ['Left', 'left', 'Right'], 'no default said: nothing is guessed');
+});
+
 test('what a case was given beside the first drawing goes with it: a value, one taken away, one that is no data, never a handler', () => {
   const c = { api: { props: ['value', 'title', 'icon', 'onClose', 'children'].map((name) => ({ name })) } };
   const first = { props: { title: 'Words', value: 1 }, left: ['onClose'] };

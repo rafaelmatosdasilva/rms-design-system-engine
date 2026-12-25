@@ -6,7 +6,7 @@ import { cpSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { harnessCases, propsOf, pageColours, loadTypeScript } from '../lib/component-harness.mjs';
+import { asCode, optionCases, harnessCases, propsOf, pageColours, loadTypeScript } from '../lib/component-harness.mjs';
 import { findChrome } from '../lib/cdp.mjs';
 import { budget, tempDir, jsonFrom } from './helpers.mjs';
 
@@ -101,4 +101,12 @@ test('a value written only while another prop is on is drawn with that prop on t
   assert.equal(cases[1].props.tone, 'loud'); assert.equal(cases[1].props.framed, 'true');
   assert.deepEqual(decidedCases(entry, { ...base, framed: 'true' }, connect), [], 'already on in every case: nothing to add');
   assert.deepEqual(decidedCases(entry, base, [{ figma: 'tone', code: 'tone', role: 'value' }]), [], 'nothing decides it');
+});
+
+test('what the Code Connect file reads is never replaced by another name that only looks like it; an option named undefined is drawn', () => {
+  const connect = [{ figma: 'Value', code: 'hideWords', kind: 'boolean', role: 'value', negated: true }], api = { props: { hideWords: { type: 'boolean' }, words: { type: 'string' } } };
+  assert.equal(asCode({ Words: true, Value: true }, api, connect).hideWords, false);
+  assert.equal(asCode({ Words: true, Value: false }, api, connect).hideWords, true);
+  assert.equal(asCode({ Value: true, hideWords: true }, api, connect).hideWords, true, 'the code\'s own word for it, set by the case');
+  assert.deepEqual(optionCases([{ label: 'default', props: {}, give: {} }], { props: { kind: { options: ['draft', 'undefined'] } } }).map((c) => c.give.kind), ['draft', 'undefined']);
 });

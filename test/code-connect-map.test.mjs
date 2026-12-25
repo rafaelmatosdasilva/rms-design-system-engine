@@ -383,3 +383,15 @@ export default {
   // With the imported file out of reach, the same file is read as before, and nothing fails.
   assert.equal(parseConnectFile(file, 'tile.figma.ts')[0].props.some((p) => p.code), false);
 });
+
+test('the template form: a yes or a no per option, written bare, and a condition that holds on its yeses alone', () => {
+  const [m] = parseConnectFile(`// url=https://www.figma.com/design/AbC/tileOne?node-id=56-79
+import figma from 'figma'
+const inline = figma.selectedInstance.getEnum('Look', { Inline: true, Alone: false })
+const starred = figma.selectedInstance.getEnum('Mark', { Star: true, Plain: false })
+export default {
+  example: figma.html\`<tile-one \${inline ? 'inline' : ''}>\${starred ? figma.html\`<b slot="mark"></b>\` : ''}</tile-one>\`,
+}`, 'Tile.figma.js');
+  assert.deepEqual(m.props.find((p) => p.code === 'inline')?.values, { Inline: 'true', Alone: 'false' });
+  assert.deepEqual(m.props.find((p) => p.code === 'mark')?.values, { Star: 'true' });
+});
