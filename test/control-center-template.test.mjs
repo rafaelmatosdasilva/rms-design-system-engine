@@ -557,9 +557,9 @@ test('in the browser: no script error, a control changes the real component, the
     assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-area')].filter((a) => !a.hidden).map((a) => a.dataset.area).join()`), 'play');
     // Audit's tab opens its list, the page's one menu, every area with its dot; choosing Parity shows it and the tab
     // says so as a filter chip does ("Audit Parity"), its dot Parity's own; the list closes.
-    await run(`${areaTab('#c-chip', 'parity')}.click()`);
-    assert.equal(await run(`[...document.querySelectorAll('.cc-tab-menu [data-pick]')].map((m) => m.dataset.pick).join() + '|' + ${areaTab('#c-chip', 'parity')}.getAttribute('aria-expanded')`), 'parity,rules,a11y,docs|true');
-    await run(`document.querySelector('.cc-tab-menu [data-pick="parity"]').click()`);
+    // Opened and read in one go: a scroll of the page closes the list, as any menu of the page.
+    assert.equal(await run(`${areaTab('#c-chip', 'parity')}.click(), [...document.querySelectorAll('.cc-tab-menu [data-pick]')].map((m) => m.dataset.pick).join() + '|' + ${areaTab('#c-chip', 'parity')}.getAttribute('aria-expanded')`), 'parity,rules,a11y,docs|true');
+    await run(`{ if (!document.querySelector('.cc-tab-menu')) ${areaTab('#c-chip', 'parity')}.click(); document.querySelector('.cc-tab-menu [data-pick="parity"]').click(); }`);
     assert.equal(await run(`${areaTab('#c-chip', 'parity')}.textContent.split(',')[0] + '|' + !!document.querySelector('.cc-tab-menu')`), 'Audit Parity|false');
     assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-area')].filter((a) => !a.hidden).map((a) => a.dataset.area).join()`), 'parity');
     // Parity: one table of everything the chip has (props, variables, values), Figma beside code, what to do, a status and

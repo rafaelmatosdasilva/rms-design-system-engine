@@ -44,9 +44,9 @@ async function withPage(url, scheme, fn) {
 }
 const SHOWN = `!!document.querySelector('.cc-theme-ctl').getClientRects().length`;
 // The system's mode: its name in the menu, and whether its stages are drawn light or dark. The control center: its scheme and
-// the colours of its menu, its page and its words.
+// the colours of its menu, its page and its words, each as its transition ends.
 const SYSTEM = `[document.querySelector('.cc-theme-ctl .cc-dd-value').textContent, document.documentElement.getAttribute('data-cc-content')]`;
-const CHROME_LOOK = `(() => { const c = (s, p) => getComputedStyle(document.querySelector(s))[p]; return [document.documentElement.getAttribute('data-cc-scheme'), c('.cc-sidebar', 'backgroundColor'), c('body', 'backgroundColor'), c('#cc-main', 'backgroundColor'), c('.cc-rail-btn', 'color'), c('.cc-theme-ctl .cc-select-trigger', 'color'), c('.cc-theme-ctl .cc-select-trigger', 'backgroundColor')]; })()`;
+const CHROME_LOOK = `(() => { for (const t of document.getAnimations()) { try { t.finish(); } catch { t.cancel(); } } const c = (s, p) => getComputedStyle(document.querySelector(s))[p]; return [document.documentElement.getAttribute('data-cc-scheme'), c('.cc-sidebar', 'backgroundColor'), c('body', 'backgroundColor'), c('#cc-main', 'backgroundColor'), c('.cc-rail-btn', 'color'), c('.cc-theme-ctl .cc-select-trigger', 'color'), c('.cc-theme-ctl .cc-select-trigger', 'backgroundColor')]; })()`;
 const press = `document.querySelector('.cc-rail-mode').click()`, RAIL = `!!(document.querySelector('.cc-rail-mode') || { getClientRects: () => [] }).getClientRects().length`;
 const stage = `(() => { const p = document.querySelector('#c-chip .pg-preview'), cs = getComputedStyle(p); return [cs.colorScheme, cs.getPropertyValue('--app-background').trim()]; })()`;
 
