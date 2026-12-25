@@ -692,6 +692,45 @@
     (D.allVars || []).forEach(function (v) { var w = Array.from(new Set(splitName(String(v.figma)).replace(/[^a-z0-9]+/g, ' ').trim().split(' ').map(stemW))); of[v.figma] = w; w.forEach(function (x) { df[x] = (df[x] || 0) + 1; }); }); TOF = D;
     return (TWORDS = { of: of, idf: function (w) { return Math.log(1 + n / (df[w] || 1)); } });
   }
+  // Every change to a component, newest first, from every source Activity counts: the code's commits, what a read of Figma
+  // changed, the intent layer's pages, its contract, what the team decided, a difference from Figma fixed. Each in the
+  // changelog's own shape ({ date, subject, by, release, url }), with src: the source it comes from.
+  function changesTo(c) {
+    var out = [], put = function (src, date, subject, by, e) { if (date) out.push(Object.assign({}, e || {}, { src: src, date: String(date), subject: subject || '', by: by || '' })); };
+    var few = function (l) {
+      var rest = l.length - 3, end = rest < 1 ? '' : LANG === 'pt' ? ' e ' + rest + (rest === 1 ? ' outra' : ' outras') : ' and ' + rest + (rest === 1 ? ' other' : ' others');
+      return l.slice(0, 3).join(', ') + end;
+    };
+    var ofIt = function (l) { return (l || []).indexOf(c.name) >= 0; };
+    (c.changelog || []).forEach(function (e) { put('code', e.date, e.subject, e.by, e); });
+    (c.figmaLog || []).forEach(function (e) { put('figma', e.date, few(e.changed || []), (e.editors || []).join(', '), { sha: e.sha, url: e.url }); });
+    (D.figmaChanges || []).forEach(function (x) { if (x.component === c.name && x.status === 'made') put('figma', x.readAt, x.asked, x.authorSaid); });
+    (D.intentChanges || []).forEach(function (x) { if (ofIt(x.components)) put('intent', x.at, x.says, x.by, { url: x.url }); });
+    (D.contractChanges || []).forEach(function (b) { (b.changes || []).forEach(function (x) {
+      if (x.kind !== 'component' || x.name !== c.name) return;
+      var items = (x.items || []).map(function (i) { return i.what + ' ' + i.change + (i.detail ? ': ' + i.detail : ''); });
+      put('contracts', b.at, items.length ? few(items) : 'Contract ' + x.change, b.by || (b.run ? 'the ' + b.run : ''));
+    }); });
+    (D.decisions || []).forEach(function (d) { if (d.component === c.name || ofIt(d.components)) put('decisions', d.at, d.what || d.title, d.by); });
+    (D.valueChanges || []).forEach(function (b) { if (b.kind === 'fixed' && b.name === c.name) put(b.source, b.at, 'A difference from Figma fixed: ' + few(b.items || [])); });
+    return out.sort(function (a, b) { return (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0); });
+  }
+  // The same over the whole system: every component's, and what is about no component alone, one entry a change.
+  function changesAll() {
+    var out = [], seen = {}, one = function (name, e) { var k = [e.src, e.sha || e.date, e.sha ? '' : e.subject].join('|'); if (seen[k]) { if (name && seen[k].of.indexOf(name) < 0) seen[k].of.push(name); return; } out.push(seen[k] = { of: name ? [name] : [], e: e }); };
+    (D.components || []).forEach(function (c) { changesTo(c).forEach(function (e) { one(c.name, e); }); });
+    (D.intentChanges || []).forEach(function (x) { if (x.at && !(x.components || []).length) one('', { src: 'intent', date: String(x.at), subject: x.says || '', by: x.by || '', url: x.url }); });
+    (D.contractChanges || []).forEach(function (b) { (b.changes || []).forEach(function (x) { if (x.kind !== 'component') one('', { src: 'contracts', date: String(b.at), subject: x.name + ' ' + x.change, by: b.by || '' }); }); });
+    (D.decisions || []).forEach(function (d) { if (d.at && !d.component && !(d.components || []).length) one('', { src: 'decisions', date: String(d.at), subject: d.what || d.title || '', by: d.by || '' }); });
+    (D.valueChanges || []).forEach(function (b) {
+      if (b.kind === 'fixed') return; var n = b.total || (b.items || []).length;
+      one('', { src: b.source, date: String(b.at), by: '', subject: b.kind === 'built' ? 'A request is built: ' + b.name : b.change ? 'The ' + b.name + ' theme ' + b.change : (b.kind === 'theme' ? 'The ' + b.name + ' theme: ' : '') + (n === 1 && b.items[0].change === 'changed' ? b.items[0].name + ' ' + b.items[0].from + ' → ' + b.items[0].to : n + (b.kind === 'theme' ? (n === 1 ? ' value' : ' values') : n === 1 ? ' token' : ' tokens') + ' changed') });
+    });
+    return out.sort(function (a, b) { return (Date.parse(b.e.date) || 0) - (Date.parse(a.e.date) || 0); });
+  }
+  // The source of a change, as a sentence says it: "in Figma", "in its contract".
+  function whereSaid(e) { return ({ code: ['in the code', 'no código'], figma: ['in Figma', 'no Figma'], intent: ['in the intent layer', 'na camada de intenção'], contracts: ['in the contract', 'no contrato'], decisions: ['as a decision', 'numa decisão'] }[e.src] || ['', ''])[LANG === 'pt' ? 1 : 0]; }
+  function capSaid(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   // When a component first appears in the system's own history
   function createdAnswer(c) {
     var log = (c.changelog || []).filter(function (e) { return e.date; }).sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); }), e = log[0], PT = LANG === 'pt'; if (!e) return '';
@@ -1640,7 +1679,8 @@
     q0 = teamSaid(String(q0));
     if (ctx.meaning) return ruled(q0);
     var sum = reckoned(q0); if (sum) { ctx.guess = false; ctx.none = false; ctx.clarify = null; return stampWhen(sum); }
-    return described(q0, weighed(q0, ruled(q0)));
+    var since = sinceAnswer(q0); if (since) return since;
+    return doubted(q0, described(q0, weighed(q0, ruled(q0))));
   }
   // What the rules know, by the kind of question
   function ruled(q0) {
@@ -1928,6 +1968,60 @@
     var got = (D.components || []).map(function (c) { var w = splitName(c.name).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(), one = w.replace(/ /g, ''); return t.indexOf(' ' + w + ' ') >= 0 || j.indexOf(' ' + one + ' ') >= 0 || j.indexOf(' ' + one + 's ') >= 0 ? { n: c.name, l: one.length, at: Math.max(t.indexOf(' ' + w + ' '), j.indexOf(' ' + one)) } : null; }).filter(Boolean).sort(function (a, b) { return b.l - a.l; });
     if (!got.length || (got[1] && got[0].n.toLowerCase().indexOf(got[1].n.toLowerCase()) < 0 && got[1].l === got[0].l)) return [];
     return [got[0].n];
+  }
+  // ── What the last full check found against the one before it ──
+  var SINCE = /\b(since|from|than|after|compared (to|with)|against|versus|vs)\b[^?]{0,12}\b(last|previous|prior|earlier) (full )?(check|run|audit|scan|verification|time|one|report)\b|\b(new|gone|fixed|solved|worse|better|different) (in|on) the (last|latest) (check|run|audit|scan)\b|\bdesde (a|o) [uú]ltim[ao] (verifica\S+|auditoria|corrida|execu\S+|vez|an[aá]lise|check|run|audit)|\b(em rela[cç][aã]o|comparad\w*|face) ([aà]|com a|ao) (verifica\S+ |auditoria )?([uú]ltima|anterior)/i;
+  function sinceAnswer(q) {
+    if (ctx.meaning || !(SINCE.test(q) || SINCE.test(String(ctx.asked || '')))) return '';
+    var S = D.sinceLast, PT = LANG === 'pt', who = whoIsIt(q, true).slice(0, 3), of = who.length ? (PT ? ' em ' : ' on ') + who.map(pillLink).join(', ') : '';
+    ctx.none = false; ctx.guess = false;
+    if (!S) return stampWhen('<p class="cc-ask-lead">' + (PT ? 'Ainda não há uma verificação anterior com que comparar.' : 'There is no earlier check to compare with yet.') + '</p><p>' + (PT ? 'A próxima verificação completa diz o que é novo e o que desapareceu.' : 'The next full check says what is new and what is gone.') + '</p>');
+    var mine = function (l) { return who.length ? l.filter(function (x) { return who.indexOf(x.component) >= 0; }) : l; }, A = mine(S.added), G = mine(S.gone), C = mine(S.changed);
+    var sumOf = function (l) { return l.reduce(function (m, x) { return m + (x.count || 1); }, 0); };
+    var n = who.length ? { added: sumOf(A), gone: sumOf(G), changed: sumOf(C) } : S.n, day = esc(whenOf(S.from));
+    var log = (D.components || []).filter(function (c) { return (!who.length || who.indexOf(c.name) >= 0) && (c.changelog || []).some(function (e) { return e.date && Date.parse(e.date) > Date.parse(S.from); }); }).map(function (c) { return c.name; });
+    var shownOf = function (l) { return l.slice(0, 6).reduce(function (m, x) { return m + (x.count || 1); }, 0); };
+    var part = function (t, l, k) { return l.length ? '<p class="cc-ask-sub">' + t + '</p><ul class="cc-ask-key">' + l.slice(0, 6).map(function (x) { return '<li>' + (x.component && who.length !== 1 ? pillLink(x.component) + ': ' : '') + '<span class="cc-ask-fact" lang="en">' + inline(x.plain) + '</span></li>'; }).join('') + (k > shownOf(l) ? '<li>' + (k - shownOf(l)) + (PT ? ' na lista de diferenças' : ' further ones in the list of differences') + '</li>' : '') + '</ul>' : ''; };
+    var lead = !n.added && !n.gone && !n.changed ? (PT ? 'Nada de novo' + of + ' desde a verificação de ' + day + '.' : 'Nothing new' + of + ' since the check of ' + day + '.')
+      : PT ? 'Desde a verificação de ' + day + of + ': ' + n.added + (n.added === 1 ? ' problema novo' : ' problemas novos') + ', ' + n.gone + ' que já não ' + (n.gone === 1 ? 'aparece' : 'aparecem') + ' e ' + n.changed + (n.changed === 1 ? ' que mudou.' : ' que mudaram.')
+        : 'Since the check of ' + day + of + ': ' + n.added + ' new, ' + n.gone + ' no longer found and ' + n.changed + ' changed.';
+    return stampWhen('<p class="cc-ask-lead">' + lead + '</p>' + part(PT ? 'Novos' : 'New', A, n.added) + part(PT ? 'Já não aparecem' : 'No longer found', G, n.gone) + part(PT ? 'Mudaram' : 'Changed', C, n.changed) +
+      (log.length ? '<p class="cc-ask-sub">' + (PT ? 'Componentes alterados entretanto' : 'Components changed meanwhile') + '</p><div class="cc-ask-pills">' + log.slice(0, 8).map(pillLink).join('') + '</div>' : ''));
+  }
+  // How much of what a question asks its answer speaks of, from 0 to 1, the component's own name left out. -1: nothing to weigh
+  function coverOf(q, html) {
+    var ev = saidIn(plainAnswer(html)), us = askParts(q).units.filter(function (u) { return u.w > 0 && !u.own; }), all = 0, got = 0;
+    us.forEach(function (u) { all += u.w; got += u.w * coveredBy(u, ev); });
+    return all > 0 ? got / all : -1;
+  }
+  // Said of a component whatever was asked: its state, its parts, how many props it has. An answer only to a question about that
+  var SAYSANYWAY = /\b(is built from|is made (of|from)|has no recorded changes|has \d+ (slots?|events?)\b|takes \d+ props|has no prop for that|in Figma and in the code|no approved guidance|found no issue on|Its code lives in|Import it and write it)\b|é feito com|não é feito com|não tem alterações registadas|tem \d+ slots|recebe \d+ props|não tem nenhuma prop para isso|no Figma e no código|não há orientaç\S+ aprovada|não encontrou nenhum problema/i;
+  // Nothing approved is written about the component, and what was found speaks of next to nothing the question asks: the
+  // nearest things recorded are shown as such, or it says it does not know. Never told as the answer.
+  function doubted(q, html) {
+    if (!html || ctx.meaning || ctx.clarify || ctx.engine || ctx.exact) return html;
+    // What it is for, with nothing approved written and a description in the code: the description, said as one
+    var one = whoIsIt(q, true), c1 = one.length === 1 ? compByName(one[0]) : null;
+    if (c1 && c1.description && !(DOCS[c1.name] || {}).forWhat && /cc-ask-(none|near|short)/.test(html) && /\b(what is|what's|whats|what does)\b.*\b(for|do)\b|\bserve\b/i.test(String(ctx.asked || q)) && !askParts(q).units.some(function (u) { return u.w > 0 && !u.own; })) {
+      ctx.none = false; ctx.guess = false;
+      return stampWhen('<p class="cc-ask-lead">' + (LANG === 'pt' ? 'Ainda não há orientação aprovada para ' : 'There is no approved guidance for ') + pillLink(c1.name) + (LANG === 'pt' ? '.' : ' yet.') + '</p><p class="cc-ask-key">' + (LANG === 'pt' ? 'A descrição diz: ' : 'Its description says: ') + inline(ended(c1.description)) + '</p>');
+    }
+    if (/cc-ask-(none|near|short)/.test(html)) return html;
+    var who = whoIsIt(q, true), lq = String(q).toLowerCase(), told = plainAnswer(html), PT = LANG === 'pt', said0 = String(ctx.asked || q), lead0 = told.slice(0, 160);
+    // How to change something is no question about its history, and what goes in it is none about the components it is built from
+    var BUILT = /\b(is built from|é feito com|não é feito com)\b/i, ofParts = /\bcomponent(e|s|es)?\b|\b(built|made|composed|feit[oa]s?|compost[oa])\b/i.test(said0);
+    var beside = (/\b(changed last|last changed|has no recorded changes)\b|mudou pela última vez|não tem alterações registadas/i.test(lead0) && /\b(how (do|can|to|would)|can i|como|posso|quero|trocar|mudar)\b/i.test(said0) && !/\b(when|who|last|latest|history|since|quando|quem|[uú]ltima|hist[oó]rico)\b/i.test(said0)) || (/built from none|não é feito com nenhum/i.test(lead0) && !ofParts);
+    if (!beside && BUILT.test(lead0) && ofParts) return html;
+    if (!beside && (coverOf(q, html) < 0 || coverOf(q, html) >= 0.26)) return html;
+    // A text of the engine's documentation, in a question with no word about the engine
+    if (ctx.written && !ENGINEISH.test(lq) && !TOOLISH.test(lq) && !ENGINEWORD.test(lq)) return noneAnswer(q, []);
+    if (!who.length || (!beside && (who.some(function (n) { return (DOCS[n] || {}).forWhat; }) || !SAYSANYWAY.test(told) || WORKEDOUT.test(q)))) return html;
+    if (/\b(what is|what's|whats|what does|when (do|should|to)|purpose|meant for|used for)\b.*\b(for|do|use|is)\b|\bserve\b|\bpara que\b/i.test(String(ctx.asked || q)) && askParts(q).units.filter(function (u) { return u.w > 0 && !u.own; }).length < 3) return html;
+    var c = compByName(who[0]), m = c && who.length === 1 ? propMeant(c, q) : null, L = m && m.s >= 0.2 ? m.near.map(function (p) { return propLine(c, p); }).filter(Boolean) : [];
+    if (!L.length && c && c.description) L = [(PT ? 'A descrição diz: ' : 'Its description says: ') + inline(ended(c.description))];
+    if (!L.length) return noneAnswer(q, []);
+    ctx.none = false; ctx.guess = false;
+    return '<p class="cc-ask-lead cc-ask-short">' + (PT ? 'Não tenho a certeza. O mais próximo sobre ' : 'I’m not certain. The closest on ') + pillLink(c.name) + ':</p><ul class="cc-ask-key">' + L.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' + handoff();
   }
   function described(q, html) {
     if (!html || ctx.meaning || ctx.clarify || ctx.written || ctx.engine) return html;
@@ -2451,14 +2545,13 @@
     // docs on how the engine updates itself (the owner's, 15 December 2026).
     if (/\b(who|when|what)\b/.test(lqa) && /\b(last|latest|newest|most recent|recent)\b/.test(lqa) && /\b(changes?|changed|edits?|edited|updates?|updated|commits?)\b/.test(lqa) && !/\b(engine|install\w*|version|release notes?)\b/.test(lqa) && !compsNamed(q).length) {
       var PTc = LANG === 'pt', TT = function (en, p) { return PTc ? p : en; }, chg = [];
-      (D.components || []).forEach(function (c) { (c.changelog || []).forEach(function (e) { if (e.date) chg.push({ c: c.name, e: e }); }); });
-      if (!chg.length) return note + '<p class="cc-ask-lead">' + TT('No change is recorded here: this control center was built without the system’s code history.', 'Nenhuma alteração está registada aqui: este centro de controlo foi construído sem o histórico do código do sistema.') + '</p>';
-      chg.sort(function (a, b) { return String(b.e.date).localeCompare(String(a.e.date)); });
-      var last = chg[0], whoC = last.e.by || last.e.author, sameC = chg.filter(function (x) { return x.e.sha === last.e.sha; }).map(function (x) { return x.c; });
-      return note + '<p class="cc-ask-lead">' + TT((whoC ? esc(whoC) : 'Somebody') + ' made the last change, on ' + esc(dayOf(last.e.date)) + '.', (whoC ? esc(whoC) : 'Alguém') + ' fez a última alteração, a ' + esc(dayOf(last.e.date)) + '.') + '</p>' +
+      chg = changesAll();
+      if (!chg.length) return note + '<p class="cc-ask-lead">' + TT('No change is recorded here yet.', 'Ainda não há nenhuma alteração registada aqui.') + '</p>';
+      var last = chg[0], whoC = String(last.e.by || last.e.author || '').replace(/^Done by\s*/, ''), sameC = last.of, inSrc = ', ' + esc(whereSaid(last.e));
+      return note + '<p class="cc-ask-lead">' + TT((whoC ? esc(whoC) + ' made the last change, on ' : 'The last change was on ') + esc(dayOf(last.e.date)) + inSrc + '.', (whoC ? esc(whoC) + ' fez a última alteração, a ' : 'A última alteração foi a ') + esc(dayOf(last.e.date)) + inSrc + '.') + '</p>' +
         '<p class="cc-ask-key">' + esc(last.e.subject || '') + '</p>' +
-        '<p class="cc-ask-key">' + TT('It changed ', 'Alterou ') + sameC.map(function (n) { return '<code>' + esc(n) + '</code>'; }).join(', ') + '.</p>' +
-        (last.e.url ? '<div class="cc-about-links cc-ask-key"><a class="cc-btn" href="' + esc(last.e.url) + '" target="_blank" rel="noopener">' + TT('Open the commit', 'Abrir o commit') + '</a></div>' : '');
+        (sameC.length ? '<p class="cc-ask-key">' + (last.e.src === 'decisions' ? TT('It is about ', 'É sobre ') : TT('It changed ', 'Alterou ')) + sameC.map(function (n) { return '<code>' + esc(n) + '</code>'; }).join(', ') + '.</p>' : '') +
+        (last.e.url ? '<div class="cc-about-links cc-ask-key"><a class="cc-btn" href="' + esc(last.e.url) + '" target="_blank" rel="noopener">' + (last.e.src === 'code' ? TT('Open the commit', 'Abrir o commit') : TT('Open it', 'Abrir')) + '</a></div>' : '');
     }
     // "Who made the last decision" as much as "the latest decisions": answered from the decisions themselves, never the
     // docs on how they are recorded (the owner's, 15 December 2026).
@@ -3841,7 +3934,7 @@
     [/\bevents?\b/, 'event', 'events', 'evento', 'eventos', function (k) { return ((k.api || {}).events || []).length; }],
     [/\bslots?\b/, 'slot', 'slots', 'slot', 'slots', function (k) { return ((k.api || {}).slots || []).length; }],
     [/\b(components? inside|nested components?|other components?|components?)\b/, 'component inside', 'components inside', 'componente dentro', 'componentes dentro', function (k) { return (k.uses || []).length; }],
-    [/\b(changes?|commits?)\b/, 'recorded change', 'recorded changes', 'alteração registada', 'alterações registadas', function (k) { return (k.changelog || []).length; }],
+    [/\b(changes?|commits?)\b/, 'recorded change', 'recorded changes', 'alteração registada', 'alterações registadas', function (k) { return changesTo(k).length; }],
     [/\bdecisions?\b/, 'decision', 'decisions', 'decisão', 'decisões', function (k) { return (D.decisions || []).filter(function (d) { return d.component === k.name || (d.components || []).indexOf(k.name) >= 0; }).length; }],
     [/\bcomments?\b/, 'Figma comment', 'Figma comments', 'comentário no Figma', 'comentários no Figma', function (k) { return (k.figmaComments || []).length; }]
   ];
@@ -3901,7 +3994,7 @@
     }
     if (!c && /\bhow many (apps?|applications?|products?|sites?|projects?)\b/.test(lq) && (D.productList || []).length) return lead(T(D.productList.length + (D.productList.length === 1 ? ' product uses ' : ' products use ') + esc(SYS) + '.', D.productList.length + (D.productList.length === 1 ? ' produto usa ' : ' produtos usam ') + esc(SYS) + '.')) + line(D.productList.map(function (x) { return esc(x.name); }).join(', ') + '.');
     if (c) {
-      var name = said(c.name), api = c.api || {}, props = api.props || [], doc = DOCS[c.name], log = c.changelog || [];
+      var name = said(c.name), api = c.api || {}, props = api.props || [], doc = DOCS[c.name], log = changesTo(c);
       var rest = splitName(q).replace(new RegExp('\\b(' + reEsc(splitName(String(c.name))) + '|' + (kn ? kn + '|' : '') + reEsc(String(c.name).toLowerCase()) + ')(s|es)?\\b', 'g'), ' ');
       var restT = terms(rest).concat(words(rest).map(function (w) { return w.replace(/s$/, ''); })).concat(/\bmore than one\b|\bseveral\b/.test(rest) ? ['multiple', 'multi'] : [], /\b(limits?|range|earliest|latest date)\b/.test(rest) ? ['min', 'max'] : [], /\b(sides?|where|which end)\b/.test(rest) ? ['position', 'alignment'] : []), prop = props.filter(function (p) { var w = terms(splitName(p.name)); return w.length && w.every(function (x) { return restT.indexOf(x) >= 0; }); }).sort(function (a, b) { return b.name.length - a.name.length; })[0];
       // Built with, or used inside: who is inside whom is told by the side of the verb the component stands on.
@@ -3980,7 +4073,7 @@
         if ((/\b(who|when)\b/.test(lq) || /\b(latest|last|newest) changes?\b/.test(lq)) && /\b(add\w*|introduc\w*|made|make|chang\w*|creat\w*|put|remov\w*|renam\w*|built|mov\w*|start\w*|became|turned|updat\w*)\b/.test(lq)) {
           var asked = terms(rest).filter(function (w) { return !/^(who|when|add|introduc|made|chang|put|remov|last|time|latest|option|component|updat|edit|modif|touch|notification)$/.test(stemW(w)) && !GENERIC[w]; });
           var best = asked.length ? log.map(function (e) { var t = terms(String(e.subject || '')); return { e: e, n: asked.filter(function (w) { return t.indexOf(w) >= 0; }).length }; }).sort(function (a, b) { return b.n - a.n; })[0] : null;
-          if (!asked.filter(function (w) { return !/^(latest|newest)$/.test(w); }).length && /\b(last|latest|newest|recently|who)\b/.test(lq)) return /\b(versions?|releases?)\b/.test(lq) && log[0].release ? (ctx.written = ctx.exact = true, '') + lead(name + T(' last changed in ', ' mudou pela última vez na versão ') + '<span class="cc-ask-fact">' + esc(log[0].release) + '</span>' + T(', on ', ', a ') + day(log[0]) + '.') + (log[0].subject ? line(quote(String(log[0].subject))) : '') : lead((log[0].by ? by(log[0]) + T(' made the last change to ', ' fez a última alteração a ') : T('The last change to ', 'A última alteração a ')) + name + T(', on ', ', a ') + day(log[0]) + (log[0].release ? T(', in version ', ', na versão ') + esc(String(log[0].release).replace(/^v/, '')) : '') + '.') + (log[0].subject ? line(quote(String(log[0].subject))) : '');
+          if (!asked.filter(function (w) { return !/^(latest|newest)$/.test(w); }).length && /\b(last|latest|newest|recently|who)\b/.test(lq)) return /\b(versions?|releases?)\b/.test(lq) && (log = log.filter(function (e) { return e.release; }).concat(log))[0].release ? (ctx.written = ctx.exact = true, '') + lead(name + T(' last changed in ', ' mudou pela última vez na versão ') + '<span class="cc-ask-fact">' + esc(log[0].release) + '</span>' + T(', on ', ', a ') + day(log[0]) + '.') + (log[0].subject ? line(quote(String(log[0].subject))) : '') : lead((log[0].by ? by(log[0]) + T(' made the last change to ', ' fez a última alteração a ') : T('The last change to ', 'A última alteração a ')) + name + T(', on ', ', a ') + day(log[0]) + ', ' + esc(whereSaid(log[0])) + (log[0].release ? T(', in version ', ', na versão ') + esc(String(log[0].release).replace(/^v/, '')) : '') + '.') + (log[0].subject ? line(quote(String(log[0].subject))) : '');
           if (best && best.n && best.n / asked.length >= 0.5) return lead((best.e.by ? by(best.e) + T(', on ', ', a ') : T('On ', 'A ')) + day(best.e) + '.') + (best.e.subject ? line(quote(String(best.e.subject))) : '');
         }
       }
@@ -4058,8 +4151,8 @@
     }
     // Which component changed last, and which ones every product uses
     if (/\b(which|what) components?\b.*\bchanged?\b.*\b(last|latest|recent\w*)\b/.test(lq) && !ps.length) {
-      var lastC = (D.components || []).filter(function (k) { return (k.changelog || [])[0]; }).sort(function (a, b) { return String(b.changelog[0].date).localeCompare(String(a.changelog[0].date)); })[0];
-      if (lastC) return lead(said(lastC.name) + T(' changed last, on ', ' foi o último a mudar, a ') + esc(dayOf(lastC.changelog[0].date)) + '.') + line(quote(String(lastC.changelog[0].subject || '')));
+      var lastC = (D.components || []).map(function (k) { return { name: k.name, e: changesTo(k)[0] }; }).filter(function (k) { return k.e; }).sort(function (a, b) { return Date.parse(b.e.date) - Date.parse(a.e.date); })[0];
+      if (lastC) return lead(said(lastC.name) + T(' changed last, on ', ' foi o último a mudar, a ') + esc(dayOf(lastC.e.date)) + ', ' + esc(whereSaid(lastC.e)) + '.') + (lastC.e.subject ? line(quote(String(lastC.e.subject))) : '');
     }
     if (/\b(both|all|every|each)( of)?( our| the)? products?\b/.test(lq) && /\bcomponents?\b/.test(lq) && /\b(use|uses|share|have)\b/.test(lq) && (D.productList || []).length > 1) {
       var shared = (D.components || []).filter(function (k) { return D.productList.every(function (p) { return (p.components || []).some(function (x) { return x.name === k.name; }); }); }).map(function (k) { return k.name; });
@@ -4203,7 +4296,7 @@
   }
   // ---------- one field of a component's data ----------
   function fieldAnswer(c, lq) {
-    var name = pillLink(c.name), api = c.api || {}, log = c.changelog || [];
+    var name = pillLink(c.name), api = c.api || {}, log = changesTo(c);
     var when = function (d) { return d ? dayKeyOf(d) : ''; };
     var by = function (e) { return String(e.by || '').replace(/^Done by\s*/, ''); };
     if (/\b(events?|emits?|emitted|fires?|listen)\b/.test(lq)) {
@@ -4212,7 +4305,7 @@
     }
     if (/\bwho\b.*\b(changed?|made|did|edited|last)\b|\b(latest|last|recent) change\b/.test(lq) && log.length) {
       var e0 = log[0];
-      return '<p class="cc-ask-lead">' + (by(e0) ? esc(by(e0)) + ' made the latest change to ' : 'The latest change to ') + name + ', on ' + esc(when(e0.date)) + '.</p><p>' + inline(String(e0.subject || '').replace(/^#\d+\s*-\s*/, '')) + '</p>';
+      return '<p class="cc-ask-lead">' + (by(e0) ? esc(by(e0)) + ' made the latest change to ' : 'The latest change to ') + name + ', on ' + esc(when(e0.date)) + ', ' + esc(whereSaid(e0)) + '.</p><p>' + inline(String(e0.subject || '').replace(/^#\d+\s*-\s*/, '')) + '</p>';
     }
     if (/\b(replaced|gone|removed|renamed|deleted|what replaced|ignores?|no longer)\b/.test(lq) && log.length) {
       var hits = log.filter(function (e) { return /remov|replac|renam|delet|deprecat|no longer|instead/i.test(e.subject || ''); }).slice(0, 3);
@@ -4985,9 +5078,9 @@
     }
     // Who uses a component
     if (one && CHANGED.test(lq) && !USAGE.test(lq)) {
-      var cc0 = compOf(one), lg = (cc0 && cc0.changelog) || []; ctx.comp = one;
-      if (!lg.length) return '<p class="cc-ask-lead">' + pillLink(one.name) + ' has no recorded changes.</p>' + foot('From the code history');
-      return '<p class="cc-ask-lead">' + pillLink(one.name) + ' last changed on ' + esc(date(lg[0].date)) + '.</p><ul class="cc-ask-key">' + lg.slice(0, 3).map(function (e) { return '<li>' + esc(date(e.date)) + ' · ' + esc(String(e.subject || '').replace(/^#\d+\s*-\s*/, '')) + '</li>'; }).join('') + '</ul>' + foot('From the code history');
+      var cc0 = compOf(one), lg = cc0 ? changesTo(cc0) : []; ctx.comp = one;
+      if (!lg.length) return '<p class="cc-ask-lead">' + pillLink(one.name) + ' has no recorded changes.</p>' + foot('From the Activity page');
+      return '<p class="cc-ask-lead">' + pillLink(one.name) + ' last changed on ' + esc(date(lg[0].date)) + ', ' + esc(whereSaid(lg[0])) + '.</p><ul class="cc-ask-key">' + lg.slice(0, 3).map(function (e) { return '<li>' + esc(date(e.date)) + ' · ' + esc(capSaid(whereSaid(e))) + ': ' + esc(String(e.subject || '').replace(/^#\d+\s*-\s*/, '')) + '</li>'; }).join('') + '</ul>' + foot('From the Activity page');
     }
     if (one && USAGE.test(lq)) {
       var c = compOf(one); if (!c) return '';
@@ -5018,14 +5111,11 @@
     }
     // What changed recently, across the system
     if (!all.length && !ENGINEISH.test(lq) && (/\bwhat('s| has| is)? (changed|new)\b|\bwhats new\b|\brecent changes\b|\blatest changes\b|\brelease notes\b|\bchangelog\b|\bbreaking changes?\b|\bchanged (recently|lately|this (week|month))\b|\bwhat chang/.test(lq))) {
-      var log = [];
-      comps.forEach(function (c) { (c.changelog || []).forEach(function (e) { log.push({ c: c.name, e: e }); }); });
-      log.sort(function (a, b) { return String(b.e.date).localeCompare(String(a.e.date)); });
-      var seen = {}, top = log.filter(function (x) { if (seen[x.e.sha]) return false; seen[x.e.sha] = 1; return true; }).slice(0, 5);
+      var top = changesAll().slice(0, 5);
       if (!top.length) return '';
-      return '<p class="cc-ask-lead">The latest changes to ' + esc(SYS) + '’s components.</p><ul class="cc-ask-key">' + top.map(function (x) {
-        return '<li>' + esc(date(x.e.date)) + ' · ' + pillLink(x.c) + ' ' + esc(String(x.e.subject || '').replace(/^#\d+\s*-\s*/, '')) + '</li>';
-      }).join('') + '</ul>' + foot('From the code history');
+      return '<p class="cc-ask-lead">The latest changes to ' + esc(SYS) + '’s components, tokens and decisions.</p><ul class="cc-ask-key">' + top.map(function (x) {
+        return '<li>' + esc(date(x.e.date)) + ' · ' + (x.of.length ? x.of.slice(0, 3).map(pillLink).join(' ') + ' ' : '') + esc(capSaid(whereSaid(x.e))) + ': ' + esc(String(x.e.subject || '').replace(/^#\d+\s*-\s*/, '')) + '</li>';
+      }).join('') + '</ul>' + foot('From the Activity page');
     }
     // Modes, dark mode and brands
     if (/\bdark\b|\blight mode\b|\bmodes?\b|\bthem(e|es|ing)\b|\bbrands\b|\bwhich brand\b|\bbreakpoints?\b/.test(lq) && !/\bengine\b|\bcheck(s|ed)?\b|\btest|\bhandle|\bcolou?rs?\b|\btokens?\b|\bbackground\b|\bhow (do|can) (i|we) (add|create|make)\b/.test(lq) && !/--/.test(q)) {

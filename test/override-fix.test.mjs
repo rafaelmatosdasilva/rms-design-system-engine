@@ -2,7 +2,8 @@
 // answers are given in, and the folder is one the test writes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { folders, targets, installedMajors, candidates, scopeOf, withOverride, reportLines, fixFolder } from '../lib/override-fix.mjs';
@@ -191,4 +192,30 @@ test('every day, after Dependabot, with the checks main requires started on its 
     assert.match(readFileSync(join(ENGINE, '.github', 'workflows', `${w}.yml`), 'utf8'), /^\s+workflow_dispatch:/m, `${w}.yml can be started`);
   }
   assert.match(readFileSync(join(ENGINE, '.github', 'workflows', 'privacy.yml'), 'utf8'), /workflow_dispatch' && 'origin\/main'/, 'started by hand, it checks every commit since main');
+});
+
+// The step that asks whether one is open, run as the workflow runs it, with a gh that answers in its place.
+test('an open one is left alone, one that conflicts with main is made again', () => {
+  // On Windows the bash on the path can be WSL's: Git Bash is found up from the git that is on it.
+  const gitBash = () => { for (let d = dirname(execFileSync('where', ['git'], { encoding: 'utf8' }).split(/\r?\n/)[0]); d !== dirname(d); d = dirname(d)) if (existsSync(join(d, 'bin', 'bash.exe'))) return join(d, 'bin', 'bash.exe'); return null; };
+  const bash = process.platform === 'win32' ? gitBash() : 'bash';
+  assert.ok(bash, 'Git Bash is found beside git');
+  const wf = readFileSync(join(ENGINE, '.github', 'workflows', 'overrides.yml'), 'utf8');
+  const lines = wf.split(/\r?\n/);
+  const from = lines.indexOf('        run: |', lines.indexOf('        id: open')) + 1;
+  const to = lines.findIndex((l, i) => i > from && /^ {6}- /.test(l));
+  const script = lines.slice(from, to).map((l) => l.slice(10)).join('\n');
+  const asked = (...answers) => {
+    const dir = tempDir('overrides-').replaceAll('\\', '/');
+    writeFileSync(join(dir, 'answers'), answers.join('\n') + '\n');
+    const gh = `gh() { head -1 "${dir}/answers"; sed 1d "${dir}/answers" > "${dir}/rest"; mv "${dir}/rest" "${dir}/answers"; }; sleep() { :; }\n`;
+    execFileSync(bash, ['-e', '-c', gh + script], { env: { ...process.env, GITHUB_REPOSITORY: 'acme/engine', GITHUB_OUTPUT: join(dir, 'out') } });
+    return readFileSync(join(dir, 'out'), 'utf8').trim().split('\n');
+  };
+  assert.deepEqual(asked(''), ['open=false'], 'none open: one is made');
+  assert.deepEqual(asked('12 MERGEABLE'), ['open=true'], 'one that can merge is waited for');
+  assert.deepEqual(asked('12 CONFLICTING'), ['open=false', 'again=12'], 'one in conflict is made again, in the same pull request');
+  assert.deepEqual(asked('12 UNKNOWN', '12 CONFLICTING'), ['open=false', 'again=12'], 'not worked out yet: asked again');
+  assert.deepEqual(asked(...Array(6).fill('12 UNKNOWN')), ['open=true'], 'never worked out: left for the next run');
+  assert.match(wf, /if \[ -n "\$AGAIN" \]; then\r?\n\s+gh pr edit "\$AGAIN"/, 'its description is written again, no second one opened');
 });

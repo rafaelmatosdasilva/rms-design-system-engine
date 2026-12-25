@@ -1154,6 +1154,8 @@ Every gate reads your theme and app CSS through one reader, so they all see the 
 - **Data is up to date.** You are checking against today's Figma, not an old copy.
 - **Figma frame unchanged.** The design still looks like the version you approved.
 - **Token values match.** Colours, sizes and fonts, in every mode. A colour in a collection that also holds sizes is compared as a colour, so `#0037fa`, `#0037FA` and `#0037faff` are the same.
+  - **A missing name is not a wrong colour.** The count says apart how many tokens have another value and how many have no variable of their name.
+  - **The same colour under another name.** A Figma colour the code has no variable for is told which variable has that colour in every mode, when at least half of the words in the variable's name are in the token's. It stays a difference until a person maps the two.
 - **Text styles match.** Every field of every text style is compared with the code: size, weight, line height, letter spacing and case.
   - A field bound to a token in Figma is paired with the code's token of the same name, by the naming convention. Every style that binds it is compared, with no map entry.
   - A `TYPO` entry in `design-system-engine-map.mjs` still wins. It may name one style (`'s/regular'`), a scale whose every style it feeds (`'s'`), or a list.
@@ -1187,6 +1189,8 @@ A collection whose values change with a mode (a sizing collection per breakpoint
   - A paint made only of the tokens of a component Figma nests inside (a divider drawn as a `::after` line) belongs to that part. `knownPhantomFillExceptions` names a selector allowed one.
 - **All states are built.** Hover, disabled, selected and the rest, each with the right values.
 - **Component props match Figma.** The same names, defaults and choices, spelled exactly the same.
+  - **Under another name.** Before a property is called missing, the check looks for a prop that says the same in other words (Figma's `Error text`, the code's `invalidText`) and can hold what Figma's holds. It is offered as a yes or a no and never counts as a match.
+  - **On a part beside it.** A property the component's own code lacks may be on a component it is used with (a picker's label on its input). The row names that component, and it stays a difference.
   - `Size` and `size` are two prop names, and the finding shows the letters that differ (`letter case S → s`).
   - `L` and `large` are two values, and the finding says which code value it most likely is.
   - The catalog tells AI tools the right name for each wrong one they are likely to guess (`error` → `danger`).

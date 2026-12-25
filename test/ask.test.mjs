@@ -572,6 +572,27 @@ test('in a built control center: Ask is in the search, and answers what people a
       assert.ok(!/pebbleTile/.test(off.text) && (off.none || !off.names.length), 'off the subject: ' + off.text);
       assert.match(hide.text, /Show Caption/); assert.match(cross.text, /Show Close Button/); assert.match(version.text, /4\.2\.0/);
     });
+    await t.test('what changed last is counted from every source Activity counts, and the source of the newest is named', async () => {
+      // One tile per newest source, each with an older commit in the code.
+      const old = (more = {}) => ({ changelog: [{ sha: 'aa1', subject: 'Older commit', date: '2026-10-01T09:00:00Z', by: 'developer.two', release: 'v4.0.0' }], ...more });
+      const EVERY = { ...CONTRACTED, releaseLog: undefined, components: [tile('inkTile', undefined, old({ figmaLog: [{ sha: 'bb2', date: '2026-11-05T09:00:00Z', changed: ['fill #111 → #222'], editors: ['designer.two'] }] })), tile('pactTile', undefined, old()), tile('pageTile', undefined, old()), tile('choiceTile', undefined, old()), tile('mendTile', undefined, old()), tile('codeTile', undefined, old())],
+        contractChanges: [{ at: '2026-11-06T09:00:00Z', by: 'QA Lead', changes: [{ name: 'pactTile', kind: 'component', change: 'changed', items: [{ what: 'prop size', change: 'removed' }] }] }],
+        intentChanges: [{ at: '2026-11-07T09:00:00Z', says: 'Clearer words', by: 'writer.two', components: ['pageTile'], pages: ['Page Tile'] }],
+        decisions: [{ component: 'choiceTile', at: '2026-11-08T09:00:00Z', what: 'No large size', by: 'mira.holt' }],
+        valueChanges: [{ at: '2026-11-09T09:00:00Z', source: 'code', kind: 'fixed', name: 'mendTile', total: 1, items: ['radius 4px, Figma 6px'] }, { at: '2026-11-10T09:00:00Z', source: 'figma', kind: 'tokens', total: 1, items: [{ name: 'text/color', change: 'changed', from: '#111', to: '#000' }] }] };
+      await load(); await ev(`(() => { window.CC_DATA = ${asCode(EVERY)}; })()`);
+      const [ink, pact, page, choice, mend, code, whole, recent, count, pt] = await answers(['when did inkTile last change?', 'when did pactTile last change?', 'when did pageTile last change?', 'when did choiceTile last change?', 'when did mendTile last change?', 'when did codeTile last change?',
+        'who made the last change to the system?', 'what changed recently?', 'how many changes does codeTile have?', 'quem fez a última alteração ao pactTile?']);
+      assert.match(ink.text, /in Figma/); assert.match(ink.text, /designer\.two|#111 → #222/);
+      assert.match(pact.text, /in the contract/); assert.match(pact.text, /prop size removed/);
+      assert.match(page.text, /in the intent layer/); assert.match(choice.text, /as a decision/); assert.match(mend.text, /difference from Figma fixed/);
+      assert.match(code.text, /in the code/); assert.match(code.text, /Older commit/);
+      assert.match(whole.text, /in Figma/); assert.match(whole.text, /text\/color #111 → #000/, 'a token\'s value, before and after');
+      assert.match(recent.text, /In Figma: text\/color/); assert.match(recent.text, /No large size/); assert.match(recent.text, /Clearer words/);
+      assert.match(count.text, /\b1 recorded change\b(?!s)/, 'one is said in the singular: ' + count.text);
+      assert.match(pt.text, /no contrato/, pt.text); assert.ok(![ink, pact, page, choice, mend, code, whole, recent, count, pt].some((a) => /undefined|\[object|NaN/.test(a.text)));
+      await load(); await ev(`(() => { window.CC_DATA = ${asCode(CONTRACTED)}; })()`);
+    });
     await t.test('a rule that says no is told as a no, and a question that leans on the one before keeps its component', async () => {
       const got = JSON.parse(await ev(`(async () => { await CC_ASK._ready();
         const ask = (q) => { const d = document.createElement('div'); d.innerHTML = CC_ASK._answer(q); return { lead: (d.querySelector('.cc-ask-lead') || {}).textContent || '', text: d.textContent.replace(/\\s+/g, ' ') }; };
@@ -593,6 +614,29 @@ test('in a built control center: Ask is in the search, and answers what people a
         return JSON.stringify({ gaps: d.textContent.replace(/\\s+/g, ' '), unknown: window.CC_PICTURE(at, 'noSuchTile'), empty: at.childNodes.length }); })()`));
       assert.match(got.gaps, /reedTile/, 'one with only a draft still has its lines to write');
       assert.equal(got.unknown, false); assert.equal(got.empty, 0);
+    });
+    await t.test('nothing approved is written and what was found speaks of something else: it is never told as the answer', async () => {
+      const buoy = tile('buoyMark', undefined, { description: 'A marker that floats on the water.', api: { file: 'buoyMark.js', tag: 'buoyMark', props: [{ name: 'tint', type: 'string', required: false, description: 'Paints the marker.' }], events: [], slots: [] } });
+      const ruledBuoy = tile('ruledBuoy', { sections: [{ key: 'whenToUse', text: ['Use it to mark a safe channel.'] }] });
+      await load(); await ev(`(() => { window.CC_DATA = ${asCode({ ...FJORD, components: [...FJORD.components, buoy, ruledBuoy] })}; })()`);
+      const got = JSON.parse(await ev(`(async () => { await CC_ASK._ready(); return JSON.stringify(['how do I anchor a rope to the buoyMark on a windy evening?', 'what is buoyMark for?', 'what does tint do on buoyMark?', 'what is ruledBuoy for?'].map((q) => { CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer(q); return { sure: !d.querySelector('.cc-ask-short, .cc-ask-none'), text: d.textContent.replace(/\\s+/g, ' ') }; })); })()`));
+      assert.equal(got[0].sure, false, 'not told as the answer: ' + got[0].text);
+      const parts = await ev(`(() => { CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer('which components is buoyMark built from?'); return d.textContent; })()`); assert.match(parts, /built from/, parts);
+      assert.ok(got[1].sure && /floats on the water/.test(got[1].text), 'what it is for is its description: ' + got[1].text);
+      assert.ok(got[2].sure && /Paints the marker/.test(got[2].text), got[2].text);
+      assert.ok(got[3].sure && /safe channel/.test(got[3].text), got[3].text);
+      await load(); await ev(`(() => { window.CC_DATA = ${asCode(CONTRACTED)}; })()`);
+    });
+    await t.test('what changed since the check before: new, gone and changed, for all or for one component, or that there is none yet', async () => {
+      const row = (component, plain) => ({ component, check: 'Token values', plain });
+      const sinceLast = { from: '2026-12-01T09:00:00Z', at: '2026-12-20T09:00:00Z', n: { added: 2, gone: 1, changed: 0 }, added: [row('pebbleTile', 'The border is 2px in the code.'), row('reedTile', 'The gap is 9px in the code.')], gone: [row('pebbleTile', 'The height was 31px in the code.')], changed: [] };
+      const ask = async (data, q) => { await load(); await ev(`(() => { window.CC_DATA = ${asCode(data)}; })()`); return ev(`(async () => { await CC_ASK._ready(); CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer(${asCode(q)}); return d.textContent.replace(/\\s+/g, ' '); })()`); };
+      const all = await ask({ ...CONTRACTED, sinceLast }, 'what changed since the last check?');
+      for (const said of ['border is 2px', 'gap is 9px', 'height was 31px']) assert.ok(all.includes(said), `${said}: ${all}`);
+      const one = await ask({ ...CONTRACTED, sinceLast }, 'what is new on reedTile since the last audit?'); assert.match(one, /gap is 9px/); assert.doesNotMatch(one, /border is 2px|31px/);
+      assert.match(await ask({ ...CONTRACTED, sinceLast }, 'o que mudou desde a última verificação?'), /gap is 9px/);
+      assert.doesNotMatch(await ask(CONTRACTED, 'what changed since the last check?'), /undefined|\d+ new/);
+      await load(); await ev(`(() => { window.CC_DATA = ${asCode(CONTRACTED)}; })()`);
     });
     await t.test('the team\'s own words, a slot\'s and an event\'s own words, and what an example shows', async () => {
       const box = tile('driftBox', undefined, { description: 'A box that floats over the page.', api: { file: 'driftBox.js', tag: 'driftBox', props: [{ name: 'afloat', type: 'boolean', required: false }], events: ['drifted'], slots: ['keel'], says: { slots: { keel: 'The buttons along the lower edge.' }, events: { drifted: 'Sent once it has stopped moving.' } } },

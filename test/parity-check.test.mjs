@@ -110,3 +110,16 @@ test('a token block under an ancestor of :root is still read, and listed as neve
   assert.match(out, /NEVER APPLIED 1/);
   assert.match(out, /theme\.css:2\s+\[data-theme="contrast"\] :root\s+→ write :root\[data-theme="contrast"\]/);
 });
+
+test('a colour the code has under another name is named, still a failure, and counted apart from a differing one', () => {
+  const { code, out } = runGate(GATE, {
+    'ds-config.json': { paths, figma: { colorCollection: 'Color' } },
+    'design-system-engine-map.mjs': EMPTY_ENGINE_MAP,
+    'theme.css': ':root { --brand: #123456; --shelf-edge: #aabbcc; --shelf-edge-soft: #aabbcc; --lamp: #aabbcc; }\n@media (prefers-color-scheme: dark) { :root { --shelf-edge: #223344; --shelf-edge-soft: #000000; --lamp: #223344; } }',
+    'figma-vars.snapshot.json': { color: { light: { 'brand/color': '#ffffff', 'edge/shelf/color': '#aabbcc', 'mist/color': '#aabbcc' }, dark: { 'edge/shelf/color': '#223344', 'mist/color': '#223344' } } },
+  });
+  assert.equal(code, 1, 'the same colour is never taken as the same token');
+  assert.match(out, /1 token\(s\) with another value · 2 with no variable of that name \(1 of them maybe under another name/);
+  assert.match(out, /--shelf-edge has the same colour in every mode/, 'the one equal in both modes');
+  assert.doesNotMatch(out, /--shelf-edge-soft has|--lamp has|or --lamp/, 'one that differs in a mode, or shares no word, is not offered');
+});
