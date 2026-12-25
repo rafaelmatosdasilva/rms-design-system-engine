@@ -2,10 +2,11 @@
 // structure snapshot whose components are where nothing reads them (structure-file.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { typeByWidth } from '../lib/code-type.mjs';
 import { existsSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { iconImports, iconId, packageIcons, packageColours, packageMotion, motionPackages, packageBreakpoints, packageRadii, sourceBreakpoints, mediaBreakpoints, codeBreakpoints, packageTitle, systemTitle } from '../lib/system-packages.mjs';
+import { iconImports, iconId, packageIcons, packageColours, packageMotion, motionPackages, packageBreakpoints, packageRadii, packageType, sourceBreakpoints, mediaBreakpoints, codeBreakpoints, packageTitle, systemTitle } from '../lib/system-packages.mjs';
 import { looseStructure, looseStructureLine } from '../lib/structure-file.mjs';
 import { allVariables } from '../lib/control-center-data.mjs';
 import { tempDir } from './helpers.mjs';
@@ -141,4 +142,17 @@ test('the radii a package of the system’s own scope exports are read in pixels
     'node_modules/@acme/layout/index.js': "exports.borderRadius = { 'radius-large': '1rem', 'radius-none': '0px', 'radius-small': 4, 'radius-odd': '50%' }; exports.borderRadius16 = '1rem';" });
   assert.deepEqual(packageRadii(root), [{ name: 'radius-none', px: 0 }, { name: 'radius-small', px: 4 }, { name: 'radius-large', px: 16 }]);
   assert.deepEqual(packageRadii(project({ 'package.json': { name: 'acme' } })), []);
+});
+
+test('the text styles a package of the system’s own scope exports, each with what it changes from a breakpoint up', () => {
+  const root = project({ 'package.json': { name: '@acme/react' }, 'node_modules/@acme/type/package.json': { name: '@acme/type', main: 'index.js' },
+    'node_modules/@acme/type/index.js': "exports.body01 = { fontSize: '14px', fontWeight: 400, lineHeight: 1.4 }; exports.show01 = { fontSize: '2rem', lineHeight: 1.25, breakpoints: { md: { fontSize: '3rem' }, lg: { lineHeight: 1.1 } } }; exports.styles = { body01: exports.body01 }; exports.weights = { light: 300 };" });
+  const styles = packageType(root);
+  assert.deepEqual(styles, { body01: { size: '14px', weight: '400', lh: '1.4' }, show01: { size: '2rem', lh: '1.25', at: { md: { size: '3rem' }, lg: { lh: '1.1' } } } });
+  assert.deepEqual(packageType(project({ 'package.json': { name: 'acme' } })), {});
+  const type = { family: null, styles: [{ scale: 'show 01', size: { var: '--a', value: '2rem' }, lh: { var: '--b', value: '1.25' } }, { scale: 'body 01', size: { var: '--c', value: '14px' } }] };
+  const widths = [{ value: 'sm', label: 'sm', px: 320 }, { value: 'md', label: 'md', px: 672 }, { value: 'lg', label: 'lg', px: 1056 }], by = typeByWidth(type, widths, styles);
+  assert.deepEqual(by.styles[0].at, { sm: { size: '2rem', lh: '1.25' }, md: { size: '3rem', lh: '1.25' }, lg: { size: '3rem', lh: '1.1' } }, 'what one does not say stays as the one under it left it');
+  assert.equal(by.styles[1].at, undefined);
+  assert.equal(typeByWidth(type, widths, {}).widths, undefined, 'no style that changes: no breakpoints to choose');
 });

@@ -1261,7 +1261,7 @@
       // None in Figma: the styles its CSS variables name, the shortest name first, so it is the one kept for a size several share.
       var styCode = !stySized.length && !!DATA.typeFromCode;
       if (styCode) stySized = DATA.typeFromCode.styles.map(function (st) {
-        var out = { scale: st.scale };
+        var out = { scale: st.scale, at: st.at };
         ['size', 'weight', 'lh', 'ls'].forEach(function (k) { if (st[k]) out[k] = { var: st[k].var, value: st[k].value, said: st[k].value }; });
         return out;
       }).sort(function (a, b) { return a.scale.length - b.scale.length; });
@@ -1305,6 +1305,17 @@
           return { label: m.label, px: scale.map(function (x) { return at(x.st.size.var, Math.round(x.px)); }), lh: disp.st.lh && disp.st.lh.var ? at(disp.st.lh.var, Math.round(lhPx), at(disp.st.size.var, Math.round(disp.px))) : Math.round(lhPx) };
         });
         tmProbe.remove();
+        // Its code's own type package says each size at each breakpoint: those, whatever the variables hold.
+        if (styCode && DATA.typeFromCode.widths) {
+          var remPx = function (v) { return parseFloat(v) * (/rem\s*$/.test(v) ? 16 : 1); };
+          bpList = DATA.typeFromCode.widths.map(function (w) { return { label: /^[a-z]{1,3}$/.test(w.label) ? w.label.toUpperCase() : capital(w.label), value: w.value }; });
+          BPV = bpList.map(function (m) {
+            var px = scale.map(function (x) { var a = x.st.at && x.st.at[m.value]; return a && a.size ? Math.round(remPx(a.size)) : Math.round(x.px); }), d = disp.st.at && disp.st.at[m.value];
+            return { label: m.label, px: px, lh: Math.round(d && d.lh ? lhIn(remPx(d.lh), px[0]) : lhPx) };
+          });
+        }
+        // A choice of breakpoints that changes no size is none.
+        if (BPV.every(function (b) { return b.lh === BPV[0].lh && b.px.join() === BPV[0].px.join(); })) { bpList = [bpList[0]]; BPV = [BPV[0]]; }
         var bpAt = Math.max(0, bpList.findIndex(function (m) { return m.value === bpVal; }));
         var maxAll = Math.max.apply(null, BPV.map(function (b) { return Math.max.apply(null, b.px); })), now = BPV[bpAt];
         var regAt = scale.indexOf(reg), xxlNow = now.px[0];
@@ -1950,12 +1961,19 @@
   // drawn in its own tokens, with what it is made of; its family above. With no text style read yet, Coming soon.
   var typoSoon = function () {
     var STYLES = (TOKENS.typography || []).filter(function (st) { return st.size; });
+    // None in Figma's: the ones its code names, each part with its value from each breakpoint up where they differ.
+    var TC = !STYLES.some(function (st) { return st.size.var; }) && DATA.typeFromCode, WID = (TC && TC.widths || []).slice().reverse();   // the widest first
+    if (TC) STYLES = TC.styles.map(function (st) {
+      var out = { scale: st.scale };
+      ['size', 'weight', 'lh', 'ls'].forEach(function (k) { if (st[k]) out[k] = { var: st[k].var, value: st[k].value, at: st.at && WID.map(function (w) { return (st.at[w.value] || {})[k] || st[k].value; }) }; });
+      return out;
+    });
     hr(); foundationLink('typography'); if (STYLES.length) navCount('typography', STYLES.length);
     var sec = section('typography', 'Foundations', 'Typography', null);
     if (!STYLES.length) { sec.insertAdjacentHTML('beforeend', soonPage('typography', 'Every text style of your system in one place', ['Styles read|From design and code', 'Styles matched|Each one to its tokens', 'Styles checked|Size, line and contrast'], 'Each text style your system offers, drawn in its own font, with the tokens it is made of and where Figma and the code differ.')); return; }
-    var TF = TOKENS.typeFamily || {}, f0 = STYLES[0].family || {}, famVar = TF.var || f0.var || '', famName = TF.value || f0.value || '';
-    var famOf = function (st) { var v = (st.family && st.family.var) || famVar; return (v ? 'var(' + v + '), ' : '') + 'system-ui, sans-serif'; };
-    var px = function (o) { return parseFloat(o && o.value) || 0; };
+    var TF = TOKENS.typeFamily || {}, f0 = STYLES[0].family || {}, famVar = TF.var || f0.var || '', famName = TF.value || f0.value || (TC && TC.family ? TC.family.split(',')[0].replace(/["']/g, '').trim() : '');
+    var famOf = function (st) { var v = (st.family && st.family.var) || famVar; return (!v && TC && TC.family ? TC.family + ', ' : v ? 'var(' + v + '), ' : '') + 'system-ui, sans-serif'; };
+    var px = function (o) { var v = String(o && o.value || ''); return (parseFloat(v) || 0) * (/rem$/.test(v) ? 16 : 1); };
     var sorted = STYLES.slice().sort(function (a, b) { return px(b.size) - px(a.size) || px(b.weight) - px(a.weight); });
     // Only the parts some style sets: a system with no letter spacing has no column of dashes.
     var PARTS = [['Size', 'size', 'font-size'], ['Line height', 'lh', 'line-height'], ['Weight', 'weight', 'font-weight'], ['Letter spacing', 'ls', 'letter-spacing'], ['Case', 'textTransform', 'text-transform']].filter(function (p) { return STYLES.some(function (st) { return st[p[1]]; }); });
@@ -1965,8 +1983,10 @@
     var isScreen = function (m) { return TK_SCREEN.indexOf(String(m).toLowerCase()) >= 0; };
     var BPS = [];
     STYLES.forEach(function (st) { PARTS.forEach(function (p) { var t = st[p[1]] && TOK[st[p[1]].var]; if (t && t.modes && t.modes.every(isScreen)) t.modes.forEach(function (m) { if (BPS.indexOf(m) < 0) BPS.push(m); }); }); });
-    BPS.sort(function (x, y) { return TK_SCREEN.indexOf(String(y).toLowerCase()) - TK_SCREEN.indexOf(String(x).toLowerCase()); });   // the widest first
+    if (WID.length) BPS = WID.map(function (w) { return w.label; });
+    else BPS.sort(function (x, y) { return TK_SCREEN.indexOf(String(y).toLowerCase()) - TK_SCREEN.indexOf(String(x).toLowerCase()); });   // the widest first
     var at = function (o, bp) {
+      if (WID.length) { var wi = BPS.indexOf(bp); return { v: o ? String(o.at && wi >= 0 ? o.at[wi] : o.value) : '' }; }
       var t = o && o.var && TOK[o.var], i = t && t.modes ? t.modes.indexOf(bp) : -1;
       return i >= 0 ? { v: String(t.values[i]), alias: t.aliases && t.aliases[i] } : { v: o ? String(o.value) : '' };
     };

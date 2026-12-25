@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { namedValues } from '../lib/named-values.mjs';
 import { classComponentApi } from '../lib/class-components.mjs';
+import { textComponentApi } from '../lib/component-source.mjs';
 import { variantsFromCode } from '../lib/component-harness.mjs';
 import { tempDir } from './helpers.mjs';
 
@@ -73,4 +74,23 @@ test('a prop typed by the keys of a map another file keeps takes those keys', as
     const text = "import { WIDTHS } from './Tile';\nexport interface ShelfProps {\n  width?: keyof typeof WIDTHS;\n}\n";
     assert.deepEqual([...extractOptions(text, join(dir, 'Shelf.tsx')).get('width')], ['narrow', 'wide']);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a prop a component takes from the props it builds on, in another file, has the type and the values it is given there', () => {
+  const d = project({
+    'panel/index.tsx': "export type OldSide =\n  | 'top'\n  | 'bottom';\nexport type NewSide = 'top-start' | 'top-end';\nexport type Side = OldSide | NewSide;\nexport interface PanelBaseProps {\n  /** Where it stands. */\n  side?: Side;\n  follow?: boolean;\n  open?: boolean;\n}\n",
+    'hint/index.tsx': "import { Panel, type PanelBaseProps } from '../panel';\nexport interface HintBaseProps extends Omit<PanelBaseProps, 'open'> {\n  late?: boolean;\n}\n",
+  });
+  const text = "import {\n  Hint,\n  type HintBaseProps,\n} from '../hint';\nexport interface MarkProps extends HintBaseProps {\n  'aria-label'?: string;\n  rail?: boolean | undefined;\n}\nexport const Mark = ({ side, follow = true, open, late, rail, 'aria-label': label, ...rest }: MarkProps) => <Hint side={side} {...rest} />;\n";
+  const { props } = textComponentApi(join(d, 'mark/index.tsx'), text);
+  assert.deepEqual(props.side.options, ['top', 'bottom', 'top-start', 'top-end']);
+  assert.equal(props.follow.type, 'boolean');
+  assert.equal(props.late.type, 'boolean');
+  assert.equal(props.rail.type, 'boolean', 'left unset said beside it');
+  assert.equal(props.open.type, undefined, 'one it leaves out is not taken from there');
+});
+
+test('a prop with no type written has the one React\'s propTypes give it', () => {
+  const { props } = textComponentApi('Mark.jsx', "export const Mark = ({ note, wide, rows, tone }) => <b>{note}</b>;\nMark.propTypes = { note: PropTypes.string.isRequired, wide: PropTypes.bool, rows: PropTypes.number, tone: PropTypes.any };\n");
+  assert.deepEqual(['note', 'wide', 'rows', 'tone'].map((k) => props[k].type), ['string', 'boolean', 'number', undefined]);
 });

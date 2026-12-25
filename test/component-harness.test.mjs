@@ -110,3 +110,15 @@ test('what the Code Connect file reads is never replaced by another name that on
   assert.equal(asCode({ Value: true, hideWords: true }, api, connect).hideWords, true, 'the code\'s own word for it, set by the case');
   assert.deepEqual(optionCases([{ label: 'default', props: {}, give: {} }], { props: { kind: { options: ['draft', 'undefined'] } } }).map((c) => c.give.kind), ['draft', 'undefined']);
 });
+
+test('a switch turned on is given the words it has beside it, so they show and can be edited', () => {
+  const api = { props: { wrong: { type: 'boolean' }, wrongText: { holds: { kind: 'anything' } }, wide: { type: 'boolean' } } };
+  const base = { label: 'default', props: {}, give: {} }, said = { label: 'Look=Wrong', props: {}, give: { wrong: true, wrongText: 'As it says' } };
+  const more = optionCases([base, said], api);
+  assert.equal(said.give.wrongText, 'As it says');
+  assert.deepEqual(base.give, {}, 'nothing while it is off');
+  const own = { label: 'Look=Wrong', props: {}, give: { wrong: true } };
+  optionCases([{ ...base }, own], api);
+  assert.equal(own.give.wrongText, 'Wrong text');
+  assert.ok(more.some((c) => c.give.wide === true));
+});

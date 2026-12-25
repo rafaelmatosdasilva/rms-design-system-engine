@@ -175,3 +175,24 @@ test('what a case was given beside the first drawing goes with it: a value, one 
   assert.equal(caseCode(c, first, first), null);
   assert.equal(caseCode(c, null, first), null, 'what the first was given is not known');
 });
+
+test('words only one case shows open a field, by the Figma text that gives them and never the property that shows them', () => {
+  const api = { props: [{ name: 'wrong', type: 'boolean' }, { name: 'wrongText' }] };
+  const connect = [{ figma: 'Look', code: 'wrongText', kind: 'enum', role: 'condition', values: { Wrong: 'true' } }, { figma: 'Error words', code: 'wrongText', kind: 'string', role: 'value' }];
+  const figma = { Look: { type: 'VARIANT', variantOptions: ['Rest', 'Wrong'], defaultValue: 'Rest' }, 'Error words': { type: 'TEXT', defaultValue: 'It went wrong' } };
+  const k = codeControls([], api, figma, connect).find((x) => x.prop === 'wrongText');
+  assert.deepEqual([k.label, k.type, k.default], ['Error words', 'TEXT', 'It went wrong']);
+  const by = { 'wrong=true': { props: { wrong: true, wrongText: 'Wrong text' } } }, renders = [{ label: 'default', markup: '<p></p>' }, { label: 'wrong=true', markup: '<p>Wrong text</p>' }];
+  assert.equal(codeControls([], api, {}, [], { markup: '<p></p>', renders, by }).find((x) => x.prop === 'wrongText')?.default, 'Wrong text');
+});
+
+test('a Figma prop with no control says which one sets it, that using it shows it, or that only Figma has it', () => {
+  const c = { controls: [{ label: 'disabled', prop: 'disabled', type: 'BOOLEAN' }, { label: 'wrong', prop: 'wrong', type: 'BOOLEAN' }, { label: 'open', prop: 'open', type: 'BOOLEAN' }], api: { props: [{ name: 'disabled', type: 'boolean' }, { name: 'wrong', type: 'boolean' }, { name: 'open', type: 'boolean' }], slots: [] } };
+  const defs = { State: { type: 'VARIANT', variantOptions: ['Enabled', 'Hover', 'Disabled', 'Wrong'] }, Touch: { type: 'VARIANT', variantOptions: ['Rest', 'Hover', 'Focus'] }, Unfolded: { type: 'BOOLEAN' }, Shelf: { type: 'BOOLEAN' } };
+  const { noControl } = playgroundFills(c, { defs, connect: [{ figma: 'Unfolded', code: 'open', role: 'value' }] }), by = Object.fromEntries(noControl.filter((n) => n.side === 'Figma').map((n) => [n.label, n]));
+  assert.equal(by.State.short, 'Set elsewhere');
+  assert.match(by.State.why, /with disabled and wrong, so/);
+  assert.equal(by.Touch.short, 'By using it');
+  assert.match(by.Unfolded.why, /with open, so/);
+  assert.equal(by.Shelf.short, 'Only in Figma');
+});

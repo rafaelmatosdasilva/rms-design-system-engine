@@ -15,12 +15,16 @@ const skip = CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome ava
 const ORDER = ['colours', 'greys', 'status', 'values', 'corners', 'type', 'motion', 'depth', 'icon'];
 
 // The demo system, its colour package beside it holding the ramps given.
-async function visuals(ramps, css = '', { typeInFigma = true, tag = 0 } = {}) {
+async function visuals(ramps, css = '', { typeInFigma = true, tag = 0, type = null } = {}) {
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'demo-ds'), 'cc-visuals-'), pkg = join(dir, 'node_modules', '@acme', 'colors');
   mkdirSync(pkg, { recursive: true });
   writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: '@acme/react' }));
   writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: '@acme/colors', main: 'index.js' }));
   writeFileSync(join(pkg, 'index.js'), `module.exports = ${JSON.stringify(ramps)};`);
+  if (type) for (const [n, code] of Object.entries(type)) {
+    const at = join(dir, 'node_modules', '@acme', n); mkdirSync(at, { recursive: true });
+    writeFileSync(join(at, 'package.json'), JSON.stringify({ name: `@acme/${n}`, main: 'index.js' })); writeFileSync(join(at, 'index.js'), code);
+  }
   appendFileSync(join(dir, 'src', 'theme.css'), css);
   const structure = join(dir, 'src', 'figma-structure.snapshot.json'), held = JSON.parse(readFileSync(structure, 'utf8')), inIt = held.components ?? held;
   inIt['Tag - Quiet'] = { h: 32, radiusPx: [tag], strokeOnDefault: false };
@@ -39,8 +43,12 @@ async function visuals(ramps, css = '', { typeInFigma = true, tag = 0 } = {}) {
     const a = await send('Runtime.evaluate', { returnByValue: true, expression: `(() => {
       const kit = document.querySelector('#identity [data-bk-block]').parentElement, hex = /#[0-9a-f]{6}/gi;
       const pill = kit.querySelector('.cc-bk-tick-pill');
-      return { pill: pill && getComputedStyle(pill).borderTopLeftRadius, blocks: [...kit.children].map((e) => e.getAttribute('data-bk-block')), greys: [...kit.querySelectorAll('.cc-bk-wall > span')].map((e) => e.textContent),
-        sizes: [...kit.querySelectorAll('.cc-tm-px')].map((e) => Number(e.textContent)), durations: kit.querySelectorAll('.cc-bk-durs > i').length, curves: kit.querySelectorAll('.cc-bk-curve').length, layers: [...kit.querySelectorAll('.cc-bk-dp-call')].map((e) => e.textContent.slice(2)).reverse(),
+      const px = () => [...kit.querySelectorAll('.cc-tm-px')].map((e) => Number(e.textContent)), sizes = px();
+      const bps = [...kit.querySelectorAll('.cc-bk-tm-bps i')], last = bps[bps.length - 1]; if (last) last.click();
+      const wide = px();
+      const ty = [...document.querySelectorAll('#typography tr[data-ty-row]')].map((e) => e.innerText || e.textContent);
+      return { bps: bps.map((e) => e.textContent), wide, ty, pill: pill && getComputedStyle(pill).borderTopLeftRadius, blocks: [...kit.children].map((e) => e.getAttribute('data-bk-block')), greys: [...kit.querySelectorAll('.cc-bk-wall > span')].map((e) => e.textContent),
+        sizes, durations: kit.querySelectorAll('.cc-bk-durs > i').length, curves: kit.querySelectorAll('.cc-bk-curve').length, layers: [...kit.querySelectorAll('.cc-bk-dp-call')].map((e) => e.textContent.slice(2)).reverse(),
         shown: [...new Set((kit.textContent.match(hex) || []).map((h) => h.toLowerCase()))],
         held: [...new Set((JSON.stringify([window.CC_DATA.allVars, window.CC_DATA.coloursFromPackage || []]).match(hex) || []).map((h) => h.toLowerCase()))] };
     })()` }, sessionId);
@@ -65,7 +73,18 @@ test('a system with more than the page shows gets the page’s own share of it, 
   const v = await visuals({ blue: BLUE }, `\n:root { ${many} }\n.banner { --ac-heading-07-font-size: 3.375rem; --ac-heading-07-line-height: 1.19; --ac-productive-heading-07-font-size: 54px; --ac-productive-heading-07-line-height: 1.2; --ac-body-01-font-size: 0.875rem; --ac-body-01-font-weight: 400; }\n`, { typeInFigma: false, tag: 16 });
   assert.ok(parseFloat(v.pill) > 100, `a tag round at its own height is a pill: ${v.pill}`);
   assert.deepEqual([v.durations, v.curves], [6, 4]);
+  assert.deepEqual(v.bps, [], 'no breakpoint to choose where none changes a size');
   assert.deepEqual(v.sizes, [54, 14], 'text styles Figma does not hold, at the sizes the CSS gives them, even set inside one component');
   assert.ok(v.blocks.length > 0 && !v.blocks.includes('greys'), v.blocks.join());
   assert.deepEqual(v.blocks, ORDER.filter((b) => v.blocks.includes(b)));
+});
+
+test('text styles that change by breakpoint in the system’s own type package do so in Visuals and on the Typography page', { skip, timeout: budget(300000) }, async () => {
+  const css = '\n:root { --ac-heading-07-font-size: 2rem; --ac-heading-07-line-height: 1.25; --ac-body-01-font-size: 14px; --ac-body-01-line-height: 1.4; }\n';
+  const v = await visuals({ blue: BLUE }, css, { typeInFigma: false, type: { layout: "exports.breakpoints = { sm: { width: '20rem' }, md: { width: '42rem' }, max: { width: '99rem' } };",
+    type: "exports.heading07 = { fontSize: '2rem', lineHeight: 1.25, breakpoints: { md: { fontSize: '3rem' }, max: { fontSize: '4rem', lineHeight: 1.1 } } }; exports.body01 = { fontSize: '14px', lineHeight: 1.4 };" } });
+  assert.deepEqual(v.bps, ['SM', 'MD', 'MAX']);
+  assert.deepEqual([v.sizes, v.wide], [[32, 14], [64, 14]], 'the largest grows, the body stays');
+  assert.equal(v.ty.length, 2);
+  assert.match(v.ty[0].replace(/\s+/g, ' '), /heading 07.*4rem → 2rem.*1\.1 → 1\.25/);
 });
