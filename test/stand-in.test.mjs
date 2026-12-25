@@ -1,0 +1,78 @@
+// What the control center draws in a component's place, when its own code did not draw, is never judged as the
+// component: no accessibility finding of it, in the page or in the audit, and the page says why it was not tested. One
+// that draws but shows nothing as it is set (a closed panel) says that too. The system is invented.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } from '../lib/cdp.mjs';
+import { STAND_INS_AWAY } from '../lib/a11y-check.mjs';
+import { budget, tempDir } from './helpers.mjs';
+
+const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
+const TOOLS = join(ENGINE, 'test', '.react-tools', 'node_modules');
+const CHROME = findChrome({ playwright: true });
+const NO_CHROME = !CHROME || typeof WebSocket === 'undefined' ? 'no Chrome available' : false;
+const SKIP = NO_CHROME || (existsSync(join(TOOLS, 'vite')) ? false : 'no React build tools (npm ci --prefix test/.react-tools)');
+
+const open = async (file, fn) => {
+  const browser = await launchChrome(CHROME, { tmpPrefix: 'stand-in-' });
+  try {
+    const { send, close } = await connectCDP(browser.wsUrl);
+    const { sessionId } = await openPage(send, file);
+    assert.equal(await waitForTrue(send, sessionId, FILE_PAGE_LOADED), true);
+    await fn(async (expression) => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId); assert.ok(!r.exceptionDetails, r.exceptionDetails?.exception?.description); return r.result.value; },
+      (expression) => waitForTrue(send, sessionId, expression, { attempts: 1200, intervalMs: 50, tolerateErrors: true }));
+    close();
+  } finally { browser.kill(); }
+};
+
+test('the audit takes each stand-in off the page before it checks, and keeps which and why', { skip: NO_CHROME }, async () => {
+  const file = join(tempDir('stand-ins-'), 'p.html');
+  writeFileSync(file, `<!doctype html><title>p</title><body><main>
+    <section id="c-tile"><h2>Tile</h2><div class="pg-preview"><div class="tile"><button></button></div></div></section>
+    <section id="c-shelf"><h2>Shelf</h2><div class="pg-preview"><div class="shelf" data-cc-standin="Cannot read low"><button></button></div></div></section></main></body>`);
+  await open(pathToFileURL(file).href, async (run) => {
+    const said = await run(STAND_INS_AWAY);
+    assert.equal(said.length, 1);
+    assert.match(said[0][0], /shelf/i); assert.equal(said[0][1], 'Cannot read low');
+    assert.equal(await run(`document.querySelectorAll('.shelf button').length`), 0);
+    assert.equal(await run(`document.querySelectorAll('.tile button').length`), 1, 'what was drawn from its code stays');
+  });
+});
+
+test('in the page: a component its code could not draw has no finding and says why, a closed one says so', { skip: SKIP, timeout: budget(300000) }, async () => {
+  const dir = tempDir('stand-in-page-');
+  symlinkSync(TOOLS, join(dir, 'node_modules'), 'dir');
+  const files = {
+    'src/components/AcmeTile.jsx': "import './acme.css';\nexport function AcmeTile({ size = 'm' }) { return <div className={'acmeTile acmeTile--' + size}><button type=\"button\"></button></div>; }",
+    'src/components/AcmeShelf.jsx': "import './acme.css';\nimport { far } from 'acme-not-installed';\nexport function AcmeShelf({ size = 'm' }) { return <div className={'acmeShelf acmeShelf--' + size}><button type=\"button\"></button><b>{far}</b></div>; }",
+    'src/components/AcmeDrawer.jsx': "import './acme.css';\nexport function AcmeDrawer({ open = false }) { return <div className={'acmeDrawer' + (open ? ' acmeDrawer--open' : '')}><p>Words</p></div>; }",
+    'src/components/acme.css': '.acmeTile, .acmeShelf { padding: 8px; } .acmeDrawer { height: 0; overflow: hidden; } .acmeDrawer--open { height: 80px; }',
+    'src/styles/tokens.css': ':root { --acme-space: 8px; }\n',
+    'vite.config.js': "import react from '@vitejs/plugin-react';\nexport default { plugins: [react()] };\n",
+    'package.json': JSON.stringify({ name: 'acme-react', private: true, type: 'module', dependencies: { react: '19', 'react-dom': '19' }, devDependencies: { vite: '8', '@vitejs/plugin-react': '5' } }),
+    'ds-config.json': JSON.stringify({ name: 'Acme', paths: { themeCSS: 'src/styles/tokens.css' } }),
+  };
+  for (const [f, t] of Object.entries(files)) { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), t); }
+  spawnSync('git', ['init', '-q'], { cwd: dir });
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake', '--no-publish'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME } });
+  const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
+  assert.ok(existsSync(page), r.stdout + r.stderr);
+  const seen = {};
+  for (const n of ['AcmeTile', 'AcmeShelf', 'AcmeDrawer']) await open(`${pathToFileURL(page).href}#c-${n}`, async (run, wait) => {
+    assert.equal(await wait(`!!(document.getElementById('c-${n}') || {})._play`), true, n);
+    if (n === 'AcmeDrawer') assert.equal(await wait(`!!document.querySelector('#c-${n} .pg-bare:not([hidden])')`), true, 'a closed panel is said');
+    await run(`new Promise((done) => { const s = document.getElementById('c-${n}'); const go = () => (s._a11yRun ? s._a11yRun(() => done(true)) : setTimeout(go, 50)); go(); })`);
+    seen[n] = await run(`document.querySelector('#c-${n}').textContent`);
+  });
+  const issues = /Issues \([1-9]/;   // the button with no name, in both
+  assert.match(seen.AcmeTile, issues, 'the same fault in one its code drew is said');
+  assert.doesNotMatch(seen.AcmeShelf, issues, 'never the stand-in\'s');
+  assert.match(seen.AcmeShelf, /Not drawn/);
+  assert.match(seen.AcmeShelf, /acme-not-installed/);
+  assert.match(seen.AcmeDrawer, /Nothing shows as it is set now\. AcmeDrawer is closed, or empty, until something opens or fills it\./);
+  assert.doesNotMatch(seen.AcmeTile, /Nothing shows as it is set now/);
+});

@@ -210,3 +210,116 @@ const label = figma.selectedInstance.getString('Label')
 export default { example: figma.code\`<TileOne><template v-slot:icon>\${icon}</template><template #default>\${label}</template></TileOne>\` }`, 'One.figma.js')[0];
   assert.deepEqual(vue.props.map(say), ['Icon→icon:value slot', 'Label→default:value slot']);
 });
+
+test('the template form with a named instance, a value function, choices and several examples is read like the long one', () => {
+  const [m] = parseConnectFile(`// url=https://www.figma.com/design/KEY/?node-id=12-34
+// component=Tile
+import figma from 'figma';
+
+const instance = figma.selectedInstance;
+
+function getSize() {
+  return instance.getEnum('Size', {
+    Large: 'lg',
+    Small: 'sm',
+  });
+}
+
+function createTemplate() {
+  const isSkeleton = instance.getEnum('State', { Skeleton: true });
+  if (isSkeleton) {
+    const size = getSize();
+    return { example: figma.code\`<TileSkeleton\${figma.helpers.react.renderProp('size', size)} />\` };
+  }
+  const text = instance.getString('Tile text');
+  const helper = instance.getBoolean('Show helper')
+    ? instance.getString('Helper text')
+    : undefined;
+  const size = getSize();
+  const icon = instance
+    .getInstanceSwap('Swap icon')
+    ?.executeTemplate().example;
+  return {
+    example: figma.code\`<Tile\${figma.helpers.react.renderProp(
+      'helperText',
+      helper
+    )}\${figma.helpers.react.renderProp('size', size)}\${figma.helpers.react.renderProp('icon', icon)}>\${figma.helpers.react.renderChildren(text)}</Tile>\`,
+  };
+}
+export default createTemplate();
+`, 'Tile.figma.ts');
+  assert.equal(m.nodeId, '12:34');
+  assert.equal(m.tag, 'Tile');
+  const by = (figma) => m.props.filter((p) => p.figma === figma && p.code);
+  assert.deepEqual(by('Size').map((p) => [p.code, p.role, p.values]), [['size', 'value', { Large: 'lg', Small: 'sm' }]]);
+  assert.deepEqual(by('Helper text').map((p) => [p.code, p.role]), [['helperText', 'value']]);
+  assert.deepEqual(by('Show helper').map((p) => [p.code, p.role]), [['helperText', 'condition']]);
+  assert.deepEqual(by('Swap icon').map((p) => p.code), ['icon']);
+  assert.deepEqual(by('Tile text').map((p) => [p.code, p.slot]), [['default', true]]);
+});
+
+test('a component is drawn with the props its Code Connect file gives Figma\'s, in the code\'s words', async () => {
+  const { asCode } = await import('../lib/component-harness.mjs');
+  const connect = [
+    { figma: 'Style', code: 'kind', kind: 'enum', role: 'value', values: { Primary: 'primary', Quiet: 'quiet' } },
+    { figma: 'Size', code: 'size', kind: 'enum', role: 'value', values: { Large: 'lg', Small: 'sm' } },
+    { figma: 'State', code: 'invalid', kind: 'enum', role: 'value', values: { Error: 'true' } },
+    { figma: 'State', code: 'invalidText', kind: 'enum', role: 'condition', values: { Error: 'true' } },
+    { figma: 'Error text', code: 'invalidText', kind: 'string', role: 'value' },
+    { figma: 'Tile text', code: 'default', kind: 'string', role: 'value', slot: true },
+  ];
+  const api = { props: { kind: { options: ['primary', 'quiet'] }, size: { options: ['sm', 'lg'] }, invalid: { type: 'boolean' }, invalidText: {}, renderIcon: { holds: { kind: 'component' } } } };
+  const figma = { Style: 'Primary', style: 'Primary', Size: 'Large', size: 'Large', State: 'Enabled', state: 'Enabled', 'Error text': 'Wrong', errorText: 'Wrong', 'Tile text': 'Hello', tileText: 'Hello', Icon: true, icon: true };
+  assert.deepEqual(asCode(figma, api, connect, { children: true }), { kind: 'primary', size: 'lg', children: 'Hello' });
+  assert.deepEqual(asCode({ ...figma, State: 'Error', state: 'Error' }, api, connect), { kind: 'primary', size: 'lg', invalid: true, invalidText: 'Wrong' });
+  assert.equal(asCode({ ...figma, size: 'sm' }, api, connect).size, 'sm', 'a case that says it in the code\'s own words is left so');
+});
+
+test('a component named as an HTML element is still one, and a part of the example written apart is read in it', () => {
+  const [m] = parseConnectFile(`// url=https://www.figma.com/design/KEY/?node-id=5-6
+// component=Link
+import figma from 'figma';
+const instance = figma.selectedInstance;
+const words = instance.getString('Words');
+const note = instance.getBoolean('Has note') ? instance.getString('Note') : undefined;
+const body = figma.code\`\${figma.helpers.react.renderChildren(words)}\${note ? figma.code\` \${figma.helpers.react.renderChildren(note)}\` : ''}\`;
+export default { example: figma.code\`<Link href="#">
+  \${body}
+</Link>\` };
+`, 'Link.figma.ts');
+  assert.equal(m.tag, 'Link');
+  const of = (figma, role) => m.props.some((p) => p.figma === figma && p.code === 'default' && p.slot && p.role === role);
+  assert.ok(of('Words', 'value') && of('Note', 'value') && of('Has note', 'condition'), JSON.stringify(m.props));
+});
+
+test('a helper by its own name, a tag chosen between two and an arrow in an attribute are read', () => {
+  const [m] = parseConnectFile(`// url=https://www.figma.com/design/KEY/?node-id=7-8
+// component=Tile
+import figma from 'figma';
+const instance = figma.selectedInstance;
+const { renderProp } = figma.helpers.react;
+const wide = instance.getEnum('Wide', { True: true });
+const words = instance.getString('Words');
+const size = instance.getEnum('Size', { Large: 'lg' });
+const tag = wide ? 'WideTile' : 'Tile';
+export default { example: figma.code\`<\${tag} items={[{ id: 'a' }]} name={(item) => (item ? item.text : '')}\${renderProp('words', words)}\${renderProp('size', size)} />\` };
+`, 'Tile.figma.ts');
+  assert.equal(m.tag, 'Tile');
+  assert.deepEqual(m.props.filter((p) => p.role === 'value' && p.code).map((p) => [p.figma, p.code]), [['Words', 'words'], ['Size', 'size']]);
+});
+
+test('what an example writes the same for every case is given to the component drawn', async () => {
+  const { literalProps } = await import('../lib/code-connect-map.mjs');
+  const text = "example: figma.code`<Panel open label=\"Actions\" rows={3} items={[{ id: 'a', text: 'One' }]} onClose={() => {}} title={${title}} ${figma.helpers.react.renderProp('size', size)} wide>\n <Row dense />\n</Panel>`";
+  assert.deepEqual(literalProps(text, 'Panel'), { open: true, label: 'Actions', rows: 3, items: [{ id: 'a', text: 'One' }], wide: true }, 'a handler and what Figma gives are left out, and so is what it holds');
+  assert.deepEqual(literalProps(text, 'Pan'), {});
+});
+
+test('a condition that picks between two fixed texts gives each side its own words, never the on or off itself', () => {
+  const prop = (name, value) => "${figma.helpers.react.renderProp('" + name + "', " + value + ')}';
+  const text = ['// url=https://www.figma.com/design/AbC/tileMenu?node-id=1-2', "import figma from 'figma'", "const open = figma.selectedInstance.getBoolean('open')",
+    'export default { example: figma.code`<TileMenu' + prop('label', "open ? 'Close menu' : 'Open menu'") + prop('isOpen', 'open') + ' />` }'].join('\n');
+  const of = (code) => parseConnectFile(text, 'tileMenu.figma.ts').flatMap((m) => m.props).find((x) => x.code === code);
+  assert.deepEqual(of('label').values, { true: 'Close menu', false: 'Open menu' });
+  assert.equal(of('isOpen').values, undefined, 'the on or off itself, where the code takes it');
+});

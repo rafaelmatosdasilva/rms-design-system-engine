@@ -163,6 +163,8 @@
           if (was && was !== now) { var y = window.scrollY; html.style.display = 'none'; void html.offsetHeight; html.style.display = ''; window.scrollTo(0, y); }
         }
       }
+      // The galleries' tiles in the mode the components on them are drawn in now.
+      if (scope === html) Array.prototype.forEach.call(document.querySelectorAll('.cc-thumb'), function (at) { if (at.querySelector('.cc-thumb-live')) stageMode(at); });
     }
     function schemeOf(axis, value) { var d = axis.values.filter(function (v) { return v.value && /dark|night/i.test(v.label + ' ' + v.value); })[0]; return d ? (value === d.value ? 'dark' : 'light') : ''; }
     function effective(axis, scope) {

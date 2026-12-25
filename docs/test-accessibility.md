@@ -68,6 +68,14 @@ The check is against WCAG 2.2 at level A and AA. axe-core's rules run in the sam
 - **A part inside its parent.** A part written for its parent's context (an autocomplete's option, a list's item)
   throws or draws nothing on its own. When it does, it is drawn again inside the component its name says it belongs
   to (`ActionListItem` inside `ActionList`).
+- **A React part with no page of its own.** One shown only inside a whole (a table's cell, a header's panel) is drawn
+  with the props and the context your stories give it there, without the whole round it.
+- **Only the component itself.** When a component's own code cannot be drawn, the control center shows what it can read
+  of it, says it is not drawn and why, and tests nothing on it: a finding there would be about the stand-in. One that
+  shows nothing as it is set (a closed panel) says that too.
+- **What only its page can give.** A component drawn alone is not blamed for its place: a tree's item with no tree round
+  it, or a password field that takes its `autocomplete` from the page that uses it. One that cannot take it still is. Nor is a search
+  field closed to its icon, which its script opens as it takes the focus: that is said, to check where it is used.
 - **Why a React component did not draw.** What it threw while React drew it is said, and so is a case that drew
   nothing with the props it was given (a closed dialog, tabs with no tabs), each with how many of its cases it hits.
 - **Your components.** On a page you name, your control center or your built pages. React and Vue components with no page to open are rendered straight from their own code, in each Figma variant, with no dev server.
@@ -271,6 +279,7 @@ A focus outline taken off a class counts as put back when a more specific rule s
 
 A control's parts are checked with it: the label tied to its field, the error joined by `aria-describedby` while it shows (with `aria-invalid` set), the hint joined the same way, the indicator (a check, a chevron) silent for screen readers, the + and - of a stepper each with a name. Figma's layer annotations say which layer is which part ("role: label"); where nobody annotated them, the layers' own names say it (Label, Error message, Helper text, Chevron, Plus), and the finding says it was read from the name. The accessibility spec offered to Figma lists the parts the code's markup shows, so annotating them is one approval away. Before any browser, a field's own source is read for the same wiring (a `<label>` tied with `for` or wrapping the field, the error and hint joined with `aria-describedby`, `aria-invalid` while the error shows, an indicator with `aria-hidden`), and what is missing is said with the role check.
 
+- **A field in error says so itself.** A component set as invalid (`invalid`, `error` or `data-invalid`) whose own input has no `aria-invalid="true"` is reported, with the input inside its shadow root or beside it: a screen reader reads the input, never the component round it.
 - **On the build sheet.** A component still to build lists its parts: each with its role, what it owes the control, and where that is checked once it exists (read in its source, then tried in the browser, or tried in the browser only).
 - **A label across a shadow root.** A label outside another component, whose control sits inside that component's shadow root, cannot be tied by any id: browsers do not reach into a shadow root yet. It is said apart, as wiring no browser makes yet (an advisory, in the source check and in the browser), never as a plain failure.
 
@@ -279,6 +288,10 @@ A control's parts are checked with it: the label tied to its field, the error jo
 Run on the control center, it also opens each product's built page whole, with every rule, axe-core's heading order and landmarks among them. On a whole page the Tab walk also says when the focus goes back up the page within a column (2.4.3) and when it lands on a control no one can see (2.4.7). `a11y.products: false` leaves the products out.
 
 Findings are named after the product and listed on the Status page under Products.
+
+### Inside Web Components
+
+A page given by its address (`--url`, `a11y.urls`, a page on the dev server) is checked inside its components too: what a custom element draws in its open shadow root is read as any other part of the page is, and what is put in a slot is measured on what the component paints behind it. While it is checked, each component's own code runs as it does for a person. A closed shadow root cannot be read by any page script, so what it holds is not checked.
 
 ### Pages and flows
 
@@ -668,6 +681,7 @@ Some problems belong to the Figma file. They are found in Figma alone, before an
 - **Pairs the system makes.** A text colour is also measured on the background its name pairs it with, and on every surface when nothing is drawn under it.
 - **Not measured, said.** A text on nothing its own component paints, when no surface is known, is said to be unmeasured, never passed. The surfaces are the colours named as one (`surface/…`, `background/…`, an app's own background such as `appBackground`), or the ones `a11y.surfaces` in `ds-config.json` names.
 - **Focus.** An interactive component with no focus state, so the code has to invent the focus ring.
+- **Focus inside a component made of parts.** An accordion or a time picker is focused on a part inside it. When that part draws its focus, nothing is asked. When the layers inside were not read, it is said as advice, to check, never as a missing state.
 - **Focus on each item of a group.** Tabs, radios, segments and a menu's items take focus one by one, so the focus state belongs on the item. An item with no focus state is found, named with the group it is in, even when its name says no control. A group whose items all draw focus needs no focus state of its own.
 - **Focus ring.** A ring drawn in the focus state is held to 3:1 against every surface, in every mode.
 - **A control's edge.** A field, a dropdown, a checkbox, a radio, a switch or a slider is found by its edge, not its words. A name that could mean something else (a toggle, a stepper, a field shown read-only) counts only when the code confirms an input. The capture reads these edges for the components whose name says they take input, so the answers Figma sends stay small. In each variant that is not disabled, at least one of its layers (its fill or its border) must reach 3:1 against what is painted under it, in every mode (WCAG 1.4.11). On nothing of its own, it is held against every surface the system defines. A button or a chip with its own words needs no edge.

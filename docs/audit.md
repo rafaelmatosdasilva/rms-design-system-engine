@@ -969,6 +969,10 @@ A screen that lays its own control over a component (a clear button over a text 
 - **A variable's shorthand reads as its utility.** `p-(--spacing-xl)` draws what `p-xl` draws, so it is compared as `p-xl`. A variable outside the utility's namespace (`w-(--card-width)`) is kept as written, and is never a literal value.
 - A class with a value in brackets (`rounded-[4px]`, `bg-[#b42318]`) steps outside the theme. When your `@theme` has the same value, it names the utility to write. Otherwise it says the value is not in the design system.
 - `--init` sees a Tailwind theme and sets `"namingConvention": { "preset": "tailwind" }`. Figma's token names are then matched to the theme's own (`surface/base/color` to `--color-surface-base`), and a theme variable used through its utility counts as used.
+- The first capture also reads a CSS whose variables all start with one word (`--acme-…`), and Figma folders that only group (`Edge/edge-calm` is `--acme-edge-calm`). It sets `prefix` and `dropRestatedFolders` in `namingConvention`. A folder the name does not say again is kept, so `Chip/Mint/chip-ink` is never read as `--acme-chip-ink`.
+- Figma's Code Connect files are read in both of their forms. In the newer one, a file may give the selected instance a name, choose a value from two properties, and write one example for loading and another for the component: each Figma property is still paired with the prop it fills.
+- React, Lit, Angular and Vue components are drawn with the props their Code Connect files give Figma's, in the code's own words (Style=Primary as kind="primary"), and a property the code does not take is not handed to it.
+- A prop's values are read from the file's own types and constants, a list written once and used by name included.
 
 #### shadcn/ui
 
@@ -1150,6 +1154,8 @@ Every gate reads your theme and app CSS through one reader, so they all see the 
 - **Data is up to date.** You are checking against today's Figma, not an old copy.
 - **Figma frame unchanged.** The design still looks like the version you approved.
 - **Token values match.** Colours, sizes and fonts, in every mode. A colour in a collection that also holds sizes is compared as a colour, so `#0037fa`, `#0037FA` and `#0037faff` are the same.
+  - **A missing name is not a wrong colour.** The count says apart how many tokens have another value and how many have no variable of their name.
+  - **The same colour under another name.** A Figma colour the code has no variable for is told which variable has that colour in every mode, when at least half of the words in the variable's name are in the token's. It stays a difference until a person maps the two.
 - **Text styles match.** Every field of every text style is compared with the code: size, weight, line height, letter spacing and case.
   - A field bound to a token in Figma is paired with the code's token of the same name, by the naming convention. Every style that binds it is compared, with no map entry.
   - A `TYPO` entry in `design-system-engine-map.mjs` still wins. It may name one style (`'s/regular'`), a scale whose every style it feeds (`'s'`), or a list.
@@ -1183,6 +1189,8 @@ A collection whose values change with a mode (a sizing collection per breakpoint
   - A paint made only of the tokens of a component Figma nests inside (a divider drawn as a `::after` line) belongs to that part. `knownPhantomFillExceptions` names a selector allowed one.
 - **All states are built.** Hover, disabled, selected and the rest, each with the right values.
 - **Component props match Figma.** The same names, defaults and choices, spelled exactly the same.
+  - **Under another name.** Before a property is called missing, the check looks for a prop that says the same in other words (Figma's `Error text`, the code's `invalidText`) and can hold what Figma's holds. It is offered as a yes or a no and never counts as a match.
+  - **On a part beside it.** A property the component's own code lacks may be on a component it is used with (a picker's label on its input). The row names that component, and it stays a difference.
   - `Size` and `size` are two prop names, and the finding shows the letters that differ (`letter case S → s`).
   - `L` and `large` are two values, and the finding says which code value it most likely is.
   - The catalog tells AI tools the right name for each wrong one they are likely to guess (`error` → `danger`).
@@ -1216,7 +1224,7 @@ A collection whose values change with a mode (a sizing collection per breakpoint
   - **Each story against its own variant.** A story's args say which Figma variant it shows (`size: 'Large'` is `size=Large`). The component's base values are measured on a story that shows Figma's default variant, and every other story is measured as drawn and held to the variant it shows: *`button` → `height (size=Large, story Large)`: Figma `44`, the code `36px`*.
   - **A story Figma has nothing for is named,** never compared: an option Figma does not list, or a state it never draws.
   - **Never read as your code.** The built Storybook is Storybook's own bundle: the lint and every other reader of your code pass over it, as they do `dist`.
-- **With your own React.** A React system with React installed has its components drawn by your own build, every Figma variant on one page, with their state, context and portals run: a component drawn nowhere else is measured as React draws it, in every mode, rather than from its JSX read as text.
+- **With your own React.** A React system with React installed has its components drawn by your own build, every Figma variant on one page, with their state, context and portals run: a component drawn nowhere else is measured as React draws it, in every mode, rather than from its JSX read as text. One that shows nothing alone (a list with no items, a table with no rows) is drawn as its own Storybook story shows it.
 - **With your own Lit, Angular or custom elements.** The same holds for a Lit, Angular or plain Web Components system: its own build draws every Figma variant on a page of its own, and each component is measured as it draws, with or without a control center built.
   - A Lit component or a custom element is measured inside its shadow root.
   - **A large library, whole.** What the browser drew is read back a piece at a time, so a library whose cases and styles come to many megabytes is measured as drawn, never quietly read from its templates instead.

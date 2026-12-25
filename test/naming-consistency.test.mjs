@@ -12,7 +12,7 @@ test('a name is read for its words and its style; a single word fits every style
   assert.deepEqual(stylesOf('iconContent'), ['camel']);
   assert.deepEqual(stylesOf('LabelContent'), ['pascal']);
   assert.deepEqual(stylesOf('label content'), ['lowerWords']);
-  assert.deepEqual(stylesOf('Label'), ['title', 'pascal']);
+  assert.deepEqual(stylesOf('Label'), ['title', 'sentence', 'pascal']);
   assert.deepEqual(stylesOf('show-Icon'), [], 'mixed fits none');
   assert.equal(inStyle('show-Icon', 'title'), 'Show Icon');
   assert.equal(inStyle('Show CloseButton', 'kebab'), 'show-close-button');
@@ -48,4 +48,12 @@ test('a naming difference reads plainly, belongs to its component, and the Figma
 test('an opacity difference is said in percent, never in pixels', () => {
   assert.equal(plainDifference('badge background opacity: Figma 0.08, rendered 0.12'), 'The background opacity is 8% in Figma and 12% in the code.');
   assert.match(plainDifference('badge background opacity (Type=Warning): Figma 0.08, rendered 0.15 via --badge-background-warning  (.badge.medium · theme.css:12)'), /^When Type is Warning, the background opacity is 8% in Figma and 15% \(from --badge-background-warning\) in the code\./);
+});
+
+test('Sentence case is a convention of its own, and a style few names follow is none', () => {
+  const comp = (names) => ({ components: { tile: { properties: Object.fromEntries(names.map((n) => [n, {}])) } } });
+  const r = namingFindings(comp(['Show icon', 'Tile name', 'Size', 'Read-only text', 'AI label', 'Show Badge']));
+  assert.equal(r.props.style, 'sentence');
+  assert.deepEqual(r.findings.map((f) => [f.name, f.want]), [['Show Badge', 'Show badge']]);
+  assert.equal(namingFindings(comp(['Show-Icon', 'Tile_Name', 'Row-Count', 'show icon'])).props, null);
 });
