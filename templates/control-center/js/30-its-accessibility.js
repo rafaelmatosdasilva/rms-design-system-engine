@@ -506,7 +506,7 @@
     ['WCAG', function (x) { return x.r.k ? x.r.k.sc.split('.').map(function (n) { return ('000' + n).slice(-3); }).join('.') : 'zzz' + x.r.kind; }, function (x) { return ISSUE_CELL.kind(x.r); }, 'cc-a11y-sc'],
     // What a row affects: a component, linked, or the system as a whole, for what is owed across it (the owner's,
     // 1 December 2026: those were a table of their own).
-    ['Affects', function (x) { return x.c.system ? '' : x.c.name.toLowerCase(); }, function (x) { return x.c.system ? '<td>System</td>' : '<td><a class="cc-uses-link" href="#' + esc(cid(x.c.name)) + '">' + esc(x.c.name) + '</a></td>'; }, 'cc-a11y-comp'],
+    ['Affects', function (x) { return x.c.system && x.c.name === 'System' ? '' : x.c.name.toLowerCase(); }, function (x) { return x.c.system ? '<td>' + esc(x.c.name) + '</td>' : '<td><a class="cc-uses-link" href="#' + esc(cid(x.c.name)) + '">' + esc(x.c.name) + '</a></td>'; }, 'cc-a11y-comp'],
     // No Level column: the criterion's name already says its level, "2.1.1 Keyboard (A)" (the owner's, 1 December 2026).
     ['Who acts', function (x) { return a11yWhoOf(x.r).toLowerCase() || 'zzz'; }, function (x) { return ISSUE_CELL.whoCell(x.r); }, 'cc-a11y-who'],
     ['Status', function (x) { return A11Y_ORDER[x.r.st]; }, function (x) { return ISSUE_CELL.status(x.r); }, 'cc-a11y-st'],
@@ -573,7 +573,7 @@
     var rows = [];
     COMPONENTS.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (c) { a11yPageRows(c).forEach(function (x) { rows.push(x); }); });
     // What is owed across the system (no one component), in the same table, its Affects saying System.
-    (A11Y_SYS || []).forEach(function (r) { rows.push({ r: r, c: { name: 'System', system: true } }); });
+    (A11Y_SYS || []).forEach(function (r) { rows.push({ r: r, c: { name: (r.from && r.from.part) || 'System', system: true } }); });
     return rows.sort(function (p, q) { return A11Y_ORDER[p.r.st] - A11Y_ORDER[q.r.st] || (TODO_NO[p.r.key] || 1e9) - (TODO_NO[q.r.key] || 1e9) || p.c.name.localeCompare(q.c.name); });
   }
   // The table's rows brought up to date where they are: a row whose result changed gets its own cells again, in its
