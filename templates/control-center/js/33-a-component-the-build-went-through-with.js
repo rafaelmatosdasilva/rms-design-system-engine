@@ -2382,7 +2382,7 @@ var pgSelN = 0;
     function refresh() {
       if (anatZoom !== 1) zoomWidth();   // zoomed: its own width as this mode and these props draw it
       setTimeout(placeW, 0);   // the width handles follow what is drawn
-      setTimeout(sayBare, 0);   // and whether anything shows
+      setTimeout(function () { sayBare(); }, 0);   // and whether anything shows
       // The stage takes the colour mode set here, its surface and checker light or dark with the component on it.
       var stageBg = sec.querySelector('.pg-preview-col'); if (stageBg) stageBg.style.colorScheme = '';   // read as the system says it, never as it was set here before
       var stageCs = drawnScheme(preview);   // a system that names no colour scheme too: its own text colour says which
@@ -2607,7 +2607,7 @@ var pgSelN = 0;
     }
     // One that shows nothing as it is set (a panel closed until something opens it, a menu with nothing in it): said, so
     // an empty stage is not taken for a drawing that failed. Read once it is laid out.
-    var bareEl = null;
+    var bareEl = null, bareAgain = 0;
     function drawsNothing(root) {
       return ![root].concat(Array.prototype.slice.call(root.querySelectorAll('*'))).some(function (n) {
         if (n.tagName === 'STYLE' || n.checkVisibility && !n.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
@@ -2616,15 +2616,18 @@ var pgSelN = 0;
         return true;
       });
     }
-    function sayBare() {
+    function sayBare(again) {
       if (drawingVariants || probing || checking || !cur || !controlsEl || !preview.getClientRects().length) return;
       var on = cur.isConnected && !cur.shadowRoot && drawsNothing(cur);
+      // Read while the page was still coming in, everything is unseen for a moment: asked again before it stands.
+      if (again !== true) bareAgain = 0;
+      if (on && bareAgain++ < 4) setTimeout(function () { sayBare(true); }, 250);
       if (!on && !bareEl) return;
       if (!bareEl) { bareEl = document.createElement('p'); bareEl.className = 'pg-ctl-none pg-bare'; bareEl.setAttribute('role', 'status'); controlsEl.parentNode.insertBefore(bareEl, controlsEl.nextSibling); }
       bareEl.textContent = on ? 'Nothing shows as it is set now. ' + c.name + ' is closed, or empty, until something opens or fills it.' : '';
       bareEl.hidden = !on;
     }
-    if (window.ResizeObserver) new ResizeObserver(sayBare).observe(preview);   // once its page is opened, the first time it is laid out
+    if (window.ResizeObserver) new ResizeObserver(function () { sayBare(); }).observe(preview);   // once its page is opened, the first time it is laid out
     function inspect(e) {
       if (inspecting && !anatQueued) { anatQueued = true; requestAnimationFrame(function () { anatQueued = false; drawAnatomy(); }); }
       var el = (c.cls && (e.classList.contains(clsName(c)) ? e : e.querySelector(clsSel(clsName(c))))) || e;
