@@ -111,7 +111,7 @@ test('in Chrome: the Figma card says it is out of date, with the request to send
         const at = () => old.map((c) => { const y = c.getBoundingClientRect(); return [y.height, ...['.cc-health-label', '.cc-health-num', '.cc-bold-bar', '.cc-health-go'].map((q) => c.querySelector(q).getBoundingClientRect().top - y.top)].map((n) => Math.round(n * 100) / 100); });
         const after = document.querySelector('#${section} .cc-todo-head'), below = () => after && Math.round(after.getBoundingClientRect().top * 100) / 100;
         const covers = old.filter((c) => { const f = c.querySelector('.cc-health-flag').getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(c.querySelector('.cc-health-label')); const l = r.getBoundingClientRect(); return f.left < l.right && f.right > l.left && f.top < l.bottom && f.bottom > l.top; }).length;
-        const cut = old.filter((c) => { const row = c.parentNode, f = c.querySelector('.cc-health-flag').getBoundingClientRect(); return getComputedStyle(row).overflowY !== 'visible' && f.bottom > row.getBoundingClientRect().bottom; }).length;
+        const cut = old.filter((c) => { const row = c.parentNode, b = c.querySelector('.cc-outdated-act'); b.focus({ focusVisible: true }); const k = getComputedStyle(b), ring = parseFloat(k.outlineWidth) + parseFloat(k.outlineOffset); b.blur(); return getComputedStyle(row).overflowY !== 'visible' && b.getBoundingClientRect().bottom + ring > row.getBoundingClientRect().bottom + 0.01; }).length;
         const flagged = at(), flaggedBelow = below();
         old.forEach((c) => { c.classList.remove('is-outdated'); c.querySelector('.cc-health-flag').remove(); });
         const fill = (el) => getComputedStyle(el).backgroundColor;
@@ -121,7 +121,7 @@ test('in Chrome: the Figma card says it is out of date, with the request to send
       assert.deepEqual(seen.flagged, seen.plain, `${where}: the card holds its place`);
       assert.equal(seen.flaggedBelow, seen.plainBelow, `${where}: and so does what is under it`);
       assert.equal(seen.covers, 0, `${where}: its title is never covered`);
-      assert.equal(seen.cut, 0, `${where}: its tag is never cut`);
+      assert.equal(seen.cut, 0, `${where}: its button's focus ring is never cut`);
       if (section === 'accessibility') assert.equal(seen.old, 2, 'Level A and Level AA, both read from Figma too');
       // In light a card is the menu's colour, a shade off the page.
       assert.equal(seen.card, seen.menu, where);
