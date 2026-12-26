@@ -285,7 +285,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** Developers and AI tools build from the same spec, and nobody keeps it up to date by hand.
 
-[20 deterministic checks](documentation.md#what-the-specs-are-checked-for)
+[21 deterministic checks](documentation.md#what-the-specs-are-checked-for)
 
 [How it works](documentation.md#write-component-specs)
 

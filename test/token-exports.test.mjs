@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { exportFindings } from '../lib/export-check.mjs';
-import { styleDictionary, tokensStudio, studioType, leaves, withOtherModes, exportLines, fromVariables, wordpressTheme, wordpressFiles, mergeTheme, screenModes, resolveValue, modesOf, NS, cssVariables, scssVariables, stylesheetModel, sheetNotes, cssName, modeSelector, sourceOf, sourceLine, sourceOfTokens } from '../lib/token-exports.mjs';
+import { exportFiles, styleDictionary, tokensStudio, studioType, leaves, withOtherModes, exportLines, fromVariables, wordpressTheme, wordpressFiles, mergeTheme, screenModes, resolveValue, modesOf, NS, cssVariables, scssVariables, stylesheetModel, sheetNotes, cssName, modeSelector, sourceOf, sourceLine, sourceOfTokens } from '../lib/token-exports.mjs';
 
 const DICT = {
   $description: 'Design-system tokens (W3C DTCG). Auto-generated — do not edit by hand.',
@@ -432,4 +432,22 @@ test('the source: the Figma file and its version in every format, never a date o
   assert.equal(sourceOf({ name: 'no key' }), null);
   assert.equal(sourceOfTokens(fromVariables(vars, { from: 'code', source }).tokens), null);
   assert.doesNotMatch(cssVariables(fromVariables(vars, {}).tokens).css, /From Figma/);
+});
+
+// The Tokens page's files: a colour keeps its opacity in every format, and what could not be read is named, never written.
+test('every format keeps a translucent colour\'s opacity, and none ever holds NaN, undefined or [object Object]', () => {
+  const row = (figma, values, more = {}) => ({ figma, var: null, type: 'colour', collection: 'Look', modes: ['Dark', 'Light'], values, ...more });
+  const f = exportFiles([row('veil/color', ['#101010e0', '#fafafae0']), row('half/color', ['#NaNNaNNaN', '#ffffff']), row('lost/color', ['#NaNNaNNaN', 'undefined']),
+    row('odd/size', [{ a: 1 }, 'NaNpx'], { type: 'spacing' }), row('word', ['Banana', 'Nothing undefined here'], { type: 'text' })], { name: 'Acme' });
+  const text = JSON.stringify(f).replaceAll('Nothing undefined here', '');
+  assert.doesNotMatch(text, /NaN|undefined|\[object/);
+  assert.deepEqual(f.unread, ['lost/color', 'odd/size'], 'named, so the menu says what is in no file');
+  assert.match(f.css, /--veil-color: #101010e0;/);
+  assert.match(f.scss, /\$veil-color: #101010e0;/);
+  assert.equal(f.dtcg.veil.color.$value.alpha, 0.8784);
+  assert.equal(f.styleDictionary.veil.color.value, '#101010e0');
+  assert.equal(f.tokensStudio['Look/Light'].veil.color.value, '#fafafae0');
+  assert.match(JSON.stringify(f.wordpress), /#101010e0/);
+  assert.match(f.css, /--half-color: #ffffff;/, 'a mode with no value is left out, the token stays');
+  assert.match(f.css, /Nothing undefined here/, 'a text that only says the word is a text');
 });

@@ -1746,9 +1746,9 @@ test('a Tokens page as Figma keeps them: collections, a tree of groups, the coll
     assert.match(tpl, new RegExp("\\['" + key + "', '" + label + "', [^\\n]*'" + file + "', " + from + ', '), label);
   assert.match(tpl, /title: f\[2\] \+ tkLeft \+ tkNotes\(f\[0\]\)/, 'what the files leave out is said on each format, and what CSS and SCSS alone leave out on those two');
   assert.match(tpl, /key === 'css' \|\| key === 'scss' \? \(TF\.sheetNotes \|\| \[\]\)/);
-  assert.match(tpl, /menuButton\(\{ id: 'cc-tk-files', aria: 'Export the tokens', lead: DOWNLOAD_SVG/, 'Export is its icon alone, its name said on pointing (the owner\'s, 9 December 2026)');
+  assert.match(tpl, /menuButton\(\{ id: 'cc-tk-files', aria: theme \? 'Export the tokens of ' \+ theme\.name : 'Export the tokens', lead: DOWNLOAD_SVG/, 'Export is its icon alone, its name said on pointing (the owner\'s, 9 December 2026)');
   assert.match(tpl, /if \(!o\.label && !o\.btnCls\) btn\.classList\.add\('cc-icon-only'\)/, 'a menu button with no words is the shared square icon button');
-  assert.match(tpl, /saveFile\(f\[3\], f\[5\], f\[4\]\)/);
+  assert.match(tpl, /saveFile\(tkNamed\(f\[3\], now\), f\[5\], f\[4\]\)/);
   assert.doesNotMatch(tpl, /Download all tokens|collections: TK_COLLS\.map/, 'the engine\'s own token file is gone');
 });
 
