@@ -195,7 +195,8 @@
     var mid = kids.slice(place.before, Math.max(place.before, kids.length - place.after)), held = {};
     var main = place.names.indexOf('default') >= 0 ? 'default' : place.names[0], pic = place.names.filter(function (n) { return /icon|glyph|symbol/i.test(n); })[0];
     place.names.forEach(function (n) { held[n] = []; });
-    mid.forEach(function (k) { var own = k.nodeType === 1 && k.getAttribute('slot'); held[own && held[own] ? own : place.names.length > 1 && pic && k.nodeType === 1 && /^(svg|img)$/i.test(k.tagName) ? pic : main].push(k); });
+    mid.forEach(function (k) { var own = k.nodeType === 1 && k.getAttribute('slot'); if (own && !held[own] && main !== 'default') return;   // put in a place this drawing marks nowhere: stays
+      held[own && held[own] ? own : place.names.length > 1 && pic && k.nodeType === 1 && /^(svg|img)$/i.test(k.tagName) ? pic : main].push(k); });
     return { box: box, held: held, end: kids[Math.max(place.before, kids.length - place.after)] || null };
   }
   // Content put in a slot of a component its build drew, where the component itself puts it.

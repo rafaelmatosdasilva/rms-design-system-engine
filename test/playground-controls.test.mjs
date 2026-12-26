@@ -402,3 +402,24 @@ test('two options drawn together say the switch their story turned on, and never
   assert.deepEqual(pairsAsGiven([pair('size=l + kept=true', { open: false, kept: true, size: 'l' }), pair('open=false + size=l', { open: false, size: 'l' })], controls, by).map((p) => p.props.open), [true, false]);
   assert.deepEqual(pairsAsGiven([pair('a=b + c=d', { open: false })], controls, by)[0].props, { open: false }, 'nothing known: as it was');
 });
+
+test('a word its file writes that the code lists nowhere is an option, and opens the control', () => {
+  const size = { label: 'Size', prop: 'size', type: 'VARIANT', fromCode: true, default: '', options: [{ label: '' }, { label: 'sm' }] };
+  const [k] = openAsDrawn([size], [{ label: 'default', props: { Size: 'md' } }], { size: 'md' });
+  assert.deepEqual([k.default, k.options.map((o) => o.label)], ['md', ['md', '', 'sm']]);
+});
+
+test("a word of Figma's the code's own choice has not is never handed to it, however Figma spells the property", () => {
+  const api = { props: { kind: { type: 'ShelfKind', options: ['', 'boxed'] } } };
+  assert.deepEqual(asCode({ Kind: 'Words and icon', kind: 'Words and icon' }, api), {});
+  assert.deepEqual(asCode({ Kind: 'Boxed', kind: 'Boxed' }, api), { kind: 'boxed' });
+  const by = [{ figma: 'Look', code: 'kind', role: 'value', kind: 'enum', values: { Boxed: 'boxed' } }], open = { props: { kind: { type: 'string', options: ['', 'boxed'] } } };
+  assert.deepEqual(asCode({ Look: 'Plain', look: 'Plain', Kind: 'Words and icon', kind: 'Words and icon' }, open, by), {}, 'the file gives that prop another property of Figma\'s');
+  assert.deepEqual(asCode({ Look: 'Boxed', look: 'Boxed', Kind: 'Words and icon', kind: 'Words and icon' }, open, by), { kind: 'boxed' });
+});
+
+test('a place its code names twice is offered once, and a bare attribute on the element is said', () => {
+  const c = { api: { slots: ['default', 'end', 'default'], props: [] }, controls: [], markup: '<acme-shelf></acme-shelf>' };
+  assert.deepEqual(playgroundFills(c, { drawn: `<acme-shelf><p>Own</p>${slotMark('default')}${slotMark('end')}</acme-shelf>` }).fills.map((f) => f.slot), ['default', 'end']);
+  assert.deepEqual([onElement('<acme-shelf rail-mode="">', 'rail-mode', true), onElement('<acme-shelf><i rail-mode=""></i></acme-shelf>', 'rail-mode', true)], [true, false]);
+});

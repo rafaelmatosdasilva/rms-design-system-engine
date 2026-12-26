@@ -235,6 +235,30 @@ export const Default = { render: () => html\`<acme-button>Send</acme-button>\` }
   assert.match(r.markup['acme-button'], />Acme Button<\/acme-button>$/);
 });
 
+test('one place filled keeps what its story puts in the others, and an attribute says the prop it is', { skip: READY, timeout: budget(120000) }, async () => {
+  const dir = acme('lit-places-'), at = join(dir, 'src', 'components');
+  writeFileSync(join(at, 'note.ts'), `import { LitElement, html } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
+@customElement('acme-go')
+export class AcmeGo extends LitElement { connectedCallback() { if (!this.hasAttribute('slot')) this.setAttribute('slot', 'action'); super.connectedCallback(); } render() { return html\`<b><slot></slot></b>\`; } }
+@customElement('acme-note')
+export class AcmeNote extends LitElement {
+  @property({ attribute: 'go-label' }) goLabel = '';
+  render() { return html\`<div title=\${this.goLabel}><slot name="heading"></slot><slot></slot><slot name="action"></slot></div>\`; }
+}
+`);
+  writeFileSync(join(at, 'note.stories.ts'), "import { html } from 'lit';\nimport './note';\nexport default { title: 'Note' };\nexport const Default = { render: () => html`<acme-note go-label=\"Tools\">Words<acme-go>Go</acme-go></acme-note>` };\n");
+  const r = await renderedLit(dir, CFG, ['acme-note'], { locate: () => join(at, 'note.ts'), max: 4, playground: { max: 4 }, cases: { 'acme-note': [{ label: 'heading filled', bare: true, props: {}, slots: { heading: 'Mine' }, holes: ['children'] }, { label: 'action filled', bare: true, props: {}, slots: { action: 'Mine' }, holes: ['children'] }] } });
+  assert.equal(r.why, undefined, r.why);
+  const all = Object.fromEntries([...r.cases['acme-note'], ...r.aside['acme-note']].map((c) => [c.label, c.markup]));
+  assert.match(all['slot heading worded'], /slot="heading">Sample text[\s\S]*Words|Words[\s\S]*slot="heading">Sample text/);
+  assert.match(all['slot heading worded'], /<acme-go/, 'the action stays');
+  assert.doesNotMatch(all['slot action worded'], /<acme-go/, 'what is put in its place takes its place');
+  assert.match(all['heading filled'], /<acme-go/); assert.doesNotMatch(all['action filled'], /<acme-go/);
+  const given = r.given['acme-note'][r.cases['acme-note'][0].label].props;
+  assert.equal(given.goLabel, 'Tools'); assert.ok(!('go-label' in given));
+});
+
 test("one Figma gives a text its code has no prop for is drawn with its story's content, never as an empty box", { skip: READY, timeout: budget(120000) }, async () => {
   const dir = acme('lit-worded-'), at = join(dir, 'src', 'components');
   writeFileSync(join(at, 'tray.ts'), `import { LitElement, html, css } from 'lit';

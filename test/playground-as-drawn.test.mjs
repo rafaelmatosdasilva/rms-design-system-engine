@@ -115,3 +115,31 @@ test('one drawing read while its document was on its way is no difference, and a
     return ${compareExpression('shelf', [['rest', '<div><i class="loader-wrapper"></i></div>'], ['loading', '<div><i class="loader-wrapper"></i></div>']])}.map((f) => f.control); })()`);
   assert.deepEqual(faults, ['loading']);
 });
+
+test('where an element told to find its own side opened, and where a layer landed on its page, are no difference', chrome, async () => {
+  const alike = await inPage(`(() => {${READERS}
+    const one = (a, b) => words(parsed(a)).join('') === words(parsed(b)).join('');
+    const tip = (auto, side) => '<acme-tip' + (auto ? ' autoalign=""' : '') + '><div class="acme-tip--open acme-tip--' + side + '"><i align="' + side + '" style="' + side + ': -6px"></i>Shelf</div></acme-tip>';
+    const slot = (cls, put) => '<acme-shelf><template shadowrootmode="open"><p><slot name="end" class="' + cls + '"></slot></p></template>' + put + '</acme-shelf>';
+    const at = (top) => '<div><i class="shelf" style="top: ' + top + '; left: 0px">x</i></div>';
+    return [one(tip(true, 'left'), tip(true, 'right')), one(tip(false, 'left'), tip(false, 'right')), one(at('-5346px'), at('-10547px')), one(at('8px'), at('16px')), one(slot('', ''), slot('on', '')), one(slot('', '<b slot="end">x</b>'), slot('on', '<b slot="end">x</b>'))]; })()`);
+  assert.deepEqual(alike, [true, false, true, false, true, false], 'nor the class of a place nothing is put in');
+});
+
+test('words in one place never take out what stands in a place the drawing marks nowhere', chrome, async () => {
+  const src = between('  // What a page puts in an element: never', '  // The component one of the choices of a slot names');
+  const got = await inPage(`(() => {
+    const parse = (h) => { const t = document.createElement('template'); t.innerHTML = h; return t.content.firstElementChild; }, rootOf = (h) => (h ? parse(h) : null);
+    ${src}
+    const e = parse('<acme-note><b slot="action">Go</b></acme-note>'); fillSlot({ slotsDrawn: '<acme-note><span data-dse-slot="heading" slot="heading"></span></acme-note>' }, e, 'heading', [document.createElement('i')]); return !!e.querySelector('b') && !!e.querySelector('i'); })()`);
+  assert.equal(got, true);
+});
+
+test('a custom element is written with an attribute as one, and its example\'s own parts are left to the product', () => {
+  const src = between('var low = function', '// The classes and data attributes the system');
+  const { callCode } = new Function(src + 'return { callCode };')();
+  const words = { label: 'Shelf words', type: 'TEXT', default: 'Shelf' }, api = { tag: 'acme-shelf', framework: 'lit', props: [{ name: 'kind' }] };
+  const c = { api, controls: [words], codeLeft: ['children'], codeLists: { 'aria-label': 'Tools', 'rail-mode': true }, codeConnect: { props: [{ figma: 'Shelf words', code: 'default', role: 'value', slot: true, kind: 'string' }] } };
+  assert.equal(callCode(c, [words], { 'Shelf words': 'Shelf' }).replace(/\s+/g, ' '), '<acme-shelf aria-label="Tools" rail-mode>…</acme-shelf>');
+  assert.match(callCode(c, [words], { 'Shelf words': 'Mine' }), />Mine</, 'words a person sets are said');
+});

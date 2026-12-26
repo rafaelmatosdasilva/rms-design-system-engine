@@ -94,7 +94,10 @@
     props.forEach(function (p) {
       if ((c.codeUnset || []).indexOf(p.label) >= 0 && String(state[p.label]) === String(p.default)) return;   // the preview was not given it, until a person sets it
       // The words written between its tags (a button's), where the project's Code Connect file puts them.
-      if (p.type === 'TEXT' && !p.fromCode && all.some(function (x) { return x.role === 'value' && x.slot && x.code === 'default' && x.kind === 'string' && low(x.figma) === low(p.label); })) { governed = true; if (state[p.label] && !unsaid(p, 'default')) words = String(state[p.label]).replace(/&/g, '&amp;').replace(/</g, '&lt;'); return; }
+      if (p.type === 'TEXT' && !p.fromCode && all.some(function (x) { return x.role === 'value' && x.slot && x.code === 'default' && x.kind === 'string' && low(x.figma) === low(p.label); })) {
+        // Drawn with what a product puts there (an example's own parts), and not with these words: left to the product, until they are set.
+        if ((c.codeLeft || []).indexOf('children') >= 0 && String(state[p.label]) === String(p.default == null ? '' : p.default)) return;
+        governed = true; if (state[p.label] && !unsaid(p, 'default')) words = String(state[p.label]).replace(/&/g, '&amp;').replace(/</g, '&lt;'); return; }
       if (p.showsPart) return;   // Figma's switch for a part: the code shows it by giving the part's props
       var name = p.prop || p.label, q = codeProp(name), v = state[p.label];
       if (syn === 'jsx' && name === 'children' && p.type === 'TEXT') { if (v) words = String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;'); return; }   // what goes between its tags, as people write it
@@ -142,7 +145,7 @@
     Object.keys(c.codeLists || {}).forEach(function (k) {
       var v = c.codeLists[k];
       if (v === '' || attrs.some(function (a) { return a && low(a.replace(/^[:.?[]/, '').split(/[=\s\]]/)[0]) === low(k); })) return;
-      attrs.push(typeof v === 'string' && syn !== 'lit' ? k + '="' + attrText(v) + '"' : bind(k, written(v)));
+      attrs.push(syn === 'lit' && /-/.test(k) && v === true ? k : typeof v === 'string' && (syn !== 'lit' || /-/.test(k)) ? k + '="' + attrText(v) + '"' : bind(k, written(v)));
     });
     // What the choice made gives the component besides its own value, as its case was drawn (a bar at 25%: value={25}).
     var more = givenFor(c, state), named = function (a, n) { return a && low(a.replace(/^[:.?[]/, '').split(/[=\s\]]/)[0]) === low(n); };
