@@ -180,3 +180,12 @@ test('a brand stylesheet of a system whose dark mode is a class: the class block
   assert.deepEqual(snap.collections[0].overrides['--hb-text'], { Light: '#222', Dark: '#eee' });
   assert.equal(snap.collections[0].overrides['--hb-line']?.Dark, undefined, 'a class that only starts the same is not the mode');
 });
+
+test('a brand\'s value that is none is found where the brand is read, before anything is made of it', async () => {
+  const { brandsFromCss, valueFaults, valueFaultLines } = await import('../lib/figma-brands.mjs');
+  const read = (css) => valueFaults(brandsFromCss([{ name: 'reef.css', css: `:root { ${css} }` }], { modes: [{ name: 'Light', cssSelector: 'root' }] }));
+  for (const bad of ['#NaNNaNNaN', '#12345', '#zzzzzz', 'undefined', 'NaNpx', '0 NaNpx', 'rgb(NaN, 0, 0)', '[object Object]', 'null']) assert.equal(read(`--x: ${bad};`).length, 1, bad);
+  for (const fine of ['#0f766e', '#0f766e80', 'var(--y)', 'var(--y, #fff)', 'oklch(0.7 0.1 200)', 'rgb(from var(--y) r g b / 0.5)', 'rgb(var(--y))', 'color-mix(in srgb, #fff 20%, transparent)', 'red', '8px', '0 1px 2px #0003', '"Acme Sans", serif', 'none', 'calc(1px + 2px)', '1.5', 'transparent', 'inherit']) assert.deepEqual(read(`--x: ${fine};`), [], fine);
+  assert.deepEqual(valueFaultLines(read('--x: #12345;')), ['   • reef: --x is #12345 in Light, which is no value']);
+  assert.deepEqual(valueFaults(null), []);
+});

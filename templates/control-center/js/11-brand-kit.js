@@ -2231,18 +2231,27 @@
       if (al) return '<td class="cc-token-value"' + (attrs || '') + '><button type="button" class="cc-btn cc-btn--s cc-tk-alias" data-alias="' + esc(al) + '" title="' + esc(al + (v ? '\n' + v : '')) + '">' + (sw || '<span class="cc-tk-mark" aria-hidden="true">' + (TK_MARK[tkKind(r)] || '') + '</span>') + '<span class="cc-link-words cc-trunc-start"><bdi>' + esc(tkExportOfPath(al)) + '</bdi></span>' + TK_GO + '</button></td>';   /* the token it points at, by its exported name (the owner's, 1 December 2026) */
       return '<td class="cc-token-value"' + (attrs || '') + '>' + (sw ? sw + ' ' : '') + esc(v) + '</td>';
     };
+    // Whether the page is in a theme: one of the system's, or one a person saved in this browser (36-theme-editor.js).
+    var tkThemed = function () { var h = document.documentElement; return h.hasAttribute('data-brand') || h.hasAttribute('data-ts-theme'); };
     var tkBrandValue = function (r, label) {
-      if (!r.t.var || !document.documentElement.getAttribute('data-brand')) return null;
+      if (!r.t.var || !tkThemed()) return null;
+      var pr = tkProbe(label);
+      var raw = pr.cs.getPropertyValue(r.t.var).trim(); if (!raw) return null;
+      return tkRead(pr, raw, /^(#[0-9a-f]{3,8}|rgba?\()/i.test(String((r.values || [])[0] || '')));
+    };
+    var tkProbe = function (label) {
       var pr = tkProbes[label];
       if (!pr) {
         var el = document.createElement('span'); el.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none';
         AXES.forEach(function (a) { if (!a.attr || a.classes) return; var v = (a.values || []).filter(function (x) { return String(x.label).toLowerCase() === String(label).toLowerCase(); })[0]; if (v && v.value) el.setAttribute(a.attr, v.value); });
         tk.appendChild(el); pr = tkProbes[label] = { el: el, cs: getComputedStyle(el) };
       }
-      var raw = pr.cs.getPropertyValue(r.t.var).trim(); if (!raw) return null;
+      return pr;
+    };
+    // A variable's value as the browser has it, said as the table says it: a colour as hex, its opacity with it.
+    var tkRead = function (pr, raw, colour) {
       if (/^#[0-9a-f]{3,8}$/i.test(raw)) return raw.toLowerCase();
       if (/^rgba?\(/i.test(raw)) return hexOf(raw);
-      var colour = /^(#[0-9a-f]{3,8}|rgba?\()/i.test(String((r.values || [])[0] || ''));
       if (colour) { pr.el.style.color = raw; var c = getComputedStyle(pr.el).color; pr.el.style.color = ''; return hexOf(c); }   // a colour written otherwise (color-mix…): the browser's reading
       return raw;
     };
@@ -2542,6 +2551,57 @@
     // a theme, and a WordPress theme.json: the formats --export-tokens writes, in one Export menu. The page saves the
     // files, it never makes them.
     var TF = DATA.tokenFiles;
+    // The theme chosen in the page, by the name its Theme choice gives it: one of the system's, or one saved in this
+    // browser. → { name, slug } | null (the system's own values)
+    var tkTheme = function () {
+      if (!tkThemed()) return null;
+      var h = document.documentElement, own = h.hasAttribute('data-ts-theme') && window.CC && CC.savedTheme ? CC.savedTheme() : null, key = h.getAttribute('data-brand'), name = own && own.name;
+      if (!name) { var list = (DATA.brands && DATA.brands.list) || [], b = list.filter(function (x) { return x.key === key; })[0], up = b && b.parent && list.filter(function (x) { return x.key === b.parent; })[0]; name = b ? (up ? up.name + ' · ' : '') + b.name : key || 'Theme'; }
+      return { name: name, slug: name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || tkSlug(key) || 'theme' };
+    };
+    // Every token with the chosen theme's values, in each mode. A theme is CSS over the code's variables, so what it
+    // changes is what a variable reads with it and without it (its stylesheets off for the one reading): that value is
+    // the theme's, and everything else stays as the system has it, Figma's own words included. A token that points at
+    // another still does where the two still agree, so a file keeps its references, and one the code has no variable for
+    // follows what it points at.
+    var tkThemeVars = function () {
+      var all = DATA.allVars || [], sheets = ['cc-brand-css', 'cc-ts-applied'].map(function (id) { var s = document.getElementById(id); return s && s.sheet; }).filter(Boolean);
+      var read = function () { return all.map(function (v) { return !v.var ? null : (v.modes || []).map(function (m) { return tkProbe(m).cs.getPropertyValue(v.var).trim(); }); }); };
+      var themed = read(), plain; sheets.forEach(function (s) { s.disabled = true; }); try { plain = read(); } finally { sheets.forEach(function (s) { s.disabled = false; }); }
+      var out = all.map(function (v, n) {
+        var changed = [], values = (v.values || []).map(function (was, i) {
+          var now = themed[n] && themed[n][i]; if (!now || now === plain[n][i]) return was;
+          changed[i] = true; return tkAs(tkProbe(v.modes[i]), now, was, v.type);
+        });
+        return Object.assign({}, v, { values: values, _changed: changed });
+      });
+      var at = {}; out.forEach(function (v) { at[v.figma] = v; });
+      var valueIn = function (v, m, i, deep) {   // a token's value in a mode, by the mode's name, else the first
+        var k = (v.modes || []).indexOf(m); if (k < 0) k = (v.modes || []).length === 1 ? 0 : i; if (k >= v.values.length) k = 0;
+        var to = !v._changed[k] && !v.var && v.aliases && at[v.aliases[k]];
+        return to && deep < 12 ? valueIn(to, m, k, deep + 1) : v.values[k];
+      };
+      return out.map(function (v) {
+        var o = Object.assign({}, v); delete o._changed;
+        o.values = v.values.map(function (x, i) { return valueIn(v, (v.modes || [])[i], i, 0); });
+        if (v.aliases) o.aliases = v.aliases.map(function (a, i) { return a && v._changed[i] && at[a] && String(valueIn(at[a], v.modes[i], i, 0)).toLowerCase() !== String(o.values[i]).toLowerCase() ? null : a; });
+        return o;
+      });
+    };
+    // A theme's value written as the system's own is: a colour as hex, a sum worked out, and an opacity kept in per cent
+    // where Figma's is.
+    var tkAs = function (pr, now, was, type) {
+      var w = String(was == null ? '' : was), v = tkRead(pr, now, type === 'colour' || /^(#[0-9a-f]{3,8}|rgba?\()/i.test(w));
+      if (/^(calc|min|max|clamp)\(/i.test(v)) { pr.el.style.marginLeft = v; var px = getComputedStyle(pr.el).marginLeft; pr.el.style.marginLeft = ''; if (/^-?[\d.]+px$/.test(px)) v = px; }
+      if (/%$/.test(w) && /^[\d.]+$/.test(v)) v = Math.round((+v <= 1 ? +v * 100 : +v) * 1000) / 1000 + '%';
+      return v;
+    };
+    // The files of the chosen theme, made by the engine's own code (token-maker.mjs), loaded the first time.
+    var tkMake = null, tkThemeFiles = function (theme) {
+      var M = DATA.tokenMaker; if (!M || !M.code) return null;
+      tkMake = tkMake || new Function(M.code)();
+      return tkMake(tkThemeVars(), Object.assign({}, M.opts, { name: (M.opts.name ? M.opts.name + ' ' : '') + theme.name }), DATA.allVars || []);
+    };
     if (TF) {
       // Each format's mark, as the README's badges draw it (Tabler's outline icons, and DTCG's and Tokens Studio's own), and
       // Style Dictionary's chameleon in the same outline, its quarter circles as its logo draws them.
@@ -2556,24 +2616,46 @@
       // [key, label, what it is, file name, its content, its type]: in the order --export-tokens lists them, each file named
       // as that command names it, so the page and the command give the same files.
       var tkJson = function (x) { return x ? JSON.stringify(x, null, 2) + '\n' : null; };
-      var TK_FILES = [
+      var tkFiles = function (TF) { return [
         ['dtcg', 'DTCG', 'The tokens as W3C DTCG, every mode kept', 'tokens.json', tkJson(TF.dtcg), 'application/json'],
         ['css', 'CSS', 'CSS custom properties, each other mode a block of its own', 'tokens.css', TF.css, 'text/css'],
         ['scss', 'SCSS', 'SCSS variables, and every mode in a map', '_tokens.scss', TF.scss, 'text/x-scss'],
         ['sd', 'Style Dictionary', 'The source file Style Dictionary builds your platforms from, in its own token shape' + (TF.modes ? ', the first mode of each token' : '') + '. Style Dictionary 4 reads DTCG JSON too', 'style-dictionary.json', tkJson(TF.styleDictionary), 'application/json'],
         ['studio', 'Tokens Studio', 'Tokens Studio, each mode a set and a theme', 'tokens-studio.json', tkJson(TF.tokensStudio), 'application/json'],
         ['wordpress', 'WordPress', 'A WordPress theme.json' + (TF.modes ? ', the first mode of each token' : ''), 'theme.json', tkJson(TF.wordpress), 'application/json'],
-      ].filter(function (f) { return f[4]; });
+      ].filter(function (f) { return f[4]; }); };
+      // A theme's file has the theme's name in its own (tokens-classic.css), so two themes' files sit side by side.
+      var tkNamed = function (file, theme) { return theme ? file.replace(/(\.\w+)$/, '-' + theme.slug + '$1') : file; };
+      var TK_FILES = tkFiles(TF);
       // Two tokens at one name cannot both be in a file: the ones left out are said on each format, never lost in silence.
       var tkLeft = (TF.dropped || []).length ? '. ' + TF.dropped.length + ' left out, another token having the same name: ' + TF.dropped.join(' · ') : '';
       // One that pointed at a token left out holds the value itself, in every format. The two stylesheets leave out more,
       // since two names can come out as one there (sheetNotes, in the words --export-tokens says).
       if ((TF.valued || []).length) tkLeft += '. Written with the value itself, the token pointed at being left out: ' + TF.valued.map(function (v) { return v.token; }).join(' · ');
-      var tkNotes = function (key) { return key === 'css' || key === 'scss' ? (TF.sheetNotes || []).map(function (n) { return '. ' + n; }).join('') : ''; };
+      // One with no value the engine could read is in no file, said the same way.
+      if ((TF.unread || []).length) tkLeft += '. ' + TF.unread.length + ' left out, with no value that could be read: ' + TF.unread.join(' · ');
+      var tkNotes = function (key) { return key === 'css' || key === 'scss' ? (TF.sheetNotes || []).map(function (n) { return '. ' + n; }).join('') : TF.valueNote && (key === 'sd' || key === 'studio') ? '. ' + TF.valueNote : ''; };
       var tkActs = document.createElement('div'); tkActs.className = 'cc-section-actions';
-      tkActs.appendChild(menuButton({ id: 'cc-tk-files', aria: 'Export the tokens', lead: DOWNLOAD_SVG, cls: 'cc-tk-dl', menuCls: 'cc-tk-menu',
-        items: TK_FILES.map(function (f) { return { key: f[0], label: f[1], sub: f[3], icon: TK_ICONS[f[0]], title: f[2] + tkLeft + tkNotes(f[0]) }; }),
-        onChoose: function (k) { var f = TK_FILES.filter(function (x) { return x[0] === k; })[0]; if (f) saveFile(f[3], f[5], f[4]); } }));
+      // The menu names the files of the theme chosen, and is drawn again when another is.
+      var tkMenuOf = null, tkMenu = function () {
+        var theme = tkTheme(), key = theme ? theme.name : ''; if (tkMenuOf === key) return; tkMenuOf = key;
+        tkActs.replaceChildren(menuButton({ id: 'cc-tk-files', aria: theme ? 'Export the tokens of ' + theme.name : 'Export the tokens', lead: DOWNLOAD_SVG, cls: 'cc-tk-dl', menuCls: 'cc-tk-menu',
+          items: TK_FILES.map(function (f) { return { key: f[0], label: f[1], sub: tkNamed(f[3], theme), icon: TK_ICONS[f[0]], title: f[2] + tkLeft + tkNotes(f[0]) }; }),
+          onChoose: function (k) {
+            var now = tkTheme(), save = function (files) { var f = files.filter(function (x) { return x[0] === k; })[0]; if (f) saveFile(tkNamed(f[3], now), f[5], f[4]); };
+            if (!now) return save(TK_FILES);
+            // Each file of a theme is checked as it is made (export-check.mjs), and one with a value wrong in it is not saved:
+            // the tokens are named instead, as a build stops for the system's own files.
+            var made = function () {
+              var t = tkThemeFiles(now); if (!t) return;
+              var f = tkFiles(t).filter(function (x) { return x[0] === k; })[0], bad = f && (t.faults || []).filter(function (x) { return x.every || x.file.split('/').pop() === f[3]; });
+              if (bad && bad.length) return notSaved(tkNamed(f[3], now), f[1], bad); save(tkFiles(t));
+            };
+            if (!needLater('tokenMaker', made)) made();
+          } }));
+      };
+      tkMenu();
+      if (typeof MutationObserver !== 'undefined') new MutationObserver(tkMenu).observe(document.documentElement, { attributes: true, attributeFilter: ['data-brand', 'data-ts-theme'] });
       (tk.querySelector(':scope > h2') || tk).appendChild(tkActs);
     }
   }
