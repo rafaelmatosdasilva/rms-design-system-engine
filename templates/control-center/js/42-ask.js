@@ -3300,8 +3300,9 @@
         'test-accessibility': ['Accessibility', 'Acessibilidade', /\b(accessib\w*|acessib\w*|a11y|wcag)\b/],
         'write-component-specs': ['Component specs', 'Specs dos componentes', /\b(specs?|contracts?|contratos?|code connect|storybook|exports?)\b/],
         'maintain-usage-guidelines': ['Usage guidelines', 'Orientações de uso', /\b(guidelines?|orienta\w*|guidance|usage pages?)\b/],
-        'record-design-decisions': ['Design decisions', 'Decisões de design', /\b(decisions?|decis\w*)\b/],
+        'follow-your-teams-activity': ['Design decisions', 'Decisões de design', /\b(decisions?|decis\w*)\b/],
         'publish-a-living-control-center': ['Control center', 'Centro de controlo', /\b(control cent\w*|centro de controlo)\b/],
+        'track-adoption-across-your-products': ['Adoption', 'Adoção', /\b(adoption|ado[cç][aã]o)\b/],
         'try-components-in-a-playground': ['Playground', 'Playground', /\bplayground\b/],
         'prototype-with-your-real-components': ['Prototypes', 'Protótipos', /\b(prototypes?|prot[oó]tipos?|edits?|edi[cç]\w*)\b/],
         'build-from-your-documentation': ['Build from your docs', 'Construir a partir da documentação', /\bbuild from (your |the )?doc\w*\b/] };
@@ -4383,12 +4384,12 @@
     var hit = ps.filter(function (p) { var n = p.name.toLowerCase(); return words.some(function (w) { return n.indexOf(w.replace(/s$/, '')) >= 0; }); });
     if (hit.length === 1) {
       var p = hit[0];
-      return '<p class="cc-ask-lead">' + esc(p.name) + ' runs ' + p.checks.n + ' deterministic checks' + (p.checks.ai ? ', plus ' + p.checks.ai + ' AI-assisted one you run on request' : '') + '.</p>' +
+      return '<p class="cc-ask-lead">' + esc(p.name) + ' runs ' + p.checks.n + ' deterministic checks' + '.</p>' +
         '<div class="cc-ask-from"><a href="' + esc(url(p)) + '" target="_blank" rel="noopener">Read more in the docs</a></div>';
     }
-    var tot = ps.reduce(function (t, p) { return t + p.checks.n; }, 0), ai = ps.reduce(function (t, p) { return t + p.checks.ai; }, 0);
-    return '<p class="cc-ask-lead">The engine runs ' + tot + ' deterministic checks' + (ai ? ', plus ' + ai + ' AI-assisted one you run on request' : '') + '.</p>' +
-      '<ul class="cc-ask-key">' + ps.slice().sort(function (a, b) { return b.checks.n - a.checks.n; }).map(function (p) { return '<li>' + esc(p.name) + ': ' + p.checks.n + (p.checks.ai ? ' (+' + p.checks.ai + ' AI-assisted)' : '') + '</li>'; }).join('') + '</ul>' +
+    var tot = ps.reduce(function (t, p) { return t + p.checks.n; }, 0);
+    return '<p class="cc-ask-lead">The engine runs ' + tot + ' deterministic checks' + '.</p>' +
+      '<ul class="cc-ask-key">' + ps.slice().sort(function (a, b) { return b.checks.n - a.checks.n; }).map(function (p) { return '<li>' + esc(p.name) + ': ' + p.checks.n + '</li>'; }).join('') + '</ul>' +
       '<p class="cc-ask-key cc-ask-sub">Deterministic means the same input always gives the same result: no AI decides it.</p>' +
       '<div class="cc-ask-from"><a href="' + esc(H.url) + '" target="_blank" rel="noopener">Read more in the docs</a></div>';
   }
