@@ -73,6 +73,7 @@
       var to = beside || cc.values[v];
       return to == null ? { none: true } : { v: to, flag: /^(true|false)$/.test(String(to)) };
     };
+    var gave = c.codeGiven || null;
     var codeProp = function (n) { return (api.props || []).find(function (q) { return low(q.name) === low(n); }); };
     props.forEach(function (p) {
       if ((c.codeUnset || []).indexOf(p.label) >= 0 && String(state[p.label]) === String(p.default)) return;   // the preview was not given it, until a person sets it
@@ -84,6 +85,13 @@
       // As the code spells it. A name only Figma has, that no tag could hold (Show icon), is left out.
       if (q) name = q.name; else if (!/^[A-Za-z_][\w:.-]*$/.test(name)) return;
       if (!q && !p.fromCode && /^[A-Z]/.test(name) && (api.props || []).length) return;   // Figma's alone: the code declares no such prop
+      // At rest it is what the preview was drawn with: what its build gave it, or nothing where it gave nothing.
+      if (gave && !p.showsPart && String(p.type === 'BOOLEAN' ? !!v : v) === String(p.type === 'BOOLEAN' ? !!p.default : (p.default == null ? '' : p.default))) {
+        var was = Object.keys(gave).filter(function (n) { return low(n) === low(name); })[0];
+        if (was === undefined) return;
+        var is = gave[was]; attrs.push(is === true && syn !== 'angular' ? was : typeof is === 'string' ? was + '="' + attrText(is) + '"' : bind(was, written(is)) || was + '="' + is + '"');
+        return;
+      }
       var said = inCode(p, name, v);
       if (said.out) return;
       if (said.none && !(q && (q.values || []).some(function (x) { return low(x) === low(v); }))) return;   // a choice of Figma's the code writes nothing for

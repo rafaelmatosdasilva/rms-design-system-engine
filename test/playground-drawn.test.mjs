@@ -37,6 +37,7 @@ test('a tag that leaves a value for the product to give is said as not drawn, ne
   assert.equal(codeCase('<Chip', 'jsx').why != null, true);
   // One it was drawn without is passed over, one it was drawn with that no code can say is not.
   assert.deepEqual(codeCase('<Chip style={…} size="l">{…}</Chip>', 'jsx', ['icon']).props, { size: 'l' });
+  assert.deepEqual(codeCase('<Chip style={…} size="l">{…}</Chip>', 'jsx', ['icon']).passed, ['style']);
   assert.ok(codeCase('<Chip icon={…} size="l" />', 'jsx', ['icon']).why);
 });
 

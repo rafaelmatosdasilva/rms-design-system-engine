@@ -484,7 +484,7 @@ var pgSelN = 0;
       if (f.kind === 'icon') return [{ v: '', name: 'As drawn' }].concat((DATA.icons || []).map(function (id) { return { v: id, name: id, icon: id }; }));
       var can = COMPONENTS.filter(function (x) { return x.name !== c.name && x.markup && !(x.uses || []).some(function (u) { return (u.name || u) === c.name; }); }).map(function (x) { return x.name; });
       var liked = (f.preferred || []).filter(function (n) { return can.indexOf(n) >= 0; });
-      return [{ v: '', name: 'As drawn' }, { v: 'empty', name: 'Empty' }, { v: 'text', name: 'Sample text' }]
+      return [{ v: '', name: 'As drawn' }, { v: 'empty', name: 'Empty' }].concat(f.noWords ? [] : [{ v: 'text', name: 'Sample text' }])
         .concat((f.only && liked.length ? liked : liked.concat(can.filter(function (n) { return liked.indexOf(n) < 0; }))).map(function (n) { return { v: 'c:' + n, name: n }; }));
     }
     // The nodes a choice puts in a slot.
@@ -2502,7 +2502,7 @@ var pgSelN = 0;
       if (!drawn.filled) applyFills(e);
       // A control the instance named by aria-label (an icon-only button in a product) that the props now give visible
       // words: its words name it, as voice control expects (WCAG 2.5.3), so the old name goes.
-      if (!drawn.filled) [e].concat(Array.prototype.slice.call(e.querySelectorAll('[aria-label]'))).forEach(function (k) {
+      if (!drawn.filled && !c.built) [e].concat(Array.prototype.slice.call(e.querySelectorAll('[aria-label]'))).forEach(function (k) {
         var given = k.getAttribute('aria-label'), shown = (k.textContent || '').replace(/\s+/g, ' ').trim();
         if (given && shown && /^(BUTTON|A)$/.test(k.tagName) && given.toLowerCase().indexOf(shown.toLowerCase()) < 0) k.removeAttribute('aria-label');
       });
