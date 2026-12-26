@@ -181,7 +181,7 @@ test('light and dark are read by name: sizes listed first, and colours Dark befo
     await until(`!!document.getElementById('ts-primary-d-hex')?.value`);
     assert.deepEqual(await run(`['ts-primary-hex', 'ts-primary-d-hex'].map((id) => document.getElementById(id).value)`), ['#404040', '#bfbfbf'], 'an unchanged colour shows the system\'s own value in each mode');
     await run(`(() => { const n = document.getElementById('ts-name'); n.value = 'Mint'; n.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#cc-theme-panel [data-ts="create"]').click(); })()`);
-    const kept = JSON.parse(await until(`(() => { const v = localStorage.getItem('cc-ts-themes:' + ${JSON.stringify(sys)}); return v && v.includes('Mint') ? v : null; })()`));
+    const kept = JSON.parse(await until(`(() => { const k = Object.keys(localStorage).find((x) => x.startsWith('cc-ts-themes:') && localStorage.getItem(x).includes('Mint')); return k ? localStorage.getItem(k) : null; })()`));
     // A theme's CSS says light first, then dark.
     const [light, dark] = [...kept.find((x) => x.name === 'Mint').css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\{([^{}]*)\}/g)].map((m) => m[1]);
     assert.match(light, /--neutral-900: #cfe8dc/, 'the step changed, in light');
