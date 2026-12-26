@@ -912,6 +912,8 @@
     // A card a product: its page as it opens, then its name, its release and its version, and its Open button.
     // A tile of the component grid (cgridItemHTML), as Components' are: its web app framed on a plain, neutral ground (the
     // owner's, 10 December 2026), else the picture it keeps of itself; its name, its release and version, and its Open button. A box, not a link, since it holds a button: its name is the link, a click elsewhere opens it too.
+    // The brands a product's themes belong to, in a system with several (a product may be drawn in themes of two).
+    var prodBrands = function (x) { return x.usesTheme ? brandsNamed(x.usesTheme.names) : []; };
     var cardHTML = function (x, i) {
       var shot = shotOf(x);
       return cgridItemHTML({ box: true, href: '#products?panel=' + esc(encodeURIComponent('prod:' + x.key)), cls: 'cc-prod-card', attrs: ' data-prod-card="' + i + '" data-name="' + esc(x.name.toLowerCase()) + '"',
@@ -933,7 +935,7 @@
     });
     sec.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr[data-prod-row]'); if (tr && e.target === tr && e.key === 'Enter') { e.preventDefault(); open(tr); } });
     var nOf = function (st) { return LIST.filter(function (x) { return stateOf(x) === st; }).length; };
-    pageBar(sec, { said: 'products', chips: [{ key: 'behind', label: 'Behind', n: nOf('behind'), dot: 'differs' }, { key: 'current', label: 'Up to date', n: nOf('current') }, { key: 'unknown', label: 'Not known', n: nOf('unknown'), dot: 'figma' }].filter(function (c) { return c.n; }) });
+    pageBar(sec, { said: 'products', chips: [{ key: 'behind', label: 'Behind', n: nOf('behind'), dot: 'differs' }, { key: 'current', label: 'Up to date', n: nOf('current') }, { key: 'unknown', label: 'Not known', n: nOf('unknown'), dot: 'figma' }].filter(function (c) { return c.n; }), list: brandList(LIST.map(prodBrands)) });
     var prodGrid = sec.querySelector('.cc-prod-grid');
     gridOrTable(sec, { table: sec.querySelector('.cc-prod-table'), tableCard: sec.querySelector('.cc-prod-tablecard'), grid: prodGrid, row: 'data-prod-row', card: 'data-prod-card' });
     sec._openKey = function (key, from) { var i = LIST.findIndex(function (x) { return 'prod:' + x.key === key; }); if (i >= 0) panel(i, from || null); return i >= 0; };
@@ -2778,40 +2780,55 @@
   function pageBar(sec, o) {
     var h = sec.querySelector(':scope > h2');
     if (h && (o.links || []).length) { h.classList.add('cc-h2-links'); h.insertAdjacentHTML('beforeend', headLinksHTML(o.links)); }
-    if (!(o.chips || []).length) return null;
-    var total = o.total != null ? o.total : o.chips.reduce(function (t, c) { return t + c.n; }, 0);   // total: when a row may count under two chips
+    // o.list: a second filter, a list under its name beside the chips ({ label, attr: the rows' attribute with the keys a row
+    // counts under, options: [{ key, label, n }], named: what the address calls it }). A row shows when both let it.
+    var L = o.list && o.list.options.length > 1 ? o.list : null, chips = o.chips || [];
+    if (!chips.length && !L) return null;
+    var total = o.total != null ? o.total : chips.reduce(function (t, c) { return t + c.n; }, 0);   // total: when a row may count under two chips
     var chip = function (k, label, n, dot) { return '<button type="button" class="cc-chip" data-chip="' + esc(k) + '" aria-pressed="' + (k === 'all') + '">' + (dot ? '<span class="pg-par-status pg-par--' + esc(dot) + '"><span class="pg-par-sign" aria-hidden="true"></span></span>' : '') + esc(label) + countHTML(n) + '</button>'; };
     var bar = document.createElement('div'); bar.className = 'cc-todo-head';
     // o.menu: the kinds in one list under its name ("Source"), as every other filter on the page is (the owner's,
     // 3 December 2026: History's Code and Figma), not a chip each.
-    var menuId = 'cc-pb-' + (sec.id || 'page'), menu = o.menu ? '<span class="cc-chip-dd"><button type="button" class="cc-chip cc-chip--menu" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + menuId + '" aria-pressed="false"><span class="cc-chip-label">' + esc(o.menu) + '</span><span class="cc-chip-word">All</span><span class="cc-chip-n"></span>' + FILTER_MARK + '</button>'
-      + '<span class="cc-select-list" id="' + menuId + '" role="listbox" aria-label="' + esc(o.menu) + '" tabindex="-1" hidden>' + [{ key: 'all', label: 'All', n: total }].concat(o.chips).map(function (c, i) { return '<span class="cc-dd-option" role="option" id="' + menuId + '-' + i + '" data-chip="' + esc(c.key) + '" aria-selected="' + (c.key === 'all') + '"><span>' + esc(c.label) + '</span>' + countHTML(c.n) + '</span>'; }).join('') + '</span></span>' : '';
-    bar.innerHTML = '<p class="pg-par-sum cc-todo-sum"><span class="cc-chips" role="group" aria-label="Show">' + (o.menu ? menu : o.chips.map(function (c) { return chip(c.key, c.label, c.n, c.dot); }).join('')) + '<button type="button" class="cc-mx-clear" data-pb-clear hidden>Clear filters</button></span></p>';   // no All chip: Clear filters, once something is chosen (the owner's, 3 December 2026)
-    var menuBtn = bar.querySelector('.cc-chip--menu');
+    var menuId = 'cc-pb-' + (sec.id || 'page'), listHTML = function (id, name, at, options, all) { return '<span class="cc-chip-dd"><button type="button" class="cc-chip cc-chip--menu" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '" aria-pressed="false"><span class="cc-chip-label">' + esc(name) + '</span><span class="cc-chip-word">All</span><span class="cc-chip-n"></span>' + FILTER_MARK + '</button>'
+      + '<span class="cc-select-list" id="' + id + '" role="listbox" aria-label="' + esc(name) + '" tabindex="-1" hidden>' + [{ key: 'all', label: 'All', n: all }].concat(options).map(function (c, i) { return '<span class="cc-dd-option" role="option" id="' + id + '-' + i + '" ' + at + '="' + esc(c.key) + '" aria-selected="' + (c.key === 'all') + '"><span>' + esc(c.label) + '</span>' + countHTML(c.n) + '</span>'; }).join('') + '</span></span>'; };
+    var menu = o.menu ? listHTML(menuId, o.menu, 'data-chip', chips, total) : '', second = L ? listHTML(menuId + '-l', L.label, 'data-pb-in', L.options, L.total != null ? L.total : total) : '';
+    bar.innerHTML = '<p class="pg-par-sum cc-todo-sum"><span class="cc-chips" role="group" aria-label="Show">' + second + (o.menu ? menu : chips.map(function (c) { return chip(c.key, c.label, c.n, c.dot); }).join('')) + '<button type="button" class="cc-mx-clear" data-pb-clear hidden>Clear filters</button></span></p>';   // no All chip: Clear filters, once something is chosen (the owner's, 3 December 2026)
+    var menuBtn = o.menu ? bar.querySelector('[aria-controls="' + menuId + '"]') : null, listBtn = L ? bar.querySelector('[aria-controls="' + menuId + '-l"]') : null, K = 'all', IN = 'all';
+    // A list's own button says what is chosen in it.
+    var sayIn = function (btn, at, options, k) {
+      var c = options.filter(function (x) { return x.key === k; })[0];
+      Array.prototype.forEach.call(bar.querySelectorAll('.cc-dd-option[' + at + ']'), function (x) { x.setAttribute('aria-selected', x.getAttribute(at) === k ? 'true' : 'false'); });
+      btn.querySelector('.cc-chip-word').textContent = c ? c.label : 'All';
+      btn.querySelector('.cc-chip-n').innerHTML = c ? countHTML(c.n) : '';
+      btn.setAttribute('aria-pressed', c ? 'true' : 'false');
+    };
     // What is chosen, drawn: the chip pressed, or the list's word, its count and its option marked.
     bar._show = function (k) {
-      bar.querySelector('[data-pb-clear]').hidden = k === 'all';
+      K = k; bar.querySelector('[data-pb-clear]').hidden = k === 'all' && IN === 'all';
       Array.prototype.forEach.call(bar.querySelectorAll('.cc-chip[data-chip]'), function (x) { x.setAttribute('aria-pressed', x.getAttribute('data-chip') === k ? 'true' : 'false'); });
-      if (!menuBtn) return;
-      var c = o.chips.filter(function (x) { return x.key === k; })[0];
-      Array.prototype.forEach.call(bar.querySelectorAll('.cc-dd-option[data-chip]'), function (x) { x.setAttribute('aria-selected', x.getAttribute('data-chip') === k ? 'true' : 'false'); });
-      menuBtn.querySelector('.cc-chip-word').textContent = c ? c.label : 'All';
-      menuBtn.querySelector('.cc-chip-n').innerHTML = c ? countHTML(c.n) : '';
-      menuBtn.setAttribute('aria-pressed', c ? 'true' : 'false');
+      if (listBtn) sayIn(listBtn, 'data-pb-in', L.options, IN);
+      if (menuBtn) sayIn(menuBtn, 'data-chip', chips, k);
     };
     if (h) h.insertAdjacentElement('afterend', bar); else sec.prepend(bar);
     bar.addEventListener('click', function (e) {
       var m = e.target.closest('.cc-chip--menu'); if (m) { mxMenu(m, m.getAttribute('aria-expanded') !== 'true'); return; }
-      var b = e.target.closest('[data-chip], [data-pb-clear]'); if (!b) return;
-      if (menuBtn && b.classList.contains('cc-dd-option')) mxMenu(menuBtn, false, true);
-      var k = b.hasAttribute('data-pb-clear') || (b.classList.contains('cc-chip') && b.getAttribute('aria-pressed') === 'true') ? 'all' : b.getAttribute('data-chip');   // a chosen chip, pressed again, lets go
-      bar._show(k);
-      var chipped = [];
-      Array.prototype.forEach.call(sec.querySelectorAll('tr[data-chip]'), function (tr) { tr.hidden = k !== 'all' && tr.getAttribute('data-chip') !== k && (' ' + (tr.getAttribute('data-chip-group') || '') + ' ').indexOf(' ' + k + ' ') < 0; var t = tr.closest('table'); if (t && chipped.indexOf(t) < 0) chipped.push(t); });   // a chip shows its own rows, or a group of them (data-chip-group, one or several)
-      chipped.forEach(function (t) { tableNone(t, o.said); });
+      var b = e.target.closest('[data-chip], [data-pb-clear], [data-pb-in]'); if (!b) return;
+      var into = b.hasAttribute('data-pb-in'); if (into) { mxMenu(listBtn, false, true); IN = b.getAttribute('data-pb-in'); } else if (b.hasAttribute('data-pb-clear')) IN = 'all';
+      if (!into && menuBtn && b.classList.contains('cc-dd-option')) mxMenu(menuBtn, false, true);
+      var k = into ? K : b.hasAttribute('data-pb-clear') || (b.classList.contains('cc-chip') && b.getAttribute('aria-pressed') === 'true') ? 'all' : b.getAttribute('data-chip');   // a chosen chip, pressed again, lets go
+      bar._show(k); sift();
       sec.dispatchEvent(new CustomEvent('cc-chip', { detail: k }));
-      if (e.isTrusted) setHashQuery({ show: k });
+      if (e.isTrusted) { var q = { show: k }; if (L) q[L.named || 'in'] = IN === 'all' ? null : IN; setHashQuery(q); }
     });
+    function sift() {
+      var k = K, chipped = [], out = function (tr) { return L && IN !== 'all' && (' ' + (tr.getAttribute(L.attr) || '') + ' ').indexOf(' ' + IN + ' ') < 0; };
+      Array.prototype.forEach.call(sec.querySelectorAll(L ? 'tr[data-chip], tr[' + L.attr + ']' : 'tr[data-chip]'), function (tr) { tr.hidden = out(tr) || k !== 'all' && tr.getAttribute('data-chip') !== k && (' ' + (tr.getAttribute('data-chip-group') || '') + ' ').indexOf(' ' + k + ' ') < 0; var t = tr.closest('table'); if (t && chipped.indexOf(t) < 0) chipped.push(t); });   // a chip shows its own rows, or a group of them (data-chip-group, one or several)
+      chipped.forEach(function (t) { tableNone(t, o.said); });
+    }
+    if (L) {   // a link opens with the choice it was sent with
+      var asked = null; try { asked = location.hash.slice(1).split(/[/?]/)[0] === sec.id ? new URLSearchParams(location.hash.split('?')[1] || '').get(L.named || 'in') : null; } catch (e) {}
+      if (asked && L.options.some(function (x) { return x.key === asked; })) { IN = asked; bar._show(K); sift(); }
+    }
     return bar;
   }
   // Intent layer: a review of every page of the team's intent layer in one table, each page with one decision (delete
