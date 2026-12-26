@@ -74,11 +74,11 @@
     return { asks: asks, rest: sel.slice(i).replace(/^\s*[>\s]\s*/, '').trim() };
   }
   // A rule's selectors, each with its :host part and its weight, worked out once: a large library has thousands of rules.
-  var PARTS_OF = typeof WeakMap === 'function' ? new WeakMap() : null;
-  function partsOf(r) {
-    var was = PARTS_OF && PARTS_OF.get(r); if (was && was.text === r.selectorText) return was.parts;
+  var RULE_PARTS = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function ruleParts(r) {
+    var was = RULE_PARTS && RULE_PARTS.get(r); if (was && was.text === r.selectorText) return was.parts;
     var parts = selectorsOf(r.selectorText).map(function (sel) { return { sel: sel, host: hostPart(sel), sp: specificity(sel) }; });
-    if (PARTS_OF) PARTS_OF.set(r, { text: r.selectorText, parts: parts });
+    if (RULE_PARTS) RULE_PARTS.set(r, { text: r.selectorText, parts: parts });
     return parts;
   }
   // value(rule): what the rule sets for the property asked about. Asked first, since most rules set nothing for it and
@@ -86,11 +86,11 @@
   function rulesOn(el, value) {
     var out = [], root = el.getRootNode ? el.getRootNode() : document, host = root.host;
     var fits = function (e, sel) { try { return e.matches(sel); } catch (x) { return false; } };
-    rootRules(root).forEach(function (r) { var v = value(r); if (!v) return; partsOf(r).forEach(function (p) {
+    rootRules(root).forEach(function (r) { var v = value(r); if (!v) return; ruleParts(r).forEach(function (p) {
       var h = host && p.host;
       if (h ? h.rest && (!h.asks || fits(host, h.asks)) && fits(el, h.rest) : fits(el, p.sel)) out.push({ rule: r, value: v, sp: p.sp });
     }); });
-    if (el.shadowRoot) rootRules(el.shadowRoot).forEach(function (r) { var v = value(r); if (!v) return; partsOf(r).forEach(function (p) {
+    if (el.shadowRoot) rootRules(el.shadowRoot).forEach(function (r) { var v = value(r); if (!v) return; ruleParts(r).forEach(function (p) {
       var h = p.host; if (h && !h.rest && (!h.asks || fits(el, h.asks))) out.push({ rule: r, value: v, sp: p.sp - 5e5 });
     }); });
     return out;
