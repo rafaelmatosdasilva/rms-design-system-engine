@@ -68,3 +68,12 @@ test('the page places what a component paints in the middle, with room, whatever
   assert.equal(r.read, 7);
   assert.deepEqual(r.findings.map(gridLine), [], `at least ${ROOM}px round each, and within ${MIDDLE}px of the middle`);
 });
+
+test('one with nothing to see tries its other cases, then says so, whichever of them its data has', () => {
+  const src = readFileSync(new URL('../templates/control-center/js/06-overview.js', import.meta.url), 'utf8');
+  const at = src.indexOf('    var cases = (c.renders'), line = src.slice(at, src.indexOf('\n', at));
+  const casesOf = new Function('c', `${line}\n return cases;`);
+  assert.deepEqual(casesOf({ slotWords: { label: '<b>Label</b>' } }), ['<b>Label</b>'], 'a component with words for its places and no cases drawn');
+  assert.deepEqual(casesOf({ renders: [{ markup: 'a' }, { markup: 'a' }, { markup: 'b' }, { markup: 'b' }], slotWords: { x: 'c' } }), ['b', 'c']);
+  assert.deepEqual(casesOf({}), []);
+});

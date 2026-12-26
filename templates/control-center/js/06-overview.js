@@ -262,7 +262,7 @@
     rowThumb(cid(c.name), k);
     // Nothing to see as it opens (a bar shown once rows are picked): the first of its cases that paints is its picture,
     // and one that never paints says so rather than leaving its tile empty.
-    var cases = (c.renders || []).slice(1).map(function (r) { return r.markup; }).concat(Object.keys(c.slotWords || {}).map(function (n) { return c.slotWords[n]; })).filter(function (m, i, l) { return m && m !== (c.renders[0] || {}).markup && l.indexOf(m) === i; }).slice(0, 12);
+    var cases = (c.renders || []).slice(1).map(function (r) { return r.markup; }).concat(Object.keys(c.slotWords || {}).map(function (n) { return c.slotWords[n]; })).filter(function (m, i, l) { return m && m !== ((c.renders || [])[0] || {}).markup && l.indexOf(m) === i; }).slice(0, 12);
     at.__cgridNext = function () {
       var m = cases.shift(), e = null; if (m) { try { e = inTable(baseElement(c, m)); } catch (x) {} if (!e) return at.__cgridNext(); }
       at.innerHTML = ''; if (!e) { at.__cgridNext = null; at.innerHTML = '<span class="cc-thumb-none">Nothing to see on its own</span>'; rowThumb(cid(c.name), at.firstChild); return; }
