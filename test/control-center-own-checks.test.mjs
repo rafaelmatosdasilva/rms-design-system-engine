@@ -27,16 +27,19 @@ test('the files a page names: its scripts, styles and pictures, never an anchor,
 
 test('the token files a built page gives are held to the tokens it lists: a wrong value fails the check, and what a format has no place for is only said', () => {
   const allVars = [{ figma: 'veil/color', var: '--veil-color', type: 'colour', collection: 'Look', modes: ['Light', 'Dark'], values: ['#101010e0', '#fafafae0'] },
-    { figma: 'type/line', var: null, type: 'typography', collection: 'Size', modes: ['Value'], values: ['1.5em'] }];
+    { figma: 'type/line', var: null, type: 'typography', collection: 'Size', modes: ['Value'], values: ['1.5em'] },
+    { figma: 'c/far', var: '--c-far', type: 'colour', collection: 'Look', modes: ['Value'], values: ['var(--elsewhere)'] }];
   const data = { allVars, tokenFiles: exportFiles(allVars, { name: 'Acme' }), tokenMaker: { opts: { name: 'Acme' } } };
   const fine = downloadFindings(data);
   assert.deepEqual(failures(fine), []);
-  assert.match(checkLines(fine).join('\n'), /^✅[^]*⚠️ {2}1 thing in the token files the page gives that their format has no place for as the system has it:\n {6}tokens\.json: type\.line has no type/);
+  assert.match(checkLines(fine).join('\n'), /^✅[^]*⚠️ {2}1 thing in the token files the page gives that their format has no place for as the system has it:\n {6}tokens\.css: --c-far uses --elsewhere/);
   data.tokenFiles.css = data.tokenFiles.css.replace('#101010e0', '#NaNNaNNaN');
   const bad = downloadFindings(data), lines = checkLines(bad).join('\n');
   assert.ok(failures(bad).length);
-  assert.match(lines, /^❌ Control center check: 2 values wrong in the token files the page gives\n/);
+  assert.match(lines, /^❌ Control center check: 2 values wrong in the tokens the page gives\n/);
   assert.match(lines, /• tokens\.css: --veil-color holds "#NaNNaNNaN", which is no value/);
+  const theme = checkLines(downloadFindings({ brandFaults: [{ brand: 'Reef', variable: '--veil', mode: 'Dark', value: '#12345' }] })).join('\n');
+  assert.match(theme, /^❌[^]*• the theme Reef: --veil is #12345 in Dark, which is no value: put it right where the theme is kept/, 'a theme is held to it before anyone exports it');
   assert.deepEqual(downloadFindings({}), [], 'a page with no downloads');
   assert.deepEqual(downloadFindings(null), []);
 });

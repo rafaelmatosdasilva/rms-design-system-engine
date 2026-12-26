@@ -2588,7 +2588,7 @@
     var tkMake = null, tkThemeFiles = function (theme) {
       var M = DATA.tokenMaker; if (!M || !M.code) return null;
       tkMake = tkMake || new Function(M.code)();
-      return tkMake(tkThemeVars(), Object.assign({}, M.opts, { name: (M.opts.name ? M.opts.name + ' ' : '') + theme.name }));
+      return tkMake(tkThemeVars(), Object.assign({}, M.opts, { name: (M.opts.name ? M.opts.name + ' ' : '') + theme.name }), DATA.allVars || []);
     };
     if (TF) {
       // Each format's mark, as the README's badges draw it (Tabler's outline icons, and DTCG's and Tokens Studio's own), and

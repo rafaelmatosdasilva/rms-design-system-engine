@@ -22,7 +22,8 @@ test('the page makes a theme\'s files with the engine\'s own code: carried there
   const opts = { name: 'Acme Reef', from: 'figma', source: { fileKey: 'AbC123', version: '7' } };
   assert.deepEqual(make(all, opts), { ...exportFiles(all, opts), faults: [] }, 'and finds nothing wrong in them');
   const odd = structuredClone(all), size = odd.find((v) => v.type === 'spacing'); size.values = size.values.map(() => '0 NaNpx');
-  assert.deepEqual([...new Set(make(odd, opts).faults.map((f) => f.kind))], ['export-unread'], 'the check goes with it');
+  assert.deepEqual([...new Set(make(odd, opts, all).faults.map((f) => f.kind))], ['export-unread'], 'the check goes with it');
+  assert.deepEqual(make(odd, opts, odd).faults, [], 'one the system has none for either is the system\'s own, named in the menu');
 });
 
 // Every file the menu saves, taken as it is handed to the browser: { name: text }.

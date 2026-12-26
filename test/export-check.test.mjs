@@ -162,7 +162,7 @@ test('the control center\'s downloads: a value lost, changed or that is none is 
   }
   assert.deepEqual(kindsOf(VARS, (o) => { o.css = o.css.replace('--blue-500: #2b5cff', '--blue-500: #2b5cfe'); }).kinds, ['export-changed']);
   assert.deepEqual(kindsOf(VARS, (o) => { delete o.styleDictionary.spacing; }).kinds, ['export-lost']);
-  const odd = kindsOf([row('space/s', ['0 NaNpx'], { type: 'spacing' })]);
+  const odd = kindsOf([row('space/s', ['0 Infinitypx'], { type: 'spacing' })]);
   assert.equal(new Set(odd.faults.map((f) => f.file)).size, 6, 'one no reader of values knows is named in every file, quoted or not');
   // The list the page shows says one value, and the files were made from another.
   const other = structuredClone(VARS); other[0].values = ['#2b5cfe'];
@@ -171,9 +171,8 @@ test('the control center\'s downloads: a value lost, changed or that is none is 
 });
 
 test('what a system\'s own names and values have no place for is a note, never a fault', () => {
-  const cases = { 'a dot in a name': [row('space/1.5', ['6px'], { type: 'spacing' }), row('gap/s', ['6px'], { type: 'spacing', aliases: ['space/1.5'] })],
-    'a unit DTCG has not': [row('space/em', ['1.5em'], { type: 'spacing' })], 'references in a loop': [row('a/x', ['#fff'], { aliases: ['a/y'] }), row('a/y', ['#fff'], { aliases: ['a/x'] })],
-    'a colour in another space': [row('c/ok', ['oklch(0.7 0.1 200)'])], 'a code variable no file holds': [row('c/far', ['var(--elsewhere)'])] };
+  const cases = { 'references in a loop': [row('a/x', ['#fff'], { aliases: ['a/y'] }), row('a/y', ['#fff'], { aliases: ['a/x'] })],
+    'a code variable no file holds': [row('c/far', ['var(--elsewhere)'])] };
   for (const [name, vars] of Object.entries(cases)) { const r = kindsOf(vars); assert.deepEqual(r.faults, [], name); assert.ok(r.notes.length, name); }
   // Two names that come out as one, a token no value was read for, and a text that only says the word: said elsewhere, or nothing to say.
   assert.deepEqual(kindsOf([row('Text Default', ['#ffffff']), row('text-default', ['#000000'])]).faults, []);
@@ -183,4 +182,34 @@ test('what a system\'s own names and values have no place for is a note, never a
   assert.deepEqual(kindsOf([row('space/s', [8], { type: 'spacing' }), row('veil/opacity', ['88%'], { type: 'opacity' }), row('move/ease', ['cubic-bezier(0.2, 0, 0, 1)'], { type: 'motion' }), row('c/up', ['#FFF']), row('c/clear', ['transparent']), row('c/fn', ['rgba(0, 0, 0, 0.5)']), row('on', ['true'], { type: 'boolean' })]).faults, []);
   // A reference to a token whose modes are another collection's: which one applies is the page's choice, so nothing is held against it.
   assert.deepEqual(kindsOf([row('screen/gap', ['8px', '16px'], { type: 'spacing', modes: ['Phone', 'Desktop'], collection: 'Screen' }), row('card/gap', ['16px'], { type: 'spacing', aliases: ['screen/gap'] })]).faults, []);
+});
+
+test('a name, a unit and a colour a format has no place for as they are are written so that every file holds', () => {
+  const clean = { faults: [], notes: [], kinds: [] };
+  const vars = [row('space/1.5', ['6px'], { type: 'spacing' }), row('space/.5', ['2px'], { type: 'spacing' }), row('gap/s', ['6px'], { type: 'spacing', aliases: ['space/1.5'] }), row('$own/{x}', ['#ffffff']), row('q/y', ['#ffffff'], { aliases: ['$own/{x}'] })];
+  const out = exportFiles(vars);
+  assert.deepEqual(kindsOf(vars), clean);
+  assert.equal(out.dtcg.gap.s.$value, '{space.1-5}', 'a dot in a name is a dash, as in every stylesheet');
+  assert.match(out.css, /--space-1-5: 6px;/); assert.match(out.css, /--gap-s: var\(--space-1-5\);/); assert.match(out.css, /--space-0-5: 2px;/);
+  assert.equal(out.dtcg.own.x.$value.hex, '#ffffff', 'a $ in front is no longer a token lost in silence');
+  assert.deepEqual(out.dropped, []);
+
+  // A size in another unit, a percentage and a text have no DTCG type: under $extensions, and a token that points at one holds the value.
+  const odd = [row('line/body', ['150%', '160%'], { type: 'typography' }), row('line/alias', ['150%', '160%'], { type: 'typography', aliases: ['line/body', 'line/body'] }), row('space/em', ['1.5em'], { type: 'spacing' }), row('label/family', ['Acme Sans'], { type: 'text', aliases: ['label/x'] }), row('label/x', ['Acme Sans'], { type: 'text' })];
+  const o = exportFiles(odd), held = o.dtcg.$extensions['com.rms.design-system-engine'].untyped;
+  assert.deepEqual(kindsOf(odd), clean);
+  assert.deepEqual(Object.keys(held).sort(), ['label.x', 'line.alias', 'line.body', 'space.em']);
+  assert.deepEqual(held['line.alias'], { value: '150%', collection: 'Look', modes: { Light: '150%', Dark: '160%' } });
+  assert.equal(o.dtcg.label.family.$value, 'Acme Sans', 'one with a type of its own takes the value');
+
+  assert.match(o.css, /--line-body: "?150%"?;/, 'every other file carries it as it did');
+
+  // A colour written in another space keeps its own numbers.
+  const colours = [row('c/a', ['oklch(70% 0.1 200 / 50%)']), row('c/b', ['hsl(200, 50%, 40%)']), row('c/c', ['color(display-p3 1 0.2 0)']), row('c/d', ['rebeccapurple'])];
+  const c = exportFiles(colours).dtcg.c;
+  assert.deepEqual(kindsOf(colours), clean);
+  assert.deepEqual(c.a.$value, { colorSpace: 'oklch', components: [0.7, 0.1, 200], alpha: 0.5 });
+  assert.deepEqual(c.b.$value, { colorSpace: 'hsl', components: [200, 50, 40] });
+  assert.deepEqual(c.c.$value, { colorSpace: 'display-p3', components: [1, 0.2, 0] });
+  assert.equal(c.d.$value.hex, '#663399');
 });
