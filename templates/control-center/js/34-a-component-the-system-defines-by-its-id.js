@@ -232,7 +232,7 @@
     btn.setAttribute('aria-labelledby', labelId + ' ' + btn.id);
     // Its name inside it, before the choice (Brand  Acme · Retail), when its label is said for a screen reader only.
     var named = document.getElementById(labelId) || (wrap.parentElement && wrap.parentElement.querySelector('[id="' + labelId + '"]'));   // not on the page yet when drawn
-    btn.innerHTML = (named && named.classList.contains('cc-dd-named') ? '<span class="cc-dd-label" aria-hidden="true">' + esc(named.textContent) + '</span>' : '') + '<span class="cc-dd-value"></span>' + LIST_MARK;
+    btn.innerHTML = (named && named.classList.contains('cc-dd-named') ? '<span class="cc-dd-label" aria-hidden="true">' + esc(named.textContent) + '</span>' : '') + '<span class="cc-dd-value"></span>' + listMark();   // read as it is asked for: the page's own Theme choice is drawn before the constant is set
     var list = document.createElement('div'); list.className = 'cc-select-list'; list.id = id; list.setAttribute('role', 'listbox'); list.setAttribute('aria-labelledby', labelId); list.tabIndex = -1; list.hidden = true;
     var fill = function () {
       list.innerHTML = '';

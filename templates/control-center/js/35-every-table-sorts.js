@@ -133,7 +133,7 @@
     { sel: '.cc-a11y-table', title: ['Affects', 'Component', 'WCAG'], key: ['Status'], order: ['WCAG', 'Who acts', 'Task nr', 'Last checked'] },
     { sel: '.cc-log', title: ['Affects'], key: ['Date'], order: ['Source', 'Action', 'Author'] },
     { sel: '.cc-ty-table table', title: ['Style'], key: ['Preview'], order: ['Size', 'Line height', 'Weight', 'Letter spacing', 'Case'], keepGo: true },   // Typography: on a small screen its style and sample, the row's panel the rest (the owner's, 3 December 2026)
-    { sel: '.cc-cards-table table', title: ['Component', 'Template', 'Name'], key: ['Version'], order: ['Updated'] },   // Components and Templates as a list (the owner's, 3 December 2026)
+    { sel: '.cc-cards-table table', title: ['Component', 'Template', 'Name'], key: ['Status'], order: ['Version', 'Updated'] },   // Components and Templates as a list (the owner's, 3 December 2026); with no Status column, its version stays
     { sel: '.cc-usage-most', title: ['Name'], key: ['Times used'], order: ['Version', 'Changed by', 'Used by', 'Type'] },   // Usage: its kind goes first, never which products change it
     { sel: '.cc-issues', title: ['What to do', 'What happens', 'When', 'Type', 'Where'], key: ['Status'], order: ['Where', 'WCAG', 'Level', 'Figma', 'Code', 'What changes', 'Who acts', 'Open since', 'Task nr', 'Last checked'] },
     { sel: '.cc-token-card:not(.cc-tk-table) table', title: ['Name'], key: ['Preview', 'Value'], order: [] },   // the Tokens table keeps every mode (the owner's, 1 December 2026: a mode was dropped)
@@ -218,7 +218,8 @@
     Array.prototype.forEach.call(t.querySelectorAll('.cc-fit-last'), function (c) { c.classList.remove('cc-fit-last'); });
     fitCells(t, ranks[0], function (c) { if (c.tagName !== 'COL') c.classList.add('cc-fit-title'); });
     var room = box.clientWidth, off = 0;
-    for (var k = ranks.length - 1; k >= 0 && t.offsetWidth > room + 1; k--) {
+    // Too wide for its box, or what a cell says running into the next one in columns made to fit.
+    for (var k = ranks.length - 1; k >= 0 && (t.offsetWidth > room + 1 || fitSpills(t)); k--) {
       if (ranks[k].keep) continue;
       fitCells(t, ranks[k], function (c) { c.classList.add('cc-col-off'); });
       off++;

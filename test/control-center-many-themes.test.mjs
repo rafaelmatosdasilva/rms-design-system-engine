@@ -1,0 +1,117 @@
+// A system with more themes than a switch has room for, and components whose options and words have no value of their
+// own, read on the page the engine builds: the Theme choice is a dropdown clear of the page's title on a phone, what is
+// not set is said once, a word hidden by one of the show props can still be typed, and a story has the stage's ground.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { cpSync, existsSync, symlinkSync, writeFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { spawn, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { findChrome, launchChrome, connectCDP, openPage, waitForTrue } from '../lib/cdp.mjs';
+import { budget, tempDir } from './helpers.mjs';
+
+const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
+const CHROME = findChrome({ playwright: true });
+const TOOLS = join(ENGINE, 'test', '.lit-tools', 'node_modules');
+const THEMES = ['harbor', 'orchard', 'canyon', 'glacier', 'lantern', 'meadow'];
+
+test('many themes are a dropdown clear of the title, not set is said once, and a word a show prop hides can be typed', { skip: CHROME && typeof WebSocket !== 'undefined' && existsSync(join(TOOLS, 'lit')) ? false : 'no Chrome, or no build tools (npm ci --prefix test/.lit-tools)', timeout: budget(300000) }, async () => {
+  const dir = tempDir('many-themes-');
+  cpSync(join(ENGINE, 'test', 'fixtures', 'acme-lit'), dir, { recursive: true });
+  symlinkSync(TOOLS, join(dir, 'node_modules'), 'dir');
+  writeFileSync(join(dir, 'src/styles/tokens.css'), ':root { --acme-accent: #1f5fd6; --acme-radius: 6px; --acme-duration: 200ms; --acme-line: #e8f0fe; --acme-field: #e8f0fe; --acme-pad: 8px; --acme-edge: 1px; --acme-idle: 900ms; --acme-shadow: 0 4px 0 -2px #123456;' + ['e6f0ff', 'c2deff', '8fc3ff', '5a9ff5', '2d6fd9', '1545a8', '010a5b'].map((h, i) => ` --acme-color-blue-${i + 1}00: #${h};`).join('') + ' }\n' + THEMES.map((t, i) => `.${t} { --acme-accent: #${i + 1}0405${i + 1}; }`).join('\n') + '\n');
+  writeFileSync(join(dir, 'src/components/acme-flag.ts'), `import { LitElement, html, css } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
+@customElement('acme-flag')
+export class AcmeFlag extends LitElement {
+  static styles = css\`.acmeFlag { color: var(--acme-accent); display: flex; padding-block: var(--acme-pad); padding-inline: var(--acme-pad); background: var(--acme-field); border-block-start: var(--acme-edge) solid var(--acme-line); transition: color var(--acme-duration) ease-out; } .acmeFlag--l { padding: 16px; } .acmeFlag--loud { font-weight: 700; }\`;
+  @property() size?: 's' | 'l';
+  @property() tone?: 'quiet' | 'loud';
+  @property() text?: string;
+  @property({ type: Boolean }) hideText = false;
+  @property({ reflect: true, attribute: 'skip-words' }) skipWords = 'Skip';
+  render() { return html\`<div class="acmeFlag \${this.size === 'l' ? 'acmeFlag--l' : ''} \${this.tone === 'loud' ? 'acmeFlag--loud' : ''}"><i></i>\${this.hideText ? '' : html\`<span class="acmeFlag__text">\${this.text}<slot></slot></span>\`}</div>\`; }
+}
+`);
+  writeFileSync(join(dir, 'src/components/acme-remark.ts'), `import { LitElement, html, css } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
+@customElement('acme-remark')
+export class AcmeRemark extends LitElement {
+  static styles = css\`:host { color: var(--acme-accent); } .acmeRemark { display: block; padding: 4px; }\`;
+  @property() text = 'Read this first';
+  render() { return html\`<p class="acmeRemark">\${this.text}</p>\`; }
+}
+`);
+  writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ name: 'Acme', figmaFileKey: '', frames: [], figma: { colorCollection: 'Color', sizingCollection: null, modes: [{ name: 'Standard', snapshotKey: 'standard', cssSelector: 'root' }, ...THEMES.map((t) => ({ name: t, snapshotKey: t, cssSelector: `class:${t}` }))] }, paths: { themeCSS: 'src/styles/tokens.css' } }));
+  spawnSync('git', ['init', '-q'], { cwd: dir });
+  const out = await new Promise((done) => {
+    const p = spawn(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake', '--no-publish'], { cwd: dir, env: { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME } });
+    let o = ''; for (const s of [p.stdout, p.stderr]) s.on('data', (d) => { o += d; });
+    p.on('close', () => done(o));
+  });
+  const file = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
+  assert.ok(existsSync(file), out.slice(-2000));
+  assert.doesNotMatch(out, /#c-acme-flag: as it opens/, 'a prop written back as an attribute with a hyphen is one value, not a difference');
+  const c = await launchChrome(CHROME);
+  try {
+    const { send, close } = await connectCDP(c.wsUrl);
+    const { sessionId } = await openPage(send, `file://${file}#c-acme-flag`);
+    await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 1, mobile: true }, sessionId);
+    assert.ok(await waitForTrue(send, sessionId, `!!(document.getElementById('c-acme-flag') || {})._play && document.documentElement.classList.contains('cc-top-theme')`, { attempts: 1200, intervalMs: 50, tolerateErrors: true }), 'the component opens');
+    const r = await send('Runtime.evaluate', { returnByValue: true, expression: `(() => {
+      const THEMES_IN = (e) => ${JSON.stringify(THEMES)}.filter((t) => e.classList.contains(t)).join();
+      const sec = document.getElementById('c-acme-flag'), bar = document.getElementById('mode-controls'), box = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
+      const drop = bar.querySelector('.cc-brand-ctl select'), stage = sec.querySelector('.pg-preview-col'), story = document.createElement('div');
+      story.className = 'pg-story'; stage.appendChild(story);
+      const ground = getComputedStyle(story).backgroundColor, grows = getComputedStyle(story).flexGrow; story.remove();
+      const field = [...sec.querySelectorAll('input[type="text"], input:not([type])')].find((i) => !i.closest('.cc-search'));
+      const look = [...sec.querySelectorAll('.pg-panel td, .pg-panel th')].map((e) => e.textContent).join(' | ');
+      const out = { look, motion: [...document.querySelectorAll('#motion tbody tr')].map((r) => [...r.cells].map((x) => x.textContent).join(' | ')), page: sec.innerText, todos: JSON.stringify((window.CC_DATA_OF || {}).systemTodo || []), words: bar.textContent, options: drop ? [...drop.options].map((o) => o.textContent) : null, bar: box(bar), title: box(sec.querySelector('h2')), variant: [...sec.querySelectorAll('.cc-dd-value')].map((e) => e.textContent), field: field ? field.disabled : null, ground, grows };
+      if (drop) { drop.value = 'canyon'; drop.dispatchEvent(new Event('change', { bubbles: true })); out.now = THEMES_IN(document.documentElement); }
+      return out;
+    })()` }, sessionId);
+    await send('Runtime.evaluate', { expression: "location.hash = '#c-acme-remark'" }, sessionId);
+    const REMARK = `[...document.querySelectorAll('#c-acme-remark .pg-tokens td')].map((e) => e.textContent).join(' | ')`;
+    assert.ok(await waitForTrue(send, sessionId, `/color/.test(${REMARK})`, { attempts: 600, intervalMs: 50, tolerateErrors: true }), 'its look is read');
+    const remark = (await send('Runtime.evaluate', { returnByValue: true, expression: REMARK }, sessionId)).result.value;
+    await send('Runtime.evaluate', { expression: "location.hash = '#personality'" }, sessionId);
+    const BRAND = `document.getElementById('personality').textContent`;
+    assert.ok(await waitForTrue(send, sessionId, `/read from/.test(${BRAND})`, { attempts: 600, intervalMs: 50, tolerateErrors: true }), 'the personality is read');
+    const brand = (await send('Runtime.evaluate', { returnByValue: true, expression: BRAND }, sessionId)).result.value;
+    // The list of components on a phone: nothing a cell says runs into the next column.
+    const LIST = `[...document.querySelectorAll('.cc-cards-table table')].find((x) => x.offsetWidth)`;
+    await send('Runtime.evaluate', { expression: "location.hash = '#components'" }, sessionId);
+    assert.ok(await waitForTrue(send, sessionId, `!!(${LIST} || {})._fitSig`, { attempts: 600, intervalMs: 50, tolerateErrors: true }), 'the list is fitted');
+    const list = (await send('Runtime.evaluate', { returnByValue: true, expression: `(() => { const t = ${LIST};
+      t.querySelectorAll('tbody tr').forEach((r) => { r.cells[1].innerHTML = '<span style="white-space:nowrap">A long word or two here</span>'; });
+      window.dispatchEvent(new Event('resize')); const b = t.parentElement; b.style.width = '340px';
+      return new Promise((done) => setTimeout(() => done([...t.rows].flatMap((r) => [...r.cells]).filter((c) => c.offsetWidth && [...c.children].some((k) => k.getBoundingClientRect().right > c.getBoundingClientRect().right + 1)).map((c) => c.textContent)), 600)); })()`, awaitPromise: true }, sessionId)).result.value;
+    close();
+    assert.equal(r.exceptionDetails, undefined, r.exceptionDetails?.exception?.description);
+    const v = r.result.value, said = JSON.stringify(v);
+    assert.equal(v.options?.length, 7, said);
+    assert.equal(v.now, 'canyon', said);
+    assert.ok(!/undefined/.test(v.words), said);
+    assert.ok(v.bar[0] >= 0 && v.bar[2] <= 375, `inside the screen: ${said}`);
+    assert.ok(v.bar[3] <= v.title[1] || v.bar[0] >= v.title[2] || v.bar[1] >= v.title[3], `clear of the title: ${said}`);
+    assert.ok(v.variant.includes('Not set') && !v.variant.some((x) => /Not set · /.test(x)), said);
+    assert.equal(v.field, false, said);
+    assert.equal(v.grows, '1', said);
+    // The look read is the one inside the shadow root, each value by the token its own rule names, never another of the same value.
+    assert.match(brand, /shadow/i, brand);
+    assert.doesNotMatch(brand, /no shadow/i, 'a shadow kept whole in one token is a shadow');
+    // A token a component moves with inside its shadow root is one it uses, and one nothing reads is the only one to remove.
+    const moves = (name) => v.motion.find((r) => r.includes(name)) ?? '';
+    assert.match(moves('--acme-duration'), /acme-flag/, v.motion.join('\n'));
+    assert.match(moves('--acme-idle'), /No component uses it/, v.motion.join('\n'));
+    assert.match(v.look, /background \| [^|]*--acme-field[^|]*#e8f0fe/i, v.look);
+    assert.match(v.look, /border \| [^|]*--acme-line/, v.look);
+    assert.match(v.look, /padding \| [^|]*--acme-pad/, v.look);
+    assert.match(remark, /color \| [^|]*--acme-accent/, `a colour the tag's own :host rule gives is named by its token: ${remark}`);
+    assert.doesNotMatch(out, /#c-acme-flag: the Playground (lists|shows)/, 'and the page check finds every token listed read, and every one read listed');
+    assert.doesNotMatch(v.page + v.todos, /Figma/, 'a system with no Figma file is asked nothing of Figma');
+    assert.ok(Array.isArray(list), 'the list was read');
+    assert.deepEqual(list, [], 'no cell runs into the next');
+    assert.equal(v.ground, 'rgba(0, 0, 0, 0)', said);
+  } finally { c.kill(); }
+});

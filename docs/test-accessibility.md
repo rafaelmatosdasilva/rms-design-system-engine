@@ -57,7 +57,8 @@ The check is against WCAG 2.2 at level A and AA. axe-core's rules run in the sam
 - **Every variant, beside your pages.** Your Vue, React, Lit, Angular or plain Web Components are drawn in each of
   their variants on a page of their own and checked beside your control center and your pages, on every run. A
   variant no page shows is still tried. Before, React, Lit, Angular and Web Components systems had their components
-  drawn this way only when there was no control center.
+  drawn this way only when there was no control center. A system set up as code only, with no Figma file, is checked
+  on that page alone, so building its control center never changes what the next audit says.
 - **Inside shadow roots, everywhere.** On any page that draws components inside open shadow roots (a Lit system's
   control center, its own page of variants), every check reaches into them and finds their parts by the same
   selectors.
@@ -143,7 +144,7 @@ Each kind of finding the browser check and the check of the code alone can raise
 - A control a mouse can click that the keyboard never reaches, or a positive tabindex in the code.
 - A positive tabindex on the page, which breaks the order the keyboard moves in.
 - A keyboard trap: Tab goes round some controls and never leaves them.
-- A modal dialog that lets Tab leave it for the page behind it.
+- A modal dialog that lets Tab leave it for the page behind it, or opens without taking the focus.
 - A dialog or popover that Escape does not close.
 - A dialog or popover that, once closed, does not give the focus back to what opened it.
 - A menu, list, tab list or radio group whose arrow keys do not move the focus inside it.
@@ -218,6 +219,9 @@ The control center has a page of its own for accessibility, under Documentation 
 ### Contrast
 
 - Measured against what is really painted behind each text, the layers at its centre in paint order, so text over a sibling or a `::before` is measured on that.
+- **Only what a person sees.** A label hidden until hover, the words of a disabled button and text kept in a closed dialog
+  are not judged.
+- **On the right surface.** A variant made for a dark background is drawn on the system's own dark surface, in every mode.
 - **Over a gradient, a shadow or with opacity.** A gradient is measured where the text sits, on every colour it
   paints there and not only on its stops: grey text can pass at both ends of a white to black bar and vanish in the
   middle. A gradient on the section around the text counts as well. A text shadow is read as what the letters are read

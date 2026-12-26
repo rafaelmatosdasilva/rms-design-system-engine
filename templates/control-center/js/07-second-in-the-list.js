@@ -1224,7 +1224,7 @@
   // day by day, then every component, product and token in one table, what nobody uses, and each value left to fix
   // (the owner's, 23 December 2026).
   (function () {
-    hr(); foundationLink('voice'); section('voice', 'Brand', 'Voice', null).insertAdjacentHTML('beforeend', soonPage('voice', 'How your brand speaks', ['Copy read|Every text in Figma and the code', 'Voice drawn|How it sounds, on the same scale', 'Drift shown|Where a text sounds like someone else'], 'The words your products use, read as your colours and type are, so your team sees if they all sound like one brand.')); hr(); navLink('usage');
+    hr(); foundationLink('voice'); section('voice', 'Brand', 'Voice', null).insertAdjacentHTML('beforeend', soonPage('voice', 'How your brand speaks', ['Copy read|Every text in ' + (DATA.noFigma ? 'the code' : 'Figma and the code'), 'Voice drawn|How it sounds, on the same scale', 'Drift shown|Where a text sounds like someone else'], 'The words your products use, read as your colours and type are, so your team sees if they all sound like one brand.')); hr(); navLink('usage');
     var sec = section('usage', 'Adoption', 'Usage', '');
     var T = usageTables(COMPONENTS, DATA.showroom), COMP = T.comps;
     var NOW = DATA.usageNow || null, OVER = DATA.usageOverTime && (DATA.usageOverTime.days || []).length > 1 ? DATA.usageOverTime : null;
@@ -3505,7 +3505,7 @@
     doneCards(ilSec, srcWords.map(function (w) { return doneCard(w, rows.filter(function (p) { return (!p._part || p._part === p._parts[0]) && ilSourceWords(p).indexOf(w) >= 0; }).map(function (p) { return { state: srcState(p, w) }; }), 'The pages documented in ' + (w === 'Figma' ? w : 'the ' + w.toLowerCase()) + ' with nothing left to write there, out of all of them.', ['Done', 'Review', 'Missing']); }).join(''));
     };
   }
-  if (!document.getElementById('documentation')) emptyPage('documentation', null, 'System', 'Documentation', 'No documentation yet', 'How to use each component, read from Figma and the code, shows here once a component is in both.', null);
+  if (!document.getElementById('documentation')) emptyPage('documentation', null, 'System', 'Documentation', 'No documentation yet', DATA.noFigma ? 'How to use each component shows here once your intent layer says it.' : 'How to use each component, read from Figma and the code, shows here once a component is in both.', null);
   // Decisions: what the team decided, read as answers rather than as dated rows of Activity (DATA.decisions, decisions.mjs).
   // Each one is one of four kinds a person reads: a Choice (we do it this way), Ruled out (we don't do this), an
   // Exception (it differs on purpose, or for now) or Confirmed (checked, still holds). A rule or a proposal found from

@@ -3,8 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { playgroundFills, propsAnswered, slotFor, iconNamed } from '../lib/playground-controls.mjs';
-import { codeControls } from '../lib/control-center-data.mjs';
-import { asCode, asideOut, pairCases, pairLimit, playgroundCases, slotMark, SLOT_CASE } from '../lib/component-harness.mjs';
+import { apiView, codeControls } from '../lib/control-center-data.mjs';
+import { asCode, asideOut, codeCases, pairCases, pairLimit, playgroundCases, slotMark, SLOT_CASE } from '../lib/component-harness.mjs';
 import { playgroundRead, playgroundLines } from '../lib/playground-check.mjs';
 
 const ICONS = ['icon-spark', 'icon-shut'];
@@ -49,6 +49,20 @@ test('a prop with no type written is read from its default: false is an on/off o
   const api = { props: [{ name: 'disabled', default: 'false' }, { name: 'heading', default: 'A tile' }, { name: 'note', default: 'Never shown' }] };
   const out = codeControls([], api, {}, [], { markup: '<h3>A tile</h3>' });
   assert.deepEqual(out.map((k) => [k.label, k.type, k.default]), [['disabled', 'BOOLEAN', false], ['heading', 'TEXT', 'A tile']]);
+});
+
+test('an option that only dresses what a page wrote itself has no control, and says why', () => {
+  const api = apiView({ file: 'acme-tile.js', props: { dress: { type: 'boolean', default: 'false', description: 'Light DOM: style the page\'s own markup inside it.' }, wide: { type: 'boolean', default: 'false' } }, slots: {}, events: [] });
+  const controls = codeControls([], api, {}, [], null);
+  assert.deepEqual(controls.map((k) => k.label), ['wide']);
+  const { noControl } = playgroundFills({ name: 'acmeTile', renders: [{}], markup: '<div></div>', controls, api }, {});
+  assert.deepEqual(noControl.map((n) => [n.label, n.short]), [['dress', 'Page markup']]);
+});
+
+test('an option with no value of its own opens as Not set, and one the component must be given or sets itself does not', () => {
+  const api = { props: [{ name: 'tone', values: ['loud', 'quiet'] }, { name: 'look', values: ['tight'] }, { name: 'size', values: ['s', 'm'], default: 'm' }, { name: 'kind', values: ['a', 'b'], required: true }] };
+  assert.deepEqual(codeControls([], api, {}, [], null).map((k) => [k.label, k.default, k.options.map((o) => o.label)]), [['tone', '', ['', 'loud', 'quiet']], ['look', '', ['', 'tight']], ['size', 'm', ['s', 'm']], ['kind', 'a', ['a', 'b']]]);
+  assert.deepEqual(codeCases({}, { props: { tone: { options: ['loud', 'quiet'] } } }).map((c) => c.label), ['tone=loud', 'tone=quiet'], 'each of its values is drawn');
 });
 
 test('each option is in a pair before any pair is added only to have more, and a large library gets fewer each', () => {

@@ -388,7 +388,7 @@
     // owner's, 8 December 2026: the empty page with its request read as a page that works).
     hr(); navLink('templates');
     var tsoon = section('templates', 'Foundations', 'Templates', null);
-    tsoon.insertAdjacentHTML('beforeend', soonPage('templates', 'Page templates built from your system', ['Frames linked|Your pages from Figma', 'Parts read|Each component it holds', 'Code checked|Whether it uses each one'], 'Each page layout your team builds, with the components it is made of and whether its code uses each one.'));
+    tsoon.insertAdjacentHTML('beforeend', soonPage('templates', 'Page templates built from your system', [DATA.noFigma ? 'Pages linked|Your pages from the code' : 'Frames linked|Your pages from Figma', 'Parts read|Each component it holds', 'Code checked|Whether it uses each one'], 'Each page layout your team builds, with the components it is made of and whether its code uses each one.'));
   }
   // Each page's place in the menu is its place in the table of pages (00-start.js).
 
