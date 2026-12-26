@@ -360,6 +360,15 @@ test('an old version in a folder named deprecated gives way to the component of 
   assert.deepEqual(files, ['src/components/LampDeprecated/Lamp.jsx', 'src/components/Tile/Tile.jsx'], 'one with nothing in its place is still a component');
 });
 
+test('a page too busy to draw for a while is waited for: each component is read once React has drawn it', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-busy-'), names = [...'ABCDEFGHIJKLMN'].map((x) => `Busy${x}`);
+  // Together they take longer than any fixed wait, as thousands of components on a full computer do.
+  for (const n of names) writeFileSync(join(dir, 'src', 'components', `${n}.jsx`), `export function ${n}() { for (const t = performance.now(); performance.now() - t < 900;); return <p className="bc-busy">Shelf</p>; }`);
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, names, { locate: locate(dir), chromePath: CHROME });
+  assert.deepEqual(r.failed, []);
+  for (const n of names) assert.match(r.markup[n] ?? '', /^<p class="bc-busy"[^>]*>Shelf<\/p>$/, n);
+});
+
 test('a component that draws several elements side by side is kept whole, and one that draws one as it is', { skip: READY, timeout: budget(300000) }, async () => {
   const dir = beacon('react-whole-');
   writeFileSync(join(dir, 'src', 'components', 'Pair.jsx'), 'export function Pair() { return <><label className="bc-pair-name">Shelf</label><ul className="bc-pair-list"><li>Atlas</li></ul></>; }');
