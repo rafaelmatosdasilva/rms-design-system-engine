@@ -360,13 +360,16 @@ test('an old version in a folder named deprecated gives way to the component of 
   assert.deepEqual(files, ['src/components/LampDeprecated/Lamp.jsx', 'src/components/Tile/Tile.jsx'], 'one with nothing in its place is still a component');
 });
 
-test('a page too busy to draw for a while is waited for: each component is read once React has drawn it', { skip: READY, timeout: budget(300000) }, async () => {
-  const dir = beacon('react-busy-'), names = [...'ABCDEFGHIJKLMN'].map((x) => `Busy${x}`);
-  // Together they take longer than any fixed wait, as thousands of components on a full computer do.
-  for (const n of names) writeFileSync(join(dir, 'src', 'components', `${n}.jsx`), `export function ${n}() { for (const t = performance.now(); performance.now() - t < 900;); return <p className="bc-busy">Shelf</p>; }`);
-  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, names, { locate: locate(dir), chromePath: CHROME });
+test('a page too busy to draw for a while is waited for: each drawing is read once React has made it', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-busy-'), of = 12;
+  // Together they take longer than any fixed wait, as thousands of drawings on a full computer do.
+  writeFileSync(join(dir, 'src', 'components', 'Busy.jsx'), 'export function Busy({ shelf }) { for (const t = performance.now(); performance.now() - t < 500;); window.asked = (window.asked ?? 0) + 1; return <p className="bc-busy" title={String(window.asked)}>{shelf}</p>; }');
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Busy'], { locate: locate(dir), chromePath: CHROME, onlyCases: true, cases: { Busy: Array.from({ length: of }, (_, i) => ({ label: `shelf=${i}`, props: { shelf: `Shelf ${i}` } })) } });
   assert.deepEqual(r.failed, []);
-  for (const n of names) assert.match(r.markup[n] ?? '', /^<p class="bc-busy"[^>]*>Shelf<\/p>$/, n);
+  // Drawn once each (React's strict mode asks twice): one read too early is taken for empty and drawn again.
+  const asked = Object.values(r.cases).flat().map((c) => Number(/title="(\d+)"/.exec(c.markup)?.[1]));
+  assert.equal(asked.length, of);
+  assert.ok(Math.max(...asked) <= of * 2, asked.join(' '));
 });
 
 test('a component that draws several elements side by side is kept whole, and one that draws one as it is', { skip: READY, timeout: budget(300000) }, async () => {
