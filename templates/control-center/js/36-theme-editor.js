@@ -651,7 +651,7 @@
   // The editor's three parts are the page's one tabs, each told what it opens and which is on.
   var viewTabs = function (on) {
     var box = document.createElement('div'); box.innerHTML = CC.tabsHTML([{ v: 'base', label: 'Basics' }, { v: 'all', label: 'Tokens' }, { v: 'comp', label: 'Components' }]);
-    var row = box.firstElementChild; row.classList.add('cc-te-views'); row.setAttribute('aria-label', 'What to edit');
+    var row = box.firstElementChild; row.classList.add('cc-te-views', 'cc-tabs--fill'); row.setAttribute('aria-label', 'What to edit');
     Array.prototype.forEach.call(row.children, function (t) { var v = t.getAttribute('data-v'); t.removeAttribute('data-v'); t.setAttribute('data-te-view', v); t.classList.toggle('is-on', v === on); t.setAttribute('aria-selected', String(v === on)); t.tabIndex = v === on ? 0 : -1; });
     return box.innerHTML;
   };

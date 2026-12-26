@@ -106,7 +106,7 @@ test('the theme editor in the page: New theme opens its starts, From scratch its
     assert.equal(await run(`(() => { const box = document.getElementById('ts-btn-r-num').closest('.cc-ts-num'); return [...box.querySelectorAll('.cc-ts-step-btn')].map((b) => b.dataset.step).join(); })()`), '-1,1', 'a − and a + in the field');
     await run(`document.getElementById('ts-btn-r-num').closest('.cc-ts-num').querySelector('[data-step="1"]').click()`);
     assert.equal(+(await radius()), +r0 + 1, 'the + adds one');
-    await run(`(() => { const i = document.getElementById('ts-btn-r-num'); i.value = '7.6'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    await run(`(() => { const i = document.getElementById('ts-btn-r-num'); i.value = '11.6'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
     assert.ok(await run(`!!document.querySelector('#cc-theme-panel .cc-ts-actions [data-ts="reset"]')`), 'Reset changes in the top bar');
     assert.equal(await run(`document.querySelector('#cc-theme-panel .cc-ts-actions [data-ts="reset"]').disabled`), false, 'a change wakes Reset changes');
     await run(`document.querySelector('#cc-theme-panel .cc-ts-actions [data-ts="reset"]').click()`);
@@ -182,7 +182,7 @@ test('light and dark are read by name: sizes listed first, and colours Dark befo
     await run(`document.querySelector('#cc-ts-menu [data-key="scratch"]').click()`);
     await until(`!!document.getElementById('ts-primary-d-hex')?.value`);
     assert.deepEqual(await run(`['ts-primary-hex', 'ts-primary-d-hex'].map((id) => document.getElementById(id).value)`), ['#404040', '#bfbfbf'], 'an unchanged colour shows the system\'s own value in each mode');
-    await run(`document.querySelector('#cc-theme-panel .cc-ts-actions [data-panel-close]').click()`);
+    await run(`document.querySelector('#cc-theme-panel .cc-ts-actions [data-ts="cancel"]').click()`);
     await until(`!document.getElementById('cc-theme-panel').classList.contains('is-open')`);
     await run(`CC.themes.edit('tsmint', document.body)`);
     await until(`document.getElementById('ts-name')?.value === 'Mint' && document.getElementById('cc-theme-panel').classList.contains('is-open')`);

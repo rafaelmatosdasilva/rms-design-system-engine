@@ -9,7 +9,7 @@
 #cc-theme-panel .cc-panel-head:not(#cc-none#cc-none) .cc-panel-purpose { display: none; }
 #cc-theme-panel .cc-panel-head:not(#cc-none#cc-none) .cc-panel-crumbs { margin: 0; flex: 0 0 auto; }
 #cc-theme-panel .cc-panel-head:not(#cc-none#cc-none) .cc-panel-crumbs span { color: var(--cc-muted); }
-#cc-theme-panel .cc-panel-head:not(#cc-none#cc-none) h2 { margin: 0; padding: 0; font-family: var(--cc-font-mono,monospace); font-size: var(--cc-xs); line-height: var(--cc-lh); font-weight: var(--cc-control-weight); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cc-text); }
+#cc-theme-panel .cc-panel-head:not(#cc-none#cc-none) > h2 { margin: 0; padding: 0; font-family: var(--cc-font-mono,monospace); font-size: var(--cc-xs); line-height: var(--cc-lh); font-weight: var(--cc-control-weight); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cc-text); }
 #cc-theme-panel .cc-panel-head:not(#cc-none#cc-none) > .cc-ts-actions { position: static; margin-left: auto; align-items: center; }
 #cc-prod-panel .cc-te-prod-top.cc-te-prod-top:not(#cc-none#cc-none#cc-none) { --cc-cgrid-stage-h: 360px; padding: var(--cc-space-xl); box-sizing: border-box; width: 100%; border: var(--cc-line); border-radius: var(--cc-radius); overflow: hidden; margin: 0 0 var(--cc-space-xl) !important; }
 #cc-prod-panel .cc-te-prod-top img:not(#cc-none#cc-none) { max-width: 100%; max-height: 100%; }
@@ -37,7 +37,7 @@
   :is(#cc-theme-panel, #cc-whatif-panel) .cc-tk-detail:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { position: relative; padding-top: 0; padding-bottom: 0; overflow: hidden; }
   :is(#cc-theme-panel, #cc-whatif-panel) .cc-panel-head:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { position: absolute; top: 0px; left: var(--cc-page-x,48px); width: 320px; height: var(--te-bar); min-height: 0px; padding: 0; margin: 0; display: flex; flex-flow: row; align-items: center; gap: 0; border: 0px; background: none; z-index: 5; }
   :is(#cc-theme-panel, #cc-whatif-panel) .cc-panel-head:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none)::before, :is(#cc-theme-panel, #cc-whatif-panel) .cc-panel-head:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none)::after { display: none; }
-  :is(#cc-theme-panel, #cc-whatif-panel) .cc-panel-head:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0px; flex: 0 1 auto; }
+  :is(#cc-theme-panel, #cc-whatif-panel) .cc-panel-head:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) > h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0px; flex: 0 1 auto; }
   :is(#cc-theme-panel, #cc-whatif-panel) .cc-panel-head .cc-panel-crumbs:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { white-space: nowrap; flex-wrap: nowrap; }
   :is(#cc-theme-panel, #cc-whatif-panel) .cc-panel-body:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { padding: 0; margin: 0; }
   :is(#cc-theme-panel, #cc-whatif-panel) .cc-ts-split > .cc-ts:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { margin-top: var(--te-bar); height: calc(100% - var(--te-bar)); }
@@ -47,7 +47,7 @@
 #cc-theme-panel .cc-ts-actions .cc-ts-reset:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { margin-right: auto; }
 #cc-whatif-panel .cc-panel-head .cc-panel-purpose:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none), #cc-whatif-panel .cc-panel-head .cc-panel-sub:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none), #cc-whatif-panel .cc-panel-head .cc-panel-crumbs:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { display: none; }
 #cc-whatif-panel .cc-panel-head .cc-panel-back:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { position: static; height: auto; width: auto; padding: 0; border: 0px; background: none; flex: 0 0 auto; }
-#cc-whatif-panel .cc-panel-head:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) h2 { margin: 0; padding: 0; font-family: var(--cc-font-mono,monospace); font-size: var(--cc-xs); line-height: var(--cc-lh); font-weight: var(--cc-control-weight); color: var(--cc-text); }
+#cc-whatif-panel .cc-panel-head:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) > h2 { margin: 0; padding: 0; font-family: var(--cc-font-mono,monospace); font-size: var(--cc-xs); line-height: var(--cc-lh); font-weight: var(--cc-control-weight); color: var(--cc-text); }
 #cc-theme-panel .cc-te-views:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { width: 100%; box-sizing: border-box; }
 #cc-theme-panel .cc-ts .pg-controls [hidden]:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none), #cc-theme-panel .cc-ts .pg-controls > [hidden]:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { display: none; }
 #cc-theme-panel .cc-te-find:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { position: sticky; top: -16px; z-index: 4; margin: calc(-1 * var(--cc-space-l)) calc(-1 * var(--cc-space-s)) var(--cc-space-s); padding: var(--cc-space-l) var(--cc-space-s) var(--cc-space-s); background: var(--cc-bg); }
@@ -244,7 +244,6 @@ dialog.cc-dialog .cc-ts-error:empty:not(#cc-none#cc-none) { display: none; }
 #cc-theme-panel .cc-ts-pick-head .cc-te-back svg:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { width: 16px; height: 16px; }
 #cc-theme-panel .cc-te-tg:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { flex: 0 0 auto; }
 #cc-theme-panel .cc-te-views:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { width: 100%; }
-#cc-theme-panel .cc-te-views > .cc-tab:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { flex: 1 1 auto; padding-inline: var(--cc-space-s); }
 #cc-theme-panel .cc-te-views::after { content: none !important; }
 #cc-theme-panel [data-how="nav"] .cc-te-find:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { margin-bottom: var(--cc-space-s); }
 :is(#cc-theme-panel, #cc-whatif-panel) .cc-comp-panel-box:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { width: 100%; max-width: none; border-left: 0px; border-radius: 0px; }
