@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { playgroundFills, openAsDrawn, drawnValues, caseCode, neverGiven, propsAnswered, slotFor, iconNamed, stillControls, onElement, handedOn, unsetChoices, reachablePairs } from '../lib/playground-controls.mjs';
 import { codeControls } from '../lib/control-center-data.mjs';
-import { asCode, asideOut, pairCases, pairLimit, playgroundCases, slotMark, slotChanges, wordsChange, SLOT_CASE } from '../lib/component-harness.mjs';
+import { asCode, optionCases, asideOut, pairCases, pairLimit, playgroundCases, slotMark, slotChanges, wordsChange, SLOT_CASE } from '../lib/component-harness.mjs';
 import { playgroundRead, playgroundLines } from '../lib/playground-check.mjs';
 
 const ICONS = ['icon-spark', 'icon-shut'];
@@ -87,6 +87,18 @@ test('a pair is told in the words of its controls, and one no control can set is
   assert.deepEqual(reachablePairs([pair({ Size: 'Extra small', on: true })], controls, base).map((r) => r.props), [{ Size: 'xs', Title: true, on: true }]);
   assert.deepEqual(reachablePairs([pair({ Size: 'Round', on: true })], controls, base), [], 'a choice the control does not offer');
   assert.deepEqual(reachablePairs([pair({ Title: false, on: true })], controls, base), [], 'a switch is not the text of the same name');
+});
+
+test('a choice a switch of Figma sets is drawn under its own name too', () => {
+  const cases = [{ label: 'default', props: { Flat: false }, give: { lay: 'column' } }, { label: 'Flat=true', props: { Flat: true }, give: {} }];
+  const api = { props: { lay: { options: ['row', 'column'], default: 'row' } } }, connect = [{ figma: 'Flat', kind: 'boolean', code: 'lay', role: 'condition', negated: true, fixed: 'column' }];
+  assert.ok(optionCases(cases, api, connect).some((c) => c.label === 'lay=row' && c.give.lay === 'row'));
+  assert.ok(!optionCases(cases, api, []).some((c) => c.label === 'lay=row'), 'drawn already, with nothing said of it');
+});
+
+test('a number opens on the one it was given, and offers only those its build drew', () => {
+  const [k] = openAsDrawn([{ label: 'step', prop: 'step', type: 'VARIANT', number: true, fromCode: true, default: '', options: ['', '0', '1', '10'].map((label) => ({ label })) }], [{ label: 'default', props: {} }, { label: 'step=1', props: { step: 1 } }, { label: 'step=10', props: { step: 10 } }], { step: 0 });
+  assert.equal(k.default, '0'); assert.deepEqual(k.options.map((o) => o.label), ['0', '1', '10']);
 });
 
 test('words a case takes away are taken out of its code', () => {
