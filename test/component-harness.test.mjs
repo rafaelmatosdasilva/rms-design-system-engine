@@ -212,3 +212,10 @@ test('a size Figma says in words is the code\'s own word for it, with no file to
   assert.deepEqual(asCode({ Size: 'Large', size: 'Large', Tone: 'Loud' }, api), { size: 'lg', tone: 'Loud' });
   assert.deepEqual(asCode({ Size: 'Extra small' }, api), { size: 'xs' });
 });
+
+test('a word of Figma\'s that is none of the code\'s own sets nothing, and one the code spells its own way is that', () => {
+  const api = { props: { align: { options: ['top-start', 'bottom-start', 'end'] }, name: { type: 'string', options: ['a', 'b'] } } };
+  assert.deepEqual(asCode({ Align: 'Start', Name: 'Other' }, api), { name: 'Other' });
+  assert.deepEqual(asCode({ Align: 'End' }, api), { align: 'end' });
+  assert.deepEqual(asCode({ align: 'odd' }, api), { align: 'odd' }, 'a case in the code\'s own words is left as asked');
+});

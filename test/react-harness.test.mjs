@@ -489,3 +489,10 @@ test('a component its own story shows by its parts alone is drawn from a story t
   assert.equal(r.markup?.Grid, '<section class="bc-grid"><b>Atlas</b></section>', JSON.stringify(r.failed ?? r.why));
   assert.equal(r.markup?.Lone, '<p>Parts</p>', 'where no story draws it, its own is kept');
 });
+
+test('one that asks whether it is in view is told so wherever the page draws it', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-view-');
+  writeFileSync(join(dir, 'src', 'components', 'Crown.jsx'), "import { useEffect, useRef, useState } from 'react';\nexport function Crown() { const at = useRef(null), [seen, set] = useState('unknown'); useEffect(() => { const o = new IntersectionObserver(([e]) => set(e.isIntersecting ? 'seen' : 'gone'), { rootMargin: '-20000px 0px 0px 0px' }); o.observe(at.current); return () => o.disconnect(); }, []); return <h2 ref={at}>{seen}</h2>; }");
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Crown'], { locate: locate(dir), chromePath: CHROME });
+  assert.equal(r.markup?.Crown, '<h2>seen</h2>', JSON.stringify(r.failed ?? r.why));
+});
