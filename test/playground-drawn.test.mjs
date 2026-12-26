@@ -35,10 +35,10 @@ test('a tag that leaves a value for the product to give is said as not drawn, ne
   const r = codeCases([{ label: 'as it opens', code: '<Chip icon={…} />' }, { label: 'size l', code: '<Chip size="l" />' }], 'jsx');
   assert.deepEqual([r.cases.length, r.unread[0].why], [1, 'it leaves a value for the product to give']);
   assert.equal(codeCase('<Chip', 'jsx').why != null, true);
-  // One it was drawn without is passed over, one it was drawn with that no code can say is not.
+  // One it was drawn without is passed over, one it was drawn with that no code can say is the example's to give.
   assert.deepEqual(codeCase('<Chip style={…} size="l">{…}</Chip>', 'jsx', ['icon']).props, { size: 'l' });
   assert.deepEqual(codeCase('<Chip style={…} size="l">{…}</Chip>', 'jsx', ['icon']).passed, ['style']);
-  assert.ok(codeCase('<Chip icon={…} size="l" />', 'jsx', ['icon']).why);
+  assert.deepEqual(codeCase('<Chip icon={…} size="l" />', 'jsx', ['icon']).holes, ['icon']);
 });
 
 test('what each check read is said, and what it could not', () => {
@@ -75,4 +75,12 @@ test('two drawings alike but for a size a script measured, a made-up address or 
     const r = await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId);
     assert.deepEqual(JSON.parse(r.result?.value ?? 'null'), [true, true, true, true, true, true, true, true, false, true, false, false, false], r.exceptionDetails?.exception?.description ?? r.result?.value);
   } finally { browser.kill(); }
+});
+
+test('what a tag leaves for the product is told apart: what the example gave, and what nobody did', () => {
+  const r = codeCase('<Card size="l" icon={…} rows={…}>{…}</Card>', 'jsx', ['icon', 'children']);
+  assert.deepEqual([r.props, r.holes, r.passed], [{ size: 'l' }, ['icon', 'children'], ['rows']]);
+  const l = codeCase('<my-card size="l"><i slot="mark">a</i>…</my-card>', 'lit', ['children']);
+  assert.deepEqual([l.holes, l.slots], [['children'], { mark: '<i>a</i>' }]);
+  assert.equal(codeCase('<Card>{…}</Card>', 'jsx', []).holes, undefined, 'one drawn with nothing inside is drawn so');
 });

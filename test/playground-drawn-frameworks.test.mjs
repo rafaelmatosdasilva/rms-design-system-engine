@@ -6,7 +6,7 @@
 // builds are laid in gitignored folders as CI does (node test/tools.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -122,5 +122,26 @@ for (const [kind, s] of Object.entries(SYSTEMS)) {
     // A framework that draws something else from the same code is a fault, said on the component's page.
     const planted = await checkPages(file, { widths: [{ name: 'Desktop', px: 1024 }], schemes: ['light'], pages: [`c-${s.name}`], drawCodes: async (by) => ({ cases: Object.fromEntries(Object.entries(by).map(([n, l]) => [n, l.map((x) => ({ label: x.label, markup: '<b>Other</b>' }))])) }) });
     assert.ok(planted.pages[0].findings.some((f) => f.kind === 'code-not-as-drawn'), JSON.stringify(planted.why ?? planted.pages));
+  });
+}
+
+// A code that leaves what goes inside it to the product (<AcmeNote size="l">…</AcmeNote>), drawn with what the team's own
+// story puts there: its own props are still checked, in each framework.
+const EXAMPLES = {
+  vue: ['components/AcmeNote.stories.js', "import AcmeNote from './AcmeNote.vue';\nexport default { component: AcmeNote };\nexport const Default = { render: (args) => ({ components: { AcmeNote }, setup: () => ({ args }), template: '<AcmeNote v-bind=\"args\"><b>From the story</b></AcmeNote>' }) };\n", '../lib/vue-harness.mjs', 'renderedVue'],
+  react: ['src/components/AcmeNote.stories.jsx', "import { AcmeNote } from './AcmeNote';\nexport default { component: AcmeNote };\nexport const Default = (args) => <AcmeNote {...args}><b>From the story</b></AcmeNote>;\n", '../lib/react-harness.mjs', 'renderedReact'],
+  lit: ['src/components/acme-note.stories.ts', "import { html } from 'lit';\nimport './acme-note';\nexport default { title: 'Note' };\nexport const Default = { render: () => html`<acme-note><b>From the story</b></acme-note>` };\n", '../lib/lit-harness.mjs', 'renderedLit'],
+  angular: ['src/components/acme-note.stories.ts', "import { AcmeNoteComponent } from './acme-note.component';\nexport default { component: AcmeNoteComponent };\nexport const Default = { render: (args) => ({ props: args, template: '<acme-note [size]=\"size\" [on]=\"on\"><b>From the story</b></acme-note>' }) };\n", '../lib/angular-harness.mjs', 'renderedAngular'],
+};
+for (const [kind, s] of Object.entries(SYSTEMS)) {
+  test(`${kind}: a code that leaves its content to the product is drawn with its story's`, { skip: !CHROME ? 'no Chrome' : !existsSync(join(ENGINE, 'test', s.tools, 'node_modules')) ? `no build tools (node test/tools.mjs)` : false, timeout: budget(300000) }, async () => {
+    const dir = system(s), [file, text, lib, fn] = EXAMPLES[kind]; writeFileSync(join(dir, file), text);
+    const cfg = JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8'));
+    const holed = { label: 'size l', props: { size: 'l' }, holes: ['children'], bare: true }, alone = { label: 'alone', props: { size: 'l' }, bare: true };
+    const r = await (await import(lib))[fn](dir, cfg, [s.name], { propsSnap: {}, locate: () => join(dir, s.file), cases: { [s.name]: [holed, alone] }, onlyCases: true });
+    const got = Object.fromEntries((r.cases?.[s.name] ?? []).map((c) => [c.label, c.markup]));
+    assert.deepEqual(Object.keys(got), ['size l', 'alone'], JSON.stringify(r.why ?? r.failed));
+    assert.match(got['size l'], /From the story/); assert.match(got['size l'], /acmeNote--l/);
+    assert.doesNotMatch(got.alone, /From the story/, 'one that leaves nothing out is given nothing');
   });
 }
