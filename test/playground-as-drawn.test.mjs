@@ -6,6 +6,7 @@ import { findChrome, launchChrome, connectCDP, openPage } from '../lib/cdp.mjs';
 import { AT_THE_TOP, codeCases } from '../lib/component-harness.mjs';
 import { parseConnectFile } from '../lib/code-connect-map.mjs';
 import { READERS, compareExpression } from '../lib/playground-drawn.mjs';
+import { propMapOf } from '../lib/component-api.mjs';
 import { FAULTS_EXPRESSION } from '../lib/render-faults.mjs';
 import { templateText } from '../lib/control-center-template.mjs';
 import { budget } from './helpers.mjs';
@@ -63,6 +64,8 @@ test('a shadow a scroll away is not cut; one in a box that only clips is', chrom
   })()`);
   assert.deepEqual(kinds, [true, false]);
   const across = await inPage(`(() => { document.body.innerHTML = '<div class="pg-preview" style="width:200px;height:200px;overflow:hidden"><div style="width:200px;height:40px;box-shadow:0 0 10px 0 rgb(0,0,0)">Head</div></div>'; return JSON.stringify(${FAULTS_EXPRESSION()}).includes('"left"'); })()`);
+  const edge = await inPage(`(() => { const at = (w) => { document.body.innerHTML = '<div class="pg-preview" style="margin:0;width:' + w + ';height:200px;overflow:hidden"><div style="margin-left:auto;width:100px;height:40px;box-shadow:0 0 10px 0 rgb(0,0,0)">Tile</div></div>'; document.body.style.margin = 0; return JSON.stringify(${FAULTS_EXPRESSION()}).includes('"right"'); }; return [at('100%'), at('300px')]; })()`);
+  assert.deepEqual(edge, [false, true], 'the window cuts it there, the stage does not');
   assert.equal(across, false, 'what fills the stage has the window at its sides');
 });
 
@@ -142,4 +145,11 @@ test('a custom element is written with an attribute as one, and its example\'s o
   const c = { api, controls: [words], codeLeft: ['children'], codeLists: { 'aria-label': 'Tools', 'rail-mode': true }, codeConnect: { props: [{ figma: 'Shelf words', code: 'default', role: 'value', slot: true, kind: 'string' }] } };
   assert.equal(callCode(c, [words], { 'Shelf words': 'Shelf' }).replace(/\s+/g, ' '), '<acme-shelf aria-label="Tools" rail-mode>…</acme-shelf>');
   assert.match(callCode(c, [words], { 'Shelf words': 'Mine' }), />Mine</, 'words a person sets are said');
+});
+
+test('a property its file only reads on the way to other props is still its own prop', () => {
+  const at = (code, more) => ({ figma: 'Kind', code, kind: 'enum', role: 'value', ...more });
+  assert.deepEqual(propMapOf([at('tagWords', { derived: true }), at('kind', { role: 'condition', equals: 'Boxed', fixed: 'boxed' })]), { Kind: 'kind' });
+  assert.deepEqual(propMapOf([at('tagWords', { derived: true })]), { Kind: 'tagWords' }, 'the only one it reaches');
+  assert.deepEqual(propMapOf([at('tagWords', { derived: true }), at('look')]), { Kind: 'look' });
 });
