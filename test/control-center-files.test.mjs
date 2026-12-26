@@ -344,6 +344,16 @@ test('a product\'s built page goes into a later file of its own; the list keeps 
   assert.equal(JSON.stringify(pageData(join(d, 'index.html'))), JSON.stringify(data), 'read back: every page where it was');
 });
 
+// What makes a chosen theme's token files is a later file, read only when one is exported.
+test('the code that makes a theme\'s token files goes into a later file of its own; read back, the same', () => {
+  const data = { title: 'Acme', components: [], tokenMaker: { opts: { name: 'Acme' }, code: 'return function () { return 1; };' } };
+  const { files } = splitPage(pageWith(data), 'index');
+  assert.deepEqual([...files.keys()].filter((f) => /\.later\./.test(f)).map((f) => /index-(\w+)\.later/.exec(f)[1]), ['tokenMaker']);
+  const d = tempDir('cc-later-maker-');
+  writeControlCenter(join(d, 'index.html'), pageWith(data));
+  assert.equal(JSON.stringify(pageData(join(d, 'index.html'))), JSON.stringify(data));
+});
+
 test('a later file loads with the page when its address shows it at once: a brand chosen, the Showroom, the Documentation page, ?all', () => {
   const { html, files } = splitPage(pageWith(LATE), 'index');
   const name = (k) => [...files.keys()].find((f) => f.includes(`-${k}.later`)), data = [...files.keys()].find((f) => /\.data\./.test(f));

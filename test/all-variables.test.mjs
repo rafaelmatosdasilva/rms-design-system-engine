@@ -94,3 +94,24 @@ test('each token linked to the code variable a theme changes it through', async 
   assert.equal(at('title/color'), '--neutral-100', 'pointing at a primitive the list does not hold: the variable with its colours named for it');
   assert.equal(at('odd/color'), null, 'the same colours and no name in common: left unlinked rather than guessed');
 });
+
+// A snapshot saved before a colour with an opacity of its own was read keeps #NaNNaNNaN for it, beside the colour itself in
+// the colour map, which was read apart. Until Figma is read again, that one is the token's value.
+test('a translucent colour an earlier capture could not write is read from the colours it kept, never as #NaNNaNNaN', async () => {
+  const { tokensFromItems } = await import('../lib/figma-capture.mjs');
+  const { figmaValues } = await import('../lib/code-led-tokens.mjs');
+  const vars = { color: { dark: { 'veil/color': '#101010e0' }, light: { 'veil/color': '#fafafae0' } },
+    figmaTokens: { collections: [{ name: 'Look', modes: ['Dark', 'Light'] }], tokens: [
+      { name: 'veil/color', collection: 'Look', kind: 'COLOR', values: { Dark: '#NaNNaNNaN', Light: '#NaNNaNNaN' } },
+      { name: 'lost/color', collection: 'Look', kind: 'COLOR', values: { Dark: '#NaNNaNNaN', Light: '#ffffff' } }] } };
+  const [veil, lost] = allVariables(vars, '');
+  assert.deepEqual(veil.values, ['#101010e0', '#fafafae0'], 'its colour with its opacity, in each mode');
+  assert.deepEqual(lost.values, [null, '#ffffff'], 'kept nowhere: no value, never one that is none');
+  assert.deepEqual(figmaValues(vars, [{ name: 'Dark', snapshotKey: 'dark' }, { name: 'Light', snapshotKey: 'light' }]).get('veil/color').values, { dark: '#101010e0', light: '#fafafae0' });
+  // The same colour with no opacity said, and a shape the reader does not know.
+  const read = (value) => tokensFromItems([{ k: 'collection', id: 'c', v: { id: 'c', name: 'Look', modes: [{ modeId: 'm', name: 'Dark' }] } },
+    { k: 'var', id: 'v', v: { id: 'v', name: 'veil/color', resolvedType: 'COLOR', variableCollectionId: 'c', valuesByMode: { m: value } } }]).tokens[0].values.Dark;
+  assert.equal(read({ color: { r: 1, g: 0, b: 0, a: 1 } }), '#ff0000');
+  assert.equal(read({ color: { r: 1, g: 0, b: 0, a: 1 }, opacity: 88 }), '#ff0000e0');
+  assert.equal(read({ hue: 20 }), null);
+});

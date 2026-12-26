@@ -73,6 +73,7 @@
   var LATER_GIVE = {
     productPages: function (m) { (DATA.productList || []).forEach(function (x) { if (x && x.page === '' && Object.prototype.hasOwnProperty.call(m, x.key)) x.page = m[x.key]; }); },
     fonts: function (f) { if (DATA.brands) DATA.brands.faces = f; },
+    tokenMaker: function (c) { if (DATA.tokenMaker) DATA.tokenMaker.code = c; },
     showroom: function (m) { (DATA.showroom || []).forEach(function (x) { if (x && x.markup === '' && Object.prototype.hasOwnProperty.call(m, x.key)) x.markup = m[x.key]; }); },
     intentLayer: function (t) { var il = DATA.intentLayer; if (!il) return; (t.pages || []).forEach(function (x, i) { var p = il.pages && il.pages[i]; if (x && p) Object.keys(x).forEach(function (k) { p[k] = x[k]; }); }); if (t.noPageOthers) il.noPageOthers = t.noPageOthers; }
   };

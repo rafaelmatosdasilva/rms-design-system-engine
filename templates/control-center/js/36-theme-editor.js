@@ -1587,6 +1587,7 @@
   var applied = document.createElement('style'); applied.id = 'cc-ts-applied'; document.head.appendChild(applied);
   var paintSaved = function () {
     savedThemes().forEach(function (t) { if (t.brief && t.brief.fontFamily) ensureFont(t.brief.fontFamily, document); }); applied.textContent = savedThemes().map(function (t) { var css = t.css || ''; if (css.indexOf(':is(html[') < 0) ['dark', 'light'].forEach(function (md) { css = css.split(oldScope(t.id, md)).join(pageScope(t.id, md)); }); return css; }).join('\n'); };
+  CC.savedTheme = function () { var id = document.documentElement.getAttribute('data-ts-theme'); return savedThemes().filter(function (t) { return t.id === id; })[0] || null; };   // the saved theme in use, for the Tokens page's Export (11-brand-kit.js)
   var CHOICE = CC.brandChoice;
   var listSaved = function () {
     if (!CHOICE) return;
