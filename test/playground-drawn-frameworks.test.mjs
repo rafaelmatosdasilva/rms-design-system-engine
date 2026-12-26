@@ -37,9 +37,9 @@ export function AcmeNote({ size = 'm', on = false, mark, children }) {
 import { customElement, property } from 'lit/decorators.js';
 @customElement('acme-note')
 export class AcmeNote extends LitElement {
-  static styles = css\`${CSS}\`;
+  static styles = css\`:host { color: var(--acme-ink, #336699); } ${CSS}\`;
   @property() size: 'm' | 'l' = 'm';
-  @property({ type: Boolean }) on = false;
+  @property({ type: Boolean, attribute: 'is-on' }) on = false;
   render() { return html\`<div class="acmeNote \${this.size === 'l' ? 'acmeNote--l' : ''} \${this.on ? 'acmeNote--on' : ''}"><span class="acmeNote__mark"><slot name="mark"></slot></span><p class="acmeNote__body"><slot></slot></p></div>\`; }
 }
 `, named: /<span slot="mark">Sample text<\/span>/ },
@@ -72,13 +72,14 @@ const build = (dir) => new Promise((done) => {
   p.on('close', () => done(out));
 });
 // One page opened at one component, its Playground asked for a drawing and its code.
-const asked = async (file, name, ask) => {
+const asked = async (file, name, ask, ready) => {
   const { launchChrome, connectCDP, openPage, waitForTrue } = await import('../lib/cdp.mjs');
   const c = await launchChrome(CHROME);
   try {
     const { send, close } = await connectCDP(c.wsUrl);
     const { sessionId } = await openPage(send, `file://${file}#c-${name}`);
     assert.ok(await waitForTrue(send, sessionId, `!!(document.getElementById('c-${name}') || {})._play`, { attempts: 1200, intervalMs: 50, tolerateErrors: true }), `${name} opens`);
+    if (ready) assert.ok(await waitForTrue(send, sessionId, ready, { attempts: 400, intervalMs: 50, tolerateErrors: true }), `${name}: ${ready}`);
     const r = await send('Runtime.evaluate', { expression: `(() => { const play = document.getElementById('c-${name}')._play; const out = (${ask})(play); play.back(); return out; })()`, returnByValue: true }, sessionId);
     close();
     assert.equal(r.exceptionDetails, undefined, r.exceptionDetails?.exception?.description);
@@ -111,6 +112,12 @@ for (const [kind, s] of Object.entries(SYSTEMS)) {
     assert.match(seen.text.light, /Sample text/); assert.match(seen.text.code, />\s*Sample text\s*</);
     if (kind !== 'lit') assert.match(seen.text.html, /acmeNote__body[^>]*>\s*Sample text/, 'in the part the component puts its content in');
     if (s.named) { assert.ok(mark, JSON.stringify(c.fills)); assert.match(seen.named.code, s.named); }
+    if (kind === 'lit') {
+      assert.match(seen.both.code, /\sis-on[\s>]/, 'written by the attribute it reads');
+      assert.equal(seen.text.light.trim(), 'Sample text', 'in the place of what was there, never after it');
+      const ink = await asked(file, s.name, "() => [...document.querySelectorAll('#c-acme-note .pg-tokens tbody tr')].map((x) => x.textContent)", "[...document.querySelectorAll('#c-acme-note .pg-tokens tbody tr')].some((x) => /^color/.test(x.textContent.trim()))");
+      assert.ok(ink.some((r) => /^color.*--acme-ink/.test(r.trim())), `the token its own :host rule names: ${ink}`);
+    }
     if (kind === 'angular') assert.match(seen.both.code, /\[on\]="true"/, 'a bare name would give Angular an empty string');
     // A framework that draws something else from the same code is a fault, said on the component's page.
     const planted = await checkPages(file, { widths: [{ name: 'Desktop', px: 1024 }], schemes: ['light'], pages: [`c-${s.name}`], drawCodes: async (by) => ({ cases: Object.fromEntries(Object.entries(by).map(([n, l]) => [n, l.map((x) => ({ label: x.label, markup: '<b>Other</b>' }))])) }) });
