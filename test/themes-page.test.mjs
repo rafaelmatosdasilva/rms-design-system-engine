@@ -58,14 +58,16 @@ test('the Themes page lists every theme, says what each changes, and renames, de
     await run(`document.querySelector('#themes [data-th-changes]').click()`);
     assert.match(await until(`(() => { const p = document.getElementById('cc-th-panel'); return p && !p.hidden && p.textContent; })()`), /#123456/i, 'the panel says the value it gives');
     await run(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
-    const pick = (name, key) => run(`(() => { const card = [...document.querySelectorAll('#themes [data-th-card]')].find((x) => x.querySelector('.cc-cgrid-name a').textContent.trim() === ${JSON.stringify(name)}); card.querySelector('[data-menu-open]').click(); const m = [...document.querySelectorAll('[role="menu"]')].find((x) => !x.hidden && x.querySelector('[data-key="-like"]')); const all = [...m.querySelectorAll('[data-key]')].map((x) => x.dataset.key); const k = ${JSON.stringify(key)}; if (k) m.querySelector('[data-key="' + k + '"]').click(); else document.querySelector('[data-menu-open][aria-expanded="true"]').click(); return { all, head: m.querySelector('.cc-menu-head').textContent }; })()`);
+    // A value put into the page's code, with nothing in it that could end a string or a script.
+    const asCode = (x) => JSON.stringify(x).replace(/[<>/\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+    const pick = (name, key) => run(`(() => { const card = [...document.querySelectorAll('#themes [data-th-card]')].find((x) => x.querySelector('.cc-cgrid-name a').textContent.trim() === ${asCode(name)}); card.querySelector('[data-menu-open]').click(); const m = [...document.querySelectorAll('[role="menu"]')].find((x) => !x.hidden && x.querySelector('[data-key="-like"]')); const all = [...m.querySelectorAll('[data-key]')].map((x) => x.dataset.key); const k = ${asCode(key)}; if (k) m.querySelector('[data-key="' + k + '"]').click(); else document.querySelector('[data-menu-open][aria-expanded="true"]').click(); return { all, head: m.querySelector('.cc-menu-head').textContent }; })()`);
     const own = await pick(first.split('|')[0], null);
     assert.ok(!own.all.includes('-edit') && !own.all.includes('-remove'), 'the system\'s own theme is not edited nor deleted here');
     // Renamed: an empty name is refused, a good one kept.
     const menu = await pick('Harbour', '-rename');
     assert.equal(menu.head, 'ThemeHarbour', 'the menu says what it acts on');
     assert.ok(['-edit', '-rename', '-like', '-remove'].every((k) => menu.all.includes(k)) && menu.all.length > 4, 'and its tokens to download: ' + menu.all);
-    const type = (v) => run(`(() => { const i = document.querySelector('dialog.cc-dialog[open] input'); i.value = ${JSON.stringify(v)}; document.querySelector('dialog.cc-dialog[open] [data-yes]').click(); })()`);
+    const type = (v) => run(`(() => { const i = document.querySelector('dialog.cc-dialog[open] input'); i.value = ${asCode(v)}; document.querySelector('dialog.cc-dialog[open] [data-yes]').click(); })()`);
     await until(`!!document.querySelector('dialog.cc-dialog[open] input')`);
     await type(' ');
     assert.equal(await run(`document.querySelector('dialog.cc-dialog[open] .cc-add-say').textContent`), 'Give the theme a name.');
