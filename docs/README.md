@@ -1,6 +1,6 @@
 # Technical documentation
 
-How the engine works, how to run it, and what each check does, one page per group of the [features page](features.md). What each part promises, and what to ask Claude Code for it, is on that page.
+How the engine works, how to run it, and what each check does, each part of the [features page](features.md) under its own name. What each part promises, and what to ask Claude Code for it, is on that page.
 
 The complete lists live in the guide Claude reads. Every option is in `reference/usage.md`, every setting in `reference/config.md` and every gate in `reference/gates.md`, with the recipes in `cookbook/` and the short guide in `rms-design-system-engine.md`.
 
@@ -9,8 +9,8 @@ The complete lists live in the guide Claude reads. Every option is in `reference
 - [Setup](setup.md): how to install the engine, keep it up to date and run it, what it adds to Claude Code, and the files and settings it uses.
 - [Audit](audit.md): how the engine checks your Figma library, lints your code and compares Figma with the code.
 - [Accessibility](test-accessibility.md): how the engine tests the accessibility of every component, and of your products' pages, in a real browser.
-- [Documentation](documentation.md): how the engine writes each component's contract and gathers the intent layer.
-- [Collaboration](collaboration.md): how the engine publishes the living control center and the playground.
+- [Documentation](documentation.md): how the engine writes each component's contract, gathers the intent layer, and keeps every change and decision.
+- [Collaboration](collaboration.md): how the engine publishes the living control center and the playground, answers questions, and follows how products use your system.
 - [Creation](creation.md): how the engine builds prototypes with your real components.
 - [Security](security.md): what the engine reads, sends and may change, and why it can be trusted with a team's code.
 - [Working on the engine](development.md): for whoever changes the engine itself.

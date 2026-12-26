@@ -1,4 +1,4 @@
-// Record design decisions (ruled-out-returns.mjs, and its reading in edit-check.mjs): an option a standing decision
+// Follow your team's activity (ruled-out-returns.mjs, and its reading in edit-check.mjs): an option a standing decision
 // ruled out that is back, a decision about a component that is gone, and an edit that writes a ruled-out value back,
 // each given a fault planted on purpose and the same input with the fault taken out.
 import { ruledOutFindings, editValues, editReturns } from '../../lib/ruled-out-returns.mjs';

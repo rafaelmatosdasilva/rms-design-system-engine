@@ -1,6 +1,6 @@
 # Accessibility
 
-How the engine tests the accessibility of every component, and of your products' pages, in a real browser. What each part promises, and what to ask for it, is on the [features page](features.md#audit). All pages: [technical documentation](README.md).
+How the engine tests the accessibility of every component, and of your products' pages, in a real browser. What each part promises, and what to ask for it, is on the [features page](features.md). All pages: [technical documentation](README.md).
 
 **On this page**
 

@@ -58,7 +58,7 @@ test('the command line and MCP table matches the README\'s ready features and th
   assert.match(page, /- \[What the command line and MCP reach\]\(#what-the-command-line-and-mcp-reach\)/, 'listed under On this page');
   const table = page.slice(start, page.indexOf('\n### ', start + 4));
   const rows = [...table.matchAll(/^\| \[([^\]]+)\]\(features\.md#([a-z-]+)\) \| ([^|]+) \| ([^|]+) \|$/gm)].map(([, name, anchor, cli, mcp]) => ({ name, anchor, cli: cli.trim(), mcp: mcp.trim() }));
-  const readme = readFileSync(join(ENGINE, 'README.md'), 'utf8').split('\n').filter((l) => l.startsWith('| <dl>'))
+  const readme = readFileSync(join(ENGINE, 'README.md'), 'utf8').split('\n').filter((l) => l.startsWith('<tr><td><dl>'))
     .map((l) => ({ anchor: l.match(/features\.md#([a-z-]+)/)?.[1], soon: /alt="Soon"/.test(l), mcp: /alt="MCP"/.test(l) }));
   const ready = readme.filter((r) => !r.soon);
   assert.deepEqual(rows.map((r) => r.anchor), ready.map((r) => r.anchor), 'one row for each ready feature, in the README\'s order, none marked Soon');
