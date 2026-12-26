@@ -74,7 +74,7 @@ test('two drawings alike but for a size a script measured, a made-up address or 
     const expression = `(() => {${READERS}
       return JSON.stringify(${JSON.stringify(pairs)}.map((two) => new Set(two.map((h) => words(parsed(h)).join(''))).size === 1)); })()`;
     const r = await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId);
-    assert.deepEqual(JSON.parse(r.result?.value ?? 'null'), [true, true, true, true, true, true, true, true, false, true, false, false, false], r.exceptionDetails?.exception?.description ?? r.result?.value);
+    assert.deepEqual(JSON.parse(r.result?.value ?? 'null'), [true, true, true, true, true, true, true, true, true, false, true, false, false, false], r.exceptionDetails?.exception?.description ?? r.result?.value);
   } finally { browser.kill(); }
 });
 
