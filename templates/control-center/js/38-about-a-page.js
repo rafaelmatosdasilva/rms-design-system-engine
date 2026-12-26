@@ -28,7 +28,7 @@
     templates: 'A page layout made from the system\'s components: the components it holds, in their order, and whether its code uses each one.',
     themes: 'Where you make a theme of your own: start from one your system has, give its tokens new values, and see every component take them. Each change is one of your tokens, and the colours are checked for contrast before you save.',
     products: 'Everything built on the system: which release each uses, what it uses of the system and what it draws on its own. Open one to try it.',
-    usage: 'Which products use each component of the system, and how often, so your team knows what matters most and what nobody uses.',
+    usage: 'How much of the system your products use, what nobody uses and what they make without it, now and day by day.',
     prototypes: 'Screens your AI agent builds from the system\'s own components. Describe a screen and it is put together from what the system has, and whatever it is missing becomes a request.'
   };
   // Where each page's information comes from, and the engine's own documentation of it (the owner's, 1 December 2026:
@@ -89,7 +89,7 @@
       // (the owner's, 1 December 2026).
       var ver = Array.prototype.find.call(meta.querySelectorAll('.pg-facts > div'), function (d) { var t = d.querySelector('dt'); return t && /^version$/i.test(t.textContent.trim()); });
       var v = ver && ver.querySelector('dd').textContent.trim(), code = meta.querySelector('.pg-selector code'), head = sec.querySelector(':scope > .pg-header .pg-head');
-      if (head && !head.querySelector('.cc-comp-code') && ((v && /\d/.test(v)) || code)) head.insertAdjacentHTML('beforeend', '<p class="cc-comp-code">' + (v && /\d/.test(v) ? '<span class="cc-count cc-version" title="Version">' + esc(v) + '</span>' : '') + (code ? '<code>' + esc(code.textContent) + '</code>' : '') + '</p>');
+      if (head && !head.querySelector('.cc-comp-code') && ((v && /\d/.test(v)) || code)) head.insertAdjacentHTML('beforeend', '<p class="cc-comp-code">' + CC.releaseTag(v) + (code ? '<code>' + esc(code.textContent) + '</code>' : '') + '</p>');
       meta.remove();
     }
     // What the component is (a part, only in the code, missing in the code) is said in its head, under its class, so the

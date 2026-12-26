@@ -91,7 +91,7 @@ th[aria-sort="ascending"] .cc-mx-tri { transform: rotate(180deg); }
 .cc-health-go { margin-top: auto; }   /* the same space above its words as the card leaves below them */   /* the card's next step at its foot, under a line */
 .cc-health-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-xs) var(--cc-space-m); font-size: var(--cc-s); color: var(--cc-text-2); }   /* what is left, side by side on one line */
 .cc-health-legend .pg-par-status { gap: calc(var(--cc-space-xxs) * 2.5); white-space: nowrap; }   /* the dot, its words and the count of components 5px apart */
-.cc-health-bar + .cc-health-legend { margin-top: calc(-1 * var(--cc-space-s)); }   /* the legend 8px closer to its bar */
+.cc-health-bar + .cc-health-legend { margin-top: calc(-1 * var(--cc-space-xs)); }   /* the legend 4px closer to its bar */
 .cc-health-legend .pg-par-status { font-weight: var(--cc-text-weight); color: var(--cc-text-2); }
 .cc-health-bar > span + span { background: var(--cc-a5); }
 .cc-health-bar > span + span + span { background: repeating-linear-gradient(135deg, var(--cc-a5) 0 2px, transparent 2px 4px); }

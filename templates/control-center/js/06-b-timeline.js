@@ -12,7 +12,7 @@
   };
   var LOG_MARKS = {
     figma: '<path d="M8 1.75H5.9a2.08 2.08 0 0 0 0 4.17H8zM8 1.75h2.1a2.08 2.08 0 0 1 0 4.17H8zM8 5.92H5.9a2.08 2.08 0 0 0 0 4.16H8zM8 10.08H5.9A2.08 2.08 0 1 0 8 12.17z"/><circle cx="10.1" cy="8" r="2.08"/>',
-    code: '<path d="M5.25 4.25 1.75 8l3.5 3.75M10.75 4.25 14.25 8l-3.5 3.75M9.1 3.25 6.9 12.75"/>',
+    code: LOG_CODE,
     intent: '<path d="M8 2 14 5 8 8 2 5z"/><path d="M2 8.2 8 11.2l6-3"/><path d="M2 11.2 8 14.2l6-3"/>',
     contracts: '<rect x="2.5" y="2.25" width="11" height="11.5" rx="1.25"/><path d="M5.75 2.25V1.75h4.5v.5"/><path d="M5.25 6.75h5.5M5.25 9.75h3.25"/>',
     decisions: '<path d="M8 1.5v13"/><path d="M2.5 2.5h9l2 2-2 2h-9z"/><path d="M13.5 8.5h-9l-2 2 2 2h9z"/>',

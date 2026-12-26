@@ -93,3 +93,24 @@ test('a component defined in a file with a prefix (HbButton.vue for button) is n
   const map = usageMap(['button'], { files, classFor: () => '.hb-button', definedIn: { button: 'src/components/HbButton.vue' } });
   assert.deepEqual(map.button.files.map((f) => f.file).includes('src/components/HbButton.vue'), false);
 });
+
+test('the package that holds the theme is the system, and the control center built beside the apps is no product', async () => {
+  const { productResolver } = await import('../lib/usage-map.mjs');
+  const dir = project({
+    'packages/ui/src/theme.css': '.btn { color: var(--ink); }',
+    'packages/shop/src/shop.css': '.btn { color: red; }',
+    'apps/control-center/index.html': '<button class="btn"></button>',
+    'apps/bank/src/bank.css': '.btn { padding: 3px; }',
+  });
+  try {
+    const at = (cfg) => { const r = productResolver(dir, cfg); return (f) => r(join(dir, f)); };
+    const of = at({ paths: { themeCSS: 'packages/ui/src/theme.css' } });
+    assert.equal(of('packages/ui/src/theme.css'), null, 'the system never goes around itself');
+    assert.equal(of('apps/control-center/index.html'), null, 'a page generated from the system is no product');
+    assert.equal(of('packages/shop/src/shop.css'), 'Shop');
+    assert.equal(of('apps/bank/src/bank.css'), 'Bank');
+    // Built somewhere else, its own folder is the one left out; and a product listed by hand is always one.
+    assert.equal(at({ controlCenter: { out: 'apps/docs/index.html' } })('apps/docs/index.html'), null);
+    assert.equal(at({ products: { Docs: { dir: 'apps/control-center' } } })('apps/control-center/index.html'), 'Docs');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

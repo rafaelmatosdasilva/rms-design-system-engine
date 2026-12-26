@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { templateText } from '../lib/control-center-template.mjs';
 
 const tpl = templateText();
-const list = (name) => new Function('return ' + new RegExp(`var ${name} = (\\{[^]*?\\n?\\s*\\});`).exec(tpl)[1])();
+const list = (name) => new Function('LOG_CODE', 'return ' + new RegExp(`var ${name} = (\\{[^]*?\\n?\\s*\\});`).exec(tpl)[1])('the code mark');
 
 test('every source of Activity is in its Info, with what it brings and its own tag', () => {
   const sources = list('LOG_SOURCE'), brings = list('LOG_BRINGS'), marks = list('LOG_MARKS');

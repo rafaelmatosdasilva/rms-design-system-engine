@@ -2051,7 +2051,7 @@
     };
     var tkOfVar = function (v) { tkAll(); return Object.prototype.hasOwnProperty.call(tkByVar, v) ? tkByVar[v] : null; };
     // A token the Playground names by its code's variable, found here: its exported name, and its panel (CC_TK).
-    window.CC_TK = { go: function () { return TK_GO; }, name: function (v) { var r = tkOfVar(v); return r && typeof tkExportName === 'function' ? tkExportName(r) : v; }, open: function (v, from) { var r = tkOfVar(v); if (!r) return false; openTokenPanel(r.t.figma, from); return true; } };
+    window.CC_TK = { go: function () { return TK_GO; }, has: function (v) { return !!tkOfVar(v); }, name: function (v) { var r = tkOfVar(v); return r && typeof tkExportName === 'function' ? tkExportName(r) : v; }, open: function (v, from) { var r = tkOfVar(v); if (!r) return false; openTokenPanel(r.t.figma, from); return true; } };
     var TK_COLLS = []; tkRows.forEach(function (r) { if (r.coll && TK_COLLS.indexOf(r.coll) < 0) TK_COLLS.push(r.coll); });
     // A collection's columns: the modes its tokens have (one with a single value shows it under each).
     // A collection's columns: its modes by name, one mode named too (fr-FR); "Value" only for tokens with no mode at all.

@@ -158,6 +158,10 @@ html.cc-panel-open { padding-right: var(--cc-gutter, 0px); }   /* at every width
 .cc-chip-dd .cc-dd-option { display: flex; align-items: center; gap: var(--cc-space-m); }
 .cc-dd-find:not(#cc-none) { display: flex; position: sticky; top: 0; z-index: 1; margin-bottom: var(--cc-space-s); background: var(--cc-surface); }   /* a list's own search (filterBar's find), in view while its values scroll under it */
 .cc-dd-found { display: block; }
+/* Components or tokens, over the statuses in the Usage page's one filter */
+.cc-usage-kinds { display: flex; padding-bottom: var(--cc-space-s); }
+.cc-usage-kinds > * { flex: 1; display: flex; }
+.cc-usage-kinds button { flex: 1 1 auto; }
 .cc-chip-dd .cc-dd-option[data-find-out] { display: none; }   /* a value the search leaves out */
 .cc-chip { font: inherit; display: inline-flex; align-items: center; margin: 0; background: var(--cc-control-fill); color: var(--cc-text-2); cursor: pointer; }   /* a chip: a soft fill, no border */
 /* unselected, in dark mode: a step lighter so it reads on the page */
@@ -476,6 +480,7 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .pg-inspect-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(min(240px, 100%), calc((100% - var(--cc-card-gap)) / 2)), 1fr)); gap: var(--cc-card-gap); align-items: start; }   /* two columns at most (a third card goes under), one when narrow */
 
 .cc-switch-icon { width: calc(0.75em + 4px); height: calc(0.75em + 4px); flex: none; color: var(--cc-warning-ink); vertical-align: middle; margin-right: var(--cc-space-xxs); }
+.cc-switch-icon.is-plain { color: inherit; }
 /* The brand kit: the system at a glance, in big blocks of its own colour, type, shapes, icons and motion. Each value
    arrives through its token's variable: a colour as --bk (the words on it as --bk-on), the kit's corners as --bk-rad
    (-s, -l), its hues as --bk-1 and --bk-2. */
@@ -577,7 +582,7 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-bk-rl-line.is-off { stroke-width: 1px; stroke-dasharray: 3 4; }
 .cc-bk-rl:not(.is-lit) .cc-bk-rl-line, .cc-bk-rl:not(.is-lit) .cc-bk-cr-cap { opacity: .3; }   /* the corners and tiles not in focus, dimmer */
 .cc-bk-rl .cc-bk-rl-line, .cc-bk-rl .cc-bk-cr-cap { transition: stroke var(--cc-move), opacity var(--cc-move); }
-.cc-bk-rl-hit { fill: none; stroke: transparent; stroke-width: var(--cc-space-l); pointer-events: all; cursor: pointer; }   /* each shape picked anywhere in it (the smaller drawn on top), and on a wide band round its outline */
+.cc-bk-rl-hit { fill: none; stroke: transparent; stroke-width: var(--cc-space-l); cursor: pointer; }   /* each shape picked anywhere in it (the smaller drawn on top), and on a wide band round its outline */
 .cc-bk-rl-gh:hover .cc-bk-rl-line, .cc-bk-cr:hover .cc-bk-rl-line, .cc-bk-tl:hover .cc-bk-rl-line { opacity: .7; }   /* what a click would pick, brighter */
 .cc-bk-rl-lit, .cc-bk-guide, .cc-rl, .cc-rd, .cc-rt { pointer-events: none; }
 .cc-bk-rl-lit { fill: var(--bk-cr); fill-opacity: .06; }
@@ -924,6 +929,145 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-proto-view { display: flex; justify-content: flex-end; margin-bottom: var(--cc-space-m); }
 .cc-proto-grid[hidden], .cc-proto-tablecard[hidden], .cc-prod-tablecard[hidden], .cc-prod-grid[hidden] { display: none; }   /* the view not chosen, whatever display its own class gives it */
 .pg-par-table.cc-proto-table thead th, .pg-par-table.cc-proto-table thead th .cc-mx-sort { white-space: normal; text-align: left; }   /* a two-word head (System version) wraps rather than running into the next */
+/* Usage: a product's components take the room the numbers leave, so they wrap across its row as pills, never
+   one under another; a component's name never breaks; the view not chosen hidden whatever display its card gives it. */
+.pg-par-table.cc-usage-table .cc-usage-wide { width: 45%; }
+.pg-par-table.cc-usage-table td:first-child strong { overflow-wrap: normal; word-break: normal; }
+/* The Usage page (the owner's, 10 December 2026): clean-up progress, most used components, then every product,
+   component and token in one table. Drawn in the text's own colours: no blue, a product told apart by its shade. */
+.cc-usage-body { padding-top: calc(var(--cc-space-l) + var(--cc-space-xxs));   /* the cards 40px from the filters, as on every page with both (the owner's, 25 December 2026) */ display: flex; flex-direction: column; gap: calc(var(--cc-space-xxl) + var(--cc-space-s)); }
+.cc-usage-part { display: flex; flex-direction: column; gap: var(--cc-space-m); min-width: 0; }
+.cc-usage-part-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--cc-space-l); }
+.cc-usage-head { margin: 0; font-size: var(--cc-l); }
+.cc-usage-say { margin: 0; font-size: var(--cc-s); color: var(--cc-muted); }
+.cc-usage-say .cc-il-codes { display: inline-flex; vertical-align: middle; }
+.cc-usage-cards { margin-bottom: 0; }
+/* The chart: a strip for each card, from one edge of the page to the other, a line under each (the owner's, 25 December
+   2026). Its title stands over it on every screen, so the chart has the page's whole width. */
+.cc-usage-strips { position: relative; isolation: isolate; margin-inline: calc(-1 * var(--cc-main-pad)); overflow-x: clip; background: var(--cc-bg); cursor: pointer; font-size: var(--cc-s); }
+.cc-usage-strips:focus-visible { outline: 2px solid var(--cc-text); outline-offset: -2px; }
+:is(.cc-usage-strip, .cc-usage-axis) { padding-inline: var(--cc-main-pad); border-bottom: var(--cc-line); }
+.cc-usage-strip { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--cc-space-m); padding-top: calc(var(--cc-space-l) + var(--cc-space-xs)); }
+.cc-usage-strip > .cc-health-label { margin: 0; }
+.cc-usage-plot { height: calc(var(--cc-row-h) + var(--cc-space-xl) + var(--cc-space-xs)); min-width: 0; }
+:is(.cc-usage-plot, .cc-usage-dates) > svg { display: block; overflow: visible; }
+.cc-usage-axis { position: sticky; z-index: 2; height: calc(var(--cc-space-xxl) + var(--cc-space-xs)); box-sizing: border-box; padding-top: var(--cc-space-s); background: var(--cc-bg); }
+.cc-usage-dates { position: relative; }
+.cc-usage-tick { fill: var(--cc-muted); font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-variant-numeric: tabular-nums; } .cc-usage-tick.is-under { opacity: 0; }
+.cc-usage-dayname { position: absolute; left: 0; top: 0; width: calc(var(--cc-space-xxl) * 2); border-radius: var(--cc-space-xs); background: var(--cc-text); color: var(--cc-bg); font-family: var(--cc-font-mono); font-size: var(--cc-xs); line-height: calc(var(--cc-space-l) + var(--cc-space-s)); text-align: center; opacity: 0; }
+.is-on > .cc-usage-axis .cc-usage-dayname { opacity: 1; }
+.cc-usage-ink { fill: currentColor; shape-rendering: crispEdges; } .cc-usage-falls { opacity: 0.1; } .cc-usage-dots { stroke: var(--cc-bg); stroke-width: 2; paint-order: stroke; }
+.cc-usage-base { transition: opacity var(--cc-fast); } .cc-usage-lit { display: none; }
+.is-on .cc-usage-base { opacity: 0.28; } .is-on .cc-usage-lit { display: inline; }
+.cc-usage-at { position: absolute; left: 0; top: calc(var(--cc-space-xxl) - var(--cc-space-xxs)); bottom: 0; width: 1px; background: var(--cc-text); pointer-events: none; opacity: 0; } .is-on > .cc-usage-at { opacity: 1; }
+.cc-usage-trail { position: absolute; top: 0; z-index: 1; pointer-events: none; }
+/* The bubble: a menu's own surface and line, as wide as its words, its button over the day's line, which runs on through it. */
+.cc-usage-hold { position: absolute; left: 0; top: 0; z-index: 3; width: 0; pointer-events: none; opacity: 0; } .is-on > .cc-usage-hold { opacity: 1; }
+.cc-usage-peek { position: absolute; top: 0; right: 0; overflow: hidden; box-sizing: border-box; background: var(--cc-surface); border: var(--cc-line); border-radius: var(--cc-radius); box-shadow: var(--cc-shadow-lift); }
+.is-on > .cc-usage-hold > .cc-usage-peek { transition: width 0.2s, height 0.2s; } .is-after > .cc-usage-peek { right: auto; left: 0; }
+.cc-usage-peek::after { content: ""; position: absolute; top: 0; bottom: 0; right: calc(var(--cc-space-l) + var(--cc-control-h) / 2 - 0.5px); width: 1px; background: var(--cc-text); } .is-after > .cc-usage-peek::after { right: auto; left: calc(var(--cc-space-l) + var(--cc-control-h) / 2 - 0.5px); }
+.cc-usage-face { position: absolute; left: 0; top: 0; width: max-content; box-sizing: border-box; padding: calc(var(--cc-space-l) + var(--cc-space-xs)) 0 calc(var(--cc-space-l) + var(--cc-space-xs)) var(--cc-space-xl); white-space: nowrap; opacity: 0; }
+.is-on .cc-usage-face { transition: opacity 0.18s; } .cc-usage-face.is-here { opacity: 1; } .is-after .cc-usage-face { left: calc(var(--cc-space-l) * 2 + var(--cc-control-h) + var(--cc-space-xs)); padding-inline: 0 var(--cc-space-xl); }
+.cc-usage-face > p { margin: 0; }
+.cc-usage-peek-title { font-family: var(--cc-font-mono); font-size: var(--cc-l); font-weight: var(--cc-heading-weight); letter-spacing: 0.05em; line-height: var(--cc-lh); text-transform: uppercase; color: var(--cc-text); }
+.cc-usage-face > .cc-usage-peek-day { margin: var(--cc-space-xxs) 0 var(--cc-space-m); font-family: var(--cc-font-mono); font-size: var(--cc-xs); line-height: var(--cc-lh); color: var(--cc-muted); }
+.cc-usage-peek-row { display: flex; align-items: center; gap: var(--cc-space-s); line-height: var(--cc-lh); color: var(--cc-muted); font-variant-numeric: tabular-nums; } .cc-usage-face > .cc-usage-peek-row + .cc-usage-peek-row { margin-top: var(--cc-space-xs); }
+.cc-usage-word { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; }
+.cc-usage-go.cc-usage-go:not(#cc-none) { position: absolute; top: calc(50% - var(--cc-control-h) / 2); right: calc(var(--cc-space-l) - var(--cc-line-width, 1px)); z-index: 1; width: var(--cc-control-h); height: var(--cc-control-h); min-width: 0; padding: 0; } .is-after .cc-usage-go.cc-usage-go:not(#cc-none) { right: auto; left: calc(var(--cc-space-l) - var(--cc-line-width, 1px)); }
+@media (max-width: 720px) {   /* a smaller bubble */
+  .cc-usage-face { padding: var(--cc-space-l) 0 var(--cc-space-l) var(--cc-space-l); } .is-after .cc-usage-face { left: calc(var(--cc-space-s) * 2 + var(--cc-control-h-s) + var(--cc-space-s)); padding-inline: 0 var(--cc-space-l); }
+  .cc-usage-peek-title { font-size: var(--cc-s); }
+  .cc-usage-go.cc-usage-go:not(#cc-none) { top: calc(50% - var(--cc-control-h-s) / 2); right: calc(var(--cc-space-s) - var(--cc-line-width, 1px)); width: var(--cc-control-h-s); height: var(--cc-control-h-s); min-height: 0; } .is-after .cc-usage-go.cc-usage-go:not(#cc-none) { right: auto; left: calc(var(--cc-space-s) - var(--cc-line-width, 1px)); }
+  .cc-usage-peek::after { right: calc(var(--cc-space-s) + var(--cc-control-h-s) / 2 - 0.5px); } .is-after > .cc-usage-peek::after { left: calc(var(--cc-space-s) + var(--cc-control-h-s) / 2 - 0.5px); }
+}
+@media (prefers-reduced-motion: reduce) { .is-on .cc-usage-face, .is-on > .cc-usage-hold > .cc-usage-peek, .cc-usage-base { transition: none; } }
+.cc-usage-change { font-variant-numeric: tabular-nums; }
+.cc-usage-delta { margin-left: var(--cc-space-xs); font-variant-numeric: tabular-nums; }
+.cc-usage-change .cc-usage-delta { font-size: inherit; margin-left: 0; }
+.cc-usage-delta.is-good { color: var(--cc-positive); } .cc-usage-delta.is-bad { color: var(--cc-negative); }
+.cc-usage-card .cc-health-out { letter-spacing: normal; line-height: var(--cc-cap); }   /* its word adds no height to the number, as on Status */
+/* One square for one thing, everywhere on the page: green is used, grey is not, red is to fix. */
+.cc-usage-mark { background: currentColor; flex: none; width: var(--cc-dot); height: var(--cc-dot); border-radius: var(--cc-dot-radius); box-sizing: border-box; }
+:is(.cc-usage-mark, .cc-usage-ink, .cc-usage-card .cc-bold-bar > span):is(.is-components-same, .is-tokens-same) { color: var(--cc-positive); }
+:is(.cc-usage-mark, .cc-usage-ink, .cc-usage-card .cc-bold-bar > span):is(.is-components-not, .is-tokens-not) { color: var(--cc-status-grey); }
+:is(.cc-usage-mark, .cc-usage-ink, .cc-usage-card .cc-bold-bar > span):is(.is-hardcoded, .is-components-deprecated) { color: var(--cc-negative); }
+:is(.cc-usage-mark, .cc-usage-ink, .cc-usage-card .cc-bold-bar > span):is(.is-components-changed, .is-tokens-changed) { color: var(--cc-warning); }
+:is(.cc-usage-mark, .cc-usage-ink, .cc-usage-card .cc-bold-bar > span).is-outside { color: var(--cc-warning); }
+:is(.cc-usage-mark, .cc-usage-ink, .cc-usage-card .cc-bold-bar > span).is-detached { color: color-mix(in srgb, var(--cc-warning) 50%, var(--cc-surface)); }
+:is(.cc-usage-mark, .cc-usage-ink, .cc-usage-card .cc-bold-bar > span).is-components-own { color: color-mix(in srgb, var(--cc-negative) 50%, var(--cc-surface)); }
+/* Each product a shade of the text's own colour, the one that uses the most the strongest. */
+:is(.cc-usage-mark, .cc-usage-ink, .cc-usage-card .cc-bold-bar > span).is-share-0 { color: var(--cc-text); }
+:is(.cc-usage-mark, .cc-usage-ink, .cc-usage-card .cc-bold-bar > span).is-share-1 { color: color-mix(in srgb, var(--cc-text) 65%, var(--cc-surface)); }
+:is(.cc-usage-mark, .cc-usage-ink, .cc-usage-card .cc-bold-bar > span).is-share-2 { color: color-mix(in srgb, var(--cc-text) 40%, var(--cc-surface)); }
+:is(.cc-usage-mark, .cc-usage-ink, .cc-usage-card .cc-bold-bar > span).is-share-3 { color: color-mix(in srgb, var(--cc-text) 28%, var(--cc-surface)); }
+:is(.cc-usage-mark, .cc-usage-ink, .cc-usage-card .cc-bold-bar > span).is-share-4 { color: color-mix(in srgb, var(--cc-text) 18%, var(--cc-surface)); }
+/* A card's bar is every card's own (cc-bold-bar), in the colours above. */
+.cc-usage-card { display: flex; flex-direction: column; }
+.cc-usage-card .cc-bold-bar > span { background: currentColor; }
+.cc-usage-split { display: grid; gap: var(--cc-space-xs); }
+.cc-usage-split .cc-usage-seg.is-on { background: var(--cc-positive); } .cc-usage-split .cc-usage-seg.is-off { background: var(--cc-status-grey); } .cc-usage-split .cc-usage-seg.is-unread { background: none; border: var(--cc-line); box-sizing: border-box; }
+.cc-usage-list .cc-cards-none { padding: var(--cc-space-xl) calc(var(--cc-space-xxl) * 1.5); }
+
+/* Clear filters stays on the filters' line: where there is no room the filters scroll sideways, and it never moves down. */
+.cc-usage-filters:not(#cc-none) { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--cc-space-s); }
+.cc-usage-filters > .cc-chips:not(#cc-none) { flex: 0 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.cc-usage-filters > .cc-chips > * { flex: none; }
+.cc-usage-filters > .cc-chips:has(+ .cc-mx-clear:not([hidden])):not(#cc-none) { margin-right: 0; }
+.cc-usage-filters > .cc-mx-clear { flex: none; white-space: nowrap; }
+.cc-usage-filters .cc-select-list.cc-list-placed { position: fixed; right: auto; z-index: 35; }   /* a list opens over the page on every screen: the row that scrolls would cut it */
+.cc-chip-dd [data-uo] > .cc-count { margin-left: auto; }
+.cc-usage-value { display: inline-flex; align-items: center; gap: var(--cc-space-s); }
+.cc-usage-colour { flex: none; width: var(--cc-space-l); height: var(--cc-space-l); border-radius: var(--cc-radius-s); border: var(--cc-line); box-sizing: border-box; }
+
+.cc-usage-where:not(#cc-none) th:last-child { width: 9rem; }
+.cc-usage-fromto { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-xs) var(--cc-space-s); overflow-wrap: anywhere; }
+.cc-panel-body .cc-usage-table:not(#cc-none) :is(th, td):first-child { padding-left: 0; }   /* in the panel, its first and last columns start and end where the panel's words do */
+.cc-panel-body .cc-usage-table:not(#cc-none) :is(th, td):last-child { padding-right: 0; }
+.cc-usage-props { display: flex; flex-wrap: wrap; gap: var(--cc-space-xs); }
+.cc-usage-most:not(#cc-none) th.cc-row-go { width: calc(var(--cc-icon-btn) + var(--cc-space-l)); }
+.cc-usage-most:not(#cc-none) .cc-usage-n { text-align: right; font-variant-numeric: tabular-nums; padding-right: var(--cc-space-xl); }
+.cc-usage-bars:not(#cc-none) :is(th, td):first-child { width: 20rem; }
+.cc-usage-bars:not(#cc-none) td:first-child > code { width: fit-content; max-width: 100%; box-sizing: border-box; white-space: normal; overflow-wrap: anywhere; }   /* a long token's name wraps, never under the bar */
+.cc-usage-bars:not(#cc-none) th.cc-usage-type { width: 8rem; }
+.cc-usage-bars:not(#cc-none) th.cc-usage-n { width: 8rem; }
+.cc-usage-bars:not(#cc-none) th.cc-usage-by-hand { width: 15rem; }
+.cc-usage-hand { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-xs) var(--cc-space-s); font-variant-numeric: tabular-nums; }
+.cc-usage-list { scroll-margin-top: calc(var(--cc-space-xxl) * 4); }
+.cc-usage-bar-track { display: flex; gap: var(--cc-space-xxs); height: var(--cc-space-l); }
+.cc-usage-seg { display: block; height: 100%; border-radius: var(--cc-radius-s); }
+.cc-usage-seg { background: var(--cc-muted); }
+.cc-usage-more { display: flex; }
+/* The time range's picker: the ranges, then two months. A day is a grid cell, as a list's option is (no button drawn). */
+.cc-usage-range-dd > .cc-select-list.cc-usage-range:not([hidden]) { display: flex; padding: 0; max-height: none; }   /* its two sides keep their own room: the ranges a menu's, the months a card's (the owner's, 23 December 2026) */
+.cc-cal-presets { display: flex; flex-direction: column; min-width: 10rem; padding: var(--cc-space-s); border-right: var(--cc-line); }
+.cc-cal-presets > .cc-dd-option { white-space: nowrap; }
+.cc-cal-side { display: flex; flex-direction: column; gap: var(--cc-space-m); padding: var(--cc-cell-x); }
+.cc-cal-nav { position: relative; z-index: 1; display: flex; justify-content: space-between; margin-bottom: calc(-1 * (var(--cc-icon-btn) + var(--cc-space-m))); }
+.cc-cal-months { display: flex; flex-wrap: wrap; gap: var(--cc-space-xl); }
+.cc-cal-title { margin: 0 0 var(--cc-space-m); text-align: center; font-size: var(--cc-s); font-weight: var(--cc-heading-weight); line-height: var(--cc-icon-btn); }
+.cc-cal-grid { display: flex; flex-direction: column; gap: var(--cc-space-xxs); }
+.cc-cal-row { display: grid; grid-template-columns: repeat(7, 2.25rem); }
+.cc-cal-wd { text-align: center; font-size: var(--cc-xs); color: var(--cc-muted); padding-block: var(--cc-space-xs); }
+.cc-cal-day { text-align: center; font-size: var(--cc-s); padding-block: var(--cc-space-s); border-radius: var(--cc-radius-s); cursor: pointer; font-variant-numeric: tabular-nums; outline: none; }
+.cc-cal-day:hover, .cc-cal-day:focus-visible { background: var(--cc-hover-fill); }
+.cc-cal-day:focus-visible { box-shadow: inset 0 0 0 2px var(--cc-accent); }
+.cc-cal-day.is-in { background: var(--cc-hover-fill); border-radius: 0; }
+.cc-cal-day[aria-selected="true"] { background: var(--cc-text); color: var(--cc-bg); }
+.cc-cal-day.is-today:not([aria-selected="true"]) { font-weight: var(--cc-heading-weight); }
+.cc-cal-day[aria-disabled="true"] { color: color-mix(in srgb, var(--cc-muted) 50%, transparent); cursor: default; background: none; }
+.cc-cal-foot { display: flex; align-items: center; gap: var(--cc-space-s); margin: 0 calc(-1 * var(--cc-cell-x)) calc(-1 * var(--cc-cell-x)); padding: var(--cc-space-m) var(--cc-cell-x); border-top: var(--cc-line); }
+.cc-cal-foot > .cc-usage-say { margin-right: auto; }
+/* On a narrow screen the two months sit one under the other, scrolled inside the picker; on a phone the ranges go over them. */
+@media (max-width: 820px) {
+  .cc-usage-range-dd > .cc-select-list.cc-usage-range:not([hidden]) { max-height: 70vh; overflow-y: auto; }
+  .cc-cal-months { flex-direction: column; flex-wrap: nowrap; }
+  .cc-cal-foot { position: sticky; bottom: 0; z-index: 1; background: var(--cc-surface); }
+}
+@media (max-width: 600px) {
+  .cc-usage-range-dd > .cc-select-list.cc-usage-range:not([hidden]) { flex-direction: column; }
+  :is(.cc-cal-presets, .cc-cal-side) { box-sizing: border-box; width: calc(100vw - 2 * var(--cc-space-l)); }
+  .cc-cal-presets { flex: none; flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: var(--cc-line); }
+}
 .cc-proto-thumb { overflow: hidden; }
 .cc-proto-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
 

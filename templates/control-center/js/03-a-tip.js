@@ -149,6 +149,22 @@
       return '<button type="button" ' + attr + '="' + esc(o.v) + '" aria-pressed="' + (o.v === on ? 'true' : 'false') + '" aria-label="' + esc(o.label) + '" title="' + esc(o.label) + '"><svg class="cc-vm cc-vm-' + esc(VIEW_MARK[o.mark] ? o.mark : 'own') + '" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + (VIEW_MARK[o.mark] || o.mark) + '</svg><span class="cc-vm-label" aria-hidden="true">' + esc(o.label) + '</span></button>';   // its words, shown where a switch says the one open
     }).join('') + '</span>';
   }
+  // A release, drawn the same wherever the page says one (the owner's, 25 December 2026: Usage, Components, Products and a
+  // component's own page each had their own): the code's mark in its green, the day it came out on hover, and a link to it
+  // where the code's host has one. bare: no link, inside a card that is one itself.
+  var LOG_CODE = '<path d="M5.25 4.25 1.75 8l3.5 3.75M10.75 4.25 14.25 8l-3.5 3.75M9.1 3.25 6.9 12.75"/>';   // the code's mark, as Activity's own (06-b)
+  function releaseTag(v, bare, rel) {
+    v = String(v || ''); if (!/\d/.test(v)) return '';
+    var k = /^\d/.test(v) ? 'v' + v : v, g = (DATA.releaseLog || []).find(function (x) { return x.release === k || x.release === v; }), c = g && (g.commits || []).find(function (x) { return x.url; });
+    var on = (rel && rel.on) || (g && g.releasedAt), url = rel ? rel.url : c && releaseUrl(c.url, g.release), title = on ? 'Released on ' + dayShort(on) : 'Release';
+    var tag = '<span class="cc-status tl-pt tl-pt--in tl-pt--code tl-pt--new tl-pt--s">' + '<svg class="tl-ic" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + LOG_CODE + '</svg>' + esc(k) + '</span>';
+    return url && !bare ? '<a class="cc-log-release cc-version" href="' + esc(url) + '" target="_blank" rel="noopener" title="' + esc(title) + '">' + tag + '</a>' : '<span class="cc-log-release cc-version" title="' + esc(title) + '">' + tag + '</span>';
+  }
+  // The release's own page on the code's host, from the address of a commit in it.
+  function releaseUrl(commit, k) {
+    var url = String(commit || '').replace(/\/-\/commit\/[0-9a-f]+$/, '/-/tags/' + encodeURIComponent(k)).replace(/\/commit\/[0-9a-f]+$/, '/releases/tag/' + encodeURIComponent(k));
+    return url && url !== commit ? url : null;
+  }
   function segHTML(items, name) {
     var tag = SEG ? SEG.item.tag : 'button', cls = SEG ? SEG.item.classes.join(' ') : '', group = 'cc-r' + (++RADIO_NO);
     var open = SEG ? SEG.open : '<div class="cc-switch cc-switch--default" role="group">';
@@ -158,6 +174,7 @@
       var text = SEG && SEG.item.label ? '<span class="' + esc(SEG.item.label) + '">' + esc(o.label) + '</span>' : esc(o.label);
       // A mark beside the words (the system's alert icon on Parity while something differs), with what it means said.
       if (o.icon) text = WARN_SVG + text;
+      if (o.nav) text = navMark(o.nav).replace('cc-nav-mark', 'cc-switch-icon is-plain') + text;   // the menu's own mark for what it names, in the words' colour
       if (o.mark) text = '<svg class="cc-seg-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + o.mark + '</svg>' + text;   // a 16px drawing of what it is
       if (o.count != null) text += countHTML(o.count);   // its number in a small badge, apart from its name
       if (o.say) text += '<span class="cc-hidden-text">, ' + esc(o.say) + '</span>';

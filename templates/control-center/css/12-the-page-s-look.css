@@ -322,15 +322,6 @@
 .cc-about-list > li > .cc-status { justify-self: start; }
 .cc-about-list .cc-about-text { padding-top: calc((var(--cc-control-h-s) - 1lh) / 2); line-height: var(--cc-lh-read); }   /* its first line centred on its tag */
 .cc-about-list .cc-about-none:not(#cc-none):not(#cc-none-2) { display: block; color: var(--cc-muted); }
-/* Gone around, on the Usage page: a plain section under its small label, one line a component with a line between
-   them as a table has, never a boxed card. */
-.cc-around { margin-top: var(--cc-space-xl); }
-.cc-around-lead { margin: 0; color: var(--cc-muted); font-size: var(--cc-s); line-height: var(--cc-lh-read); }
-.cc-around-list { list-style: none; margin: 0; padding: 0; }
-.cc-around-row { display: flex; flex-wrap: wrap; gap: var(--cc-space-xs) var(--cc-space-m); align-items: baseline; padding: var(--cc-space-s) 0; border-top: var(--cc-line); line-height: var(--cc-lh-read); }
-.cc-around-row:last-child { border-bottom: var(--cc-line); }
-.cc-around-name { font-weight: var(--cc-heading-weight); }
-.cc-around-facts { font-size: var(--cc-s); }
 .cc-about-text > b { font-weight: var(--cc-heading-weight); color: var(--cc-text); }
 /* The Info panel's close: still the borderless icon button, at the page's 40px control size so it is easy to hit (the owner's, 1 December 2026) */
 .cc-about-dock .cc-btn.cc-about-close { width: var(--cc-control-h); height: var(--cc-control-h); min-width: 0; min-height: 0; top: calc(var(--cc-space-xl) - var(--cc-space-s)); right: calc(var(--cc-space-xl) - var(--cc-space-s)); border-radius: var(--cc-control-radius); }
@@ -1240,7 +1231,7 @@ html.cc-panel-open:not(#cc-none) { scrollbar-gutter: auto; }
 .cc-health-out:not(#cc-none) { font-family: var(--cc-font-text); }   /* the word beside the number stays in the page's text font */
 
 .cc-health-tile > .cc-bold-bar { margin-top: calc(var(--cc-space-l) * -1 + var(--cc-space-s)); }
-.cc-health-tile > :is(.cc-bold-words, .cc-health-legend) { margin-top: calc(var(--cc-space-s) * -1); }   /* the words 16px under the bar (the owner's, 1 December 2026) */
+.cc-health-tile > :is(.cc-bold-words, .cc-health-legend) { margin-top: calc(var(--cc-space-xs) * -1); }   /* the words 12px under the drawing, on every card (the owner's, 25 December 2026: 4px more) */
 :is(.cc-health-legend, .cc-bold-words):not(#cc-none) { column-gap: calc(var(--cc-space-m) + var(--cc-space-s)); }   /* the words under a bar 8px further apart (the owner's, 1 December 2026) */
 .cc-health-pct > .cc-health-side:not(#cc-none) { margin-left: calc(0.08em + var(--cc-space-s)); }   /* the % and its word 8px further from the big number */
 /* Status's legend is the pages' words exactly: same colour, size and markers. */

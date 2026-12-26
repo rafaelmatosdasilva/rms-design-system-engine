@@ -548,7 +548,7 @@
     { id: 'products', label: 'products', area: 'adoption', when: 'always: empty until the system has a product' },
     { id: 'prototypes', label: 'prototypes', area: 'adoption', when: 'always' },
     { id: 'requests', label: 'requests', area: 'adoption', when: 'always: empty until something is asked of the system' },
-    { id: 'usage', label: 'usage', area: 'adoption', when: 'always: Coming soon' }
+    { id: 'usage', label: 'usage', area: 'adoption', when: 'always: empty until the products\' code is read' }
   ];
   var MENU_PAGE = {}; MENU_PAGES.forEach(function (p, i) { MENU_PAGE[p.id] = p; p.order = i; });
   // A page's name starts with a capital (Status, Identity, In use); a component's is written as the system names it.
@@ -823,6 +823,9 @@
   var PILLS_CHEV = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.5v9M3.5 8h9"/></svg>';   // a plus: every "N more" adds the rest (the owner's choice, 1 December 2026)
   // The way back: a chevron pointing left, the one mark for it (the Showroom's way back, a side panel's).
   var BACK_MARK = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>';
+  // Open on that area: a diagonal arrow, drawn as the page's other marks are.
+  var MX_DIAG = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11 11 5M6 5h5v5"/></svg>';
+  var LINK_GO = MX_DIAG.replace('<svg ', '<svg class="cc-link-go" ');   // the arrow after a link pill's words Here, since a page opened by its address is drawn before the later files run.
   function pillsMore(n, attr) { return '<button type="button" class="cc-btn cc-btn--s cc-btn--table cc-pills-more" ' + (attr || 'data-pills-more') + '>' + PILLS_CHEV + esc(n.toLocaleString('en') + ' more') + '</button>'; }
   function namePill(n) { return '<code class="cc-name">' + esc(n) + '</code>'; }
   // A token's name as the export writes it, from its Figma path: one name for a token on every page (the owner's, 6 December 2026).

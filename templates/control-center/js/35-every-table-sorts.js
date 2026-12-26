@@ -134,6 +134,7 @@
     { sel: '.cc-log', title: ['Affects'], key: ['Date'], order: ['Source', 'Action', 'Author'] },
     { sel: '.cc-ty-table table', title: ['Style'], key: ['Preview'], order: ['Size', 'Line height', 'Weight', 'Letter spacing', 'Case'], keepGo: true },   // Typography: on a small screen its style and sample, the row's panel the rest (the owner's, 3 December 2026)
     { sel: '.cc-cards-table table', title: ['Component', 'Template', 'Name'], key: ['Version'], order: ['Updated'] },   // Components and Templates as a list (the owner's, 3 December 2026)
+    { sel: '.cc-usage-most', title: ['Name'], key: ['Times used'], order: ['Version', 'Changed by', 'Used by', 'Type'] },   // Usage: its kind goes first, never which products change it
     { sel: '.cc-issues', title: ['What to do', 'What happens', 'When', 'Type', 'Where'], key: ['Status'], order: ['Where', 'WCAG', 'Level', 'Figma', 'Code', 'What changes', 'Who acts', 'Open since', 'Task nr', 'Last checked'] },
     { sel: '.cc-token-card:not(.cc-tk-table) table', title: ['Name'], key: ['Preview', 'Value'], order: [] },   // the Tokens table keeps every mode (the owner's, 1 December 2026: a mode was dropped)
     { sel: '.cc-motion-table, #motion table', title: ['Timing'], key: ['Tokens'], order: ['For', 'Used by', 'Figma', 'For the system'] },
@@ -314,14 +315,15 @@
   // A list once placed stays placed while it is open: out of the row, the row no longer overflows, so measured again
   // (a key typed in the list's search, a scroll inside it) it went back into the row and was cut (14 December 2026).
   // again: the screen changed size, so it is measured from the start.
+  // Whether or not the row overflows: a row that scrolls sideways cuts what hangs under it all the same (23 December 2026).
   function chipListsPlace(again) {
     Array.prototype.forEach.call(document.querySelectorAll('.cc-chip-dd > .cc-chip--menu'), function (btn) {
       var list = document.getElementById(btn.getAttribute('aria-controls')); if (!list) return;
       var row = btn.closest(EDGE_SEL), open = btn.getAttribute('aria-expanded') === 'true' && !list.hidden;
       if (again === true && list.classList.contains('cc-list-placed')) { list.classList.remove('cc-list-placed'); list.style.top = list.style.left = ''; }
-      if (open && row && /auto|scroll/.test(getComputedStyle(row).overflowX) && (list.classList.contains('cc-list-placed') || row.scrollWidth > row.clientWidth + 1)) {
+      if (open && row && /auto|scroll/.test(getComputedStyle(row).overflowX)) {
         var r = btn.getBoundingClientRect(); list.classList.add('cc-list-placed');
-        list.style.top = (r.bottom + 4) + 'px'; list.style.left = Math.max(8, Math.min(r.left, innerWidth - list.offsetWidth - 8)) + 'px';
+        list.style.top = (r.bottom + 4) + 'px'; list.style.left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - list.offsetWidth - 8)) + 'px';
       } else if (list.classList.contains('cc-list-placed')) { list.classList.remove('cc-list-placed'); list.style.top = list.style.left = ''; }
     });
   }

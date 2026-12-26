@@ -382,9 +382,6 @@
   var MX_X = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
   // Close the panel: two arrows pointing back to the right, the way it came.
   var MX_COLLAPSE = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="0.75" y="0.75" width="14.5" height="14.5" rx="2.5"/><path d="M5.25 5.5 7.5 8l-2.25 2.5M8.5 5.5 10.75 8 8.5 10.5"/></svg>';
-  // Open on that area: a diagonal arrow, drawn as the page's other marks are.
-  var MX_DIAG = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11 11 5M6 5h5v5"/></svg>';
-  var LINK_GO = MX_DIAG.replace('<svg ', '<svg class="cc-link-go" ');   // the arrow after a link pill's words
   // The panel's page: this one, embedded, in the same theme and modes (its address less the embed flag, plus it).
   function panelBase() { var search = location.search.replace(/([?&])embed(=[^&]*)?(&|$)/, '$1').replace(/[?&]$/, ''); return location.pathname + search + (search ? '&' : '?') + 'embed'; }
   // Loaded once, in the background, after the page settles, and kept (parked out of sight) when the panel closes: opening
