@@ -2485,6 +2485,7 @@ var pgSelN = 0;
           if (drawn) { setText(drawn, v); written.push(drawn); leaves[p.label] = drawn; }
         } else if (p.type === 'TEXT' && v) {
           if (lastCompound(p.part).some(function (x) { return hidden.indexOf(x) >= 0; })) return;   // its show prop is off
+          if (c.built && p.prop === p.label && unsaidIn(c, state, p, 'default')) return;   // the code writes no words here now
           var shown = leaves[p.label] && e.contains(leaves[p.label]) ? leaves[p.label] : drawnText(c, e, p);
           if (shown === false) return;
           if (shown) { if (/^(INPUT|TEXTAREA)$/.test(shown.tagName)) { if (shown.getAttribute('value') === String(p.default)) { shown.value = v; shown.setAttribute('value', v); } else if (shown.placeholder !== String(p.default)) { if (shown.value === String(p.default)) shown.value = v; } else shown.placeholder = v; } else setText(shown, v); written.push(shown); return; }

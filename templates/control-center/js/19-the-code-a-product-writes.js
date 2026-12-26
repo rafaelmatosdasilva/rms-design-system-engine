@@ -41,6 +41,15 @@
     if (v && typeof v === 'object') return '{ ' + Object.keys(v).map(function (f) { return f + ': ' + written(v[f]); }).join(', ') + ' }';
     return typeof v === 'string' ? "'" + v.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'" : String(v);
   }
+  // One the project's Code Connect file writes only while another is on (the body's words, while Filled is).
+  function unsaidIn(c, state, p, name) {
+    return ((c.codeConnect || {}).props || []).some(function (x) {
+      if (x.role !== 'condition' || x.unclear || x.code !== name || low(x.figma) === low(p.label) || x.of && !x.of.some(function (f) { return low(f) === low(p.label); })) return false;
+      var at = Object.keys(state).filter(function (k) { return low(k) === low(x.figma); })[0]; if (at === undefined) return false;
+      var is = state[at], on = x.equals != null ? String(is) === String(x.equals) : x.values ? x.values[is] != null : !(is === false || is === '' || is == null);
+      return on === !!x.negated;
+    });
+  }
   function callCode(c, props, state, put) {
     var api = c.api, syn = api.framework === 'lit' ? 'lit' : api.syntax, attrs = [];
     // A value bound as each framework writes it: Vue's :name="…", Angular's [name]="…", Lit's .name=${…}, React's
@@ -51,15 +60,7 @@
     };
     // What the project's Code Connect file says a control's value is in the code (Large is lg, Alone is false).
     var all = (c.codeConnect || {}).props || [], words = null;
-    // One it writes only while another is on (the body's words, while Filled is).
-    var unsaid = function (p, name) {
-      return all.some(function (x) {
-        if (x.role !== 'condition' || x.unclear || x.code !== name || low(x.figma) === low(p.label) || x.of && !x.of.some(function (f) { return low(f) === low(p.label); })) return false;
-        var at = Object.keys(state).filter(function (k) { return low(k) === low(x.figma); })[0]; if (at === undefined) return false;
-        var is = state[at], on = x.equals != null ? String(is) === String(x.equals) : x.values ? x.values[is] != null : !(is === false || is === '' || is == null);
-        return on === !!x.negated;
-      });
-    };
+    var unsaid = function (p, name) { return unsaidIn(c, state, p, name); }, governed = false;
     var inCode = function (p, name, v) {
       var cc = all.filter(function (x) { return x.role === 'value' && x.code === name && !x.event && !x.slot && low(x.figma) === low(p.label); })[0];
       if (!cc || p.fromCode) return { v: v };
@@ -76,7 +77,7 @@
     props.forEach(function (p) {
       if ((c.codeUnset || []).indexOf(p.label) >= 0 && String(state[p.label]) === String(p.default)) return;   // the preview was not given it, until a person sets it
       // The words written between its tags (a button's), where the project's Code Connect file puts them.
-      if (p.type === 'TEXT' && !p.fromCode && all.some(function (x) { return x.role === 'value' && x.slot && x.code === 'default' && x.kind === 'string' && low(x.figma) === low(p.label); })) { if (state[p.label] && !unsaid(p, 'default')) words = String(state[p.label]).replace(/&/g, '&amp;').replace(/</g, '&lt;'); return; }
+      if (p.type === 'TEXT' && !p.fromCode && all.some(function (x) { return x.role === 'value' && x.slot && x.code === 'default' && x.kind === 'string' && low(x.figma) === low(p.label); })) { governed = true; if (state[p.label] && !unsaid(p, 'default')) words = String(state[p.label]).replace(/&/g, '&amp;').replace(/</g, '&lt;'); return; }
       if (p.showsPart) return;   // Figma's switch for a part: the code shows it by giving the part's props
       var name = p.prop || p.label, q = codeProp(name), v = state[p.label];
       if (syn === 'jsx' && name === 'children' && p.type === 'TEXT') { if (v) words = String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;'); return; }   // what goes between its tags, as people write it
@@ -115,6 +116,7 @@
     var more = givenFor(c, state), named = function (a, n) { return a && low(a.replace(/^[:.?[]/, '').split(/[=\s\]]/)[0]) === low(n); };
     Object.keys(more.props).forEach(function (n) {
       var v = more.props[n]; attrs = attrs.filter(function (a) { return !named(a, n); });
+      if (n === 'children' && v == null) { words = null; governed = true; return; }
       if (v == null || v === '' || (typeof v === 'object' && syn === 'html')) return;
       if (n === 'children') { if (typeof v === 'string') words = v.replace(/&/g, '&amp;').replace(/</g, '&lt;'); return; }
       attrs.push(typeof v === 'string' ? n + '="' + attrText(v) + '"' : v === true && syn !== 'angular' ? n : bind(n, written(v)));
@@ -137,7 +139,7 @@
     });
     // Words its build put inside it so it says something (an element that holds text), as the preview has them.
     if (words && !(put || []).some(function (x) { return x.f.slot === 'default' || x.f.slot === 'children'; })) inside.push(words);
-    else if (c.codeText && !(put || []).some(function (x) { return x.f.slot === 'default'; })) inside.push(c.codeText);
+    else if (c.codeText && !governed && !(put || []).some(function (x) { return x.f.slot === 'default'; })) inside.push(c.codeText);
     else if (!inside.length && (holds || (c.codeLeft || []).indexOf('children') >= 0) && !(put || []).some(function (x) { return x.f.slot === 'default' || x.f.slot === 'children'; }) && !attrs.some(function (a) { return /^children[={]/.test(a || ''); })) inside.push(syn === 'jsx' ? '{…}' : '…');
     attrs = attrs.filter(Boolean);
     // A custom element is written with its attributes, each by the name it reads (hide-label for hideLabel). One with none

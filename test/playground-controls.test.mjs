@@ -78,6 +78,18 @@ test('Figma\'s names and spellings are given to the component as its code declar
   assert.deepEqual(asCode({ 'Size': 'Large', 'Show Icon': true }, { props: { size: { options: ['small', 'large'] } } }).size, 'large');
 });
 
+test('a pair is told in the words of its controls, and one no control can set is not kept', () => {
+  const controls = [{ label: 'Size', prop: 'size', type: 'VARIANT', options: [{ label: 'xs' }, { label: 'lg' }] }, { label: 'Title text', prop: 'title', type: 'TEXT' }, { label: 'on', prop: 'on', type: 'BOOLEAN' }];
+  const base = { Size: 'lg', Title: true, on: false }, pair = (props) => ({ label: 'x', props: { ...base, ...props } });
+  assert.deepEqual(reachablePairs([pair({ Size: 'Extra small', on: true })], controls, base).map((r) => r.props), [{ Size: 'xs', Title: true, on: true }]);
+  assert.deepEqual(reachablePairs([pair({ Size: 'Round', on: true })], controls, base), [], 'a choice the control does not offer');
+  assert.deepEqual(reachablePairs([pair({ Title: false, on: true })], controls, base), [], 'a switch is not the text of the same name');
+});
+
+test('words a case takes away are taken out of its code', () => {
+  assert.deepEqual(caseCode({ api: { props: [{ name: 'tone' }] } }, { props: { children: 'Tile' } }, { props: {}, left: ['tone'] }), { props: { children: null }, left: ['tone'] });
+});
+
 test('the build says how many components each check read, and what it could not', () => {
   const k = { label: 'size', type: 'VARIANT', default: 's', options: [{ label: 's' }, { label: 'l' }] };
   const r = playgroundRead([{ name: 'chip', controls: [k] }, { name: 'tile', controls: [k], renders: [{ label: 'default', props: { size: 's' }, markup: '<i></i>' }, { label: 'l', props: { size: 'l' }, markup: '<b></b>' }], pairs: [{}], pairsOf: 3 }], { defsOf: () => ({ Avatar: { type: 'INSTANCE_SWAP' } }) });

@@ -401,6 +401,7 @@ test('what a component got in a story that uses the published copy of it, and a 
   const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Sheet'], { locate: locate(dir), chromePath: CHROME });
   assert.equal(r.markup?.Sheet, '<form class="bc-sheet" aria-label="New shelf"><b>Atlas</b></form>', JSON.stringify(r.failed ?? r.why));
   assert.equal(r.given.Sheet.default.props['aria-label'], 'New shelf');
+  assert.ok(!('rows' in r.given.Sheet.default.props), 'the slip is not said to be given');
   assert.deepEqual(r.given.Sheet.default.left, ['children']);
 });
 
@@ -429,6 +430,7 @@ test('a dialog sent to the page is read as it draws, never as the button that op
   assert.match(r.markup.Letter, /^<aside class="bc-letter"><p>Dear reader<\/p>/, 'opened, with no story');
   assert.equal(r.markup.Parcel, '<aside class="bc-parcel"><i>Atlas</i></aside>');
   assert.match(r.markup.Stamp, /^<span class="bc-stamp"><svg/);
+  assert.deepEqual(r.given.Stamp.default.left, ['renderIcon'], 'and said to be given');
 });
 
 test('a list that opens is drawn open though each takes the focus, and one whose options nobody gave has its story\'s', { skip: READY, timeout: budget(300000) }, async () => {
@@ -444,4 +446,15 @@ export function Picker({ items, open = false }: PickerProps) {
   put('Picker.stories.jsx', "import { Picker } from './Picker.tsx';\nexport default { component: Picker };\nexport const Default = (args) => <Picker items={['Atlas', 'Tide']} {...args} />;\n");
   const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Picker'], { locate: (n) => join(dir, 'src', 'components', `${n}.tsx`), chromePath: CHROME, max: 6, cases: { Picker: ['a', 'b'].map((label) => ({ label, props: { open: true } })) } });
   for (const label of ['a', 'b']) assert.match(r.cases.Picker.find((c) => c.label === label)?.markup ?? '', /<li>Atlas<\/li>/, JSON.stringify(r.failed ?? r.why));
+});
+
+test('a case that leaves its words out is drawn without them, never with the words of a story', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-silent-'), put = (n, t) => writeFileSync(join(dir, 'src', 'components', n), t);
+  put('Cell.jsx', 'export function Cell({ children }) { return <div className="bc-cell">{children}</div>; }');
+  put('Cell.stories.jsx', "import { Cell } from './Cell.jsx';\nexport default { component: Cell };\nexport const Default = () => <Cell>Atlas</Cell>;\n");
+  const propsSnap = { Cell: { properties: { 'Show text': { type: 'BOOLEAN', defaultValue: true }, 'Cell text': { type: 'TEXT', defaultValue: 'Content' } } } };
+  const connect = () => ({ tag: 'Cell', props: [{ figma: 'Show text', kind: 'boolean', code: 'default', role: 'condition', slot: true, of: ['Cell text'] }, { figma: 'Cell text', kind: 'string', code: 'default', role: 'value', slot: true }] });
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Cell'], { locate: locate(dir), chromePath: CHROME, propsSnap, connect });
+  assert.deepEqual(r.failed, [], r.why);
+  assert.deepEqual(r.cases.Cell.map((c) => [c.label, c.markup]).slice(0, 2), [['default', '<div class="bc-cell">Content</div>'], ['Show text=false', '<div class="bc-cell"></div>']]);
 });
