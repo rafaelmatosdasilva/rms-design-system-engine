@@ -1,5 +1,5 @@
 // A system with more themes than a switch has room for, and components whose options and words have no value of their
-// own, read on the page the engine builds: the Theme choice is a dropdown clear of the page's title on a phone, what is
+// own, read on the page the engine builds: the Theme choice is a dropdown, held on a phone by More, clear of the page's title, what is
 // not set is said once, a word hidden by one of the show props can still be typed, and a story has the stage's ground.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -61,13 +61,20 @@ export class AcmeRemark extends LitElement {
     const r = await send('Runtime.evaluate', { returnByValue: true, expression: `(() => {
       const THEMES_IN = (e) => ${JSON.stringify(THEMES)}.filter((t) => e.classList.contains(t)).join();
       const sec = document.getElementById('c-acme-flag'), bar = document.getElementById('mode-controls'), box = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
+      // The title's words as drawn: its box is as wide as the page, whatever it says.
+      const words = (e) => { const g = document.createRange(); g.selectNodeContents(e); const all = [...g.getClientRects()].filter((b) => b.width > 1); return [Math.min(...all.map((b) => b.left)), Math.min(...all.map((b) => b.top)), Math.max(...all.map((b) => b.right)), Math.max(...all.map((b) => b.bottom))]; };
       const drop = bar.querySelector('.cc-brand-ctl select'), stage = sec.querySelector('.pg-preview-col'), story = document.createElement('div');
       story.className = 'pg-story'; stage.appendChild(story);
       const ground = getComputedStyle(story).backgroundColor, grows = getComputedStyle(story).flexGrow; story.remove();
       const field = [...sec.querySelectorAll('input[type="text"], input:not([type])')].find((i) => !i.closest('.cc-search'));
       const look = [...sec.querySelectorAll('.pg-panel td, .pg-panel th')].map((e) => e.textContent).join(' | ');
-      const out = { look, motion: [...document.querySelectorAll('#motion tbody tr')].map((r) => [...r.cells].map((x) => x.textContent).join(' | ')), page: sec.innerText, todos: JSON.stringify((window.CC_DATA_OF || {}).systemTodo || []), words: bar.textContent, options: drop ? [...drop.options].map((o) => o.textContent) : null, bar: box(bar), title: box(sec.querySelector('h2')), variant: [...sec.querySelectorAll('.cc-dd-value')].map((e) => e.textContent), field: field ? field.disabled : null, ground, grows };
-      if (drop) { drop.value = 'canyon'; drop.dispatchEvent(new Event('change', { bubbles: true })); out.now = THEMES_IN(document.documentElement); }
+      const out = { look, motion: [...document.querySelectorAll('#motion tbody tr')].map((r) => [...r.cells].map((x) => x.textContent).join(' | ')), page: sec.innerText, todos: JSON.stringify((window.CC_DATA_OF || {}).systemTodo || []), words: bar.textContent, options: drop ? [...drop.options].map((o) => o.textContent) : null, bar: box([...document.querySelectorAll('.cc-more-ctl, #mode-controls')].find((e) => e.offsetWidth) || bar), title: words(sec.querySelector('h2')), variant: [...sec.querySelectorAll('.cc-dd-value')].map((e) => e.textContent), field: field ? field.disabled : null, ground, grows };
+      const more = document.querySelector('.cc-more-ctl > button'); more.click();
+      const theme = document.querySelector('.cc-more-ctl [data-fold="Theme"]'); if (theme) theme.click();
+      const held = [...document.querySelectorAll('.cc-more-ctl [data-in="Theme"]')].filter((e) => e.getClientRects().length);
+      out.more = held.map((e) => e.textContent.trim());
+      const canyon = held.find((e) => /canyon/i.test(e.textContent)); if (canyon) canyon.click();
+      out.now = THEMES_IN(document.documentElement);
       return out;
     })()` }, sessionId);
     await send('Runtime.evaluate', { expression: "location.hash = '#c-acme-remark'" }, sessionId);
@@ -92,7 +99,8 @@ export class AcmeRemark extends LitElement {
     assert.equal(v.options?.length, 7, said);
     assert.equal(v.now, 'canyon', said);
     assert.ok(!/undefined/.test(v.words), said);
-    assert.ok(v.bar[0] >= 0 && v.bar[2] <= 375, `inside the screen: ${said}`);
+    assert.ok(THEMES.every((t) => v.more.some((x) => x.toLowerCase() === t)), `More holds every theme: ${v.more}`);
+    assert.ok(v.bar[2] > v.bar[0] && v.bar[0] >= 0 && v.bar[2] <= 375, `inside the screen: ${said}`);
     assert.ok(v.bar[3] <= v.title[1] || v.bar[0] >= v.title[2] || v.bar[1] >= v.title[3], `clear of the title: ${said}`);
     assert.ok(v.variant.includes('Not set') && !v.variant.some((x) => /Not set · /.test(x)), said);
     assert.equal(v.field, false, said);
