@@ -57,7 +57,6 @@
 .cc-ts-hex { flex: 1 1 auto; min-width: 0; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; outline: none; }
 .cc-ts-mode-tag { flex: none; font-size: var(--cc-xs); color: var(--cc-muted); }
 .cc-ts-split > * { margin-top: 0; }
-.cc-ts-preview { top: var(--ts-top, 0px) !important; }
 .cc-ts .pg-ctl.is-off { opacity: 0.5; }
 .cc-ts .pg-ctl.is-off input { cursor: not-allowed; }
 /* New theme: an icon button, its menu the Theme choice's own dropdown, opening under it to the right. */
@@ -176,7 +175,7 @@
 .cc-ts-row { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; background: transparent; }   /* around the screens, nothing of its own: the panel shows through, never the app */
 .cc-ts-row-screen { position: relative; flex: none; overflow: hidden; border-radius: var(--cc-radius-l); box-shadow: 0 0 0 var(--cc-line-width, 1px) var(--cc-line-colour); }
 /* A text style's size or line height, one field per breakpoint, its breakpoint's name inside it. */
-.cc-ts-bps { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: var(--cc-space-xs); }
+.cc-ts-bps { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--cc-space-xs); }
 .cc-ts-bps .cc-ts-bp.cc-input { width: auto; }
 .cc-showroom-screen:has(> .cc-ts-row) { display: flex; background: transparent !important; }   /* the row as tall as the preview, its screens in the middle of it, the panel behind */
 /* Reset changes: the plainest of the page's buttons, words alone, before Cancel. */

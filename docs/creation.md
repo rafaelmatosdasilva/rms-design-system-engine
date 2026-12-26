@@ -48,9 +48,17 @@ Where the theme editor is on, the page also makes and keeps themes:
 
 ### What the form sets
 
-The panel shows the form on the left and a preview on the right, in a frame of its own. Only that frame takes the theme while you work, so the rest of the guide stays as your system draws it.
+The editor takes the whole screen: the preview at the left and the fields in a column at the right, which you can widen from its edge. Only the preview takes the theme while you work, so the rest of the guide stays as your system draws it. On a tablet or a phone the preview stands above the fields.
 
-- **Name** and **font family**: the families your system uses, common web fonts, or any other by name. A font your computer lacks is loaded from Google Fonts, so what you pick is what you see.
+The top says where the theme comes from and its name, as you type it. From scratch starts with your system's own values, whichever theme the page is in. The fields are in three tabs:
+
+- **Basics:** the name (the only thing asked for), the font and the settings that move many tokens at once, listed below.
+- **Tokens:** every token the system shares, by group. A group opens as a level of its own.
+- **Components:** each component with tokens of its own, in every state it has. The one you open is shown alone in the preview.
+
+Inside a component or a group, **Undo changes** and **Done** are about that one alone. **Reset**, **Cancel** and **Create theme** (or **Save changes**) are about the theme.
+
+- **Name** and **font family**: the families your system uses, common web fonts, or any other by name. A font your computer lacks is loaded from Google Fonts, so what you pick is what you see. Point at a font or a colour to try it in the preview, and click to choose it.
 - **Primary and secondary colours**, the **app background**, the **header background** (every header's own background token, one setting for them all), and each **gradient** your system gives in stops (a part's `background/start` and `background/end` tokens).
 - **Button and card roundness** (the card's also reaches the other surfaces with corners of their own: a bar, a panel, a sheet, a modal), **spacing** (every gap, padding and margin, scaled together), **border thickness**, **shadows** on or off and their **blur**.
 
@@ -61,18 +69,19 @@ Each setting reaches the tokens named for it and every token that follows them, 
 - **A shadow colour** for every shadow at once (the system gives each component its own), and the shadow settings locked while shadows are off.
 - **Shadows off reaches every component with a shadow**: components draw their shadow from its colour token, never from the system's on-off switch, so off sets every shadow's colour to transparent, besides the switch.
 - **Shadows on shows every shadow**: turned on, every shadow takes the shadow colour and blur, since the system draws some transparent or with no blur (a button's, a white card's).
-- **Undo and reset.** Each colour, and each slider's number, has a reset arrow back to where it started, shown only while the value differs from it, and **Reset changes**, in the panel's top bar, puts the whole editor back as it opened. It stays disabled until something changes, and asks before it resets.
+- **Undo and reset.** Each colour, and each slider's number, has a reset arrow back to where it started, shown only while the value differs from it, and **Reset**, at the foot, puts the whole editor back as it opened and keeps the preview where it was. It stays disabled until something changes, and asks before it resets.
 - **Number fields** have − and + on either side, and take whole pixels.
 
 ### The preview
 
-The preview opens on the **specimen**, a screen the engine builds from your own system, so every system has something to preview. Your prototypes from Figma follow it in the same list.
+The preview opens on **Components**, a screen the engine builds from your own system, so every system has something to preview: its font, its main colours and neutrals, its text sizes, and its components grouped by what they do. The list at the top left also has each product whose screens the page holds.
 
-- **One grid of components.** Every tile is a component as your code renders it, never a drawing. Buttons come first, primary leading, each with up to four of the variants its code renders. Then fields, choices, status, messages, navigation, surfaces, data and the rest.
+- **Click a component to edit it.** In the preview of the components, a click opens that component's own tokens. In a product, turn **Inspect** on first, so a click still does what it does in the product until you ask.
+- **The mode and the breakpoint.** The editor opens in the page's light or dark. Changing the size of one breakpoint shows that breakpoint.
 - **Nothing invented.** The build plans the specimen (`lib/specimen.mjs`) and checks every component it places against the component catalog, with the same check prototypes, `--check-ui` and the MCP `check_ui` tool use. A component the check refuses, or one the code does not render, is left off. With no catalog yet (no audit has run), there is no specimen.
 - **Full screen.** The button at the end of the preview's bar shows it at the screen's real size. Escape brings the form back. It is for trying the screens: nothing is outlined or named there, and a click does what it does in the app.
 - **No scroll bars.** A screen still scrolls, as a phone does, but shows no bar of its own.
-- **Zoom and pan.** The bar's zoom is a number field like the others (− the percentage, its reset, +). Zoomed in, the preview keeps its size and its screens scroll inside it, so the form beside it scrolls as before. Hold the space bar, or the middle button, and drag to move it.
+- **Zoom and pan.** The **+** and **−** at the corner zoom, and a third button puts the preview back. Drag it, or scroll, to move around.
 - **Every screen scrolls.** A new screen shows only once the theme is on it, so your original brand never flashes first.
 - **Screens side by side.** A page built for showing the editor can ask for its screens in a row, with no list to choose from (`row: true` in its data, as `enabled` is): phone screens shown together, centred, the panel's own background around them.
 

@@ -1418,6 +1418,7 @@ table.cc-issues.is-picking input.cc-pick { margin: 0 var(--cc-space-s) 0 0; vert
   .cc-tab:not(.is-on, [aria-selected="true"], :hover, :focus-visible) > .cc-tab-state > .pg-par-status:is(.pg-par--match, .pg-par--done, .pg-par--none, .pg-par--paired) { display: none; }
 }
 .cc-tabs > .cc-tab:not(#cc-none) { padding-inline: calc(var(--cc-cell-x) + var(--cc-space-s)); justify-content: center; }   /* each area's tab 16px wider, a mark alone not cramped (the owner's, 8 December 2026) */
+.cc-tabs.cc-tabs--fill > .cc-tab:not(#cc-none#cc-none) { flex: 1 1 auto; padding-inline: var(--cc-space-s); }   /* a row that shares the room it has: its tabs grow to fill it */
 .cc-tabs > .cc-tab, .cc-tabs::after { box-shadow: inset 0 calc(-1 * var(--cc-line-width, 1px)) 0 var(--cc-a5); }
 .cc-tabs::after { content: ''; flex: 1 1 auto; }
 /* The tabs' line across the page's whole width, edge to edge as the filter bar's under it (the owner's, 13 December 2026):

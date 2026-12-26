@@ -438,6 +438,13 @@
       var WI_MINUS = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 8h8"/></svg>', WI_PLUS = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>';
       var numHTML = function (f) {
         var say = (f.label ? f.label + ' ' : '') + 'value of ' + n.v, i = FIELDS.indexOf(f), fn = numOf(f.now) || NUM;
+        // Several modes: the theme editor's own field for a number in each breakpoint, its mode's name under its value.
+        if (FIELDS.length > 1) return '<label class="cc-ts-num cc-input cc-ts-tok-num cc-ts-bp cc-wi-mode-field" for="cc-wi-val-' + i + '" data-mode="' + esc(f.key) + '">'
+          + '<button type="button" class="cc-btn cc-btn--icon cc-ts-step-btn cc-wi-step" data-step="-1" aria-label="Less">' + WI_MINUS + '</button>'
+          + '<input type="number" class="cc-ts-hex cc-wi-num" id="cc-wi-val-' + i + '" step="' + NUM_STEP + '" value="' + fn.n + '" aria-label="' + esc(say + (NUM.unit ? ' in ' + NUM.unit : '')) + '">'
+          + '<span class="cc-ts-mode-tag" aria-hidden="true">' + esc(f.label) + '</span><input type="hidden" class="cc-wi-val" value="' + esc(f.now) + '"><span class="cc-wi-link" hidden></span>'
+          + '<button type="button" class="cc-btn cc-btn--icon cc-ts-auto cc-wi-undo" title="Back to where it started" aria-label="' + esc((f.label ? f.label + ' ' : '') + 'back to where it started') + '" hidden>' + WI_RESET + '</button>'
+          + '<button type="button" class="cc-btn cc-btn--icon cc-ts-step-btn cc-wi-step" data-step="1" aria-label="More">' + WI_PLUS + '</button></label>';
         return '<span class="cc-ts-range cc-wi-range"><input type="range" class="cc-wi-slide" min="' + Math.min(0, fn.n) + '" max="' + NUM_MAX + '" step="' + NUM_STEP + '" value="' + fn.n + '" aria-label="' + esc(say) + '">'
           + '<label class="cc-ts-num cc-input cc-wi-mode-field" for="cc-wi-val-' + i + '" data-mode="' + esc(f.key) + '">'   // a click in the field goes to its number, never to its −
           + '<button type="button" class="cc-btn cc-btn--icon cc-ts-step-btn cc-wi-step" data-step="-1" aria-label="Less">' + WI_MINUS + '</button>'
@@ -460,14 +467,11 @@
         // As the theme editor's rows (the owner's, 7 December 2026): the token's value in each mode on one line, as a colour
         // is set there, and under it the switch between the values tried (After) and the ones it has now (Before).
         + panelCard('Value', '<div class="pg-controls">'
-          // A number in several modes: a row for each, named by its mode (Desktop, Phone), as a colour's pair is named.
-          + (NUM && FIELDS.length > 1 ? FIELDS.map(function (f, i) { return '<div class="pg-ctl"><label class="cc-mode-label" for="cc-wi-val-' + i + '">' + esc(f.label) + '</label><div class="cc-ts-field">' + fieldHTML(f) + '</div></div>'; }).join('')
+          // A number in several modes: one row, a field for each named by its mode, as the theme editor's.
+          + (NUM && FIELDS.length > 1 ? '<div class="pg-ctl cc-ts-tok"><span class="cc-mode-label">Value</span><div class="cc-ts-field cc-ts-bps">' + FIELDS.map(fieldHTML).join('') + '</div></div>'
             : '<div class="pg-ctl"><label class="cc-mode-label" for="cc-wi-val-0">' + esc(FIELDS.length > 1 ? 'Colour' : 'Value') + '</label><div class="cc-ts-field">'
               + (FIELDS.length > 1 ? '<div class="cc-ts-pair">' + FIELDS.map(fieldHTML).join('') + '</div>' : fieldHTML(FIELDS[0])) + '</div></div>')
-          + '<div class="pg-ctl cc-wi-compare"><label class="cc-mode-label" id="cc-wi-cmp-l" for="cc-wi-cmp">Compare</label><div class="cc-ts-field cc-wi-compare-field"><span id="cc-wi-before">Before</span><button type="button" class="pg-switch cc-wi-cmp" id="cc-wi-cmp" role="switch" aria-checked="true" aria-labelledby="cc-wi-cmp-l cc-wi-after-l"></button><span id="cc-wi-after-l">After</span></div></div>'
-          // Highlight, under Compare (the owner's, 21 December 2026): the page's switch, as Compare's, its words either side
-          // (Off, On) as Compare's Before and After, so the two switches stand one over the other.
-          + '<div class="pg-ctl cc-wi-compare"><label class="cc-mode-label" id="cc-wi-hl-l" for="cc-wi-hl">Highlight</label><div class="cc-ts-field cc-wi-compare-field"><span id="cc-wi-hl-off">Off</span><button type="button" class="pg-switch cc-wi-hl-btn" id="cc-wi-hl" role="switch" aria-checked="false" aria-labelledby="cc-wi-hl-l" title="Outline every part the token paints"></button><span id="cc-wi-hl-on">On</span></div></div>'
+          + '<div class="pg-ctl cc-wi-compare"><label class="cc-mode-label" id="cc-wi-cmp-l" for="cc-wi-cmp">Compare</label><div class="cc-ts-field cc-wi-compare-field"><span id="cc-wi-before">Before</span><button type="button" class="pg-switch cc-wi-cmp" id="cc-wi-cmp" role="switch" aria-checked="true" aria-labelledby="cc-wi-cmp-l cc-wi-after-l"></button><span id="cc-wi-after-l">After</span><label class="cc-te-hl" title="Outline every part the token paints"><input type="checkbox" class="cc-pick cc-wi-hl-btn" id="cc-wi-hl">Highlight</label></div></div>'
           + '</div>'
           + '')
         // The alias tokens the value runs through, folded away as the editor opens, its head a toggle with how many (the
@@ -489,7 +493,7 @@
         })() + '</div>' : '')
         + ALSO.map(function (a, i) {
           alsoNow[a.attr] = alsoPage(a);
-          var items = a.values.map(function (m) { return { v: m.value, label: m.label, mark: modeMark(m) }; });
+          var items = (a.colour ? a.values.slice().sort(function (x, y) { return /dark|night/i.test(x.label) - /dark|night/i.test(y.label); }) : a.values).map(function (m) { return { v: m.value, label: m.label, mark: modeMark(m) }; });
           var say = a.colour ? 'Mode' : 'Breakpoint';
           return '<div class="cc-wi-also" data-ax="' + i + '">' + (items.every(function (o) { return o.mark; }) ? viewSwitchHTML(items, 'Components drawn in ' + say, null) : segHTML(items, 'Components drawn in ' + say)) + '</div>';
         }).join('')
@@ -516,6 +520,15 @@
       var tkName = n.v && window.CC_TK && CC_TK.name ? CC_TK.name(n.v) : n.name;
       var panel = CC.openPanel({ id: 'cc-whatif-panel', key: 'tke:' + n.name, purpose: 'Edit value', title: tkName, sub: tkName !== n.name ? n.name : '', crumbs: ['Tokens'].concat(n.name.split('/').slice(0, -1)).concat(['Edit value']), from: from, body: '<div class="cc-ts-split cc-wi">' + form + grid + '</div>' });
       var root = panel.el.querySelector('.cc-wi'), after = root.querySelectorAll('.cc-wi-after');
+      // Its actions at the foot of the column, as the theme editor's: every value put back, or done.
+      var foot = document.createElement('div'); foot.className = 'cc-te-foot'; foot.innerHTML = '<button type="button" class="cc-ts-reset" disabled>Undo changes</button>' + sysButton('button', 'Done', ' data-panel-close data-tone="primary"');
+      root.parentNode.appendChild(foot);
+      (function () {
+        var b = foot.firstChild, moved = function () { return Array.prototype.filter.call(root.querySelectorAll('.cc-wi-undo'), function (x) { return !x.hidden; }); }, say = function () { b.disabled = !moved().length; };
+        b.addEventListener('click', function () { moved().forEach(function (x) { x.click(); }); say(); });
+        new MutationObserver(say).observe(root.querySelector('.cc-wi-form'), { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+      })();
+      editorFrame(panel.el);
       // Each alias in the chain is read again on each view tried, so the value runs through it: in the view's own mode only,
       // where the alias reads the chain in that mode. An alias that reads it in Light alone keeps its own Dark value in a
       // Dark view (the owner's, 7 December 2026: badge/label/positive, green in Dark, was made to read Neutral 300 there,
@@ -834,10 +847,12 @@
         zoomSay();
       };
       var hlBtn = root.querySelector('.cc-wi-hl-btn');
-      if (hlBtn) hlBtn.addEventListener('click', function (e) {
-        e.preventDefault(); HL = !HL; hlBtn.setAttribute('aria-checked', String(HL)); root.classList.toggle('cc-wi-hl', HL);
-        if (HL) markAll();
-      });
+      // Only After has changes to outline: on Before the check waits, off, and what was chosen comes back with After.
+      var hlSay = function () { var on = root.querySelector('.cc-wi-cmp').getAttribute('aria-checked') === 'true'; hlBtn.disabled = !on; root.classList.toggle('cc-wi-hl', HL && on); };
+      if (hlBtn) {
+        new MutationObserver(hlSay).observe(root.querySelector('.cc-wi-cmp'), { attributes: true, attributeFilter: ['aria-checked'] });
+        hlBtn.addEventListener('change', function () { HL = hlBtn.checked; hlSay(); if (HL) markAll(); });
+      }
       if (zoomAll) zoomAll.addEventListener('click', function (e) { e.preventDefault(); Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-item'), function (t) { if (t.__z) zoomTo(t, 0); }); });
       if (gridEl) {
         // A pinch (Ctrl or Cmd with the wheel) zooms by how far it moved, a frame at a time, the point under the pointer
@@ -924,16 +939,8 @@
       // The components open in the page's own mode, dark on a dark page (the owner's, 7 December 2026), and follow it when it turns.
       // It opens in the mode the page is in (the owner's, 9 December 2026): its light or dark, or its size.
       var pageMode = function () { var h = document.documentElement; if (AX && !AX.colour) { var cur = h.getAttribute(AX.attr) || ''; return (MODES.filter(function (m) { return m.value === cur; })[0] || MODES[0]).value; } var dark = (h.getAttribute('data-cc-scheme') || getComputedStyle(h).colorScheme || '').indexOf('dark') >= 0; return (MODES.filter(function (m) { return /dark|night/i.test(m.label) === dark; })[0] || MODES.filter(function (m) { return m.value === h.getAttribute(AX.attr); })[0] || MODES[0]).value; };
-      // It opens in the mode most of the tokens reading it are read in, not the page's (the owner's, 21 December 2026: a
-      // white primitive, read in Light only, opened in Dark on dozens of cards that did not change): a tie, the page's.
-      var bestMode = function () {
-        if (!AX || !AX.colour || MODES.length < 2) return null;
-        var score = MODES.map(function (m) { var lab = String(m.label).toLowerCase(); return al.filter(function (x) { var r = (x.reads || {})[n.id]; return r && r.some(function (mm) { mm = String(mm || '').toLowerCase(); return !mm || mm === lab || AX_LABELS.indexOf(mm) < 0; }); }).length; });
-        var top = Math.max.apply(null, score); if (!top || score.filter(function (x) { return x === top; }).length > 1) return null;
-        return MODES[score.indexOf(top)].value;
-      };
-      var shown = MODES.length ? (bestMode() || pageMode()) : '';
-      var boxes = Array.prototype.map.call(root.querySelectorAll('.cc-wi-mode-field'), function (box, i) { return { f: FIELDS[i], box: box, txt: box.querySelector('.cc-wi-val'), pk: box.querySelector('.cc-wi-pick'), undo: box.querySelector('.cc-wi-undo'), link: box.querySelector('.cc-wi-link'), num: box.querySelector('.cc-wi-num'), slide: box.parentNode.querySelector('.cc-wi-slide'), steps: box.querySelectorAll('.cc-wi-step') }; });
+      var shown = MODES.length ? pageMode() : '';   // the mode the control center is in
+      var boxes = Array.prototype.map.call(root.querySelectorAll('.cc-wi-mode-field'), function (box, i) { return { f: FIELDS[i], box: box, txt: box.querySelector('.cc-wi-val'), pk: box.querySelector('.cc-wi-pick'), undo: box.querySelector('.cc-wi-undo'), link: box.querySelector('.cc-wi-link'), num: box.querySelector('.cc-wi-num'), slide: box.parentNode.querySelector('.cc-wi-slide') || document.createElement('input'), steps: box.querySelectorAll('.cc-wi-step') }; });
       var drawn = null;
       var show = function () {
         var on = cmp.getAttribute('aria-checked') === 'true', both = shown === BOTH;
