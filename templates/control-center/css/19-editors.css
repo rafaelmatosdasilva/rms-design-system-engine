@@ -332,4 +332,5 @@ dialog.cc-dialog .cc-ts-error:empty:not(#cc-none#cc-none) { display: none; }
   #cc-theme-panel .cc-ts-preview-head :is(.cc-te-insp, .cc-ts-full):not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { flex: none; }
   #cc-theme-panel .cc-ts-preview-head .cc-te-pv-w:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { flex: 0 1 auto; min-width: 0; }
   :is(#cc-theme-panel, #cc-whatif-panel) .cc-ts .cc-mode-label:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { margin-left: 0; padding-left: 0; }
+  #cc-whatif-panel .cc-te-foot:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { padding-inline: 0; }
 }
