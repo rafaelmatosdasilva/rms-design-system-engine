@@ -82,6 +82,8 @@ test('the handles stand on what is drawn, a drag changes it at once, and the bre
 
 test('a size chosen on the stage draws what the window lays out in a window that wide, and the rest live', { skip: CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome available', timeout: budget(300000) }, async () => {
   const dir = datesProject(), vars = join(dir, 'src', 'figma-vars.snapshot.json'), was = JSON.parse(readFileSync(vars, 'utf8'));
+  // As tall as its window at the wide size, as a dialog is: its frame must stop growing with it.
+  appendFileSync(join(dir, 'src', 'theme.css'), '\n@media (min-width: 900px) { .tp-date-range { height: 100vh; } }\n');
   // Figma's sizes, which the code has only as breakpoints: no block of its CSS names a mode.
   writeFileSync(vars, JSON.stringify({ ...was, modeVariants: { ...was.modeVariants, Screen: { modes: [{ name: 'S (400px)', snapshotKey: 's' }, { name: 'L (900px)', snapshotKey: 'l' }], vars: { 'screen/gutter': { kind: 'scalar', values: { s: '8px', l: '16px' } } } } } }));
   const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', timeout: budget(250000), env: { ...process.env, NO_COLOR: '1' } });
@@ -99,6 +101,10 @@ test('a size chosen on the stage draws what the window lays out in a window that
     assert.equal(await run('location.hash'), '#c-dateRange', 'a width the size sets is not written in the address');
     await run(`${sec}.querySelector('.pg-stage-size [data-v="l"]').click()`);
     await until(`${day} === '900 200'`);
+    const tall = `${sec}.querySelector('.pg-frame iframe').offsetHeight`, first = await run(tall);
+    await run('new Promise((r) => setTimeout(r, 600))');
+    assert.equal(await run(tall), first, 'a drawing as tall as its window stands still');
+    assert.ok(first <= 1000, `no taller than a window is: ${first}`);
     // The checks of the page read the live drawing, whatever the width shown, and give it back.
     assert.equal(await run(`(() => { const p = ${sec}._play, seen = p.at({}).el.getClientRects().length > 0; p.back(); return seen; })()`), true);
     await until(`${day} === '900 200' && ${sec}.querySelector('.pg-preview').hidden`);
