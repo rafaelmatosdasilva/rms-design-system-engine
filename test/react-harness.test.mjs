@@ -430,3 +430,18 @@ test('a dialog sent to the page is read as it draws, never as the button that op
   assert.equal(r.markup.Parcel, '<aside class="bc-parcel"><i>Atlas</i></aside>');
   assert.match(r.markup.Stamp, /^<span class="bc-stamp"><svg/);
 });
+
+test('a list that opens is drawn open though each takes the focus, and one whose options nobody gave has its story\'s', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-lists-'), put = (n, t) => writeFileSync(join(dir, 'src', 'components', n), t);
+  put('Picker.tsx', `import { useEffect, useRef, useState } from 'react';
+interface PickerProps { items: string[]; open?: boolean }
+export function Picker({ items, open = false }: PickerProps) {
+  const [up, setUp] = useState(open), at = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (up) at.current?.focus(); }, []);
+  return <div className="bc-picker"><button ref={at} aria-expanded={up} onBlur={() => setUp(false)}>Pick</button>{up && items && <ul>{items.map((x) => <li key={x}>{x}</li>)}</ul>}</div>;
+}
+`);
+  put('Picker.stories.jsx', "import { Picker } from './Picker.tsx';\nexport default { component: Picker };\nexport const Default = (args) => <Picker items={['Atlas', 'Tide']} {...args} />;\n");
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Picker'], { locate: (n) => join(dir, 'src', 'components', `${n}.tsx`), chromePath: CHROME, max: 6, cases: { Picker: ['a', 'b'].map((label) => ({ label, props: { open: true } })) } });
+  for (const label of ['a', 'b']) assert.match(r.cases.Picker.find((c) => c.label === label)?.markup ?? '', /<li>Atlas<\/li>/, JSON.stringify(r.failed ?? r.why));
+});

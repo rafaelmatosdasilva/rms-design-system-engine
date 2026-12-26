@@ -6,8 +6,9 @@ import { cpSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { asCode, optionCases, harnessCases, propsOf, pageColours, loadTypeScript } from '../lib/component-harness.mjs';
+import { asCode, leftOut, optionCases, harnessCases, propsOf, pageColours, loadTypeScript } from '../lib/component-harness.mjs';
 import { findChrome } from '../lib/cdp.mjs';
+import { extractOptions } from '../lib/component-source.mjs';
 import { budget, tempDir, jsonFrom } from './helpers.mjs';
 
 const ENGINE = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -172,4 +173,36 @@ test('stories refused for a moment are read again, and one that never loads is n
   const own = page([{ '/src/Tile.stories.js': 'shelf is not defined' }]);
   await drawnWithStories(own.send, 's', async () => true);
   assert.equal(own.reloads, 0, 'a story whose own code stops is not tried again');
+});
+
+test('a case is given the words its Code Connect file writes itself, a size by the code\'s own word, and says what it leaves out', () => {
+  const api = { props: { layout: { options: ['row', 'column'] }, hint: { type: 'string' }, size: { options: ['xs', 'sm', 'md'] }, words: { type: 'string' } } };
+  const connect = [
+    { figma: 'Wide', kind: 'boolean', code: 'layout', role: 'condition', fixed: 'row' },
+    { figma: 'Show hint', kind: 'boolean', code: 'hint', role: 'condition' }, { figma: 'Hint words', kind: 'string', code: 'hint', role: 'value' },
+    { figma: 'Size', kind: 'enum', code: 'size', role: 'value', values: { Small: 'sm', Medium: 'md' } },
+    { figma: 'Words', kind: 'string', code: 'words', role: 'value' },
+  ];
+  const off = { Wide: false, 'Show hint': false, 'Hint words': 'Up to ten', Size: 'Extra small', Words: 'Shelf' }, on = { ...off, Wide: true, 'Show hint': true };
+  const given = asCode(off, api, connect);
+  assert.deepEqual(given, { size: 'xs', words: 'Shelf' });
+  assert.deepEqual(asCode(on, api, connect), { layout: 'row', hint: 'Up to ten', size: 'xs', words: 'Shelf' });
+  assert.deepEqual(leftOut(off, api, connect, given), ['layout', 'hint'], 'a story\'s own hint never comes back in a case with it off');
+  assert.deepEqual(leftOut(on, api, connect, asCode(on, api, connect)), []);
+});
+
+test('a progress opens at work, not at how it can end, and a control brought into a state opens at rest', () => {
+  const at = (o, d) => harnessCases({ properties: { Status: { type: 'VARIANT', defaultValue: d, variantOptions: o } } })[0].props.Status;
+  assert.equal(at(['Active', 'Success', 'Error'], 'Active'), 'Active');
+  assert.equal(at(['Active', 'Inactive'], 'Active'), 'Inactive');
+  assert.equal(at(['Disabled', 'Filled'], 'Disabled'), 'Filled');
+});
+
+test('the sizes a component takes are read where its folder\'s index hands them on from', () => {
+  const dir = tempDir('sizes-behind-');
+  writeFileSync(join(dir, 'sizes.ts'), "const shelfSizes = ['xs', 'sm', 'lg'] as const;\nexport type ShelfSize = (typeof shelfSizes)[number];\n");
+  writeFileSync(join(dir, 'index.ts'), "export * from './words';\nexport * from './sizes';\n");
+  writeFileSync(join(dir, 'words.ts'), "export const words = 1;\n");
+  const text = "import Shelf, { type ShelfSize } from '.';\nexport interface PickerProps {\n  size?: ShelfSize;\n}\nexport function Picker({ size }: PickerProps) { return null; }\n";
+  assert.deepEqual([...extractOptions(text, join(dir, 'Picker.tsx')).get('size')], ['xs', 'sm', 'lg']);
 });

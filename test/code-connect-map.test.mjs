@@ -450,3 +450,18 @@ export default { id: 'Shelf', example: figma.code\`<Shelf>\${figma.helpers.react
   assert.equal(asCode({ Slot: false, 'Show text': true, 'Shelf text': 'Hello' }, { props: { children: {} } }, m.props, { children: true }).children, 'Hello');
   assert.equal(asCode({ Slot: true, 'Show text': false, 'Shelf text': 'Hello' }, { props: { children: {} } }, m.props, { children: true }).children, undefined);
 });
+
+test('words written while a property is on, or off, are read with the property, by a variable of their own too', () => {
+  const [m] = parseConnectFile(`// url=https://www.figma.com/design/KEY/?node-id=9-1
+// component=Shelf
+import figma from 'figma';
+const instance = figma.selectedInstance;
+const layout = instance.getBoolean('Wide') ? 'row' : undefined;
+const edge = instance.getBoolean('Framed', { false: 'none' });
+export default { example: figma.code\`<Shelf\${figma.helpers.react.renderProp('layout', layout)}\${figma.helpers.react.renderProp('edge', edge)} />\` };
+`, 'Shelf.figma.ts');
+  assert.deepEqual(m.props, [
+    { figma: 'Wide', kind: 'boolean', code: 'layout', role: 'condition', fixed: 'row' },
+    { figma: 'Framed', kind: 'boolean', code: 'edge', role: 'condition', negated: true, fixed: 'none' },
+  ]);
+});

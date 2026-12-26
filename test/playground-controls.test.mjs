@@ -285,3 +285,11 @@ test('a number is a choice between those its build drew differently, and says so
   assert.deepEqual(codeControls([], api, {}, [], { renders: same }), []);
   assert.equal(playgroundFills({ api: { ...api, slots: [] }, renders: same, controls: [] }).noControl[0].short, 'No change');
 });
+
+test('where a menu opens changes nothing while it is shut: said so, though each drawing makes up ids of its own', () => {
+  const draw = (n) => `<button aria-haspopup="true" aria-expanded="false" id="_r_${n}_">Shelf</button>`;
+  const c = { controls: [{ label: 'Position', type: 'VARIANT', default: 'Bottom', options: ['Bottom', 'Top'] }], renders: [{ label: 'default', props: { Position: 'Bottom' }, markup: draw(1) }, { label: 'Position=Top', props: { Position: 'Top' }, markup: draw(2) }] };
+  const s = stillControls(c);
+  assert.deepEqual(s.controls, []);
+  assert.equal(s.still[0].short, 'Once open');
+});
