@@ -2,7 +2,7 @@
 // an icon chosen from the system's, a slot filled where the component itself puts it, and a reason for each prop left.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { playgroundFills, openAsDrawn, drawnValues, caseCode, neverGiven, propsAnswered, slotFor, iconNamed, stillControls, onElement, handedOn, unsetChoices, reachablePairs } from '../lib/playground-controls.mjs';
+import { playgroundFills, openAsDrawn, drawnValues, caseCode, neverGiven, propsAnswered, slotFor, iconNamed, stillControls, onElement, handedOn, unsetChoices, reachablePairs, pairsAsGiven } from '../lib/playground-controls.mjs';
 import { codeControls } from '../lib/control-center-data.mjs';
 import { asCode, optionCases, offCases, asideOut, pairCases, pairLimit, playgroundCases, slotMark, slotChanges, wordsChange, SLOT_CASE } from '../lib/component-harness.mjs';
 import { playgroundRead, playgroundLines } from '../lib/playground-check.mjs';
@@ -384,4 +384,11 @@ test('words the component takes into its own shadow root are drawn by its build'
   const mark = '<span data-dse-slot="default"></span>';
   assert.equal(wordsChange(at(mark), at('Sample text')), true);
   assert.equal(wordsChange(out(mark), out('Sample text')), false);
+});
+
+test('two options drawn together say the switch their story turned on, and never undo what was chosen', () => {
+  const controls = [{ label: 'open', prop: 'open', type: 'BOOLEAN', fromCode: true }, { label: 'kept', prop: 'kept', type: 'BOOLEAN', fromCode: true }];
+  const pair = (label, props) => ({ label, props, pair: label.split(' + ') }), by = { 'size=l + kept=true': { props: { open: true, kept: true } }, 'open=false + size=l': { props: { open: true } } };
+  assert.deepEqual(pairsAsGiven([pair('size=l + kept=true', { open: false, kept: true, size: 'l' }), pair('open=false + size=l', { open: false, size: 'l' })], controls, by).map((p) => p.props.open), [true, false]);
+  assert.deepEqual(pairsAsGiven([pair('a=b + c=d', { open: false })], controls, by)[0].props, { open: false }, 'nothing known: as it was');
 });
