@@ -10,7 +10,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { fixtureProject, budget } from './helpers.mjs';
 import { findChrome, launchChrome, connectCDP, openPage, waitForTrue } from '../lib/cdp.mjs';
 import { MAP_READS, PAGE_PARTS, STRUCTURE_KINDS, structureExpression, structureLine } from '../lib/page-structure.mjs';
-import { aliasRules } from '../lib/token-layers.mjs';
+import { aliasRules, knownTokens } from '../lib/token-layers.mjs';
+import { tokensFromItems } from '../lib/figma-capture.mjs';
+import { allVariables } from '../lib/control-center-data.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const CHROME = findChrome({ playwright: true });
@@ -20,6 +22,32 @@ test('an alias to a token of a library is there while Figma gives its value, and
   const tok = (name, target, value) => ({ name, collection: 'Theme', kind: 'COLOR', values: { Light: value }, aliases: { Light: target } });
   const gone = aliasRules({ tokens: [tok('text/main', 'Raw/Ink/90', '#111111'), tok('text/lost', 'Raw/Ink/80', null), tok('text/named', 'Raw/Ink/70', 'Raw/Ink/70')] }).find((r) => r.id === 'token-alias-gone');
   assert.deepEqual(gone.items.map((i) => [i.where, i.fits]), [['text/main', true], ['text/lost', false], ['text/named', false]]);
+});
+
+test('a token of a library is read with the value it holds, though this file lists none of its modes', () => {
+  const alias = (id) => ({ type: 'VARIABLE_ALIAS', id });
+  const items = [{ k: 'collection', id: 'c1', v: { id: 'c1', name: 'Screen', modes: [{ modeId: 's', name: 'Small' }, { modeId: 'l', name: 'Large' }] } },
+    { k: 'var', id: 'v1', v: { id: 'v1', name: 'title/size', resolvedType: 'FLOAT', variableCollectionId: 'c1', valuesByMode: { s: alias('r1'), l: alias('r2') }, scopes: ['ALL_SCOPES'] } },
+    { k: 'var', id: 'r1', v: { id: 'r1', name: 'Raw/Small/size', resolvedType: 'FLOAT', variableCollectionId: 'away', valuesByMode: { x: 42 }, remote: true } },
+    { k: 'var', id: 'r2', v: { id: 'r2', name: 'Raw/Large/size', resolvedType: 'FLOAT', variableCollectionId: 'away', valuesByMode: { x: alias('r1') }, remote: true } }];
+  const { tokens } = tokensFromItems(items);
+  assert.deepEqual(tokens, [{ name: 'title/size', collection: 'Screen', kind: 'FLOAT', values: { Small: '42px', Large: '42px' }, aliases: { Small: 'Raw/Small/size', Large: 'Raw/Large/size' } }]);
+});
+
+test('a value an earlier read left beside its token is found where that read kept it, and only one with none leads nowhere', () => {
+  const tok = (name, collection, kind, target, modes) => ({ name, collection, kind, values: Object.fromEntries(modes.map((m) => [m, null])), aliases: Object.fromEntries(modes.map((m) => [m, target])) });
+  const vars = {
+    figmaTokens: { collections: [{ name: 'Theme', modes: ['Light', 'Dark'] }, { name: 'Screen', modes: ['Small', 'Large'] }, { name: 'Glow', modes: ['Mode'] }],
+      tokens: [tok('text/main', 'Theme', 'COLOR', 'Raw/Ink', ['Light', 'Dark']), tok('title/size', 'Screen', 'FLOAT', 'Raw/size', ['Small', 'Large']), tok('glow/start', 'Glow', 'COLOR', 'Raw/Glow', ['Mode']), tok('glow/torn', 'Glow', 'COLOR', 'Raw/Torn', ['Mode']), tok('text/lost', 'Glow', 'COLOR', 'Raw/Lost', ['Mode'])] },
+    color: { light: { 'text/main': '#111111', 'badge/glow': '#aabbcc', 'badge/torn': '#000001' }, dark: { 'text/main': '#eeeeee', 'badge/glow': '#aabbcc', 'badge/torn': '#000002' } },
+    aliases: { light: { 'badge/glow': ['glow/start', 'Raw/Glow'], 'badge/torn': ['glow/torn', 'Raw/Torn'] }, dark: { 'badge/glow': ['glow/start', 'Raw/Glow'], 'badge/torn': ['glow/torn', 'Raw/Torn'] } },
+    modeVariants: { Screen: { modes: [{ name: 'Small', snapshotKey: 'small' }, { name: 'Large', snapshotKey: 'large' }], vars: { 'title/size': { kind: 'scalar', values: { small: '42px', large: '76px' } } } } },
+  };
+  const known = knownTokens(vars);
+  assert.deepEqual(known.tokens.map((t) => Object.values(t.values)), [['#111111', '#eeeeee'], ['42px', '76px'], ['#aabbcc'], [null], [null]], 'and never guessed between two');
+  assert.deepEqual(allVariables(vars).map((t) => t.values), known.tokens.map((t) => Object.values(t.values)), 'the page shows the same');
+  assert.deepEqual(aliasRules(known).find((r) => r.id === 'token-alias-gone').items.filter((i) => !i.fits).map((i) => i.where), ['glow/torn', 'text/lost']);
+  assert.equal(knownTokens({}), null);
 });
 
 test('every page of a system keeps its parts and their order, and a part taken out, emptied or moved is named', { skip, timeout: budget(300000) }, async () => {
