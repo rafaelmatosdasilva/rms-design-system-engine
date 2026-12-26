@@ -24,7 +24,7 @@ a.pg-usage-name { color: var(--cc-text); }
 :is(.pg-areas-scroll, .cc-chips, .pg-par-filter, .cc-swipe).cc-more-start { mask-image: linear-gradient(to right, transparent, var(--cc-text) 2.5rem); }
 :is(.pg-areas-scroll, .cc-chips, .pg-par-filter, .cc-swipe).cc-more-start.cc-more-end { mask-image: linear-gradient(to right, transparent, var(--cc-text) 2.5rem, var(--cc-text) calc(100% - 2.5rem), transparent); }
 .pg-areas-scroll > * { width: max-content; max-width: none; flex-wrap: nowrap; }
-.pg-areas-scroll > .cc-tabs { min-width: 100%; }   /* the row of tabs across the whole width, longer when they scroll */
+.cc-tabs { min-width: 100%; }   /* the row of tabs across the whole width, longer when they scroll */
 /* Every bar that stays at the top as a page scrolls (a component's areas, a page's title, a foundation's size switch)
    is one kind: the page's background, 8px above and below, and a line under the lowest one once it is stuck, faded in. */
 .pg-areas, .cc-section:not(.pg-card-section) > h2, .cc-size-switch, .cc-todo-head { position: sticky; z-index: 15; background: var(--cc-bg); padding-top: var(--cc-space-s); padding-bottom: var(--cc-space-s); box-shadow: 0 1px 0 0 transparent; transition: box-shadow var(--cc-fast); }
@@ -52,7 +52,6 @@ a.pg-usage-name { color: var(--cc-text); }
 /* The bar keeps one height, stuck or not (the tables' heads stick right under it): close under the title (half the
    gap it had), and a card gap under its chips, which is the gap to the first table too. */
 .cc-todo-head { padding-top: 0; }
-.cc-todo-head .cc-tab { padding-top: var(--cc-space-xs); }
 .cc-health-box { margin-bottom: var(--cc-card-gap); }   /* the cards one card gap over the chips */
 .cc-health-box .cc-health-tiles { margin-bottom: 0; }
 .pg-import { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--cc-space-s) * 2); margin: var(--cc-space-xs) 0; font-size: var(--cc-s); color: var(--cc-text-2); }

@@ -1234,8 +1234,8 @@
       closeLib(); if (same) return;
       var lib = VARS.filter(function (v) { return v.var && !OWNER[v.var] && !/^(advanced|components?)\//i.test(v.figma) && !/shadow|statelayer/i.test(v.figma) && hexOf(v.values && v.values[0]); });
       var item = function (v) { return '<button type="button" class="cc-ts-lib-item" role="option" data-pick-alias="' + esc(v.var) + '" data-for="' + esc(forVar) + '"' + (forMode ? ' data-for-mode="' + forMode + '"' : '') + '><span class="cc-ts-chip-swatch" style="background:' + esc(nowColour(v)) + '"></span><span>' + esc(v.figma) + '</span></button>'; };
-      row.insertAdjacentHTML('afterend', '<div class="cc-select-list cc-ts-lib" popover="manual"><input type="search" class="cc-input cc-ts-lib-q" placeholder="Search the system\'s colours" aria-label="Search the system\'s colours"><div class="cc-ts-lib-list" role="listbox" aria-label="The system\'s colours">' + lib.map(item).join('') + '</div></div>');
-      var box = row.nextElementSibling, q = box.querySelector('.cc-ts-lib-q'), field = row.querySelector('.cc-ts-tok-field') || row;
+      row.insertAdjacentHTML('afterend', '<div class="cc-select-list cc-ts-lib" popover="manual">' + CC.searchField({ say: 'Search the system\'s colours', input: 'data-ts-lib-find' }) + '<div class="cc-ts-lib-list" role="listbox" aria-label="The system\'s colours">' + lib.map(item).join('') + '</div></div>');
+      var box = row.nextElementSibling, q = box.querySelector('[data-ts-lib-find]'), clr = box.querySelector('.cc-search-clear'), field = row.querySelector('.cc-ts-tok-field') || row;
       box._for = forVar; box._mode = forMode; libOpen = box; box.showPopover();
       var place = function () {
         var r = field.getBoundingClientRect(), gap = parseFloat(getComputedStyle(field).paddingTop) || 4, below = innerHeight - r.bottom - gap * 2, above = r.top - gap * 2;
@@ -1246,7 +1246,8 @@
         box.classList.toggle('is-up', up);
       };
       place();
-      q.addEventListener('input', function () { var t = q.value.toLowerCase(); Array.prototype.forEach.call(box.querySelectorAll('.cc-ts-lib-item'), function (it) { it.hidden = t && it.textContent.toLowerCase().indexOf(t) < 0; }); });
+      clr.addEventListener('click', function () { q.value = ''; q.dispatchEvent(new Event('input')); q.focus(); });
+      q.addEventListener('input', function () { clr.hidden = !q.value; var t = q.value.toLowerCase(); Array.prototype.forEach.call(box.querySelectorAll('.cc-ts-lib-item'), function (it) { it.hidden = t && it.textContent.toLowerCase().indexOf(t) < 0; }); });
       q.focus({ preventScroll: true });
     };
     // Outside the list, a click closes it (its own button toggles it); Escape closes it and gives the focus back; the

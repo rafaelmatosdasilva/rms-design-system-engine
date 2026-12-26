@@ -2,6 +2,20 @@
   // search, as the token map opened at its address is, has it too: the owner's, 7 December 2026).
   var SEARCH_MARK = '<svg class="cc-search-mark" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M7 11.33a4.33 4.33 0 1 0 0-8.66 4.33 4.33 0 0 0 0 8.66Zm3.07-1.26L13.5 13.5"/></svg>';
   var CLEAR_MARK = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M5.9 5.9l4.2 4.2M10.1 5.9l-4.2 4.2"/></svg>';
+  // Every search on the page is this field (the owner's rule, 26 December 2026): its mark, its box and its clear button,
+  // told apart only by what they are for (test/one-implementation.test.mjs holds every search to it).
+  // say: its placeholder, and its name unless `name` gives a fuller one · cls: a class of its own on the field · input and
+  // clear: attributes on its box and its button · hidden: drawn closed (a column's, until its mark is pressed).
+  function searchField(o) {
+    return '<span class="cc-search-field' + (o.cls ? ' ' + o.cls : '') + '" role="search"' + (o.hidden ? ' hidden' : '') + '>' + searchParts(o) + '</span>';
+  }
+  // What the field holds, for the page's own search, whose field (#cc-search) is in the page before its script runs.
+  function searchParts(o) {
+    return SEARCH_MARK + '<input type="search" class="cc-input" placeholder="' + esc(o.say) + '" aria-label="' + esc(o.name || o.say) + '" autocomplete="off" spellcheck="false"' + (o.input ? ' ' + o.input : '') + '>'
+      + '<button type="button" class="cc-btn cc-search-clear" aria-label="Clear the search"' + (o.clear ? ' ' + o.clear : '') + ' hidden>' + CLEAR_MARK + '</button>';
+  }
+  // The search at the top of a filter's list: the field is the combobox, the values under it its listbox.
+  function ddFind(id, name) { return searchField({ say: 'Find in ' + name, cls: 'cc-dd-find', input: 'role="combobox" aria-expanded="true" aria-controls="' + esc(id) + '-list" aria-autocomplete="list" data-dd-find' }); }
   /* ── Overview ─────────────────────────────────────────────────────────────────────────────────────────────── */
   // The menu's first group under its own label, as Foundations and Components are under theirs.
   (function () { var lab = document.createElement('div'); lab.className = 'cc-nav-label'; lab.textContent = 'Audit'; nav.appendChild(lab); })();
@@ -751,9 +765,8 @@
     return String(w || '').toLowerCase().split(/[\s\-_\/.]+/).filter(Boolean).every(function (p) { return t.indexOf(p) >= 0 || joined.indexOf(p) >= 0; });
   }
   function columnFind(th, say, o) {
-    var smark = SEARCH_MARK, cmark = CLEAR_MARK;
-    th.insertAdjacentHTML('beforeend', '<button type="button" class="cc-col-find-btn" aria-label="' + esc(say) + '" title="' + esc(say) + '"><span class="cc-col-find-in">' + smark.replace('cc-search-mark', 'cc-col-find-mark') + '</span></button>'
-      + '<span class="cc-search-field cc-col-find" role="search" hidden>' + smark + '<input type="search" class="cc-input" placeholder="' + esc(say) + '" aria-label="' + esc(say) + '" autocomplete="off"><button type="button" class="cc-btn cc-search-clear" aria-label="Clear the search" hidden>' + cmark + '</button></span>');
+    th.insertAdjacentHTML('beforeend', '<button type="button" class="cc-col-find-btn" aria-label="' + esc(say) + '" title="' + esc(say) + '"><span class="cc-col-find-in">' + SEARCH_MARK.replace('cc-search-mark', 'cc-col-find-mark') + '</span></button>'
+      + searchField({ say: say, cls: 'cc-col-find', hidden: true }));
     var open = th.querySelector('.cc-col-find-btn'), field = th.querySelector('.cc-col-find'), q = field.querySelector('input'), clr = field.querySelector('.cc-search-clear');
     var hold = o.hold || function () {}, input = function () { clr.hidden = !q.value.trim(); o.input(q.value.trim().toLowerCase()); };
     // One magnifier, carried across (the owner's, 8 December 2026): opening, the field's box fades in as the mark beside the

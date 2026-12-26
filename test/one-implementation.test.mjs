@@ -76,3 +76,45 @@ test('no two functions of one scope of the page\'s script share a name, whicheve
   }
   assert.deepEqual(twice, []);
 });
+
+// A search written by hand: its box, its mark or its clear button drawn anywhere but in the shared field.
+const SEARCH = /type=\\?["']search|\.type = ["']search|['"](?:[^'"]* )?cc-search-(?:field|mark|clear)[ '"\\]|class="[^"]*\bcc-search-(?:field|mark|clear)\b/;
+const SEARCH_READ = /(?:querySelector(?:All)?|closest|matches|replace)\([^)]*cc-search-(?:field|mark|clear)[^)]*\)/g;
+const ownSearch = (text) => SEARCH.test(text.replace(SEARCH_READ, ''));
+
+test('every search is the one search field, its mark and its clear button with it', () => {
+  // The shared field and the two marks it draws (06-overview.js) are the only places that write them.
+  const HELPERS = /^\s*var SEARCH_MARK = |^\s*return '<span class="cc-search-field' \+ \(o\.cls|^\s*return SEARCH_MARK \+ '<input type="search"|^\s*\+ '<button type="button" class="cc-btn cc-search-clear" aria-label="Clear the search"' \+ \(o\.clear/;
+  const helpers = lines().filter((l) => HELPERS.test(l.text));
+  assert.deepEqual(helpers.map((l) => l.f), Array(4).fill('06-overview.js'), 'the one field is where this test looks for it');
+  const found = lines().filter((l) => ownSearch(l.text) && !HELPERS.test(l.text));
+  assert.deepEqual(found.map((l) => `${l.f}:${l.n}`), [], 'draw a search with searchField (06-overview.js), or CC.searchField from a script of its own');
+  // Proved on searches written by hand, and quiet on code that only finds one.
+  for (const bad of [`'<input type="search" class="cc-input">'`, `q.type = 'search';`, `b.className = 'cc-btn cc-search-clear';`, `'<span class="cc-search-field cc-x">'`]) assert.ok(ownSearch(bad), bad);
+  for (const ok of [`box.querySelector('.cc-search-clear').hidden = true;`, `searchField({ say: 'Find a group' })`, `document.getElementById('cc-search')`]) assert.ok(!ownSearch(ok), ok);
+});
+
+// Tabs written by hand, and a look or a move of the tabs that only one page has.
+const TABS_OWN = /class="cc-tabs?[ "']|role="tab(?:list)?"(?!\])|['"]cc-tabs?['"]|'role', 'tab(?:list)?'/;
+const pageTabMove = (css) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+  .filter(([, sel, body]) => /(?:^|;)\s*(?:animation|transition)(?:-[a-z]+)?\s*:/.test(body) && sel.split(/,(?![^(]*\))/).some((x) => /\S.*[\s>+~]\.cc-tabs?(?![\w-])[^\s>+~]*$/.test(x.trim())))
+  .map(([, sel]) => sel.trim());
+// A rule of one page's own on a row of tabs or on a tab in it (not on what a tab holds, nor on whether it shows).
+const pageTabLook = (css) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+  .filter(([, sel, body]) => /(?:^|;)\s*(?:padding|margin|gap|font|letter-spacing|text-transform|height|min-height|flex|background|border|box-shadow|color)(?:-[a-z]+)*\s*:/.test(body)
+    && sel.split(/,(?![^(]*\))/).some((x) => { const parts = x.replace(/:[a-z-]+\([^()]*(?:\([^()]*\)[^()]*)*\)|::?[a-z-]+/g, '').trim().split(/[\s>+~]+/); return /\.cc-tabs?(?![\w-])/.test(parts.at(-1)) && parts.some((q) => !/\.cc-tabs?(?![\w-])/.test(q)); }))
+  .map(([, sel]) => sel.trim());
+
+test('every row of tabs is the one tabs, moving the same wherever it is', () => {
+  // The menu's rail is the page's navigation, not a row of tabs in it (37-the-menu-in-areas.js).
+  const own = lines().filter((l) => TABS_OWN.test(l.text) && !l.f.startsWith('04-') && !(l.f.startsWith('37-') && /cc-rail/.test(l.text)) && !/\.matches\(|querySelector/.test(l.text));
+  assert.deepEqual(own.map((l) => `${l.f}:${l.n}`), [], 'draw tabs with tabsHTML (04-the-switch-between-a-component-s-areas-i.js)');
+  const CSS = join(DIR, '..', 'css'), css = readdirSync(CSS).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(CSS, f), 'utf8')).join('\n');
+  assert.match(css, /(?:^|\n)\.cc-tab\.is-on::after \{ animation: cc-tab-line/, "the chosen tab's line is drawn in on every row of tabs");
+  assert.deepEqual(pageTabMove(css), [], "a tab's move is set on .cc-tab itself, never under one page's class");
+  // Its padding, its gap and its line are its own too: a page that sets them makes a second look of the same tabs.
+  assert.deepEqual(pageTabLook(css), [], "a tab's look is set on .cc-tab and .cc-tabs themselves, never under one page's class");
+  assert.deepEqual(pageTabLook('.pg-areas .cc-tabs > .cc-tab:not(#x) { padding-inline: 20px; } .cc-tabs > .cc-tab { height: 48px; }'), ['.pg-areas .cc-tabs > .cc-tab:not(#x)']);
+  assert.ok(TABS_OWN.test(`'<div class="cc-tabs" role="tablist">'`));
+  assert.deepEqual(pageTabMove('.pg-areas .cc-tab.is-on::after { animation: x 1s; } .cc-tab { transition: none; }'), ['.pg-areas .cc-tab.is-on::after']);
+});
