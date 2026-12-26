@@ -99,7 +99,7 @@ export function engineQuestions(A) {
     ["What is the Templates page?", { lead: /page layout/ }],
     ["What can I do on the Themes page?", { lead: /theme of your own/ }],
     ["What is the Products page?", { lead: /Everything built on the system/ }],
-    ["What does the Usage page tell me?", { lead: /Which products use each component/ }],
+    ["What does the Usage page tell me?", { lead: /How much of the system your products use/ }],
     ["What is the Prototypes page?", { lead: /Screens your AI agent builds/ }],
     ["What is this page?", { lead: /where your design system stands/ }],
     ["where does the data on this page come from?", { lead: /Status page reads/ }],

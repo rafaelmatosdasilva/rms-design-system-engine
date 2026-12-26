@@ -147,7 +147,7 @@ test('the Decisions page finds a name in its Affects list: a search in the list 
   assert.match(tpl, /data-dd-find><button type="button" class="cc-btn cc-search-clear" aria-label="Clear the search" hidden>' \+ CLEAR_MARK/);
   assert.match(tpl, /if \(clr\) clr\.hidden = !w;/);
   // On a phone the list the page placed under its chip stays there while it is open, whatever is typed in it.
-  assert.match(tpl, /\(list\.classList\.contains\('cc-list-placed'\) \|\| row\.scrollWidth > row\.clientWidth \+ 1\)/);
+  assert.match(tpl, /if \(open && row && \/auto\|scroll\/\.test\(getComputedStyle\(row\)\.overflowX\)\) \{/, 'a list open in a row that scrolls is placed over the page, whether or not the row overflows');
   // The keys move through what the search leaves. All is no result: it goes while something is typed.
   assert.match(tpl, /if \(w && \(k === 0 \|\| !findsIn\(o\.firstElementChild\.textContent, w\)\)\) o\.setAttribute\('data-find-out', ''\)/);
   assert.match(tpl, /var move = function \(from, step\) \{ var i = from \+ step; while \(opts\[i\] && !shown\(opts\[i\]\)\) i \+= step;/);

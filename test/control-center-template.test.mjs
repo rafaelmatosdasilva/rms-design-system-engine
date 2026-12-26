@@ -1014,7 +1014,7 @@ test('a page with nothing to show keeps its place in the menu and says so; Proto
   for (const id of ['rules', 'history', 'documentation', 'accessibility', 'identity', 'tokens', 'motion', 'iconography']) assert.match(tpl, new RegExp(`if \\(!document\\.getElementById\\('${id}'\\)\\) emptyPage\\('${id}', `), id);
   assert.match(tpl, /emptyPage\('tokens'[^\n]*askHTML\(ENGINE \+ ' refresh the Figma data'/, 'a request only where the engine answers it');
   assert.doesNotMatch(tpl, /emptyPage\('(rules|documentation|accessibility|history)'[^\n]*askHTML/, 'a page that fills on its own has no request');
-  // Templates with nothing is Coming soon, as Usage is (the owner's, 8 December 2026).
+  // Templates with nothing is Coming soon (the owner's, 8 December 2026).
   assert.match(tpl, /soonPage\('templates', /, 'Templates with none is Coming soon');
   assert.match(tpl, /if \(\(DATA\.templates \|\| \[\]\)\.length\) \{[\s\S]*?hr\(\); navLink\(tid, t\.name\);/, 'Templates in the menu only when there are templates, a page each');
   // Each page's place is its area's (the owner's, 3 December 2026): Prototypes, Requests and Usage in Adoption.
@@ -1538,7 +1538,7 @@ test('links and changelog: Figma, the code and the team\'s pages; each commit th
   // A component's History is the History page's own table, filtered to the changes that affect it.
   assert.match(tpl, /function historyTable\(wn, only, before\) \{/, 'one builder for the page and a component\'s area');
   assert.match(tpl, /if \(!historyTable\(box, c\.name, box\.firstChild\)\)/, 'a component\'s own History is that table, filtered to it');
-  assert.match(tpl, /var releaseTag = function \(rel\) \{/, 'each commit says the release it shipped in, as a tag under the day it was made');
+  assert.match(tpl, /var shippedIn = function \(rel\) \{ return rel && rel\.k \? line\(releaseTag\(/, 'each commit says the release it shipped in, as a tag under the day it was made, the one tag every page draws a release with');
   assert.match(tpl, /return '<td class="cc-log-when">' \+ line\(esc\(s\.slice\(0, 10\)\)\) \+ tag \+ '<\/td>';/, 'the tag sits in the Date cell, the column that already answers when');
   assert.doesNotMatch(tpl, /Not released yet/, 'a commit not released yet says nothing of it');
   // A Width frame runs the system's own scripts and lets a selection move, as the live preview does.
@@ -2099,7 +2099,7 @@ test('History: a row per change, newest first, whatever its type: a commit to th
   const tpl = templateText();
   // The guide's one list of names and its "N more" pill (00-start.js), then History's own functions.
   const shared = ['var dayOnly =', 'var atOf =', 'var when =', 'var MONTHS', 'var whenShort', 'var dayShort', 'var dayKey =', 'var PILLS_SHOWN', 'var PILLS_CHEV', 'function pillsMore(', 'function namePill(', 'function namePills('].map((k) => tpl.slice(tpl.indexOf('  ' + k), tpl.indexOf('\n', tpl.indexOf('  ' + k)) + 1)).join('');
-  const src = shared + "var logMark = function () { return ''; }; var LOG_TOKENS = []; var tkCodeOf = function (n) { return n; };\n" + tpl.slice(tpl.indexOf('    // The rest of a list behind pillsMore, one for the whole guide'), tpl.indexOf("    // A component's Activity: only the rows of the changes that affect it"));
+  const src = shared + "var logMark = function () { return ''; }; var LOG_TOKENS = []; var tkCodeOf = function (n) { return n; };\n" + tpl.slice(tpl.indexOf('  var LOG_CODE ='), tpl.indexOf('  function segHTML(')) + tpl.slice(tpl.indexOf('    // The rest of a list behind pillsMore, one for the whole guide'), tpl.indexOf("    // A component's Activity: only the rows of the changes that affect it"));
   const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   // FCH and the three it reads: the changes made in Figma, which this run has none of (they have their own test).
   const run = (order, components = [], FCH = [], DATA = {}) => new Function('esc', 'cid', 'sysButton', 'order', 'COMPONENTS', 'requestLink', 'commitLine', 'whereHTML', 'plural', 'capital', 'DATA', 'FCH', 'fcKey', 'fcWhat', 'fcWho', 'DEC_PAGE', src + 'return { ROWS, figmaChange, pillsHTML, dateCell };')(

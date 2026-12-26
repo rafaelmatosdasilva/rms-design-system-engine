@@ -126,7 +126,7 @@
   // change shipped in and when that was. Shown in the list alone; the grid's cards stay the picture and the name.
   var rowCells = function (c) {
     var f = factsOf(c), v = f.version && /^Merged/.test(f.version) ? 'Not released' : f.version;
-    return '<span class="cc-card-cell cc-card-ver">' + esc(v || '—') + '</span><span class="cc-card-cell cc-card-upd">' + esc(f.changed ? whenDay(f.changedAt) : '—') + '</span>';
+    return '<span class="cc-card-cell cc-card-ver">' + (releaseTag(v, true) || esc(v || '—')) + '</span><span class="cc-card-cell cc-card-upd">' + esc(f.changed ? whenDay(f.changedAt) : '—') + '</span>';
   };
   var whenDay = function (iso) { return String(when(iso)).replace(/, \d\d:\d\d$/, ''); };
   var famSeen = {}, famFirst = {};
@@ -190,9 +190,9 @@
       if (box) return box;
       box = document.createElement('div'); box.className = 'pg-par-card cc-cards-table'; box.hidden = true;
       var body = Array.prototype.map.call(grid.querySelectorAll(':scope > .cc-card'), function (a) {
-        var cell = function (c) { var x = a.querySelector('.' + c); return x ? x.textContent : ''; }, h = a.querySelector('.cc-cgrid-name, h3');
+        var cell = function (c) { var x = a.querySelector('.' + c); return x ? x.innerHTML : ''; }, h = a.querySelector('.cc-cgrid-name, h3');
         return '<tr class="cc-row-open" tabindex="0" data-href="' + esc(a.getAttribute('href')) + '"><td data-sort-value="' + esc(h ? h.textContent.trim() : '') + '"><span class="cc-row-name"><strong>' + (h ? nameOnly(h) : '') + '</strong></span></td>'
-          + cols.slice(1).map(function (k, i) { return k === 'Status' ? '<td class="cc-row-status" data-sort-value="9">\u2014</td>' : '<td>' + esc(cell(({ Version: 'cc-card-ver', Updated: 'cc-card-upd' })[k] || ['cc-card-ver', 'cc-card-upd'][i]) || '—') + '</td>'; }).join('') + '<td class="cc-row-go">' + rowMark() + '</td></tr>';   // each cell where its column's name is
+          + cols.slice(1).map(function (k, i) { return k === 'Status' ? '<td class="cc-row-status" data-sort-value="9">\u2014</td>' : '<td>' + (cell(({ Version: 'cc-card-ver', Updated: 'cc-card-upd' })[k] || ['cc-card-ver', 'cc-card-upd'][i]) || '—') + '</td>'; }).join('') + '<td class="cc-row-go">' + rowMark() + '</td></tr>';   // each cell where its column's name is
       }).join('');
       box.innerHTML = '<div class="pg-par-scroll"><table class="pg-par-table cc-issues"><thead><tr>' + cols.map(function (k, i) { return '<th' + (i ? '' : ' data-sort-default') + '>' + esc(k) + '</th>'; }).join('') + '<th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>' + body + '</tbody></table></div>';
       grid.insertAdjacentElement('afterend', box);

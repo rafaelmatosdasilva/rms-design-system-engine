@@ -590,7 +590,7 @@ var pgSelN = 0;
     function headCodeHTML(c) {
       var v = ALL ? '' : String(factsOf(c).version || ''), code = c.cls ? (/^#/.test(c.cls) ? c.cls : '.' + c.cls) : '';
       if (!/\d/.test(v)) v = '';
-      return v || code ? '<p class="cc-comp-code">' + (v ? '<span class="cc-count cc-version" title="Version">' + esc(v) + '</span>' : '') + (code ? '<code>' + esc(code) + '</code>' : '') + '</p>' : '';
+      return v || code ? '<p class="cc-comp-code">' + releaseTag(v) + (code ? '<code>' + esc(code) + '</code>' : '') + '</p>' : '';
     }
     sec.innerHTML =
       '<div class="pg-header"><div class="cc-section-badge">Components</div>' +
