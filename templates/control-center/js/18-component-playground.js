@@ -72,6 +72,9 @@
     };
     var away = (c.controls || []).filter(function (k) { return !eq(at(base, k), state[k.label]); });
     if (!away.length && filled) return filled;
+    // One choice alone, which its build drew: that very case, before any that only happens to share it.
+    var alone = away.length === 1 ? caseFor(away[0]) : null;
+    if (alone) return { markup: alone.markup };
     // The case its build drew with the most of the chosen values together (alignment centred with full width on), and
     // nothing else changed: drawn as it is, the props it does not cover added one by one as below.
     var best = null, covered = [];

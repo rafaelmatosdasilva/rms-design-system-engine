@@ -57,6 +57,7 @@ test('two drawings alike but for a size a script measured, a made-up address or 
     const { sessionId } = await openPage(send, 'about:blank');
     const pairs = [
       ['<div class="shelf" style="--shelf-top: 12px; --shelf-tone: red"><b>One</b></div>', '<div class="shelf" style="--shelf-top: -40.5px; --shelf-tone: red"><b>One</b></div>'],
+      ['<p><u class="menu" style="left: 0px; top: 0px; transform: translate(7px, 900px)">Menu</u></p>', '<p><u class="menu" style="left: 0px; top: 0px; transform: translate(7px, 40px)">Menu</u></p>'],
       ['<nav><a href="#main">Skip</a></nav>', '<nav><a href="#main-sg12">Skip</a></nav>'],
       ['<p><i style="position: fixed; left: 4px">Tip</i></p>', '<p><i style="position: fixed; left: 90px">Tip</i></p>'],
       ['<div shelfkind="">One</div>', '<div>One</div>'],
