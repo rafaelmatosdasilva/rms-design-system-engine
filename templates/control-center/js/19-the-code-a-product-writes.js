@@ -151,7 +151,7 @@
     // Words its build put inside it so it says something (an element that holds text), as the preview has them.
     if (words && !(put || []).some(function (x) { return x.f.slot === 'default' || x.f.slot === 'children'; })) inside.push(words);
     else if (c.codeText && !governed && !(put || []).some(function (x) { return x.f.slot === 'default'; })) inside.push(c.codeText);
-    else if (!inside.length && (holds || (c.codeLeft || []).indexOf('children') >= 0) && !(put || []).some(function (x) { return x.f.slot === 'default' || x.f.slot === 'children'; }) && !attrs.some(function (a) { return /^children[={]/.test(a || ''); })) inside.push(syn === 'jsx' ? '{…}' : '…');
+    else if ((holds || (c.codeLeft || []).indexOf('children') >= 0) && !(put || []).some(function (x) { return x.f.slot === 'default' || x.f.slot === 'children'; }) && !attrs.some(function (a) { return /^children[={]/.test(a || ''); })) inside.push(syn === 'jsx' ? '{…}' : '…');
     attrs = attrs.filter(Boolean);
     // A custom element is written with its attributes, each by the name it reads (hide-label for hideLabel). One with none
     // is set as a property, and a switch left off as it starts is not said.

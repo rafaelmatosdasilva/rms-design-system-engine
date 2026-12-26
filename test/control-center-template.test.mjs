@@ -1177,6 +1177,7 @@ test('the code shown: the tag with every prop the Playground sets, in its framew
   // the Figma option written as the code spells it (Small → sm); every prop the Playground sets, defaults too
   assert.equal(callCode({ api: api('jsx') }, props, { Size: 'SM', Disabled: true, Label: 'Send' }), '<Button size="sm" disabled label="Send" icon={…} />');
   assert.equal(callCode({ api: api('jsx') }, props, { Size: 'md', Disabled: false, Label: 'Save' }), '<Button size="md" disabled={false} label="Save" icon={…} />', 'the code draws what the preview shows, defaults included; a required prop never left out');
+  assert.equal(callCode({ api: { tag: 'my-bar', framework: 'lit', syntax: 'html', props: [], slots: ['default', 'note'] }, codeLeft: ['children'] }, [], {}, [{ f: { slot: 'note' }, v: 'text', nodes: [{ nodeType: 3, textContent: 'Hello' }] }]), '<my-bar>\n  <span slot="note">Hello</span>\n  …\n</my-bar>', 'what the product puts inside is still said beside a filled place');
   assert.equal(callCode({ api: api('vue') }, [{ label: 'On', prop: 'on', type: 'BOOLEAN', default: true }], { On: false }), '<Button :on="false" label="…" icon="…" />');
   assert.equal(callCode({ api: { tag: 'ds-tag', syntax: 'html', props: [] } }, [{ label: 'Tone', prop: 'tone', type: 'VARIANT', default: 'a' }], { Tone: 'b' }), '<ds-tag tone="b"></ds-tag>');
   // A prop written as the code spells it, and a name only Figma has, that no tag can hold, left out.

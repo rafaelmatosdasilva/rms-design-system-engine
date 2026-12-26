@@ -378,3 +378,10 @@ test('a control named as the code names it holds what each case gave that prop, 
   assert.deepEqual(drawnValues(controls, renders, by.default.props, by).map((r) => r.props.opened), [false, true]);
   assert.deepEqual(reachablePairs([{ props: { Title: false } }], [{ label: 'title', kind: 'slot', slot: 'title' }], { Title: true }), [], 'a place for words turns nothing off');
 });
+
+test('words the component takes into its own shadow root are drawn by its build', () => {
+  const at = (x) => `<my-bar><template shadowrootmode="open"><my-list>${x}</my-list></template></my-bar>`, out = (x) => `<my-bar><template shadowrootmode="open"><slot></slot></template>${x}</my-bar>`;
+  const mark = '<span data-dse-slot="default"></span>';
+  assert.equal(wordsChange(at(mark), at('Sample text')), true);
+  assert.equal(wordsChange(out(mark), out('Sample text')), false);
+});
