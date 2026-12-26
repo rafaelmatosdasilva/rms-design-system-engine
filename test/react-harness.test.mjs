@@ -458,3 +458,14 @@ test('a case that leaves its words out is drawn without them, never with the wor
   assert.deepEqual(r.failed, [], r.why);
   assert.deepEqual(r.cases.Cell.map((c) => [c.label, c.markup]).slice(0, 2), [['default', '<div class="bc-cell">Content</div>'], ['Show text=false', '<div class="bc-cell"></div>']]);
 });
+
+test('a code that leaves its content to the product is drawn with what the example puts there for the very same choices', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-holed-'), put = (n, t) => writeFileSync(join(dir, 'src', 'components', n), t);
+  put('Span.jsx', 'export function Span({ kind = "one", children }) { return <fieldset className={"bc-span--" + kind}>{children}</fieldset>; }');
+  put('Day.jsx', 'export function Day(props) { return <input {...props} />; }');
+  put('Span.stories.jsx', "import { Span } from './Span.jsx';\nimport { Day } from './Day.jsx';\nexport default { component: Span, args: { dayformat: 'd/m' } };\nexport const Default = ({ dayformat, ...args }) => <Span {...args}><Day name=\"from\" dayformat={dayformat} />{args.kind === 'both' ? <Day name=\"to\" /> : null}</Span>;\n");
+  const holed = (label, props) => ({ label, props, holes: ['children'], bare: true });
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Span'], { locate: locate(dir), chromePath: CHROME, cases: { Span: [holed('as it opens', {}), holed('kind both', { kind: 'both' })] }, onlyCases: true });
+  const got = Object.fromEntries((r.cases?.Span ?? []).map((c) => [c.label, c.markup]));
+  assert.deepEqual(got, { 'as it opens': '<fieldset class="bc-span--one"><input name="from"></fieldset>', 'kind both': '<fieldset class="bc-span--both"><input name="from"><input name="to"></fieldset>' }, JSON.stringify(r.failed ?? r.why));
+});
