@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { findChrome, launchChrome, connectCDP, openPage } from '../lib/cdp.mjs';
 import { AT_THE_TOP, codeCases } from '../lib/component-harness.mjs';
 import { parseConnectFile } from '../lib/code-connect-map.mjs';
-import { READERS } from '../lib/playground-drawn.mjs';
+import { READERS, compareExpression } from '../lib/playground-drawn.mjs';
 import { FAULTS_EXPRESSION } from '../lib/render-faults.mjs';
 import { templateText } from '../lib/control-center-template.mjs';
 import { budget } from './helpers.mjs';
@@ -62,6 +62,8 @@ test('a shadow a scroll away is not cut; one in a box that only clips is', chrom
     return ['hidden', 'auto'].map((o) => { document.body.innerHTML = '<div class="shelf" style="width:200px;height:120px;overflow:' + o + ';padding:20px 20px 0"><div class="lifted" style="width:100px;height:115px;box-shadow:0 0 10px 4px rgb(0,0,0)">Tile</div><p style="height:200px">More</p></div>'; return cut(${FAULTS_EXPRESSION()}); });
   })()`);
   assert.deepEqual(kinds, [true, false]);
+  const across = await inPage(`(() => { document.body.innerHTML = '<div class="pg-preview" style="width:200px;height:200px;overflow:hidden"><div style="width:200px;height:40px;box-shadow:0 0 10px 0 rgb(0,0,0)">Head</div></div>'; return JSON.stringify(${FAULTS_EXPRESSION()}).includes('"left"'); })()`);
+  assert.equal(across, false, 'what fills the stage has the window at its sides');
 });
 
 test('a time a component shows, and the made-up address of a mask, are no difference', chrome, async () => {
@@ -103,4 +105,13 @@ test('each choice the code alone spells out is drawn, a switch of Figma\'s besid
   const by = [{ figma: 'withPlank', code: 'plankKind', role: 'value', kind: 'boolean' }];
   assert.deepEqual(codeCases({ withPlank: true, plankKind: 'Pine' }, api, 9, figma, by).map((c) => c.label), ['plankKind=Oak']);
   assert.deepEqual(codeCases({ plankKind: 'Pine' }, api, 9, figma).map((c) => c.label), ['plankKind=Oak']);
+});
+
+test('one drawing read while its document was on its way is no difference, and a loader the code asks for is', chrome, async () => {
+  const faults = await inPage(`(() => {${READERS}
+    const kept = (h) => words(parsed(h));
+    window.__ccPlayKept = { shelf: { rest: kept('<div><b>Tools</b></div>'), loading: kept('<div><b>Tools</b></div>') } };
+    window.__ccPlayCodes = { shelf: { rest: '<Shelf />', loading: '<Shelf loading />' } };
+    return ${compareExpression('shelf', [['rest', '<div><i class="loader-wrapper"></i></div>'], ['loading', '<div><i class="loader-wrapper"></i></div>']])}.map((f) => f.control); })()`);
+  assert.deepEqual(faults, ['loading']);
 });
