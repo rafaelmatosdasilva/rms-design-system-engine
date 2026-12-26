@@ -1776,7 +1776,7 @@ test('Variants: a component with a variant prop or an on/off prop has the list; 
   assert.match(tpl, /a\[0\] !== 'variants' \|\| \(!ALL && c\.optionParts && c\.optionParts\.cells\.length\)/);
   assert.match(tpl, /\.pg-preview-card:not\(\.pg-props-on\) > \.pg-panel--props[^{]*\{ display: none; \}/, 'narrow: the properties shown only as the switch\'s pane');
   assert.match(tpl, /\.pg-preview-card\.pg-props-on > \.pg-panel--side > \.pg-panel-pane[^{]*\{ display: none; \}/, 'narrow: the side\'s panes hidden while Properties is open');
-  assert.match(tpl, /@media \(hover: hover\) and \(min-width: 721px\) \{\n[^}]*\}\n  \.pg-areas \.cc-tab:not\(\.is-on[^\n]*\.pg-par-status:is\(\.pg-par--match, \.pg-par--done, \.pg-par--none, \.pg-par--paired\) \{ display: none; \}/, 'red and yellow on closed tabs, done only when open; every state on a phone or touch screen');
+  assert.match(tpl, /@media \(hover: hover\) and \(min-width: 721px\) \{\n[^}]*\}\n  \.cc-tab:not\(\.is-on[^\n]*\.pg-par-status:is\(\.pg-par--match, \.pg-par--done, \.pg-par--none, \.pg-par--paired\) \{ display: none; \}/, 'red and yellow on closed tabs, done only when open; every state on a phone or touch screen');
   assert.match(tpl, /if \(\/:not\\\(\[\^\)\]\*:\(hover\|focus\|active\)\/\.test\(r\.selectorText\)\) return;/, 'a state inside :not() never copied onto a class (it would hold under the pointer too)');
   assert.match(tpl, /\.pg-panel-pane:has\(> \.pg-controls > \.pg-empty--state\) > \.pg-props-head[^{]*\{ display: none; \}/, 'no Property and Value heads over an empty state');
   assert.match(tpl, /\.pg-pan-ready, \.pg-pan-ready \* \{ cursor: grab !important;/, 'Space held over the stage: a hand, and a drag pans');
