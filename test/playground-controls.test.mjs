@@ -370,3 +370,11 @@ test('a switch only the story turns on is drawn off too', () => {
   const api = { props: { opens: { type: 'boolean' }, wide: { type: 'boolean' }, tall: { type: 'boolean', default: 'true' } } };
   assert.deepEqual(offCases([{ label: 'default', props: { a: 1 } }], api, (p) => p !== 'wide'), [{ label: 'opens=false', props: { a: 1, opens: false } }]);
 });
+
+test('a control named as the code names it holds what each case gave that prop, not Figma\'s of a like name', () => {
+  const controls = [{ label: 'Opened', prop: 'defaultOpened', type: 'BOOLEAN', fromCode: true, default: true }, { label: 'opened', prop: 'opened', type: 'BOOLEAN', fromCode: true, ownName: true, default: false }];
+  const renders = [{ label: 'default', props: { Opened: true, opened: true } }, { label: 'opened=true', props: { Opened: true, opened: true } }];
+  const by = { default: { props: { defaultOpened: true } }, 'opened=true': { props: { defaultOpened: true, opened: true } } };
+  assert.deepEqual(drawnValues(controls, renders, by.default.props, by).map((r) => r.props.opened), [false, true]);
+  assert.deepEqual(reachablePairs([{ props: { Title: false } }], [{ label: 'title', kind: 'slot', slot: 'title' }], { Title: true }), [], 'a place for words turns nothing off');
+});

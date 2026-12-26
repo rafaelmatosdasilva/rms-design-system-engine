@@ -144,7 +144,7 @@
         : x.nodes.map(function (n) { return n.nodeType === 3 ? n.textContent : htmlCode(n); }).join('\n');
       if (!text) return;
       if (mark) text = /^</.test(text) ? text.replace(/^<[\w-]+/, function (m) { return m + mark; }) : '<span' + mark + '>' + text + '</span>';
-      if (named) attrs = attrs.filter(function (a) { return !a || low(a.replace(/^[:.?[]/, '').split(/[=\s\]]/)[0]) !== low(name); });   // in place of what it was drawn with there
+      if (named && syn === 'jsx') attrs = attrs.filter(function (a) { return !a || low(a.replace(/^[:.?[]/, '').split(/[=\s\]]/)[0]) !== low(name); });   // in place of what it was drawn with there
       if (syn === 'jsx' && named) attrs.push(name + '={' + (/^</.test(text) ? jsxText(text) : "'" + text + "'") + '}');
       else inside.push(syn === 'vue' && named ? '<template #' + name + '>\n' + indent(text) + '\n</template>' : syn === 'jsx' ? jsxText(text) : text);
     });
