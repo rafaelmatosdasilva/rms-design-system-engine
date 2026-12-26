@@ -104,3 +104,17 @@ test("the page's expression asks the preview's own store, and comes back null on
   assert.deepEqual(got['Components/Tag'], { file: './Tag.stories.js', description: 'A label.', tags: ['beta'], argTypes: { tone: { description: 'Its colour.', options: ['info', 'warn'], default: 'info' } },
     stories: [{ id: 'm--a', name: 'A', args: { tone: 'warn' }, tags: [], description: null }] }, 'only plain words leave the page: a function or an element passed in is content');
 });
+
+test('two pages of one name go each to its own component, and one titled another way to the component beside it', async () => {
+  const { docsFor } = await import('../lib/storybook-docs.mjs');
+  const reading = { titles: {
+    'Core/Find Box': { file: './components/find-box/find-box.stories.ts', description: 'core' },
+    'Recipes/Find Box': { file: '../acme-recipes/recipes/common/find-box/find-box.stories.ts', description: 'recipe' },
+    'Recipes/Step (old)': { file: '../acme-recipes/recipes/common/step/step.stories.ts', description: 'old step' },
+  } };
+  assert.equal(docsFor('find-box', reading, 'packages/recipes/recipes/common/find-box/find-box.js').description, 'recipe');
+  assert.equal(docsFor('acme-find-box', reading, 'packages/core/components/find-box/find-box.js').description, 'core');
+  assert.equal(docsFor('step', reading, 'packages/recipes/recipes/common/step/step.js').description, 'old step');
+  assert.equal(docsFor('find-box', reading).description, 'core');
+  assert.equal(docsFor('other', reading, 'packages/core/components/other/other.js'), null);
+});

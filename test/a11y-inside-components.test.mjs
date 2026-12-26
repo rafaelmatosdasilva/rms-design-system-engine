@@ -4,6 +4,7 @@
 // Needs Chrome.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -14,9 +15,13 @@ const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const CHROME = findChrome({ playwright: true });
 const skip = CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome available';
 const page = (body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Parts</title><style>body{background:#fff;color:#111;font:16px sans-serif}button{min-width:48px;min-height:48px}</style></head><body><main><h1>Parts</h1>${body}</main></body></html>`;
+// On a busy Windows runner a one-page check can pass the 150 s the check gives itself: it then keeps what it found, and
+// the later checks (the dialog's focus among them) say nothing. So each fixture gives it longer, and a run cut short fails
+// by that name.
 const run = (dir, file) => new Promise((done) => {
-  execFile(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--url', pathToFileURL(join(dir, file)).href, '--json', '--no-axe'], { cwd: dir, encoding: 'utf8', timeout: budget(240000), maxBuffer: 1 << 26, env: { ...process.env, CHROME_PATH: CHROME, NO_COLOR: '1' } },
-    (e, out, err) => { const at = out.indexOf('{'); assert.ok(at > -1, out + err); done(JSON.parse(out.slice(at)).issues); });
+  writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ a11y: { timeoutSec: 480 } }));
+  execFile(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--url', pathToFileURL(join(dir, file)).href, '--json', '--no-axe'], { cwd: dir, encoding: 'utf8', timeout: budget(540000), maxBuffer: 1 << 26, env: { ...process.env, CHROME_PATH: CHROME, NO_COLOR: '1' } },
+    (e, out, err) => { const at = out.indexOf('{'); assert.ok(at > -1, out + err); assert.doesNotMatch(out + err, /stopped after \d+s/); done(JSON.parse(out.slice(at)).issues); });
 });
 const all = (issues) => JSON.stringify(issues.map((i) => [i.issue, i.selector, i.text, i.contrast]));
 const of = (issues, kind) => issues.filter((i) => i.issue === kind).map((i) => i.selector);

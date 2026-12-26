@@ -16,7 +16,7 @@
     decisions: 'The calls your team makes along the way. When someone chooses, rules out, keeps an exception or confirms something on the Rules, Documentation, Accessibility or Requests pages, it lands here, with who decided and why. That way the same question never has to be asked twice. Outcome says what came of each: We do this, We don\'t do this (never proposed again), Exception (different on purpose), Confirmed (checked and still true), and for a rule the engine offered to check, Checked on every change, or Not checked automatically (people read and follow it).',
     accessibility: 'This shows whether your components work for everyone. Each one is opened in a browser and tried, variant by variant, against the WCAG 2.2 criteria at levels A and AA. The cards count the criteria no component fails, and each row tells you what needs a review or a fix, and who should act on it.',
     requests: 'What your prototypes needed that the system does not have yet, such as a missing component, variant or token. The most asked come first, for your team to decide whether to build them.',
-    history: 'Everything that was done and decided in the system, newest first. A decision says whether it is still in force. It brings the code\'s commits and releases together with the changes read in Figma, so you can see when something changed, what it affects and who changed it.',
+    history: 'Everything that was done and decided in the system, in one place: when it happened, what it affects and who did it. Open a change to read exactly what changed.\n\nThe table lists every change, newest first. The timeline puts the same changes on their dates, one row for each component, and shows what led to what. Filter both by source, by component or token, and by author.',
     personality: 'What your brand looks like it says, read from its own tokens: eight pairs of opposites, how far each one leans, and which tokens make it so.',
     voice: 'How your brand speaks, read from its words. It is coming soon.',
     identity: 'Your system\'s look in one place: its colours, type, corners, lines and motion, all drawn with the system\'s own tokens, so what you see here is what your products get.',
@@ -28,7 +28,7 @@
     templates: 'A page layout made from the system\'s components: the components it holds, in their order, and whether its code uses each one.',
     themes: 'Where you make a theme of your own: start from one your system has, give its tokens new values, and see every component take them. Each change is one of your tokens, and the colours are checked for contrast before you save.',
     products: 'Everything built on the system: which release each uses, what it uses of the system and what it draws on its own. Open one to try it.',
-    usage: 'Which products use each component of the system, and how often, so your team knows what matters most and what nobody uses.',
+    usage: 'How much of the system your products use, what nobody uses and what they make without it, now and day by day.',
     prototypes: 'Screens your AI agent builds from the system\'s own components. Describe a screen and it is put together from what the system has, and whatever it is missing becomes a request.'
   };
   // Where each page's information comes from, and the engine's own documentation of it (the owner's, 1 December 2026:
@@ -39,7 +39,7 @@
   // Learn more only where the engine's documentation has a page about that very area (the owner's, 1 December 2026).
   var LEARN = {
     status: 'audit.md', rules: 'audit.md', documentation: 'documentation.md', decisions: 'documentation.md',
-    accessibility: 'test-accessibility.md', requests: 'creation.md', prototypes: 'creation.md'
+    accessibility: 'test-accessibility.md', requests: 'creation.md', prototypes: 'creation.md', history: 'documentation.md#follow-your-teams-activity'
   };
   // Which of the team's files each page reads: its Figma file and its code (Documentation reads its own sources, said
   // on the page).
@@ -89,7 +89,7 @@
       // (the owner's, 1 December 2026).
       var ver = Array.prototype.find.call(meta.querySelectorAll('.pg-facts > div'), function (d) { var t = d.querySelector('dt'); return t && /^version$/i.test(t.textContent.trim()); });
       var v = ver && ver.querySelector('dd').textContent.trim(), code = meta.querySelector('.pg-selector code'), head = sec.querySelector(':scope > .pg-header .pg-head');
-      if (head && !head.querySelector('.cc-comp-code') && ((v && /\d/.test(v)) || code)) head.insertAdjacentHTML('beforeend', '<p class="cc-comp-code">' + (v && /\d/.test(v) ? '<span class="cc-count cc-version" title="Version">' + esc(v) + '</span>' : '') + (code ? '<code>' + esc(code.textContent) + '</code>' : '') + '</p>');
+      if (head && !head.querySelector('.cc-comp-code') && ((v && /\d/.test(v)) || code)) head.insertAdjacentHTML('beforeend', '<p class="cc-comp-code">' + CC.releaseTag(v) + (code ? '<code>' + esc(code.textContent) + '</code>' : '') + '</p>');
       meta.remove();
     }
     // What the component is (a part, only in the code, missing in the code) is said in its head, under its class, so the
@@ -145,6 +145,8 @@
     // The page's own paragraph says what its cards show, in running words (the owner's, 1 December 2026).
     var body = '<div class="cc-about">' + (text ? part('What it is', String(text).split('\n\n').map(function (t) { return '<p class="cc-about-text">' + esc(t) + '</p>'; }).join('')) : '') +
       (links.length ? part('Your sources', '<div class="cc-about-links">' + links.join('') + '</div>') : '') +
+      // Activity brings together many sources: each one Activity knows, under its own tag, said once in its own list (06-b-timeline.js)
+      (id === 'history' ? part('What it lists', '<ul class="cc-about-list">' + window.CC.logSources.map(function (s) { return '<li>' + window.CC.logTag(s.key) + '<span class="cc-about-text">' + esc(s.brings) + (sec.querySelector('tr[data-chip="' + s.key + '"]') ? '' : '<span class="cc-about-none">Nothing yet</span>') + '</span></li>'; }).join('') + '</ul>') : '') +
       (sec._aboutParts || []).map(function (r) { return part(r[0], '<p class="cc-about-text">' + r[1] + '</p>'); }).join('') +
       // The cards' own words are not said again here: the cards say them (the owner's, 3 December 2026).
       // An empty page has nothing updated to date (the owner's, 1 December 2026)
@@ -170,7 +172,8 @@
   var pressed = function () { document.documentElement.classList.toggle('cc-about-on', !!(dock && dock.classList.contains('is-open'))); Array.prototype.forEach.call(document.querySelectorAll('.cc-about-btn'), function (x) { x.setAttribute('aria-expanded', String(!!(dock && dock.classList.contains('is-open')))); }); };
   var closeDock = function () { if (!dock || !dock.classList.contains('is-open')) return; var had = dock.contains(document.activeElement), from = dockSec; dock.classList.remove('is-open'); dock.setAttribute('aria-hidden', 'true'); dockSec = null; pressed();
     // The Info button was gone while the panel was open: focus goes back to it, the page left where it was
-    if (had && from) { var ib = (from.closest('.cc-section') || from).querySelector('.cc-about-btn') || document.querySelector('.cc-main .cc-about-btn'); if (ib) ib.focus({ preventScroll: true }); } };
+    if (had && from) { var ib = (from.closest('.cc-section') || from).querySelector('.cc-about-btn') || document.querySelector('.cc-main .cc-about-btn'); if (!ib || !ib.offsetParent) ib = document.querySelector('.cc-more-ctl [data-menu-open]') || ib;   // on a phone it is in the More menu
+      if (ib) ib.focus({ preventScroll: true }); } };
   var showDock = function (page, sec) {
     if (!dock) {
       dock = document.createElement('aside'); dock.className = 'cc-about-dock'; dock.setAttribute('aria-label', 'About this page'); dock.setAttribute('aria-hidden', 'true');
@@ -189,7 +192,7 @@
     dock.classList.add('is-open'); dock.removeAttribute('aria-hidden'); dockSec = sec; pressed();
   };
   // The button opens it, and closes it again when it is open on this page.
-  var toggle = function (sec, b) { if (dock && dock.classList.contains('is-open') && dockSec === sec) closeDock(); else open(sec, b); };
+  var toggle = function (sec, b) { if (dock && dock.classList.contains('is-open') && dockSec === sec) closeDock(); else { open(sec, b); if (dock && dock.classList.contains('is-open')) dock.querySelector('.cc-about-close').focus({ preventScroll: true }); } };   // the button leaves as its panel opens, so the keyboard goes to the panel's own X
   // Every title line's actions as the same square button, its icon alone, its name said on pointing and to a screen
   // reader (the owner's, 1 December 2026; Add a product too, its plus alone, filled: 10 December 2026).
   var iconOnly = function (row) {
@@ -272,7 +275,7 @@
     var sec = shownSec(); if (!sec) return;
     if (!tt || tt.sec !== sec || !tt.h.isConnected || !tt.words.isConnected) { tt = scalingOf(sec); if (tt && window.CC && window.CC.underTitle) window.CC.underTitle(sec); }
     if (!tt) return;
-    var p = Math.min(1, Math.max(0, window.scrollY / SPAN)); if (still()) p = window.scrollY > 40 ? 1 : 0;
+    var p = Math.min(1, Math.max(0, window.scrollY / SPAN)); if (still()) p = window.scrollY > 40 ? 1 : 0; if (window.innerWidth <= 1100) p = 0;   // a smaller screen's title is small from the start, beside the menu button (16-the-top-line.css)
     var k = 1 + (tt.small.fs / tt.big.fs - 1) * p;
     tt.words.style.transform = k === 1 ? '' : 'scale(' + k.toFixed(4) + ')';
     tt.acts.forEach(function (a) { a.style.transition = 'none'; a.style.opacity = String(1 - p); a.style.visibility = p >= 1 ? 'hidden' : 'visible'; a.style.pointerEvents = p > 0.5 ? 'none' : ''; });

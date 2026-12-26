@@ -130,10 +130,16 @@ The installer ends by saying what it installed and what runs by itself. It insta
 Access alone does not keep an agent inside your system. Five layers do, and each has to be switched on in the project. `rms-design-system-engine --harness` reads the project and lists them in the order they run, each on or off, with the one command or line that turns on what is missing.
 
 1. **It looks before it builds.** The contracts and the component catalog an agent reads first, and each request routed to its recipe by the Claude Code hook.
-2. **A way to ask.** `--query` and `--catalog` from a terminal, or the MCP server for a tool without one. Either is enough.
+2. **A way to ask.** `--query` and `--catalog` from a terminal, or the MCP server for a tool without one. Either is enough. It also says whether an instruction file (`AGENTS.md`, `CLAUDE.md`, Cursor's rules and the like) leads an agent to the system.
 3. **Each edit checked.** The hooks in each agent tool the project uses (Claude Code, Cursor, Codex), and the git hooks at each commit and push.
 4. **A second judge.** A model, apart from the agent that wrote the work, reads a change or a screen when you ask. It needs a model's command on your machine.
 5. **A gate a person approves.** The engine's job on each pull request, and a change to the system held until someone else signs it off.
+
+How it decides, the same way the [system health report](audit.md#system-health-report) does:
+
+- **An MCP server counts when its file is there.** It is looked for in `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.gemini/settings.json` and `.codex/config.toml`, and the file each one names has to exist.
+- **Some servers cannot be checked.** One that runs from a package (`npx`), in a container or on another address is said as not checked, never as missing.
+- **An instruction file counts when it names the system.** It names the engine, the contracts, the design system in words, or one of its components in code (`<Button>`). One that only says "use tabs" does not count.
 
 It only reads: nothing is installed or changed. `--harness --json` gives the same list as data, and `--doctor` says how many layers are on.
 
@@ -281,6 +287,8 @@ rms-design-system-engine --code-connect-draft   # a draft Code Connect file for 
 - `--only` runs that part and nothing else, and the summary says so, so a part never reads as the whole system passing. A word it does not know prints the list of gates.
 - `--baseline` needs the whole run.
 - Every option is in `reference/usage.md` (`rms-design-system-engine --reference usage`).
+
+`rms-design-system-engine --help` lists every command, each with what it does, and checks nothing.
 
 ### Figma quota
 
@@ -437,16 +445,17 @@ The command line reaches every feature. It is how an agent with a terminal, such
 
 | Feature | Command line | MCP |
 |:---|:---|:---|
+| [Publish a living control center](features.md#publish-a-living-control-center) | Yes | No |
 | [Check your Figma library rules](features.md#check-your-figma-library-rules) | Yes | Yes, in `audit` |
 | [Lint your codebase rules](features.md#lint-your-codebase-rules) | Yes | One page at a time, with `check_ui` |
 | [Measure Figma-code parity](features.md#measure-figma-code-parity) | Yes | Yes, with `audit` and `summary` |
 | [Test accessibility](features.md#test-accessibility) | Yes | Yes, in `audit` |
 | [Write component specs](features.md#write-component-specs) | Yes | No |
 | [Maintain usage guidelines](features.md#maintain-usage-guidelines) | Yes | Checked, with `check_guidelines`; not written |
-| [Record design decisions](features.md#record-design-decisions) | Yes | Read, with `decisions`; not recorded |
-| [Publish a living control center](features.md#publish-a-living-control-center) | Yes | No |
+| [Follow your team's activity](features.md#follow-your-teams-activity) | Yes | Its decisions read, with `decisions`; not recorded |
 | [Try components in a playground](features.md#try-components-in-a-playground) | Yes | No |
 | [Ask your system in plain language](features.md#ask-your-system-in-plain-language) | Yes | Yes, with `ask` |
+| [Track adoption across your products](features.md#track-adoption-across-your-products) | Yes | No |
 
 `rules` lists, through either way, what the engine checks.
 
@@ -562,8 +571,8 @@ Nobody copies a value by hand. The engine writes a read-only script for one chun
   - Only an answer is saved, never a line figma-cli printed instead of one. A chunk saved as an error would be asked for again and again.
 - With [Figma Console MCP](https://www.npmjs.com/package/figma-console-mcp) set up in the project or for you, the engine runs the same scripts through it too, so there is no chunk to copy by hand:
   - It starts the server an MCP config names, for that read only, and stops it after.
-  - The project's config is read first: `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json` or `.codex/config.toml`.
-  - Then your own, where Claude Code, Cursor and Codex keep a server set up for every project: `~/.claude.json` (user scope, or this project's local scope, which comes first), `~/.cursor/mcp.json` and `~/.codex/config.toml` (or `$CODEX_HOME/config.toml`).
+  - The project's config is read first: `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.gemini/settings.json` or `.codex/config.toml`.
+  - Then your own, where Claude Code, Cursor, Gemini CLI and Codex keep a server set up for every project: `~/.claude.json` (user scope, or this project's local scope, which comes first), `~/.cursor/mcp.json`, `~/.gemini/settings.json` and `~/.codex/config.toml` (or `$CODEX_HOME/config.toml`).
   - Found in none of them, the read says so and names every place it looked.
   - Its Desktop Bridge plugin, open in Figma Desktop, finds the server on its own within a few seconds, beside the one your Claude session runs.
   - Every script runs in the file `figmaFileKey` names, so another file open in Figma is never read.
@@ -696,7 +705,7 @@ A refusal used to say only that something failed, and one status code has severa
 
 | Host | What the token needs | Where you add it |
 |---|---|---|
-| Figma | `file_content:read` (and `file_dev_resources:read` for Code Connect) | figma.com → Settings → Security → Personal access tokens |
+| Figma | `file_content:read`, `file_versions:read` for who changed what and when each component was made, `file_comments:read` for comments (and `file_dev_resources:read` for Code Connect) | figma.com → Settings → Security → Personal access tokens |
 | GitHub | Read access to the repository (Contents: Read) | github.com → Settings → Developer settings → Personal access tokens |
 | GitLab | The `read_api` scope | your GitLab → Preferences → Access tokens |
 | Notion | Read content, **and the page shared with the integration** | notion.so/profile/integrations → your integration → Capabilities |

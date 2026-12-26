@@ -1,13 +1,12 @@
 # Documentation
 
-How the engine writes each component's contract and gathers the intent layer. What each part promises, and what to ask for it, is on the [features page](features.md#documentation). All pages: [technical documentation](README.md).
+How the engine writes each component's contract, gathers the intent layer, and keeps every change and decision. What each part promises, and what to ask for it, is on the [features page](features.md). All pages: [technical documentation](README.md).
 
 **On this page**
 
 - [Write component specs](#write-component-specs)
 - [Maintain usage guidelines](#maintain-usage-guidelines)
-- [Record design decisions](#record-design-decisions)
-- [Follow every change in Activity](#follow-every-change-in-activity)
+- [Follow your team's activity](#follow-your-teams-activity)
 
 ## Write component specs
 
@@ -21,6 +20,8 @@ A contract's `description` comes from the first source that says what the compon
 2. Its page in your intent layer: the first paragraph of what it is for.
 3. Its code: the comment on the component in its own file. That is a Vue file's opening `<!-- … -->` or the doc comment above its `export default`, Svelte's `<!-- @component … -->`, or the doc comment right above a React or TypeScript component.
 4. Its description in Figma.
+
+That comment also says how to use the component when the team writes it in tags: `@useWhen` (or `@use`, `@when`), `@dontUse` (or `@notWhen`, `@avoid`), `@mistake`, `@limitation` and `@a11y`. The contract keeps them in `codeGuidance`, and the control center shows them as When to use and When not to use, from the code.
 
 `descriptionFrom` says which one it was: `authored`, `intent`, `code` or `figma`.
 
@@ -183,6 +184,12 @@ The contracts' tokens are one dictionary, `contracts/tokens.json`, in the W3C De
 | Tokens Studio | A set per collection. A collection with modes has its first mode in its own set, a set per other mode with only what differs in it (`Theme/Dark`), and a theme per mode that turns them on. |
 | WordPress | A `theme.json` (version 3): colours, font sizes, font families, spacing, radii and shadows as presets, each named by the code's variable when there is one. A border, a duration and every other token go under `settings.custom`. A font size with a value per screen width is fluid. The other looks (Dark) are style variations, which [the WordPress view](#the-whole-system-in-a-wordpress-theme) writes beside it, with your components as its styles. |
 
+- **The theme you are looking at.** With a theme chosen in the page's Theme choice, Export gives that theme's values, in every format and every mode. Each file has the theme's name in its own (`tokens-classic.css`), so two themes' files sit side by side. Only what the theme changes differs from the system's own files.
+- **Opacity is kept.** A translucent colour is written with its opacity (`#2b2b2be0`), and never as a value that is none. A token with no value that could be read is left out, and each format's hint names it.
+- **A wrong value is stopped where it comes in.** A theme's stylesheet or Figma collection with a value that is none (`NaN`, `#12345`) is refused when it is read, with the theme, the variable and the mode.
+- **Each file is checked before you get it.** Every file is read back and compared with the values the Tokens page shows. A build stops when a value is lost, changed or is none, and names the token and the file. The page checks a chosen theme's file the same way as it makes it, and never saves one with a wrong value.
+- **What a format has no place for is written another way.** A dot in a name is a dash (`space/1.5` is `space.1-5`). In `tokens.json`, a text, a percentage or a size in `em` is kept under `$extensions`, since DTCG has no type for it. A colour in another space (`oklch()`, `hsl()`) keeps its own numbers.
+- **A group named `value`.** Style Dictionary and Tokens Studio read `value` as the word for a token's own value, and lose what is under a group of that name (`input/value/filled`). Those two files write it `Value`, and each one's hint says so.
 - **Two tokens at one name.** A token where another one's group already is (or the same name in two collections) cannot be in one file. It is left out of the files, and each format's hint in the menu names it. A token that pointed at it holds the value itself, in each mode, and is named too.
 - **Two names that come out as one.** `Text Default` and `text-default` are two tokens in the other files and one name in CSS and SCSS. The second is left out of those two, and [a token that points at it](#the-tokens-straight-from-figma-with-no-project) still gets its value. The CSS and SCSS hints name both.
 - **Watched like the other standards.** Its version is pinned in `lib/dtcg.mjs`. A newer one moves the writer through a pull request.
@@ -215,7 +222,8 @@ rms-design-system-engine --export-tokens "<Figma link>" --as css
 - **Each file checked before it is handed over.** Every file is held to its own format's rules and read back into the dictionary it was written from:
   - a file that breaks its format: a DTCG token with no type it can be read as, or a colour in a shape DTCG 2025.10 has no place for; a Style Dictionary leaf with no `value`; a `theme.json` preset with no slug, or a custom value that is neither text nor a number;
   - a reference to something the file does not hold: `var(--x)` no rule declares, an SCSS variable used before it is set, `{a.b}` that names no token, or a stylesheet holding those words as text;
-  - a token the file does not carry, carries with another value, or carries without its value in another mode the format can hold.
+  - a token the file does not carry, carries with another value, or carries without its value in another mode the format can hold;
+  - a value that is none: `NaN`, `undefined`, or an object put into words.
 
   Each is said under the files written, with its file and its token. The files are still written. What a format has no place for (Style Dictionary's second mode) is said as it always was, never as a fault.
 - **`theme.json` as WordPress reads it.** It names the schema of WordPress's latest release, never the one still being written, and the engine's tests check every `theme.json` it writes against that schema.
@@ -594,6 +602,7 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - A token of the system that a token export does not carry.
 - A token a token export carries with another value than the system has.
 - A value in another mode that a token export able to hold modes does not carry.
+- A value in a token export that is none, such as a colour written as #NaNNaNNaN.
 - A written spec whose component the system does not have any more.
 - A prop a written spec names that its component does not take any more.
 - An option a written spec says a prop takes that the prop does not take any more.
@@ -698,7 +707,7 @@ When only one thing agrees, the engine asks instead of guessing: a card on the c
 
 ### The copy, held to your content guidance
 
-The engine always checked a prototype's words against the system's own writing rules. Now it also checks them against the content guidance your team writes in its intent layer: a page about content, voice, tone, writing, terminology or wording, or a Writing section on any page. Each rule is your team's own, in your words. The engine adds none.
+The engine always checked a prototype's words against the system's own writing rules. Now it also checks them against the content guidance your team writes in its intent layer: a page about content, voice, tone, writing, terminology or wording, or a Writing section on any page. Pages and lines can be in English or Portuguese (voz, tom, escrita, conteúdo, terminologia, linguagem, glossário, microcopy). Each rule is your team's own, in your words. The engine adds none.
 
 A line becomes a check when one can hold it:
 
@@ -708,6 +717,17 @@ A line becomes a check when one can hold it:
 | Buttons start with a verb | A button or link that starts with an article, a possessive, a yes or a no |
 | Errors never blame the person | An error, alert or toast that says "you entered", "invalid", "wrong" |
 | Write in sentence case (or title case) | A heading or label in the other case |
+
+**In Portuguese**, European or Brazilian, the same four checks come from lines such as:
+
+| Your page says | The check |
+|---|---|
+| Use "iniciar sessão", não "fazer login" · Evite "clique aqui" · Não use "ups" | A term to avoid, and what to say instead |
+| Os botões começam com um verbo | Verb first |
+| Os erros nunca culpam a pessoa | No blame |
+| Use maiúscula apenas na primeira palavra | Sentence case |
+
+In a Portuguese line, the word to avoid goes in quotes. Copy is read in both languages, whichever one the rule is written in.
 
 Each prototype check prints a ✍️ COPY section. Each finding names its rule and the page it comes from, for example: `"Log in" says "log in", which Content says to avoid: say "sign in"`. The findings go into the prototype's check, so the Prototypes page shows it as Fix, each one with a Copy fix. A line no check can hold (sound like a helpful colleague) is never guessed at: the check counts it, for whoever reviews the copy.
 
@@ -912,9 +932,96 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - A month the code writes with a capital where the writing rules write it in lowercase, or the other way.
 - Two helpers of the code that write the month two ways, one with a capital and one without.
 
-## Record design decisions
+<a id="record-design-decisions"></a><a id="follow-every-change-in-activity"></a>
+
+## Follow your team's activity
+
+Activity is the control center's page for everything that changed or was decided, under Governance (its address is `#history`). Each component's Activity area lists the changes to that component, with the same two views and filters.
 
 Every choice, exception and ruled-out option is kept in your own docs as a decision record, and shown where people and agents look: the control center, the components it affects, and what agents read before they build.
+
+### Where each change comes from
+
+| Source | What it lists |
+|---|---|
+| Code | Each commit, with its release and the value before and after of every token it moved. A release is said on its own day. |
+| Figma | The day each component was created, what each read of Figma changed in a component or a token, comments left in the file, and changes made as asked. |
+| Intent layer | Each change to your team's written pages. |
+| Contracts | Each [contract change](#contract-changes-in-activity) between two builds. |
+| Documentation | The Markdown pages a commit wrote outside the intent layer. |
+| Decisions | What your team decided, and the rules it answered. |
+| Requests | A request made of the system, and the day it was built. |
+| Audit | A check that began to fail or passes again, tasks found, and a difference from Figma fixed. |
+| Products | A product that moved to another version, and the first time it used a component. |
+| Themes | A theme added or removed, and each value it changed. |
+
+- **A commit that wrote pages and code is two rows,** one under Code and one under Documentation or Intent layer. One that only wrote pages is a single row.
+- **A source with nothing recorded has no filter.** It shows once there is something to list.
+
+### How far back it goes
+
+Most of it is read from records that were already there, so the first build shows the past too:
+
+- **From git:** up to 2,000 commits of the system, the last 100 reads of Figma saved in the repository, and the commits of each product kept beside the system on the same computer.
+- **From Figma's version history:** with `FIGMA_TOKEN`, the day each component was created and who saved that version. It is the first version that holds the component as it is now, so one drawn again from nothing has the later day. One older than the versions Figma keeps says before which day. Each is looked up once and kept in `figma-created.snapshot.json`, beside your other snapshots. Figma takes only a few of these requests a minute, so a file with many versions adds a minute or so to its first audits, and each one finds some more.
+- **From the audits:** each run kept in `design-system-engine-history.json`, and the day each open task was found.
+- **Only from the first build on:** a change to a contract, a theme, a request, or a token in code that no commit holds. That build records what it read, and the next one can say what moved.
+- **From a GitLab store:** the last 10 releases, since each one is asked for over the network.
+
+### When a change does not show
+
+- **It is not committed or read yet.** Code shows once it is committed, and Figma once it is read again.
+- **It is older than the limits above,** or its history was cut short. A shallow clone, as many pipelines make, holds only the last commits.
+- **Nothing moved.** A line of CSS that only changed place, or a read that found the same values, is no change.
+- **The product is somewhere else.** Its versions are read from its own git folder on this computer.
+
+### Values before and after
+
+- **A token in Figma,** under Figma, dated by the read that brought it in: `text/default/color` in Dark `#e7edf3` → `#fafafa`, one added, one removed. A component's own variables are on that component's rows, where your project keeps its Figma reads in git or in a store.
+- **A token in the code,** under Code, on the commit that moved it. One no commit explains is said by the build that found it, followed to the value it comes to in each mode.
+- **A difference from Figma fixed,** on the component it was on. It is said only when a later full audit, by the same version of the engine and with every check the last one ran, no longer finds it. One you decided to keep is not fixed.
+
+A change a read of Figma brought in names its author when one person alone saved the file between that read and the one before. When several did, it says how many and names nobody.
+
+A build finds some changes and does not make them, so their Author is empty, and the commit beside them says who did. What builds found is kept in `values-history.json`, in the engine's output.
+
+### The table and the timeline
+
+- **The table** has a row per change, newest first. Its columns are Date (the release under it), Source, Action (what was done: Updated, Released, Decided), Affects and Author. A row opens its change in a side panel, which says exactly what changed.
+- **Affects** names the components and the tokens a change touched, the first five of each, with the rest behind "N more". A component links to its page and a token to its own panel. A token the system no longer has is named with no link.
+- **Filters:** Source shows one source, Affects shows the changes to one component or one token, and Author shows one person's. Affects lists both at first, or only Components or only Tokens, and its search finds a token by its name in the code or in Figma.
+- **An issue with several commits** says how many in the change's panel, and a click shows them alone.
+- **A change that moved tokens and a component** is found under both.
+- **A commit no release held yet** is asked about again once a day, so a release tagged later shows.
+- **The timeline** puts the same changes on their dates, a row for each component, one for the tokens and one for the system as a whole. Each tag says its source, then what was done (Figma · Updated, Code · Released v2.5.0), in the colour and with the mark the table uses. Drag it, scroll it sideways or click a date to move in time. Its bar shows more or less time, from days to months, and Today brings it back. By keyboard, the arrow keys move between changes, + and - change the scale and T goes to today.
+- **What led to what** is drawn as an arrow from one change to the next, where the engine knows it: a replaced decision to the one after it, a change to the release it shipped in.
+- **A tag opens its change,** in a side panel: what, why (when it is kept), author and date, then what it came from, what it led to, what it affects and where it is. A row opens everything that ever happened to that component.
+
+### What a row says, and who did it
+
+- **An intent layer change** is a row of its own: what it added apart from what it changed, each on one line, the commit that made it, and the components those pages document. Pages are counted by kind (component pages, other pages named while they are few, token pages), every name a click away (Show all). The engine keeps the last 50 changes it read, in the layer's snapshot.
+- **What kind of row it is** (a Decision, a Lesson, a Comment) is said by its Source and its Action.
+- **Every row names who did it.** A decision already says who answered it. A row that is work instead (a commit to the code, a read of Figma, a change to the intent layer) says who did it, in the same place:
+  - **One person:** the commit's author.
+  - **Somebody else brought it in:** the author, *pushed by* the committer, when the commit's committer is not its author, as when a maintainer merges, rebases or cherry-picks someone else's work. A commit pushed exactly as it was written keeps its author as its committer, so it shows one name: git does not keep who pushed.
+  - **A pipeline:** a run started by a push, by hand or by a merge request names the person who started it. A scheduled run has nobody behind it, and GitLab names whoever owns the schedule, so the engine never takes that name: its commit says `Run-by: schedule`, and its row says *Scheduled automation*.
+  - **An account:** a host's merge button, an app or an access token's bot is said as *Automation*, never as if it were a person, and the row's side panel says that an automatic job made the change.
+  - **A read of Figma:** each component's row names the designers who changed that component in Figma, never whoever ran the read or rebuilt the control center. A read only brings the change in.
+    - Figma keeps a version at every save, each with its author, but never says which component a save changed. The engine compares the component across the versions saved since the read before and credits the people whose versions changed it.
+    - When one person saved every version, they are named without any extra read.
+    - When the versions cannot be told apart (only the component's variables changed, or the read ran out of calls), nobody is named: the row says who changed it is not known, and how many people saved the file in that window. Saves Figma makes itself are never counted as a person.
+    - This needs `FIGMA_TOKEN`. A read through the session's Figma tool names nobody rather than guessing.
+    - When a read brings in changes by different people, each component's row shows its own people.
+  - **A name only**, never an address: the guide is shared with the whole team.
+- **One person is listed once,** however many names their computers and hosts sign with:
+  - Names that share an email in git are one person, shown by the name they sign with most.
+  - Names that only look alike are never joined: two people can share a name.
+  - Somebody with several emails is joined only when your repository says so, in git's own `.mailmap` file.
+  - An address many people share (a host's or a machine's no-reply) joins nobody. Emails are compared while the page is built and never written to it.
+
+### Ask about it
+
+Ask counts the same sources. Asked what changed last, on a component or in the whole system, it gives the newest change and says where it was made. What an audit found and what a product took change nothing in the system, so Ask tells them when you ask for them: "what did the last audit find?", "which products updated last?".
 
 ### What it checks
 
@@ -1020,8 +1127,6 @@ The control center shows them in **Activity**, under Governance, with everything
 - **Every name a check uses is found where the system has it, never guessed.** A component of the system opens its page. A name the component list leaves out opens the page the documentation has for it: by its name ("Drawer Template" for Drawer), or by the code file ds-config.json → componentFiles gives it. A part (toolbar/Search) opens its component. A name the system has only in Figma, or only as tokens, is plain text, saying so when pointed at. Each link is a pill, in the table and on the card alike. A check naming something the system has nowhere can never flag anything, and its card says so.
 - **Shown where it applies, too.** A decision that names one of a component's props or options gets a mark beside it in the Playground, asking in the decision's own words ("Why no Large size?"). One that repeats a rule's words gets "Why this rule?" on its row of the Rules page. One that names a token is said in that token's details panel, under Decisions, in plain words with why and who decided it and an Open decision button, and never on its row of the Tokens list, and only when the decision is about the token itself: an answer on a rule of the intent layer (held as a check, or rewritten) only quotes what the rule names, and a name inside quoted words does not count. Each mark, and that button, opens the decision's card. A replaced decision marks nothing.
 
-Activity lists everything else that happened too: see [Follow every change in Activity](#follow-every-change-in-activity).
-
 The part that pays is what agents get. A card now carries what was already ruled out and why, and `llms.txt` lists it under Decided against: an agent that does not know a thing was considered and rejected will propose it again, confidently, every time it is asked.
 
 ### Ruled out, and back again
@@ -1101,79 +1206,3 @@ rms-design-system-engine --accept-reason "--border-strong" --by "<who>"
 That writes a decision record in your own decisions folder, in the words you were shown and never retyped, with where it was found, who wrote it and who accepted it. From there it is a decision like any other: agents read it before they change the value, and it shows on the Decisions page and on the component's own.
 
 `gh` and a Figma token are optional, as everywhere else. Without them it reads the git log alone.
-
-## Follow every change in Activity
-
-Activity is the control center's page for everything that changed or was decided, under Governance (its address is `#history`). Each component's Activity area lists the changes to that component, with the same two views and filters.
-
-### Where each change comes from
-
-| Source | What it lists |
-|---|---|
-| Code | Each commit, with its release and the value before and after of every token it moved. A release is said on its own day. |
-| Figma | What each read of Figma changed in a component or a token, comments left in the file, and changes made as asked. |
-| Intent layer | Each change to your team's written pages. |
-| Contracts | Each [contract change](#contract-changes-in-activity) between two builds. |
-| Documentation | The Markdown pages a commit wrote outside the intent layer. |
-| Decisions | What your team decided, and the rules it answered. |
-| Requests | A request made of the system, and the day it was built. |
-| Audit | A check that began to fail or passes again, tasks found, and a difference from Figma fixed. |
-| Products | A product that moved to another version, and the first time it used a component. |
-| Themes | A theme added or removed, and each value it changed. |
-
-- **A commit that wrote pages and code is two rows,** one under Code and one under Documentation or Intent layer. One that only wrote pages is a single row.
-- **A source with nothing recorded has no filter.** It shows once there is something to list.
-
-### How far back it goes
-
-Most of it is read from records that were already there, so the first build shows the past too:
-
-- **From git:** up to 2,000 commits of the system, the last 100 reads of Figma saved in the repository, and the commits of each product kept beside the system on the same computer.
-- **From the audits:** each run kept in `design-system-engine-history.json`, and the day each open task was found.
-- **Only from the first build on:** a change to a contract, a theme, a request, or a token in code that no commit holds. That build records what it read, and the next one can say what moved.
-- **From a GitLab store:** the last 10 releases, since each one is asked for over the network.
-
-### When a change does not show
-
-- **It is not committed or read yet.** Code shows once it is committed, and Figma once it is read again.
-- **It is older than the limits above,** or its history was cut short. A shallow clone, as many pipelines make, holds only the last commits.
-- **Nothing moved.** A line of CSS that only changed place, or a read that found the same values, is no change.
-- **The product is somewhere else.** Its versions are read from its own git folder on this computer.
-
-### Values before and after
-
-- **A token in Figma,** under Figma, dated by the read that brought it in: `text/default/color` in Dark `#e7edf3` → `#fafafa`, one added, one removed. A component's own variables are on that component's rows, where your project keeps its Figma reads in git or in a store.
-- **A token in the code,** under Code, on the commit that moved it. One no commit explains is said by the build that found it, followed to the value it comes to in each mode.
-- **A difference from Figma fixed,** on the component it was on. It is said only when a later full audit, by the same version of the engine and with every check the last one ran, no longer finds it. One you decided to keep is not fixed.
-
-A build finds some changes and does not make them, so their Author is empty, and the commit beside them says who did. What builds found is kept in `values-history.json`, in the engine's output.
-
-### The table and the timeline
-
-- **The table** has a row per change, newest first. Its columns are Date (the release under it), Source, Action (what was done: Updated, Released, Decided), What, Affects and Author, and a row opens its change.
-- **Filters:** Source shows one source, Affects (with a search) shows the changes to one component or to the tokens, and Author shows one person's. An issue with several commits shows them alone in a click. A change that moved tokens and a component is found under both.
-- **A commit no release held yet** is asked about again once a day, so a release tagged later shows.
-- **The timeline** puts the same changes on their dates, a row for each component, one for the tokens and one for the system as a whole. Each tag says its source, then what was done (Figma · Updated, Code · Released v2.5.0), in the colour and with the mark the table uses. Drag it, scroll it sideways or click a date to move in time. Its bar shows more or less time, from days to months, and Today brings it back. By keyboard, the arrow keys move between changes, + and - change the scale and T goes to today.
-- **What led to what** is drawn as an arrow from one change to the next, where the engine knows it: a replaced decision to the one after it, a change to the release it shipped in.
-- **A tag opens its change,** in a side panel: what, why (when it is kept), author and date, then what it came from, what it led to, what it affects and where it is. A row opens everything that ever happened to that component.
-
-### What a row says, and who did it
-
-- **An intent layer change** is a row of its own: what it added apart from what it changed, each on one line, the commit that made it, and the components those pages document. Pages are counted by kind (component pages, other pages named while they are few, token pages), every name a click away (Show all). The engine keeps the last 50 changes it read, in the layer's snapshot.
-- **What kind of row it is** (a Decision, a Lesson, a Comment) is the first line of What.
-- **Every row names who did it.** A decision already says who answered it. A row that is work instead (a commit to the code, a read of Figma, a change to the intent layer) says who did it, in the same place:
-  - **One person:** the commit's author.
-  - **Somebody else brought it in:** the author, *pushed by* the committer, when the commit's committer is not its author, as when a maintainer merges, rebases or cherry-picks someone else's work. A commit pushed exactly as it was written keeps its author as its committer, so it shows one name: git does not keep who pushed.
-  - **A pipeline:** a run started by a push, by hand or by a merge request names the person who started it. A scheduled run has nobody behind it, and GitLab names whoever owns the schedule, so the engine never takes that name: its commit says `Run-by: schedule`, and its row says *Done by the schedule*.
-  - **An account:** a host's merge button, an app or an access token's bot is said as *a pipeline*, never as if it were a person.
-  - **A read of Figma:** each component's row names the designers who changed that component in Figma, never whoever ran the read or rebuilt the control center. A read only brings the change in.
-    - Figma keeps a version at every save, each with its author, but never says which component a save changed. The engine compares the component across the versions saved since the read before and credits the people whose versions changed it.
-    - When one person saved every version, they are named without any extra read.
-    - When the versions cannot be told apart (only the component's variables changed, or the read ran out of calls), nobody is named: the row says who changed it is not known, and how many people saved the file in that window. Saves Figma makes itself are never counted as a person.
-    - This needs `FIGMA_TOKEN`. A read through the session's Figma tool names nobody rather than guessing.
-    - When a read brings in changes by different people, each component's row shows its own people.
-  - **A name only**, never an address: the guide is shared with the whole team.
-
-### Ask about it
-
-Ask counts the same sources. Asked what changed last, on a component or in the whole system, it gives the newest change and says where it was made. What an audit found and what a product took change nothing in the system, so Ask tells them when you ask for them: "what did the last audit find?", "which products updated last?".

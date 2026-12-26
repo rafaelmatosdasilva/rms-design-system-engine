@@ -130,7 +130,7 @@
       if (!c || ((c.api || {}).props || []).length || !(c.controls || []).length) return c;
       var own = Object.create(c), api = {}; Object.keys(c.api || {}).forEach(function (k) { api[k] = c.api[k]; });
       api.props = c.controls.filter(function (x) { return x && (x.prop || x.label); }).map(function (x) {
-        var vals = (x.options || []).map(function (o) { return o && typeof o === 'object' ? o.label : o; }).filter(function (v) { return v != null; });
+        var vals = (x.options || []).map(function (o) { return o && typeof o === 'object' ? o.label : o; }).filter(function (v) { return v != null && v !== ''; });
         return { name: x.prop || x.label, type: /^bool/i.test(x.type || '') ? 'boolean' : vals.length ? vals.map(function (v) { return "'" + v + "'"; }).join(' | ') : /^text$/i.test(x.type || '') ? 'string' : String(x.type || ''), default: x.default, values: vals.length ? vals : undefined };
       });
       own.api = api; return own;
@@ -730,6 +730,7 @@
     };
     var ofIt = function (l) { return (l || []).indexOf(c.name) >= 0; };
     (c.changelog || []).forEach(function (e) { put(wroteOnly(e.sha) || 'code', e.date, e.subject, e.by, e); });
+    if (c.figmaCreated && c.figmaCreated.at) put('figma', c.figmaCreated.at, 'Created in Figma', c.figmaCreated.by);
     (c.figmaLog || []).forEach(function (e) { put('figma', e.date, few(e.changed || []), (e.editors || []).join(', '), { sha: e.sha, url: e.url }); });
     (D.figmaChanges || []).forEach(function (x) { if (x.component === c.name && x.status === 'made') put('figma', x.readAt, x.asked, x.authorSaid); });
     (D.intentChanges || []).forEach(function (x) { if (ofIt(x.components)) put('intent', x.at, x.says, x.by, { url: x.url }); });
@@ -3299,8 +3300,9 @@
         'test-accessibility': ['Accessibility', 'Acessibilidade', /\b(accessib\w*|acessib\w*|a11y|wcag)\b/],
         'write-component-specs': ['Component specs', 'Specs dos componentes', /\b(specs?|contracts?|contratos?|code connect|storybook|exports?)\b/],
         'maintain-usage-guidelines': ['Usage guidelines', 'Orientações de uso', /\b(guidelines?|orienta\w*|guidance|usage pages?)\b/],
-        'record-design-decisions': ['Design decisions', 'Decisões de design', /\b(decisions?|decis\w*)\b/],
+        'follow-your-teams-activity': ['Design decisions', 'Decisões de design', /\b(decisions?|decis\w*)\b/],
         'publish-a-living-control-center': ['Control center', 'Centro de controlo', /\b(control cent\w*|centro de controlo)\b/],
+        'track-adoption-across-your-products': ['Adoption', 'Adoção', /\b(adoption|ado[cç][aã]o)\b/],
         'try-components-in-a-playground': ['Playground', 'Playground', /\bplayground\b/],
         'prototype-with-your-real-components': ['Prototypes', 'Protótipos', /\b(prototypes?|prot[oó]tipos?|edits?|edi[cç]\w*)\b/],
         'build-from-your-documentation': ['Build from your docs', 'Construir a partir da documentação', /\bbuild from (your |the )?doc\w*\b/] };
@@ -3888,7 +3890,8 @@
     var p = pageNamed(lq); if (!p) return '';
     var L = D.links || [], sys = function (k) { var l = L.filter(function (x) { return k === 'figma' ? /figma/i.test(x.label) || /figma\.com/.test(x.url) : /code|repo/i.test(x.label); })[0]; return l ? l.url : null; };
     var names = { figma: 'your Figma file', code: 'your code', intent: 'your team’s own pages (the intent layer)', contracts: 'the contracts' };
-    var reads = (p.reads || []).map(function (k) { return names[k]; }).filter(Boolean);
+    // Activity reads more than files: every source it lists, by the name it gives each
+    var reads = p.id === 'history' && window.CC.logSources ? window.CC.logSources.map(function (s) { return s.name; }) : (p.reads || []).map(function (k) { return names[k]; }).filter(Boolean);
     var readsLine = reads.length ? 'The ' + p.name + ' page reads ' + reads.join(reads.length > 2 ? ', ' : ' and ').replace(/, ([^,]*)$/, ' and $1') + '.' : '';
     var btns = (p.reads || []).map(function (k) { return k === 'figma' || k === 'code' ? srcBtn(sys(k), k) : ''; }).join('');
     var built = (function () { var d = new Date(document.lastModified); return isNaN(d) ? '' : dayKeyOf(d); })();
@@ -4381,12 +4384,12 @@
     var hit = ps.filter(function (p) { var n = p.name.toLowerCase(); return words.some(function (w) { return n.indexOf(w.replace(/s$/, '')) >= 0; }); });
     if (hit.length === 1) {
       var p = hit[0];
-      return '<p class="cc-ask-lead">' + esc(p.name) + ' runs ' + p.checks.n + ' deterministic checks' + (p.checks.ai ? ', plus ' + p.checks.ai + ' AI-assisted one you run on request' : '') + '.</p>' +
+      return '<p class="cc-ask-lead">' + esc(p.name) + ' runs ' + p.checks.n + ' deterministic checks' + '.</p>' +
         '<div class="cc-ask-from"><a href="' + esc(url(p)) + '" target="_blank" rel="noopener">Read more in the docs</a></div>';
     }
-    var tot = ps.reduce(function (t, p) { return t + p.checks.n; }, 0), ai = ps.reduce(function (t, p) { return t + p.checks.ai; }, 0);
-    return '<p class="cc-ask-lead">The engine runs ' + tot + ' deterministic checks' + (ai ? ', plus ' + ai + ' AI-assisted one you run on request' : '') + '.</p>' +
-      '<ul class="cc-ask-key">' + ps.slice().sort(function (a, b) { return b.checks.n - a.checks.n; }).map(function (p) { return '<li>' + esc(p.name) + ': ' + p.checks.n + (p.checks.ai ? ' (+' + p.checks.ai + ' AI-assisted)' : '') + '</li>'; }).join('') + '</ul>' +
+    var tot = ps.reduce(function (t, p) { return t + p.checks.n; }, 0);
+    return '<p class="cc-ask-lead">The engine runs ' + tot + ' deterministic checks' + '.</p>' +
+      '<ul class="cc-ask-key">' + ps.slice().sort(function (a, b) { return b.checks.n - a.checks.n; }).map(function (p) { return '<li>' + esc(p.name) + ': ' + p.checks.n + '</li>'; }).join('') + '</ul>' +
       '<p class="cc-ask-key cc-ask-sub">Deterministic means the same input always gives the same result: no AI decides it.</p>' +
       '<div class="cc-ask-from"><a href="' + esc(H.url) + '" target="_blank" rel="noopener">Read more in the docs</a></div>';
   }

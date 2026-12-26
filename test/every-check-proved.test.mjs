@@ -32,7 +32,7 @@ test('every feature on the features page says what checks it has', () => {
   const page = readFileSync(join(ENGINE, 'docs', 'features.md'), 'utf8');
   const features = [...page.matchAll(/^## (.+)$/gm)].map((m) => slug(m[1]))
     // A part counted on its own line (PARTS) is still a feature here when its checks are also registered with their proofs
-    // (Record design decisions: its count line and its checks landed in two pull requests, #807 and #806).
+    // (Follow your team's activity: its count line and its checks landed in two pull requests, #807 and #806).
     .filter((f) => (!PARTS[f] || FEATURE_CHECKS[f]) && !['set-up', 'works-with-your-tools', 'what-you-can-count-on'].includes(f));
   assert.ok(features.length >= 10, `features read: ${features.join(', ')}`);
   for (const f of features) {

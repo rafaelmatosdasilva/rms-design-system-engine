@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import { writeFileSync, readFileSync, mkdirSync, existsSync, realpathSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { findFigmaConsole, codexMcpServers, CONSOLE_PLACES, stdioMcp, executeAnswer, figmaConsoleRunner, figmaConsoleAnswers, figmaConsoleOff, olderThan, CONSOLE_MIN_VERSION } from '../lib/figma-console.mjs';
+import { codexMcpServers } from '../lib/mcp-files.mjs';
+import { findFigmaConsole, CONSOLE_PLACES, stdioMcp, executeAnswer, figmaConsoleRunner, figmaConsoleAnswers, figmaConsoleOff, olderThan, CONSOLE_MIN_VERSION } from '../lib/figma-console.mjs';
 import { readdirSync } from 'node:fs';
 import { chooseFigmaSource, refreshFromFigmaConsole, consoleLine, figmaRouteChoice, figmaRunner } from '../lib/figma-source.mjs';
 import { spawnSync } from 'node:child_process';
@@ -224,7 +225,7 @@ test('a read the person runs is run through the bridge by the engine itself, wit
   const o = spawnSync(process.execPath, [join(HERE, '..', 'lib', 'audit.mjs'), '--figma-effects'], { cwd: off, encoding: 'utf8', env: { ...process.env, HOME: bare, USERPROFILE: bare, CODEX_HOME: '', NO_COLOR: '1', DESIGN_SYSTEM_ENGINE_NO_AUTO_UPDATE: '1' } });
   assert.equal(o.status, 2);
   assert.ok(o.stdout.includes(`❌ figmaRoute is console, and Figma Console MCP is not set up in any MCP config (${CONSOLE_PLACES})`), o.stdout);
-  for (const place of ['.mcp.json', '.cursor/mcp.json', '.vscode/mcp.json', '.codex/config.toml', '~/.claude.json', '~/.cursor/mcp.json', '~/.codex/config.toml']) assert.ok(CONSOLE_PLACES.includes(place), place);
+  for (const place of ['.mcp.json', '.cursor/mcp.json', '.vscode/mcp.json', '.gemini/settings.json', '.codex/config.toml', '~/.claude.json', '~/.cursor/mcp.json', '~/.gemini/settings.json', '~/.codex/config.toml']) assert.ok(CONSOLE_PLACES.includes(place), place);
 });
 
 // A home folder holding the person's own MCP configs: { 'rel/path': text or object }.
@@ -234,7 +235,7 @@ const homeWith = (files) => {
   return h;
 };
 
-test('a server set up for the person rather than the project is found too: Claude Code\'s user and local scope, Cursor\'s and Codex\'s own configs', () => {
+test('a server set up for the person rather than the project is found too: Claude Code\'s user and local scope, Cursor\'s, Gemini CLI\'s and Codex\'s own configs', () => {
   const npx = { command: 'npx', args: ['-y', 'figma-console-mcp@latest'], env: { ENABLE_MCP_APPS: 'false' } };
   const dir = project(null);
   const none = { env: {} };
@@ -251,6 +252,10 @@ test('a server set up for the person rather than the project is found too: Claud
   assert.equal(findFigmaConsole(both, { ...none, home: homeWith({ '.claude.json': { projects: { [realpathSync(both)]: { mcpServers: { mine: npx } } } } }) }).name, 'mine');
   // Cursor's own config.
   assert.equal(findFigmaConsole(dir, { ...none, home: homeWith({ '.cursor/mcp.json': { mcpServers: { c: npx } } }) })?.file, '~/.cursor/mcp.json');
+  // Gemini CLI's own settings and the project's, which may hold comments.
+  const gemini = `{\n  // the bridge\n  "mcpServers": { "g": ${JSON.stringify(npx)}, },\n}`;
+  assert.equal(findFigmaConsole(dir, { ...none, home: homeWith({ '.gemini/settings.json': gemini }) })?.file, '~/.gemini/settings.json');
+  assert.equal(findFigmaConsole(project({ file: '.gemini/settings.json', body: gemini }), { ...none, home: homeWith({}) })?.file, '.gemini/settings.json');
   // Codex's own config.toml, and the project's: [mcp_servers.<name>], its args over several lines, its env table.
   const toml = ['model = "x"', '', '[mcp_servers."figma-console"]', 'command = "npx"', 'args = [', '  "-y",', "  'figma-console-mcp@latest', # pinned by hand", ']', '', '[mcp_servers."figma-console".env]', 'ENABLE_MCP_APPS = "false"', '', '[mcp_servers.other]', 'command = "node"', 'args = ["mcp.mjs"]', '', '[profiles.x]', 'command = "figma-console-mcp"'].join('\n');
   assert.deepEqual(codexMcpServers(toml), { 'figma-console': { command: 'npx', args: ['-y', 'figma-console-mcp@latest'], env: { ENABLE_MCP_APPS: 'false' } }, other: { command: 'node', args: ['mcp.mjs'], env: {} } });

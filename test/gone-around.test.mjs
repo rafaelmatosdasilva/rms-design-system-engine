@@ -3,9 +3,10 @@
 // and the lines. Invented products and components only (Acme).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
-import { lookWrappers, goneAround, withHistory, goneAroundLines, writeGoneAround, readGoneAround, FILE } from '../lib/gone-around.mjs';
+import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { lookWrappers, goneAround, goneAroundView, withHistory, goneAroundLines, writeGoneAround, readGoneAround, FILE } from '../lib/gone-around.mjs';
+import { fillProducts } from '../lib/products-page.mjs';
 import { OUT_DIR } from '../lib/names.mjs';
 import { tempDir } from './helpers.mjs';
 
@@ -66,6 +67,31 @@ test('one ranking per component: the products that go around it, by which signal
   assert.deepEqual(goneAround({}), []);
 });
 
+test('a style a product changes says what the system gives it: from its own rules, a part\'s, a shorthand\'s side, or not set', async () => {
+  const { codeOverrides, withSystemValues } = await import('../lib/proposals.mjs');
+  const classes = { tab: '.tab', divider: '.divider' };
+  const system = '/* .tab { color: red } */ .tab { padding: 4px 8px; color: var(--ink); position: sticky; }\n.tab.tab-active { color: blue; }\n.tab:hover { color: green; }\n.tab .tab-title { width: 10px; }\n.tab:hover .tab-icon { opacity: 1; }\n@media (min-width: 1px) { .tab { color: pink; } }\n.divider { flex-shrink: 0; }';
+  const css = '.bar .tab { color: var(--shop); padding-left: 2px; height: 4px; position: sticky; }\n.tab-active { color: gold; }\n.tab-title { width: 12px; }\n.tab-extra { width: 1px; }\n.tab-icon { width: 6px; }\n.row:not(.tab-active) { color: tan; }\n.row.tab-active::before { top: 0; }\n.tab ~ .divider { flex: 1; }\n@media print { .tab { color: black !important; } }';
+  const read = withSystemValues(codeOverrides([{ file: 'shop.css', text: css, productName: 'Shop' }], classes), system, classes);
+  assert.deepEqual(read.map((o) => [o.component, o.property, 'was' in o ? o.was : 'unknown', o.value, o.part ?? '', !!o.same]), [
+    ['tab', 'color', 'var(--ink)', 'var(--shop)', '', false],
+    ['tab', 'padding-left', '8px', '2px', '', false],
+    ['tab', 'height', null, '4px', '', false],
+    ['tab', 'position', 'sticky', 'sticky', '', true],
+    ['tab', 'color', 'blue', 'gold', '', false],
+    ['tab', 'width', '10px', '12px', 'tab-title', false],
+    ['tab', 'width', 'unknown', '1px', '', false],
+    ['tab', 'width', null, '6px', 'tab-icon', false],
+    ['tab', 'color', 'var(--ink)', 'tan', '', false],
+    ['tab', 'top', null, '0', '::before', false],
+    ['divider', 'flex', 'flex-shrink: 0', '1', '', false],
+    ['tab', 'color', 'var(--ink)', 'black !important', '', false],
+  ]);
+  const by = goneAroundView(goneAround({ overrides: read })).find((r) => r.component === 'tab').by.Shop;
+  assert.deepEqual(by[0].set.slice(0, 3), [{ property: 'color', to: 'var(--shop)', from: 'var(--ink)' }, { property: 'padding-left', to: '2px', from: '8px' }, { property: 'height', to: '4px', from: null }]);
+  assert.ok(!('from' in by.find((w) => w.what[0] === 'width: 1px').set[0]), 'an element of the product\'s own has no value to come from');
+});
+
 test('the trend against the runs before: first seen, then rising, falling or steady against the entry at least a week old; one entry a day', () => {
   const dir = tempDir('gone-around-'), file = join(dir, 'h.json');
   const r1 = withHistory(file, '2026-11-01T10:00:00Z', goneAround(signals()));
@@ -118,4 +144,33 @@ test('what a component\'s products change, what sets it apart first: a property 
   }
   // alone in the ranking, nothing is common to the others: the products that change it, then the name
   assert.deepEqual(goneAround({ overrides: overrides.filter((o) => o.component === 'toast') })[0].changed.map((c) => c.what), ['align-items', 'animation', 'background']);
+});
+
+test('the ranking as the Usage page reads it: each product with its own ways and what it changes, none left out', () => {
+  const v = goneAroundView(goneAround(signals()));
+  const button = v.find((r) => r.component === 'button');
+  assert.equal(button.products, 3);
+  assert.deepEqual(Object.keys(button.by).sort(), ['admin', 'docs', 'shop']);
+  assert.deepEqual(button.by.shop, [{ kind: 'override', file: 'a.css', line: 1, what: ['color: red'], set: [{ property: 'color', to: 'red' }] }, { kind: 'override', file: 'a.css', line: 3, what: ['padding: 4px 8px'], set: [{ property: 'padding', to: '4px 8px' }] }], 'which product changes what, and where');
+  assert.deepEqual(button.by.docs, [{ kind: 'wrapper', file: 'DocButton.jsx', line: 1, what: ['DocButton sets border-radius, class'] }]);
+  assert.deepEqual(v.find((r) => r.component === 'card').by.shop, [{ kind: 'detach', screen: 'Shop home', what: [] }]);
+  assert.equal(v.find((r) => r.component === 'dialog').by.admin[0].kind, 'own', 'a product\'s own version is told apart');
+  // twenty overrides by one product never push another product out
+  const many = Array.from({ length: 20 }, (_, i) => ({ component: 'card', property: `p${i}`, value: '1', product: 'admin', file: 'a.css', line: i + 1 }));
+  assert.ok(goneAroundView(goneAround({ overrides: [...many, { component: 'card', property: 'gap', value: '0', product: 'shop', file: 's.css', line: 1 }] }))[0].by.shop);
+});
+
+test('before any audit the page reads what the products change itself, and an audit that ran is taken at its word', async () => {
+  const dir = tempDir('around-'), root = join(dir, 'system'), cfg = { paths: { themeCSS: 'theme.css' }, pluginDirs: { shop: '../shop' } };
+  const files = { 'system/ds-config.json': JSON.stringify(cfg), 'system/figma-structure.snapshot.json': '{"components":{"button":{},"card":{}}}',
+    'system/theme.css': '.button { color: #111111; }\n.card { padding: 8px; }', 'shop/package.json': '{"name":"shop"}',
+    'shop/page.html': '<style>.button { color: #cc0000; }</style><p class="button">Buy</p><p class="card">Ours</p>' };
+  for (const [f, text] of Object.entries(files)) { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), text); }
+  const fill = async (over = {}) => { const view = { components: [{ name: 'button', usage: [] }, { name: 'card', usage: [] }] }; await fillProducts(root, { ...cfg, ...over }, view, { offline: true }); return view.goneAround; };
+  const got = await fill();
+  assert.deepEqual(got.ranking.map((r) => [r.component, r.products]), [['button', 1]], 'the one changed, and not the one used as it is');
+  assert.deepEqual(Object.values(got.ranking[0].by)[0][0].set, [{ property: 'color', to: '#cc0000', from: '#111111' }], 'from what to what');
+  assert.equal(await fill({ goneAround: false }), undefined, 'a project that turned it off');
+  writeGoneAround(root, '2026-11-01T10:00:00Z', []);
+  assert.equal(await fill(), undefined, 'an audit that found none');
 });

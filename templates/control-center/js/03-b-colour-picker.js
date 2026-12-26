@@ -50,10 +50,7 @@
     };
     var lastTab = 'system';
     // The page's own search field (its mark and its clear button, as the Tokens page's group search draws them).
-    var findHTML = function () {
-      var ps = document.getElementById('cc-search'), smark = (ps && ps.querySelector('.cc-search-mark') || {}).outerHTML || '', cmark = (ps && ps.querySelector('.cc-search-clear') || {}).innerHTML || '';
-      return '<span class="cc-search-field cc-cp-search" role="search">' + smark + '<input type="search" class="cc-input cc-cp-find" placeholder="Find a colour token" aria-label="Find a colour token" autocomplete="off" spellcheck="false"><button type="button" class="cc-btn cc-search-clear" aria-label="Clear the search" hidden>' + cmark + '</button></span>';
-    };
+    var findHTML = function () { return searchField({ say: 'Find a colour token', cls: 'cc-cp-search', input: 'data-cp-find' }); };
     var pop = null, field = null, hsv = { h: 0, s: 0, v: 0 }, started = '';
     var build = function () {
       pop = document.createElement('div');
@@ -107,7 +104,7 @@
         close(true);   // a token picked, the picker done: it shuts, keeping it (the owner's, 9 December 2026)
       });
       Array.prototype.forEach.call(pop.querySelectorAll('.cc-cp-head [data-v]'), function (b) { b.addEventListener('click', function () { tab(b.getAttribute('data-v')); }); });
-      var find = pop.querySelector('.cc-cp-find');
+      var find = pop.querySelector('[data-cp-find]');
       find.addEventListener('input', function () {
         var q = find.value.trim().toLowerCase(), any = false;
         Array.prototype.forEach.call(pop.querySelectorAll('.cc-cp-tok'), function (b) { var hit = !q || b.getAttribute('data-find').indexOf(q) >= 0; b.hidden = !hit; any = any || hit; });
@@ -177,7 +174,7 @@
       var mode = (input.getAttribute('data-mode') || (tag && tag.textContent) || '').toLowerCase();
       var dark = mode ? modeDark(mode) : document.documentElement.getAttribute('data-cc-content') === 'dark';
       pop.querySelector('.cc-cp-list').innerHTML = listHTML(tokenList(dark));
-      var find = pop.querySelector('.cc-cp-find'); find.value = ''; find.dispatchEvent(new Event('input'));
+      var find = pop.querySelector('[data-cp-find]'); find.value = ''; find.dispatchEvent(new Event('input'));
       // On System when the field links to a token already, else the tab last used.
       // It always opens on the system's colours, first of its tabs (the owner's, 21 December 2026): a colour of the
       // system is the one meant, a custom one the exception.

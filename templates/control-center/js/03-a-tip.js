@@ -41,7 +41,6 @@
   // Slots: a dashed place with a plus, the mark of a placeholder for content (the owner's, 8 December 2026); pressed, shown.
   var SLOT_SVG = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="1.5" width="12" height="13" rx="1.5" stroke-dasharray="2.2 2"/><path d="M8 6v4M6 8h4"/></svg>';
   // Close as an X alone (the owner's, 8 December 2026): the page's icon-only button, as the Info panel's.
-  var CLOSE_X_SVG = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
   // Zoom as the theme editor's: − the value + and its reset arrow (the owner's, 8 December 2026).
   var ZOOM_IN_SVG = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>';
   var ZOOM_OUT_SVG = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 8h8"/></svg>';
@@ -119,6 +118,24 @@
   // name: what the switch chooses. The group says it (WCAG 1.3.1, 4.1.2): the page's own row is a named group, and the
   // system's control carries the name itself, so the role its script gives it (a radio group) has its name.
   // A number beside a name (how many a filter holds), in its own small badge so it never reads as part of the name.
+  // A question of the page's, every one in this one dialog: a picture of what it is about (top), a title, a text, what it
+  // needs to know (body), then its two buttons under them. ready(dialog) says whether it can go on (a field left empty
+  // says so and keeps it open). Its answer is given once it has closed as it opened, the other way round.
+  function askDialog(o, from) {
+    var d = document.createElement('dialog'), id = 'cc-ask-' + Date.now().toString(36); d.className = 'cc-dialog'; d.setAttribute('aria-labelledby', id); if (o.text) d.setAttribute('aria-describedby', id + '-text');
+    d.innerHTML = (o.top ? '<div class="cc-dialog-top" aria-hidden="true">' + o.top + '</div>' : '') + '<div class="cc-dialog-body"><h2 class="cc-dialog-title" id="' + id + '">' + esc(o.title) + '</h2>' + (o.text ? '<p class="cc-dialog-text" id="' + id + '-text">' + esc(o.text) + '</p>' : '') + (o.body || '') +
+      '<div class="cc-dialog-acts">' + sysButton('button', 'Cancel', ' data-no') + sysButton('button', o.yes, ' data-yes data-tone="' + (o.danger ? 'danger' : 'primary') + '"', null, null, o.icon || null) + '</div></div>';
+    (document.querySelector('.cc-layout') || document.body).appendChild(d);
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var shut = function (then) { if (d.classList.contains('is-closing')) return; d.classList.add('is-closing'); setTimeout(function () { d.close(); d.remove(); document.documentElement.classList.remove('cc-asking'); if (then) then(); else if (from && from.isConnected) from.focus(); }, still ? 0 : 380); };
+    var yes = function () { if (!o.ready || o.ready(d)) shut(function () { o.then(d); }); };
+    d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-no]')) shut(); else if (e.target.closest('[data-yes]')) yes(); });
+    d.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); yes(); } });
+    d.addEventListener('cancel', function (e) { e.preventDefault(); shut(); });
+    document.documentElement.classList.add('cc-asking');   // the page behind it does not scroll
+    d.showModal(); var f = d.querySelector('input'); if (f) { f.focus(); f.select(); } else d.querySelector('[data-no]').focus();
+    return d;
+  }
   function countHTML(n) { return '<span class="cc-count"><span class="cc-hidden-text"> (</span>' + esc(String(n)) + '<span class="cc-hidden-text">)</span></span>'; }
   // A page's view switch (the owner's, 6 December 2026): icons alone in the page's own switch, never the system's, one for
   // every page that shows the same things more than one way (Tokens' table and map, Components' list and bento). Each
@@ -149,6 +166,22 @@
       return '<button type="button" ' + attr + '="' + esc(o.v) + '" aria-pressed="' + (o.v === on ? 'true' : 'false') + '" aria-label="' + esc(o.label) + '" title="' + esc(o.label) + '"><svg class="cc-vm cc-vm-' + esc(VIEW_MARK[o.mark] ? o.mark : 'own') + '" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + (VIEW_MARK[o.mark] || o.mark) + '</svg><span class="cc-vm-label" aria-hidden="true">' + esc(o.label) + '</span></button>';   // its words, shown where a switch says the one open
     }).join('') + '</span>';
   }
+  // A release, drawn the same wherever the page says one (the owner's, 25 December 2026: Usage, Components, Products and a
+  // component's own page each had their own): the code's mark in its green, the day it came out on hover, and a link to it
+  // where the code's host has one. bare: no link, inside a card that is one itself.
+  var LOG_CODE = '<path d="M5.25 4.25 1.75 8l3.5 3.75M10.75 4.25 14.25 8l-3.5 3.75M9.1 3.25 6.9 12.75"/>';   // the code's mark, as Activity's own (06-b)
+  function releaseTag(v, bare, rel) {
+    v = String(v || ''); if (!/\d/.test(v)) return '';
+    var k = /^\d/.test(v) ? 'v' + v : v, g = (DATA.releaseLog || []).find(function (x) { return x.release === k || x.release === v; }), c = g && (g.commits || []).find(function (x) { return x.url; });
+    var on = (rel && rel.on) || (g && g.releasedAt), url = rel ? rel.url : c && releaseUrl(c.url, g.release), title = on ? 'Released on ' + dayShort(on) : 'Release';
+    var tag = '<span class="cc-status tl-pt tl-pt--in tl-pt--code tl-pt--new tl-pt--s">' + '<svg class="tl-ic" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + LOG_CODE + '</svg>' + esc(k) + '</span>';
+    return url && !bare ? '<a class="cc-log-release cc-version" href="' + esc(url) + '" target="_blank" rel="noopener" title="' + esc(title) + '">' + tag + '</a>' : '<span class="cc-log-release cc-version" title="' + esc(title) + '">' + tag + '</span>';
+  }
+  // The release's own page on the code's host, from the address of a commit in it.
+  function releaseUrl(commit, k) {
+    var url = String(commit || '').replace(/\/-\/commit\/[0-9a-f]+$/, '/-/tags/' + encodeURIComponent(k)).replace(/\/commit\/[0-9a-f]+$/, '/releases/tag/' + encodeURIComponent(k));
+    return url && url !== commit ? url : null;
+  }
   function segHTML(items, name) {
     var tag = SEG ? SEG.item.tag : 'button', cls = SEG ? SEG.item.classes.join(' ') : '', group = 'cc-r' + (++RADIO_NO);
     var open = SEG ? SEG.open : '<div class="cc-switch cc-switch--default" role="group">';
@@ -158,6 +191,8 @@
       var text = SEG && SEG.item.label ? '<span class="' + esc(SEG.item.label) + '">' + esc(o.label) + '</span>' : esc(o.label);
       // A mark beside the words (the system's alert icon on Parity while something differs), with what it means said.
       if (o.icon) text = WARN_SVG + text;
+      if (o.nav) text = navMark(o.nav).replace('cc-nav-mark', 'cc-switch-icon is-plain') + text;   // the menu's own mark for what it names, in the words' colour
+      if (o.mark) text = '<svg class="cc-seg-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + o.mark + '</svg>' + text;   // a 16px drawing of what it is
       if (o.count != null) text += countHTML(o.count);   // its number in a small badge, apart from its name
       if (o.say) text += '<span class="cc-hidden-text">, ' + esc(o.say) + '</span>';
       // A radio: its input carries the choice and the label around it is what a click lands on.

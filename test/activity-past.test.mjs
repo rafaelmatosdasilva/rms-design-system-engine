@@ -23,6 +23,7 @@ test('a commit says each token it moved, and a line only moved is no change', ()
   assert.deepEqual(cssMoves([{ path: 'src/theme.css', diff }]), { total: 4, items: [
     { name: '--fresh', change: 'added', to: '1px' }, { name: '--gone', change: 'removed', from: '2px' },
     { name: '--ink', change: 'changed', from: '#111', to: '#222' }, { name: '--ink', change: 'changed', from: '#eee', to: '#fff' }] });
+  assert.equal(cssMoves([{ path: 'src/_theme.scss', diff }]).total, 4, 'a Sass stylesheet the same');
   assert.equal(cssMoves([{ path: 'src/chip.css', diff }], (p) => /theme/.test(p)), null, 'not a token stylesheet');
   assert.equal(cssMoves([{ path: 'src/theme.css', diff: '-  color: red;\n+  color: blue;' }]), null);
 });
@@ -33,6 +34,9 @@ test('each read of Figma kept in git says what moved since the one before, the f
   const l = figmaPast(dir, { vars: 'vars.json', skip: (n) => n.startsWith('chip/'), repo: 'https://github.com/example/system' });
   assert.deepEqual(l.map(({ sha, short, url, ...e }) => e), [{ at: '2026-03-05T10:00:00.000Z', source: 'figma', kind: 'tokens', total: 1, items: [{ name: 'text/color', change: 'changed', from: '#111111', to: '#222222' }] }]);
   assert.match(l[0].url, /^https:\/\/github\.com\/example\/system\/commit\/[0-9a-f]{40}$/);
+  // Who made it comes from Figma's versions between the two reads, never from the commit.
+  const asked = [], by = figmaPast(dir, { vars: 'vars.json', who: (before, at) => { asked.push([before.slice(0, 10), at.slice(0, 10)]); return 'Design'; } });
+  assert.deepEqual([by.map((e) => e.by), asked], [['Design'], [['2026-03-01', '2026-03-05']]]);
 });
 
 test('an audit says the checks that turned, never one it could not run', () => {
@@ -49,7 +53,7 @@ test('a product says each version it took and each component the first time, and
     r.commit('2026-05-03', { 'src/page.html': '<div class="chip">a</div>\n<div class="big card">b</div>\n' }); return r.dir; };
   const one = make('past-a-'), l = productsPast([{ name: 'Harbour', dir: one }, { name: 'The same folder', dir: join(one, '.') }, { name: 'Pier', dir: make('past-b-') }, { name: 'No git', dir: tempDir('past-c-') }], { name: '@example/ds', components: [{ name: 'chip', cls: 'chip' }, { name: 'card', cls: 'card' }] });
   assert.deepEqual(l.filter((e) => e.kind === 'adopted').map((e) => [e.names, e.from ?? null, e.to]), [[['Harbour', 'Pier'], null, 'v1.0.0'], [['Harbour', 'Pier'], 'v1.0.0', 'v1.1.0']]);
-  assert.match(l.find((e) => e.to === 'v1.1.0').by, /pipeline/, 'an account is never a person');
+  assert.match(l.find((e) => e.to === 'v1.1.0').by, /Automation/, 'an account is never a person');
   assert.deepEqual(l.filter((e) => e.kind === 'using' && e.name === 'Pier').map((e) => [e.at.slice(0, 10), e.items]), [['2026-05-01', ['chip']], ['2026-05-03', ['card']]], 'a word in a text is no use');
 });
 

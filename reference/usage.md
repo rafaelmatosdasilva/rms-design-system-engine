@@ -797,7 +797,7 @@ What the engine's template shows (`control-center-data.mjs` decides it):
 - **Activity** (view `#history`, when the code has history or a decision is recorded; an old `#changelog` or `#whats-new` link opens it): every change and
   every decision, as a table or a timeline (`?view=timeline`: the same rows on their dates, a lane a component, one for the tokens, one for the system). The table is newest first, in the card every table of the guide has (its head sticks with the card's corners). Columns: Date (the day and the time as the
   reader's clock says it, on one line, its release under them), Source (Code, Figma, Intent layer, Contracts, Documentation, Decisions, Requests, Audit, Products, Themes, as its chips; a contract changed by a build has a person as its Author: kept in a GitLab store (`stores.contracts`), the author of the store's newest commit on its path (`lastWriterOf`); else who started the pipeline, else the GitLab account of the token (which needs `read_user`), else their git name; a scheduled build, the schedule; the kind of a decision
-  or note, Lesson or Comment, the first line of What), Action (Updated, Released, Decided …), What, Affects, Author. A row per commit to the code (the issues it names, what it says, its commit, each token value it moved, and "Released in
+  or note, Lesson or Comment, in its side panel), Action (Updated, Released, Decided …), Affects, Author. What changed is in the row's side panel, never a column. A row per commit to the code (the issues it names, what it says, its commit, each token value it moved, and "Released in
   v2.1.0 on …" once a release holds it, nothing before), a row per component a read of Figma changed (what changed in it), a row per commit to the intent
   layer (what it says, what it Added apart from what it Changed, each a line of pages counted by kind, component pages, other pages named while
   five or fewer and token pages, every name behind Show all; its commit; a merge or a commit that changed no file is left out; a change the engine
@@ -808,7 +808,10 @@ What the engine's template shows (`control-center-data.mjs` decides it):
   (`activity-past.mjs`): up to 2,000 commits, the last 100 Figma reads in git, the audits' record, each product's own git beside the system. Contracts, themes and requests
   start with the first build. The rows of one moment (a read of Figma, one person's decisions of a day) share their Date, Source and Author in one cell that stays in view
   under the head as they scroll. **Author** names the person alone (who-did-it.mjs): one person under two names on the page (an account `qa.lead`
-  and the `QA Lead` it signs as) by the name they sign with, a Windows sign-in without its domain. **Affects** shows five components, then "N more". An issue more
+  and the `QA Lead` it signs as) by the name they sign with, a Windows sign-in without its domain. Names whose commits share one personal address are one person too, under the name they sign most
+  (`same-person.mjs`; a repository's `.mailmap` is honoured, a shared or no-reply address of a service never joins anyone, no address is written to the page). It is empty
+  where nobody made the change (an audit's rows, a first read). **Affects** names the components and the tokens, five, then "N more"; its filter is Both, Components or
+  Tokens, each searched by name, a token by its name in the code or in Figma. The page's **Info** lists every source, one with no rows as "Nothing yet". An issue more
   than one commit names says how many ("· 3 commits"), and a click shows those alone. Chips (All, then each source that
   has rows) filter it, each with its own address (`#history?show=decisions`). **Contracts** (`contract-history.mjs`): what
   changed in the contracts since the build before, kept in `contracts-history.json` in the engine's output; the first build only

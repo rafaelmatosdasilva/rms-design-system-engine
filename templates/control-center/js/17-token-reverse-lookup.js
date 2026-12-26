@@ -34,9 +34,9 @@
   // The variable the code's own rule sets a property with on this element (color: var(--button-label-color)), the rule
   // that wins it (the most specific, then the last), the one an ancestor sets for a property it inherits. → its name, or
   // null when no rule names one. Read from the page's own stylesheets, as the browser applies them.
-  var RULES = null;
+  var RULES = null, RULES_OF = 0;
   function styleRules() {
-    if (!RULES) RULES = rulesIn(document.styleSheets);
+    if (!RULES || RULES_OF !== document.styleSheets.length) { RULES = rulesIn(document.styleSheets); RULES_OF = document.styleSheets.length; }
     return RULES;
   }
   // What a custom element's own sheets say, kept once for all of its copies on the page.
@@ -57,6 +57,14 @@
   // The element round it as it is drawn: the place it is slotted in, its parent, or the custom element whose shadow holds it.
   function roundIt(e) { var root = e.getRootNode && e.getRootNode(); return e.assignedSlot || e.parentElement || (root && root.host) || null; }
   function inStage(e) { for (var at = e; at && at.closest; at = at.getRootNode().host) if (at.closest('.pg-preview')) return true; return false; }
+  // A rule inside a custom element that first asks something of it (:host([dark]) .x) holds while the element answers it.
+  function underHost(host, e, sel) {
+    var m = /^:host/.exec(sel); if (!m) return false;
+    var i = 5, asks = '';
+    if (sel[i] === '(') { var depth = 0, from = i + 1; for (; i < sel.length; i++) { if (sel[i] === '(') depth++; if (sel[i] === ')' && !--depth) break; } asks = sel.slice(from, i); i++; }
+    var rest = sel.slice(i).replace(/^\s*[>\s]\s*/, '').trim();
+    return !!rest && (!asks || host.matches(asks)) && e.matches(rest);
+  }
   // A selector a custom element styles itself by (:host, :host([wide])) held to that element.
   function hostMatches(e, sel) { var m = /^:host(?:\(([\s\S]*)\))?$/.exec(sel); try { return !!m && (!m[1] || e.matches(m[1])); } catch (x) { return false; } }
   function specificity(sel) {
@@ -125,7 +133,9 @@
       // Its inline style first, then the rules, then its own attribute (an SVG's fill="var(--icon-color)"), as a browser
       // weighs them.
       var own = (at.style && at.style.getPropertyValue(prop)) || '';
-      if (/var\(/.test(own)) return inkIn(at, own, prop);
+      // The page's own variable (--cc-text) is none of the component's: a colour it takes from the page around it is set by nothing of its own.
+      var theirs = function (n) { return inPreview && /^--cc-/.test(n) ? '' : n; };
+      if (/var\(/.test(own)) return theirs(inkIn(at, own, prop));
       var flow = logical(prop), short = SHORT[prop] || [], best = null, bestSp = -1e9;
       var root = at.getRootNode(), mine = root.host ? shadowRules(root) : styleRules(), itself = at.shadowRoot ? shadowRules(at.shadowRoot) : [];
       // What a page's sheets say of a custom element wins over what it says of itself, whatever each selector weighs.
@@ -136,10 +146,10 @@
         var at0 = said.lastIndexOf(flow[0]), at1 = said.lastIndexOf(prop), others = at1 > at0 && at0 >= 0 ? short.concat(flow) : flow.concat(short);
         var v = at0 > at1 ? '' : r.style.getPropertyValue(prop); others.forEach(function (sp) { if (!v) { v = r.style.getPropertyValue(sp); if (v) v = sidePart(v, prop, sp); } });
         if (!v) return;
-        selectorsOf(r.selectorText).forEach(function (sel) { var ok = false; try { ok = byHost ? hostMatches(at, sel.trim()) : at.matches(sel.trim()); } catch (e) {} if (!ok) return; var sp = specificity(sel) - (byHost ? 1e5 : 0) + (r.style.getPropertyPriority(prop) ? 1e6 : 0); if (sp >= bestSp) { bestSp = sp; best = v; } });
+        selectorsOf(r.selectorText).forEach(function (sel) { var ok = false; try { ok = byHost ? hostMatches(at, sel.trim()) : at.matches(sel.trim()) || !!root.host && underHost(root.host, at, sel.trim()); } catch (e) {} if (!ok) return; var sp = specificity(sel) - (byHost ? 1e5 : 0) + (r.style.getPropertyPriority(prop) ? 1e6 : 0); if (sp >= bestSp) { bestSp = sp; best = v; } });
       });
       if (!best && at.getAttribute && at.getAttribute(prop)) best = at.getAttribute(prop);
-      if (best) { var m = inkIn(at, best, prop); return m ? m : (/^(inherit|currentcolor)$/i.test(best.trim()) && INHERITS.test(prop) ? declaredVar(roundIt(at), /^(fill|stroke)$/.test(prop) && /currentcolor/i.test(best) ? 'color' : prop) : /^currentcolor$/i.test(best.trim()) ? declaredVar(at, 'color') : ''); }
+      if (best) { var m = inkIn(at, best, prop); return m ? theirs(m) : (/^(inherit|currentcolor)$/i.test(best.trim()) && INHERITS.test(prop) ? declaredVar(roundIt(at), /^(fill|stroke)$/.test(prop) && /currentcolor/i.test(best) ? 'color' : prop) : /^currentcolor$/i.test(best.trim()) || /^border.*color/.test(prop) && /\bcurrentcolor\b/i.test(best) ? declaredVar(at, 'color') : ''); }
       if (at.classList && at.classList.contains('pg-preview')) return '';   // never past the stage: the page's own text is not the component's
     }
     return inPreview ? '' : null;
@@ -162,15 +172,17 @@
     var top = el; for (var at = roundIt(el); at && !(at.classList && at.classList.contains('pg-preview')) && inStage(at); at = roundIt(at)) top = at;
     return moves(el, name, prop, top);
   }
-  function tokenName(el, value, cat, compName) {
+  // prop: the property the row is of, asked first: a border and a fill of one colour may each have a token of its own.
+  function tokenName(el, value, cat, compName, prop) {
     if (!value || value === 'none' || value === 'normal' || value === '0px' || value === '0') return null;
     var target = norm(value, cat); if (target == null) return null;
     // The variable its own rule names, when it draws this value: what the code says, never a guess by value.
     if (el && el.nodeType === 1) {
       var ecs = getComputedStyle(el);
-      var props = (PROPS_OF[cat] || []).filter(function (p) { return norm(ecs.getPropertyValue(p), cat) === target; });
+      var props = (prop ? [prop] : []).concat((PROPS_OF[cat] || []).filter(function (p) { return p !== prop; })).filter(function (p) { return norm(ecs.getPropertyValue(p), cat) === target; });
       // One the page gives no value is drawn by what its rule falls back to (var(--tile-ink, #333)), and is its token all the same.
       var said = false;
+      if (prop && props[0] === prop) props = [prop];   // the row's own property answers alone
       for (var i = 0; i < props.length; i++) { var d = declaredVar(el, props[i]); var is = d && resolvedVar(el, d); if (d && (is && norm(is, cat) === target || moves(el, d, props[i]))) return d; if (d != null) said = true; }
       // Inside a component, what its code sets with no token (a transparent border) or does not set is named by no token.
       if (said && inStage(el)) return null;
@@ -194,8 +206,8 @@
     return hits.sort(function (a, b) { var d = rank(a) - rank(b); return d || (a.length - b.length); })[0];
   }
   function rgbToHex(c) { return '#' + [c[0], c[1], c[2]].map(function (n) { return ('0' + n.toString(16)).slice(-2); }).join(''); }
-  function tok(el, value, cat, compName) {
-    var t = tokenName(el, value, cat, compName);
+  function tok(el, value, cat, compName, prop) {
+    var t = tokenName(el, value, cat, compName, prop);
     if (cat === 'color') { var c = toRGBA(value); if (!c) return t || value; var hex = rgbToHex(c) + (c[3] < 0.999 ? ' ' + Math.round(c[3] * 100) + '%' : ''); return t ? t + '  ·  ' + hex : hex; }
     return t ? t + '  ·  ' + value : value;
   }

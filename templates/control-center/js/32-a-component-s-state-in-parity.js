@@ -272,7 +272,9 @@
     // components to try.
     var shown = [pT, iT, dT, aT].filter(function (o) { return o.pct != null || o.untested; });
     var tiles = shown.map(tile).join('');
-    var html = '<div class="cc-health"><div class="cc-health-tiles" style="--cc-tiles:' + shown.length + '">' + tiles + '</div></div>';
+    // A Figma token that is no longer accepted: every number read from Figma stays as it was until a new one is there.
+    var ft = DATA.figmaToken, tokenNote = !ft ? '' : '<p class="cc-pending cc-figma-token"><b>' + esc(ft.says) + '.</b> What comes from Figma is still as read on ' + esc(dayShort(ft.read)) + '. Create a new one in Figma, under Settings, Security, Personal access tokens. Put it in <code>FIGMA_TOKEN</code> in ' + (ft.where === 'the environment' ? 'the environment' : '<code>' + esc(ft.where) + '</code>') + ', then build the control center again.</p>';
+    var html = tokenNote + '<div class="cc-health"><div class="cc-health-tiles" style="--cc-tiles:' + shown.length + '">' + tiles + '</div></div>';
     var box = hl.querySelector('.cc-health-box') || hl.appendChild(document.createElement('div'));
     box.className = 'cc-health-box';
     if (box._drawn !== html) { box.innerHTML = html; box._drawn = html; fitTiles(box.querySelector('.cc-health-tiles')); }
@@ -333,7 +335,7 @@
     // A list with a search of its own (filterBar's find): the field keeps the focus and names the option the keys are
     // on, and the keys move through the options the search leaves.
     var find = list.querySelector('[data-dd-find]'), clr = find && find.parentElement.querySelector('.cc-search-clear');
-    var shown = function (o) { return !!o && !o.hidden && !o.hasAttribute('data-find-out'); };
+    var shown = function (o) { return !!o && !o.hidden && !o.hasAttribute('data-find-out') && !o.classList.contains('tl-not'); };
     var setActive = function (i) { list._i = Math.max(0, Math.min(opts.length - 1, i)); opts.forEach(function (o, k) { o.classList.toggle('is-active', k === list._i); }); if (opts[list._i]) { (find || list).setAttribute('aria-activedescendant', opts[list._i].id); if (find) opts[list._i].scrollIntoView({ block: 'nearest' }); } };
     var move = function (from, step) { var i = from + step; while (opts[i] && !shown(opts[i])) i += step; if (opts[i]) setActive(i); };
     if (!list._wired) {
@@ -365,7 +367,9 @@
     if (open) {
       Array.prototype.forEach.call(document.querySelectorAll('.cc-chip--menu[aria-expanded="true"]'), function (b) { if (b !== btn) mxMenu(b, false); });
       list.hidden = false; btn.setAttribute('aria-expanded', 'true');
-      if (find) { find.value = ''; if (clr) clr.hidden = true; opts.forEach(function (o) { o.removeAttribute('data-find-out'); }); }
+      if (find) { find.value = ''; if (clr) clr.hidden = true; opts.forEach(function (o) { o.removeAttribute('data-find-out'); });
+        // As wide as its longest value for as long as it is open: a search or a kind chosen in it leaves fewer values, never a narrower list.
+        list.style.width = ''; list.classList.add('is-measured'); list.style.width = Math.ceil(list.getBoundingClientRect().width) + 'px'; list.classList.remove('is-measured'); }
       var sel = opts.map(function (o) { return o.getAttribute('aria-selected'); }).indexOf('true'); setActive(sel < 0 ? 0 : sel); (find || list).focus({ preventScroll: true });
       btn._outside = function (e) { if (!btn.parentElement.contains(e.target)) mxMenu(btn, false); }; document.addEventListener('mousedown', btn._outside, true);
     } else {
@@ -380,9 +384,6 @@
   var MX_X = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
   // Close the panel: two arrows pointing back to the right, the way it came.
   var MX_COLLAPSE = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="0.75" y="0.75" width="14.5" height="14.5" rx="2.5"/><path d="M5.25 5.5 7.5 8l-2.25 2.5M8.5 5.5 10.75 8 8.5 10.5"/></svg>';
-  // Open on that area: a diagonal arrow, drawn as the page's other marks are.
-  var MX_DIAG = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11 11 5M6 5h5v5"/></svg>';
-  var LINK_GO = MX_DIAG.replace('<svg ', '<svg class="cc-link-go" ');   // the arrow after a link pill's words
   // The panel's page: this one, embedded, in the same theme and modes (its address less the embed flag, plus it).
   function panelBase() { var search = location.search.replace(/([?&])embed(=[^&]*)?(&|$)/, '$1').replace(/[?&]$/, ''); return location.pathname + search + (search ? '&' : '?') + 'embed'; }
   // Loaded once, in the background, after the page settles, and kept (parked out of sight) when the panel closes: opening

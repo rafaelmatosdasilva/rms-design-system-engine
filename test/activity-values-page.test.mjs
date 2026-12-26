@@ -36,11 +36,11 @@ test('in Chrome: a token, a theme and a difference fixed are rows of Activity, w
     const { sessionId } = await openPage(send, `file://${join(out, 'control-center', 'index.html')}#history`);
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     await waitForTrue(send, sessionId, `!!document.querySelector('#history .cc-log tbody tr')`);
-    const rows = (await send('Runtime.evaluate', { returnByValue: true, expression: `[...document.querySelectorAll('#history .cc-log tbody tr')].map((r) => r.innerText.replace(/\\s+/g, ' '))` }, sessionId)).result.value;
+    const rows = (await send('Runtime.evaluate', { returnByValue: true, expression: `[...document.querySelectorAll('#history .cc-log tbody tr')].map((tr) => { tr.querySelector('.tl-go').click(); const p = document.querySelector('#cc-tl-panel'), said = p.innerText; p._shut(); return (tr.innerText + ' ' + said).replace(/\\s+/g, ' '); })` }, sessionId)).result.value;
     const has = (...words) => assert.ok(rows.some((r) => words.every((w) => r.includes(w))), `${words.join(' · ')} in ${JSON.stringify(rows)}`);
-    has('Figma', '1 token changed', 'text/default/color', 'in Dark', '#e7edf3', '#fafafa');
-    has('Code', '1 token changed', '--hb-radius-control', '4px → 9px');
-    has('Themes', 'The Coast theme: 1 value changed', '#cccccc', '#dddddd');
+    has('Figma', 'text/default/color', 'in Dark', '#e7edf3', '#fafafa');
+    has('Code', '--hb-radius-control', '4px → 9px');
+    has('Themes', 'The Coast theme', '#cccccc', '#dddddd');
     has('Fixed', '1 difference from Figma fixed', 'badge');
     assert.deepEqual(errors, []);
     close();

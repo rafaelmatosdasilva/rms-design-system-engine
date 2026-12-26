@@ -3,8 +3,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync, readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
-import { madeIn } from '../lib/made-pages.mjs';
+import { leftOutOfGit, madeIn } from '../lib/made-pages.mjs';
+import { sourceFiles } from '../lib/code-roots.mjs';
+import { productFiles } from '../lib/usage-map.mjs';
 import { splitPage } from '../lib/control-center-files.mjs';
 import { projectStyleText, staticA11y } from '../lib/a11y-static.mjs';
 import { componentSourceFiles } from '../lib/component-source.mjs';
@@ -64,4 +67,17 @@ test('no reader of the team\'s code counts a copy, and each still reads the team
   assert.deepEqual(read(), before, 'the copy changes nothing');
   put(dir, { 'published/ours.css': '.beside { color: #0000ff; }' });
   assert.match(JSON.stringify(read().styles), /beside/, 'a file of the team beside the copy is read');
+});
+
+test('what a product builds and leaves out of its repository is never read as its code', () => {
+  const dir = tempDir('made-'), cfg = { pluginDirs: { shop: '../shop', bank: '../bank' } };
+  put(dir, { 'system/ds-config.json': JSON.stringify(cfg), 'system/.gitignore': 'web/\n', 'system/web/index.html': '<p class="button">system</p>',
+    'shop/.gitignore': 'web/\n', 'shop/page.html': '<p class="button">shop</p>', 'shop/web/index.html': '<style>.button { color: red; }</style>', 'shop/web/app.css': '.button { color: red; }',
+    'bank/page.html': '<p class="button">bank</p>', 'bank/web/index.html': '<p class="button">bank</p>' });
+  execFileSync('git', ['init', '-q'], { cwd: join(dir, 'shop') });
+  const system = join(dir, 'system'), names = (list) => list.map((f) => f.file).sort();
+  const want = ['../bank/page.html', '../bank/web/index.html', '../shop/page.html', 'web/index.html'];
+  assert.deepEqual(names(productFiles(system, cfg)), want, 'the markup readers');
+  assert.deepEqual(names(sourceFiles(system, cfg)), want, 'the readers of every source');
+  assert.equal(leftOutOfGit(join(dir, 'bank')).size, 0, 'a folder that is no repository leaves nothing out');
 });

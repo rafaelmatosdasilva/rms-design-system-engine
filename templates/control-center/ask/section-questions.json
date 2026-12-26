@@ -22,7 +22,8 @@
    "Can it turn my Figma designs into code?",
    "Can it generate components from a prompt?",
    "Does it compare Figma with the code?",
-   "Is there a playground to try components?"
+   "Is there a playground to try components?",
+   "What is ready to use, and what is coming soon?"
   ],
   "syn": [
    "features",
@@ -30,7 +31,10 @@
    "what it does",
    "functions",
    "tools",
-   "list of features"
+   "list of features",
+   "coming soon",
+   "roadmap",
+   "ready to use"
   ]
  },
  "README.md#install-the-engine": {
@@ -1533,6 +1537,22 @@
    "ticket",
    "issue",
    "backlog"
+  ]
+ },
+ "docs/collaboration.md#usage": {
+  "q": [
+   "Which components do the products use most?",
+   "Which tokens does nobody use?",
+   "How has usage changed over time?",
+   "Can I export the usage numbers?"
+  ],
+  "syn": [
+   "usage",
+   "unused",
+   "most used",
+   "coverage",
+   "CSV",
+   "export"
   ]
  },
  "docs/collaboration.md#prototypes": {
@@ -3818,8 +3838,10 @@
    "quality"
   ]
  },
- "docs/documentation.md#record-design-decisions": {
+ "docs/documentation.md#follow-your-teams-activity": {
   "q": [
+   "Who changed this component, and when?",
+   "Which release is a change in?",
    "Where are design decisions kept?",
    "Can agents see our past design decisions?",
    "Does it track options we ruled out?"
@@ -3830,7 +3852,9 @@
    "rationale",
    "ruled out",
    "exception",
-   "history"
+   "history",
+   "activity",
+   "changelog"
   ]
  },
  "docs/documentation.md#what-it-checks": {
@@ -3934,68 +3958,6 @@
    "rationale",
    "archaeology",
    "Figma comments"
-  ]
- },
- "docs/features.md#audit": {
-  "q": [
-   "What audits can it run?",
-   "Is the Figma vs code comparison ready to use?",
-   "Can it test accessibility?"
-  ],
-  "syn": [
-   "audit",
-   "lint",
-   "parity",
-   "accessibility",
-   "checks",
-   "features"
-  ]
- },
- "docs/features.md#documentation": {
-  "q": [
-   "What documentation features does it have?",
-   "Is decision recording ready to use?",
-   "Can it write component specs?"
-  ],
-  "syn": [
-   "specs",
-   "guidelines",
-   "decisions",
-   "documentation",
-   "contracts",
-   "features"
-  ]
- },
- "docs/features.md#collaboration": {
-  "q": [
-   "What collaboration features are there?",
-   "Is the component playground ready?",
-   "What does the control center show?"
-  ],
-  "syn": [
-   "control center",
-   "playground",
-   "dashboard",
-   "sharing",
-   "team",
-   "storybook"
-  ]
- },
- "docs/features.md#creation": {
-  "q": [
-   "Can it turn Figma designs into code?",
-   "Can it generate components from a prompt?",
-   "Is theme creation available yet?",
-   "Can it create Figma components from code?"
-  ],
-  "syn": [
-   "generate",
-   "create",
-   "build",
-   "code to Figma",
-   "Figma to code",
-   "coming soon",
-   "roadmap"
   ]
  },
  "docs/features.md#set-up": {
@@ -4152,8 +4114,9 @@
    "AI-ready"
   ]
  },
- "docs/features.md#record-design-decisions": {
+ "docs/features.md#follow-your-teams-activity": {
   "q": [
+   "Can I see everything that changed in the system?",
    "What kinds of decisions can I record?",
    "Is decision recording ready?",
    "Do agents read our decisions before building?",
@@ -4166,7 +4129,9 @@
    "rationale",
    "ruled out",
    "exception",
-   "why"
+   "why",
+   "activity",
+   "changelog"
   ]
  },
  "docs/features.md#publish-a-living-control-center": {
@@ -6209,6 +6174,55 @@
    "studies",
    "evidence",
    "research"
+  ]
+ },
+ "docs/collaboration.md#track-adoption-across-your-products": {
+  "q": [
+   "How do we measure adoption of the design system?",
+   "Where do I see how products use the system?"
+  ],
+  "syn": [
+   "adoption",
+   "usage",
+   "consumers",
+   "coverage"
+  ]
+ },
+ "docs/collaboration.md#what-adoption-is-checked-for": {
+  "q": [
+   "What does it check about adoption?",
+   "Does it flag a product on an old release?",
+   "Does it find a component a product rebuilt?"
+  ],
+  "syn": [
+   "adoption checks",
+   "behind",
+   "copy",
+   "fork"
+  ]
+ },
+ "docs/collaboration.md#a-plan-for-each-product": {
+  "q": [
+   "How do I bring one product onto the design system?"
+  ],
+  "syn": [
+   "adoption plan",
+   "migration",
+   "onboarding"
+  ]
+ },
+ "docs/features.md#track-adoption-across-your-products": {
+  "q": [
+   "Can it track adoption across our products?",
+   "Is adoption tracking ready?",
+   "Does it show which release each product is on?"
+  ],
+  "syn": [
+   "adoption",
+   "usage",
+   "products",
+   "coverage",
+   "versions"
   ]
  }
 }

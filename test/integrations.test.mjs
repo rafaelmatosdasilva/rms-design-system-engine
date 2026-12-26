@@ -12,7 +12,7 @@ const read = (f) => readFileSync(join(ENGINE, f), 'utf8');
 // Each README part's badges, per way, as the README draws them: [{ part, how, name, site }].
 function readmeBadges() {
   const out = [];
-  for (const line of read('README.md').split('\n').filter((l) => l.startsWith('| <dl><dd><h3>'))) {
+  for (const line of read('README.md').split('\n').filter((l) => l.startsWith('<tr><td><dl><dd><h3>'))) {
     const part = line.match(/features\.md#[^"]+">([^<]+)<\/a><\/h3>/)?.[1];
     const pieces = line.split(/<img [^>]*src="[^"]*label-(reads|runs|answers|writes|exports|publishes|follows)\.svg"[^>]*\/>/);
     for (let i = 1; i < pieces.length; i += 2) for (const m of pieces[i + 1].matchAll(/<a href="([^"]+)"><img [^>]*alt="([^"]+)"/g)) out.push({ part, how: pieces[i], name: m[2], site: m[1] });

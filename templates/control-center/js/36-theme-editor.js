@@ -64,7 +64,15 @@
   var esc = CC.esc, T = CC.tokens || {}, KEY = 'cc-theme-draft' + PER;
   // Every variable of the system, each with its CSS variable: its own, else its Figma name as the system writes it
   // (a/b/c → --a-b-c; a switch has none in the page's data). A copy: the page's own data is left as it is.
-  var VARS = (CC.allVars || []).map(function (v) { return Object.assign({}, v, { var: v.var || '--' + String(v.figma).split('/').join('-').replace(/\s+/g, '') }); });
+  // Light first and dark second, whatever order the system lists its modes in: a token's first value and its first link are
+  // its light ones everywhere below, and its second its dark ones. A token with no such modes (a size) is left as it is.
+  var lightFirst = function (v) {
+    var names = v.modes || [], at = function (re) { for (var i = 0; i < names.length; i++) if (re.test(names[i])) return i; return -1; }, l = at(/\blight\b/i), d = at(/\bdark\b/i);
+    if (l < 0 || d < 0 || (l === 0 && d === 1)) return v;
+    var order = [l, d].concat(names.map(function (_, i) { return i; }).filter(function (i) { return i !== l && i !== d; })), sorted = function (a) { return a && order.map(function (i) { return a[i]; }); };
+    return Object.assign({}, v, { modes: sorted(names), values: sorted(v.values), aliases: sorted(v.aliases) });
+  };
+  var VARS = (CC.allVars || []).map(lightFirst).map(function (v) { return Object.assign({}, v, { var: v.var || '--' + String(v.figma).split('/').join('-').replace(/\s+/g, '') }); });
   // The colour tokens the code mixes at 0% (the audit's Colour never shows): a change to one never shows, so its field
   // says so rather than leave the person changing a colour nothing draws.
   var MIXED_AWAY = {}; (CC.mixedAway || []).forEach(function (x) { if (x && x.var) MIXED_AWAY[x.var] = x; });
@@ -195,7 +203,10 @@
   })();
   var STOPS = []; GRADIENTS.forEach(function (g) { g.stops.forEach(function (st) { st.id = 'ts-g' + STOPS.length; st.stem = g.stem; st.label = g.name + ' · ' + st.stop.charAt(0).toUpperCase() + st.stop.slice(1); STOPS.push(st); }); });
   // A colour in dark, for a token the system draws lighter or darker in dark: moved by as much as the system moves it.
-  var tokenDark = function (st, hex) { var v = BYVAR[st.v]; if (!v) return hex6(hex); var n = toLch(hex), shift = toLch(shown(v, 'dark')).l - toLch(shown(v, 'light')).l; return fromLch(Math.min(0.99, Math.max(0.01, n.l + shift)), n.c, n.h); };
+  // A step of a ramp of primitives keeps its own dark value: a ramp often runs the other way in dark, so moving a step by the
+  // distance between its two values takes it to black or white.
+  var isStep = function (v) { return /^(primitives?|base)\//i.test(v.figma) || !!(REF && REF.steps.some(function (s) { return s.v === v; })); };
+  var tokenDark = function (st, hex) { var v = BYVAR[st.v]; if (!v) return hex6(hex); if (isStep(v)) return shown(v, 'dark') || hex6(hex); var n = toLch(hex), shift = toLch(shown(v, 'dark')).l - toLch(shown(v, 'light')).l; return fromLch(Math.min(0.99, Math.max(0.01, n.l + shift)), n.c, n.h); };
   var BTN = radiusNamed(/button/i) || radiusNamed(/control/i) || radii[0] || null, CARD = radiusNamed(/card/i) || radiusNamed(/container|surface/i) || radii[radii.length - 1] || null;
   // The other surfaces' own corners: a bar, a panel, a sheet, a modal (the navigation bar, say), with a radius of their
   // own that follows no token. The card's roundness reaches them too, as the surfaces they are.
@@ -301,7 +312,8 @@
     }
     return null;
   };
-  var MODES = (VARS.filter(function (v) { return (v.modes || []).length > 1; })[0] || { modes: ['Light'] }).modes;
+  // The colour modes, read from a token that has them: the first with several may be a size, whose modes are breakpoints.
+  var MODES = (VARS.filter(function (v) { return (v.modes || []).some(function (x) { return /\bdark\b/i.test(x); }); })[0] || VARS.filter(function (v) { return (v.modes || []).length > 1; })[0] || { modes: ['Light'] }).modes;
   var modeIndex = function (mode) { var i = MODES.map(function (x) { return String(x).toLowerCase(); }).indexOf(mode); return i < 0 ? (mode === 'dark' ? Math.min(1, MODES.length - 1) : 0) : i; };
   var COLOUR_AXIS = (CC.axes || []).filter(function (a) { return a.colour && a.attr; })[0] || null;
   var axisValue = function (mode) { if (!COLOUR_AXIS) return null; var v = (COLOUR_AXIS.values || []).filter(function (x) { return new RegExp(mode, 'i').test(x.label || x.value); })[0]; return v ? v.value : null; };
@@ -496,7 +508,7 @@
       if (turnedOn && b.shadowBlur != null) VARS.forEach(function (v) { if (v.var && /shadow/i.test(v.figma) && /blur$/i.test(v.figma)) set[v.var] = b.shadowBlur + 'px'; });
       // A shadow's offset and spread the system has in Figma but never wrote to its CSS: one missing part and the browser
       // draws no shadow at all, so they are declared with Figma's own value.
-      if (b.shadows) (CC.allVars || []).forEach(function (v) { if (v.var || !/shadow/i.test(v.figma) || !/\/(x|y|spread|blur)$/i.test(v.figma)) return; var x = String(v.values && v.values[m] != null ? v.values[m] : (v.values || [])[0]).trim(); if (/^-?[\d.]+(px)?$/.test(x)) set[varOf(v)] = /blur$/i.test(v.figma) && turnedOn && b.shadowBlur != null ? b.shadowBlur + 'px' : parseFloat(x) + 'px'; });
+      if (b.shadows) (CC.allVars || []).map(lightFirst).forEach(function (v) { if (v.var || !/shadow/i.test(v.figma) || !/\/(x|y|spread|blur)$/i.test(v.figma)) return; var x = String(v.values && v.values[m] != null ? v.values[m] : (v.values || [])[0]).trim(); if (/^-?[\d.]+(px)?$/.test(x)) set[varOf(v)] = /blur$/i.test(v.figma) && turnedOn && b.shadowBlur != null ? b.shadowBlur + 'px' : parseFloat(x) + 'px'; });
     }
     // The button's radius reaches every token that follows it (buttons, the menu's items…); the card's only the cards'.
     STOPS.forEach(function (st) { var hex = (b.grad || {})[st.v]; if (!hex) return; var hand = ((b.dark || {}).grad || {})[st.v]; if (hex6(hex) === hex6((live.grad || {})[st.v] || st.hex) && !(mode !== 'light' && hand)) return; set[st.v] = mode === 'light' ? hex6(hex) : (hand || tokenDark(st, hex)); });
@@ -647,7 +659,7 @@
       '</div></div>' +
       '<div class="pg-inspect cc-token-card cc-ts-pick" data-pane="scratch"' + (source === 'scratch' ? '' : ' hidden') + '></div>' +
       '<div class="pg-inspect cc-token-card" data-pane="scratch"' + (source === 'scratch' ? '' : ' hidden') + '><div class="pg-inspect-head cc-ts-pick-head"><span>Base customization</span></div><div class="pg-controls">' +
-        row('Name', 'ts-name', '<input type="text" class="cc-input" id="ts-name" value="' + esc(brief.name || draft.name || '') + '" placeholder="Ocean">') +
+        row('Name', 'ts-name', '<input type="text" class="cc-input" id="ts-name" value="' + esc(brief.name || (madeFrom ? '' : draft.name) || '') + '" placeholder="Ocean">') +
         row('Font family', 'ts-font', select('ts-font', families.slice().sort(function (x, y) { return x.localeCompare(y, 'en', { sensitivity: 'base' }); }).map(function (f) { return [f, f]; })   /* A to Z (the owner's, 16 November 2026), Other… after them all */.concat([['other', 'Other…']]), famKnown ? brief.fontFamily : 'other', 'Font family') +
           '<input type="text" class="cc-input" id="ts-font-other" value="' + esc(famKnown ? '' : brief.fontFamily) + '" placeholder="Family name"' + (famKnown ? ' hidden' : '') + '>') +
         row('Primary colour', 'ts-primary', colour('ts-primary', brief.primary, (brief.dark || {}).primary)) +
@@ -681,16 +693,20 @@
     var first = b.querySelector('[data-start]'); if (first) first.focus({ preventScroll: true });
   };
   var editing = null;   // the saved theme being edited, else null (a new one)
-  var open = function (from, kind, theme) {
+  var madeFrom = null;   // the name of the theme a new one was started from, kept with it
+  // like: a theme to start a new one from ({ base, brief }, what it is over and what it sets); its name is left to be given.
+  var open = function (from, kind, theme, like) {
     editing = theme || null;
     var tokOver = { light: {}, dark: {}, all: {}, text: {}, bp: {}, detached: {}, alias: {} }, picked = null;
     if (theme) { source = 'scratch'; brief = Object.assign({}, start, theme.brief || {}, { name: theme.name }); baseTheme = theme.base || ''; }
     else {
       if (kind) source = kind;
-      brief = Object.assign({}, start, draft.brief || {}); brief.buttonRadius = asPx(brief.buttonRadius); brief.cardRadius = asPx(brief.cardRadius);
-      baseTheme = document.documentElement.getAttribute('data-brand') || '';
+      brief = Object.assign({}, start, like ? JSON.parse(JSON.stringify(like.brief || {})) : draft.brief || {}, like ? { name: '' } : {}); brief.buttonRadius = asPx(brief.buttonRadius); brief.cardRadius = asPx(brief.cardRadius);
+      if (like) source = 'scratch';
+      baseTheme = like ? like.base || '' : document.documentElement.getAttribute('data-brand') || '';
+      madeFrom = like ? like.name || null : null;
     }
-    var panel = CC.openPanel({ id: 'cc-theme-panel', purpose: theme ? 'Edit theme' : 'New theme', title: theme ? theme.name : startName(source), crumbs: theme ? ['Theme', 'Edit theme'] : ['Theme', 'New theme'], body: body(), from: from });
+    var panel = CC.openPanel({ id: 'cc-theme-panel', purpose: theme ? 'Edit theme' : 'New theme', title: theme ? theme.name : madeFrom ? 'From ' + madeFrom : startName(source), crumbs: theme ? ['Theme', 'Edit theme'] : ['Theme', 'New theme'], body: body(), from: from });
     var root = panel.el.querySelector('.cc-ts-split'), $ = function (id) { return root.querySelector('#' + id); };
     dropdowns(root); steppers(root);
     var phead = panel.el.querySelector('.cc-panel-head');
@@ -701,7 +717,7 @@
       var a = e.target.closest('[data-ts]'); if (!a) return;
       var what = a.getAttribute('data-ts');
       if (what === 'cancel') return panel.close();
-      if (what === 'reset') { confirmReset(a, function () { if (!editing) { draft.brief = null; draft.base = null; keep(); } var st = document.getElementById('cc-ts-theme'); if (st) st.textContent = ''; open(from, source, editing); }); return; }
+      if (what === 'reset') { confirmReset(a, function () { if (!editing) { draft.brief = null; draft.base = null; keep(); } var st = document.getElementById('cc-ts-theme'); if (st) st.textContent = ''; open(from, source, editing, like); }); return; }
       create();
     };
     var err = function (id, text) { var e = $(id + '-error'); if (!e) return; e.textContent = text || ''; e.hidden = !text; var f = $(id); if (f) { if (text) f.setAttribute('aria-invalid', 'true'); else f.removeAttribute('aria-invalid'); } };
@@ -851,10 +867,12 @@
       if (THEMED[md]) return THEMED[md];
       var out = THEMED[md] = {}; if (!fdoc || !screenEl || !tstyle) return out;
       var was = tstyle.textContent, swap = md !== mode;
+      // Nothing moves while the other mode is read: a colour with a transition would otherwise be seen changing to it and back.
+      var still = swap && fdoc.head.appendChild(fdoc.createElement('style')); if (still) still.textContent = '*, *::before, *::after { transition: none !important; }';
       if (swap) { if (source === 'scratch') tstyle.textContent = themeCss(current(), '#ts-screen', md); setMode(md); }
       var cs = fdoc.defaultView.getComputedStyle(screenEl);
       VARS.forEach(function (v) { if (v.var) { var x = cs.getPropertyValue(v.var).trim(); if (x) out[v.var] = x; } });
-      if (swap) { setMode(mode); tstyle.textContent = was; }
+      if (swap) { setMode(mode); tstyle.textContent = was; void fdoc.defaultView.getComputedStyle(screenEl).color; still.remove(); }
       return out;
     };
     var lightOf = function (v) { return tokOver.light[v.var] || hexOf(themed('light')[v.var]) || shown(v, 'light') || '#000000'; };
@@ -1234,8 +1252,8 @@
       closeLib(); if (same) return;
       var lib = VARS.filter(function (v) { return v.var && !OWNER[v.var] && !/^(advanced|components?)\//i.test(v.figma) && !/shadow|statelayer/i.test(v.figma) && hexOf(v.values && v.values[0]); });
       var item = function (v) { return '<button type="button" class="cc-ts-lib-item" role="option" data-pick-alias="' + esc(v.var) + '" data-for="' + esc(forVar) + '"' + (forMode ? ' data-for-mode="' + forMode + '"' : '') + '><span class="cc-ts-chip-swatch" style="background:' + esc(nowColour(v)) + '"></span><span>' + esc(v.figma) + '</span></button>'; };
-      row.insertAdjacentHTML('afterend', '<div class="cc-select-list cc-ts-lib" popover="manual"><input type="search" class="cc-input cc-ts-lib-q" placeholder="Search the system\'s colours" aria-label="Search the system\'s colours"><div class="cc-ts-lib-list" role="listbox" aria-label="The system\'s colours">' + lib.map(item).join('') + '</div></div>');
-      var box = row.nextElementSibling, q = box.querySelector('.cc-ts-lib-q'), field = row.querySelector('.cc-ts-tok-field') || row;
+      row.insertAdjacentHTML('afterend', '<div class="cc-select-list cc-ts-lib" popover="manual">' + CC.searchField({ say: 'Search the system\'s colours', input: 'data-ts-lib-find' }) + '<div class="cc-ts-lib-list" role="listbox" aria-label="The system\'s colours">' + lib.map(item).join('') + '</div></div>');
+      var box = row.nextElementSibling, q = box.querySelector('[data-ts-lib-find]'), clr = box.querySelector('.cc-search-clear'), field = row.querySelector('.cc-ts-tok-field') || row;
       box._for = forVar; box._mode = forMode; libOpen = box; box.showPopover();
       var place = function () {
         var r = field.getBoundingClientRect(), gap = parseFloat(getComputedStyle(field).paddingTop) || 4, below = innerHeight - r.bottom - gap * 2, above = r.top - gap * 2;
@@ -1246,7 +1264,8 @@
         box.classList.toggle('is-up', up);
       };
       place();
-      q.addEventListener('input', function () { var t = q.value.toLowerCase(); Array.prototype.forEach.call(box.querySelectorAll('.cc-ts-lib-item'), function (it) { it.hidden = t && it.textContent.toLowerCase().indexOf(t) < 0; }); });
+      clr.addEventListener('click', function () { q.value = ''; q.dispatchEvent(new Event('input')); q.focus(); });
+      q.addEventListener('input', function () { clr.hidden = !q.value; var t = q.value.toLowerCase(); Array.prototype.forEach.call(box.querySelectorAll('.cc-ts-lib-item'), function (it) { it.hidden = t && it.textContent.toLowerCase().indexOf(t) < 0; }); });
       q.focus({ preventScroll: true });
     };
     // Outside the list, a click closes it (its own button toggles it); Escape closes it and gives the focus back; the
@@ -1343,10 +1362,12 @@
       // Nor a shadow colour: its fields are off with them too.
       ['ts-shc', 'ts-shc-hex', 'ts-shc-d', 'ts-shc-d-hex'].forEach(function (id) { var x = $(id); if (x) x.disabled = noShadow; });
       var shcRow = $('ts-shc') && $('ts-shc').closest('.pg-ctl'); if (shcRow) { shcRow.classList.toggle('is-off', noShadow); Array.prototype.forEach.call(shcRow.querySelectorAll('.cc-ts-auto'), function (x) { x.disabled = noShadow; }); }
-      // Each colour's dark field shows the value worked out from light until it is set by hand.
+      // Each colour's dark field shows the system's own dark value while its light one is unchanged, then the value worked
+      // out from light, until it is set by hand.
       [['ts-primary', PRIMARY, b.primary], ['ts-secondary', SECONDARY, b.secondary], ['ts-bg', APP_BG, b.appBg]].forEach(function (x) {
         var f = $(x[0] + '-d-hex'), pick = $(x[0] + '-d'); if (!f || !x[1] || !x[2] || f.dataset.hand === '1') return;
-        var d = x[1] === APP_BG ? bgDark(x[2]) : inMode(x[1], x[2], 'dark'); if (!d) return;
+        var own = BYVAR[x[1].v], same = own && hex6(shown(own, 'light')) === hex6(x[2]);
+        var d = same ? shown(own, 'dark') : x[1] === APP_BG ? bgDark(x[2]) : inMode(x[1], x[2], 'dark'); if (!d) return;
         if (document.activeElement !== f) f.value = d; pick.value = hex6(d);
       });
       (function () { var f = $('ts-hbg-d-hex'), pk = $('ts-hbg-d'); if (!f || !HEADER_BG || !b.headerBg || f.dataset.hand === '1') return; var d = tokenDark({ v: HEADER_BG.v }, b.headerBg); if (document.activeElement !== f) f.value = d; pk.value = hex6(d); })();
@@ -1386,7 +1407,7 @@
     };
     if (box) {
       draw(box.getAttribute('data-screen'));
-      seed(!draft.brief && !editing);   // a theme being edited keeps its own colours
+      seed(like ? !like.brief : !draft.brief && !editing);   // a theme being edited keeps its own colours
       // Each light colour remembers where it started, so its reset arrow can take it back there.
       Array.prototype.forEach.call(root.querySelectorAll('[data-undo]'), function (u) { var hx = $(u.getAttribute('data-undo') + '-hex'), nm = $(u.getAttribute('data-undo') + '-num'); if (hx) hx.dataset.orig = hx.value; if (nm) nm.dataset.orig = nm.value; });
       paint(); drawnOnce = true; if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(box.parentNode); }
@@ -1587,8 +1608,10 @@
   var applied = document.createElement('style'); applied.id = 'cc-ts-applied'; document.head.appendChild(applied);
   var paintSaved = function () {
     savedThemes().forEach(function (t) { if (t.brief && t.brief.fontFamily) ensureFont(t.brief.fontFamily, document); }); applied.textContent = savedThemes().map(function (t) { var css = t.css || ''; if (css.indexOf(':is(html[') < 0) ['dark', 'light'].forEach(function (md) { css = css.split(oldScope(t.id, md)).join(pageScope(t.id, md)); }); return css; }).join('\n'); };
+  CC.savedTheme = function () { var id = document.documentElement.getAttribute('data-ts-theme'); return savedThemes().filter(function (t) { return t.id === id; })[0] || null; };   // the saved theme in use, for the Tokens page's Export (11-brand-kit.js)
   var CHOICE = CC.brandChoice;
   var listSaved = function () {
+    document.dispatchEvent(new CustomEvent('cc-themes'));   // the Themes page draws its list again
     if (!CHOICE) return;
     Array.prototype.forEach.call(CHOICE.select.querySelectorAll('option[data-ts]'), function (o) { o.remove(); });
     savedThemes().forEach(function (t) { var o = document.createElement('option'); o.value = 'ts:' + t.id; o.textContent = t.name; o.setAttribute('data-ts', ''); CHOICE.select.appendChild(o); });
@@ -1625,30 +1648,9 @@
   var LIB = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="5" cy="5" r="2.25"/><circle cx="11" cy="5" r="2.25"/><circle cx="5" cy="11" r="2.25"/><circle cx="11" cy="11" r="2.25"/></svg>';
   var PENCIL = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5Z"/><path d="M9 4l3 3"/></svg>';
   var TRASH = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 8.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L12 4.5"/></svg>';
-  // Resetting asks first, in the same modal as deleting: every change since the editor opened goes.
-  var confirmReset = function (back, yes) {
-    var d = document.createElement('dialog'); d.className = 'cc-dialog'; d.setAttribute('aria-labelledby', 'cc-ts-reset-title'); d.setAttribute('aria-describedby', 'cc-ts-reset-text');
-    d.innerHTML = '<h2 class="cc-dialog-title" id="cc-ts-reset-title">Reset changes?</h2><p class="cc-dialog-text" id="cc-ts-reset-text">Every change made since the editor opened is undone. This cannot be undone.</p>' +
-      '<div class="cc-dialog-acts">' + CC.sysButton('button', 'Cancel', ' data-no') + CC.sysButton('button', 'Reset changes', ' data-yes data-tone="danger"') + '</div>';
-    (document.querySelector('.cc-layout') || document.body).appendChild(d);
-    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, ok = false;
-    var shut = function () { if (d.classList.contains('is-closing')) return; d.classList.add('is-closing'); setTimeout(function () { d.close(); d.remove(); if (ok) yes(); else if (back && back.focus) back.focus(); }, still ? 0 : 200); };
-    d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-no]')) shut(); if (e.target.closest('[data-yes]')) { ok = true; shut(); } });
-    d.addEventListener('cancel', function (e) { e.preventDefault(); shut(); });
-    d.showModal(); d.querySelector('[data-no]').focus();
-  };
-  // Deleting asks first, in a modal of the page's own look.
-  var confirmDelete = function (t, back) {
-    var d = document.createElement('dialog'); d.className = 'cc-dialog'; d.setAttribute('aria-labelledby', 'cc-ts-dialog-title'); d.setAttribute('aria-describedby', 'cc-ts-dialog-text');
-    d.innerHTML = '<h2 class="cc-dialog-title is-danger" id="cc-ts-dialog-title">Delete ' + esc(t.name) + '?</h2><p class="cc-dialog-text" id="cc-ts-dialog-text">It is removed from the Theme list and from its theme file. This cannot be undone.</p>' +
-      '<div class="cc-dialog-acts">' + CC.sysButton('button', 'Cancel', ' data-no') + CC.sysButton('button', 'Delete theme', ' data-yes data-tone="danger"') + '</div>';
-    (document.querySelector('.cc-layout') || document.body).appendChild(d);   // inside the guide's layout: its type and the theme's, as every other control
-    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var shut = function () { if (d.classList.contains('is-closing')) return; d.classList.add('is-closing'); setTimeout(function () { d.close(); d.remove(); if (back && back.focus) back.focus(); }, still ? 0 : 200); };
-    d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-no]')) shut(); if (e.target.closest('[data-yes]')) { deleteTheme(t.id); shut(); } });
-    d.addEventListener('cancel', function (e) { e.preventDefault(); shut(); });
-    d.showModal(); d.querySelector('[data-no]').focus();
-  };
+  // Resetting asks first, as deleting does: every change since the editor opened goes.
+  var confirmReset = function (back, yes) { CC.ask({ title: 'Reset changes?', text: 'Every change made since the editor opened is undone. This cannot be undone.', yes: 'Reset changes', danger: true, then: yes }, back); };
+  var confirmDelete = function (t, back) { CC.ask({ title: 'Delete ' + t.name + '?', text: 'It is removed from the Theme list and from its theme file. This cannot be undone.', yes: 'Delete theme', icon: TRASH, danger: true, then: function () { deleteTheme(t.id); } }, back); };
   var deleteTheme = function (id) {
     var t = savedThemes().filter(function (x) { return x.id === id; })[0];
     try { localStorage.setItem(SAVED_KEY, JSON.stringify(savedThemes().filter(function (x) { return x.id !== id; }))); } catch (e) { return; }
@@ -1770,12 +1772,37 @@
     var id = over || 'ts' + Date.now().toString(36), css = ['light', 'dark'].map(function (md) { return themeCss(b, pageScope(id, md), md); }).join('\n');
     var list = savedThemes(), at = list.map(function (t) { return t.id; }).indexOf(over), was = at >= 0 ? list[at] : null;
     var entry = { id: id, v: THEME_V, name: name, base: base || '', brief: b, css: css, at: (was && was.at) || new Date().toISOString(), changed: new Date().toISOString() };
+    if ((was && was.from) || madeFrom) entry.from = (was && was.from) || madeFrom;   // the theme it was started from, said beside its name: it follows nothing of that theme
     if (was) list[at] = entry; else list.push(entry);   // edited: in its own place in the list
     try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); } catch (e) { return null; }
     persist(entry, was);
     paintSaved(); listSaved(); useTheme(id);
     return id;
   };
+
+  // What the Themes page does with the themes made here (36-b-themes-page.js): reads them, starts one, edits, renames,
+  // deletes and puts back a deleted one, each through this script's own ways, so a theme is kept one way.
+  CC.themes = {
+    starts: STARTS.map(function (x) { return { key: x[0], label: x[1], icon: x[2] }; }),
+    saved: savedThemes, use: useTheme,
+    make: function (kind, from) { open(from, kind, null, kind === 'scratch' ? { base: '' } : null); },
+    like: function (t, from) { open(from, 'scratch', null, t); },
+    edit: function (id, from) { var t = savedThemes().filter(function (x) { return x.id === id; })[0]; if (t) open(from, 'scratch', t); },
+    rename: function (id, name) {
+      var list = savedThemes(), t = list.filter(function (x) { return x.id === id; })[0]; if (!t) return;
+      var was = Object.assign({}, t); t.name = name; if (t.brief) t.brief.name = name; t.changed = new Date().toISOString();
+      try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); } catch (e) { return; }
+      persist(t, was); listSaved(); if (document.documentElement.getAttribute('data-ts-theme') === id) themeParam(t);
+    },
+    remove: function (id) { deleteTheme(id); },
+    putBack: function (t, at) {
+      var list = savedThemes(); list.splice(at, 0, t);
+      try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); localStorage.setItem(GONE_KEY, JSON.stringify(gone().filter(function (x) { return x !== t.id; }))); } catch (e) { return; }
+      folder(false).then(function (h) { if (h) return writeTo(h, t); }).catch(function () { /* its file is written the next time it is saved */ });
+      paintSaved(); listSaved();
+    }
+  };
+  document.dispatchEvent(new CustomEvent('cc-themes'));
 
   // The button, beside the Theme choice: an icon, and a menu of the three starts in the Theme choice's own dropdown.
   if (CHOICE) return;   // the Theme choice holds Create new theme…

@@ -59,22 +59,43 @@
 [data-size="s"] { width: calc(var(--cc-control-h) * 0.7) !important; height: calc(var(--cc-control-h) * 0.7) !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important; display: inline-flex !important; align-items: center; justify-content: center; gap: 0 !important; }
 [data-size="s"] svg { width: calc(var(--cc-control-h) * 0.35); height: calc(var(--cc-control-h) * 0.35); }
 [data-tone="danger"] { background: var(--cc-danger) !important; border-color: var(--cc-danger) !important; color: var(--cc-on-danger) !important; }
-/* A modal (a confirmation): the page's card, its title and words at the page's sizes, entering with a short ease. */
-.cc-dialog { font-weight: var(--cc-text-weight); line-height: var(--cc-lh); width: min(30rem, calc(100vw - 2 * var(--cc-space-l))); margin: auto; padding: var(--cc-space-xl); border: var(--cc-line); border-radius: var(--cc-radius); background: var(--cc-bg); color: var(--cc-text); box-shadow: var(--cc-shadow-lift); }
+.cc-asking { overflow: hidden; }
+/* The page's one dialog (askDialog, 03-a-tip.js): square, in the middle, a line all round, its picture beside its words
+   and its buttons under them. It opens as a line drawn from the middle that grows into it, and closes the same way back. On
+   a smaller screen it is docked at the bottom, without the picture. (The owner's, 26 December 2026.) */
+.cc-dialog { position: fixed; inset: 0; font-weight: var(--cc-text-weight); line-height: var(--cc-lh); box-sizing: border-box; width: min(55rem, calc(100vw - 2 * var(--cc-space-l))); max-width: none; height: fit-content; max-height: 80vh; margin: auto; padding: 0; overflow: auto; border: var(--cc-line); border-radius: 0; background: var(--cc-bg); color: var(--cc-text); }
+.cc-dialog[open]:has(> .cc-dialog-top) { display: grid; grid-template-columns: 17rem minmax(0, 1fr); }
+.cc-dialog-top { position: relative; min-height: 15rem; overflow: hidden; }
+.cc-dialog-body, .cc-dialog:not(:has(> .cc-dialog-body)) { padding: var(--cc-space-xl); }
+.cc-dialog-body { align-self: center; }
 .cc-dialog::backdrop { background: var(--cc-overlay); }   /* the page's one overlay (00-start.css) */
-.cc-dialog[open] { animation: cc-dialog-in var(--cc-overlay-in); }
+.cc-dialog::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--cc-text); opacity: 0; }
+.cc-dialog[open] { animation: cc-dialog-in 0.52s linear; }
+.cc-dialog[open]::after { animation: cc-dialog-line 0.52s linear; }
 .cc-dialog[open]::backdrop { animation: cc-fade-in var(--cc-overlay-in); }
-.cc-dialog.is-closing { animation: cc-dialog-out var(--cc-overlay-out) forwards; }
-.cc-dialog.is-closing::backdrop { animation: cc-fade-out var(--cc-overlay-out) forwards; }
-@keyframes cc-dialog-in { from { opacity: 0; transform: translateY(var(--cc-space-s)) scale(0.97); } }
-@keyframes cc-dialog-out { to { opacity: 0; transform: translateY(var(--cc-space-xs)) scale(0.98); } }
+.cc-dialog.is-closing { animation: cc-dialog-out 0.38s linear forwards; }
+.cc-dialog.is-closing::after { animation: cc-dialog-line-out 0.38s linear forwards; }
+.cc-dialog.is-closing::backdrop { animation: cc-fade-out 0.38s forwards; }
+@keyframes cc-dialog-in { 0% { clip-path: inset(50% 50%); animation-timing-function: cubic-bezier(0.6, 0, 0.2, 1); } 40% { clip-path: inset(calc(50% - 1px) 0); animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); } 100% { clip-path: inset(0); } }
+@keyframes cc-dialog-out { 0% { clip-path: inset(0); animation-timing-function: cubic-bezier(0.8, 0, 0.8, 0.2); } 60% { clip-path: inset(calc(50% - 1px) 0); animation-timing-function: cubic-bezier(0.8, 0, 0.4, 1); } 100% { clip-path: inset(50% 50%); } }
+@keyframes cc-dialog-line { 0%, 38% { opacity: 1; } 44%, 100% { opacity: 0; } }
+@keyframes cc-dialog-line-out { 0%, 56% { opacity: 0; } 62%, 100% { opacity: 1; } }
+@keyframes cc-dialog-up { from { transform: translateY(100%); } }
+@keyframes cc-dialog-down { to { transform: translateY(100%); } }
 @keyframes cc-fade-in { from { opacity: 0; } }
 @keyframes cc-fade-out { to { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .cc-dialog[open], .cc-dialog[open]::backdrop, .cc-dialog.is-closing, .cc-dialog.is-closing::backdrop { animation: none; } }
-.cc-dialog-title { margin: 0 0 var(--cc-space-s); font-size: var(--cc-title); font-weight: var(--cc-heading-weight); line-height: normal; color: var(--cc-text); }
-.cc-dialog-title.is-danger { color: var(--cc-danger); }
-.cc-dialog-text { margin: 0 0 var(--cc-space-xl); font-size: var(--cc-m); line-height: var(--cc-lh); color: var(--cc-text-2); }
-.cc-dialog-acts { display: flex; justify-content: flex-end; gap: var(--cc-space-s); }
+@media (max-width: 1100px) {
+  .cc-dialog { inset: auto 0 0; width: 100%; margin: 0; border-width: var(--cc-line-width, 1px) 0 0; }
+  .cc-dialog[open]:has(> .cc-dialog-top) { display: block; }
+  .cc-dialog-top { display: none; }
+  .cc-dialog[open] { animation: cc-dialog-up var(--cc-overlay-in); }
+  .cc-dialog.is-closing { animation: cc-dialog-down 0.38s forwards; }
+  .cc-dialog[open]::after, .cc-dialog.is-closing::after { animation: none; }
+}
+@media (prefers-reduced-motion: reduce) { .cc-dialog, .cc-dialog::after, .cc-dialog::backdrop { animation: none !important; } }
+.cc-dialog-title { margin: 0 0 var(--cc-space-s); font-size: var(--cc-display-s); font-weight: var(--cc-heading-weight); line-height: normal; color: var(--cc-text); text-wrap: balance; overflow-wrap: anywhere; }
+.cc-dialog-text { margin: 0; font-size: var(--cc-l); line-height: var(--cc-lh); color: var(--cc-text-2); }
+.cc-dialog-acts { display: flex; justify-content: flex-start; gap: var(--cc-space-l); margin-top: var(--cc-space-xl); }
 .cc-decide-said:has(.cc-agent-now) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-s); margin-top: var(--cc-space-m); padding-top: var(--cc-space-m); border-top: var(--cc-line); }   /* a line apart from the buttons above it (the owner's, 8 December 2026), as far from them as from the agent's line under it (the owner's, 15 December 2026) */
 .cc-agent-now { display: inline-flex; align-items: center; font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-muted); opacity: 0.8; }   /* the agent requests go to, under their buttons: the page's label face, quieter (the owner's, 8 December 2026) */
 .cc-agent-menu { right: auto; width: max-content; min-width: 14rem; }   /* "Send to", under the button clicked (27-changelog.js → chooseAgent) */
@@ -109,7 +130,7 @@
 /* The Tokens page's downloads, at the right of its title: the button with a chip menu's sides (.cc-chip), and the list
    opening to the left, under it. CSS's and SCSS's marks are drawn small inside their box, so they are one step larger. */
 .cc-tk-dl > .cc-btn { padding-left: calc(var(--cc-cell-x) + var(--cc-space-xxs)); padding-right: calc(var(--cc-cell-x) + var(--cc-space-xxs)); }
-:is(.cc-tk-dl, .cc-icon-dl) .cc-tk-menu { left: auto; right: 0; min-width: 13rem; width: max-content; }
+:is(.cc-tk-dl, .cc-icon-dl, .cc-usage-dl) .cc-tk-menu { left: auto; right: 0; min-width: 13rem; width: max-content; }
 .cc-tk-menu > [data-key="css"] > svg, .cc-tk-menu > [data-key="scss"] > svg { width: calc(var(--cc-mark) + var(--cc-space-xxs)); height: calc(var(--cc-mark) + var(--cc-space-xxs)); }
 .cc-brand-ctl > .cc-mode-diff { position: absolute; top: 100%; margin-top: var(--cc-space-xxs); }
 
@@ -187,17 +208,28 @@
 /* The page's light and dark button lives in the menu's rail, moved there once the menu is built: never drawn in the bar
    first, so it never shows there and jumps away as a page opens (the owner's, 9 December 2026). */
 #mode-controls .cc-mode-ctl--toggle { display: none; }
-.cc-dialog.cc-dialog--app { width: 90vw; height: 90vh; max-width: none; max-height: none; padding: 0; overflow: visible; }   /* a product in a window of its own over the control center, the page dimmed behind it, the page's own dialog otherwise (the owner's, 9 December 2026) */
-.cc-dialog--app > iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: inherit; }
-.cc-dialog--app > .cc-app-close { position: absolute; top: 0; left: calc(100% + var(--cc-space-s)); }   /* outside the window, beside its top right corner, never over the app (the owner's, 9 December 2026) */
 .cc-decide-said .cc-agent-note { flex-basis: 100%; font-size: var(--cc-s); color: var(--cc-muted); }   /* under the agent's line, its own: what the agent will ask */
 /* A card read from an out-of-date source (00-start.js doneCard, the owner's of 22 December 2026): its colours kept, it
-   sinks into the page (the page's own background, no shadow) with a dashed edge and faint hatching, and at its top right
-   a neutral Out of date tag beside the small bordered rescan button, one height and one corner, under the card's name
-   when the card is too narrow for both on one line. */
+   sinks into the page (the page's own background, no shadow) with a dashed edge and faint hatching. Its neutral Out of
+   date tag and the small bordered rescan button, one height and one corner, are laid over the card and take no room in
+   it, so its title, number and bar stay where they are on the cards beside it (the owner's, 26 December 2026): on the
+   title's line at the right, or across the card's bottom edge when it is too narrow for both on one line. */
 .cc-health-tile.cc-cx-score.is-outdated:not(#cc-none) { border-style: dashed; box-shadow: none; background-color: var(--cc-bg); background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--cc-text) 5%, transparent) 0 1px, transparent 1px 9px); }
-.cc-cx-score.is-outdated > .cc-health-top { flex-wrap: wrap; row-gap: var(--cc-space-xs); }
-.cc-health-flag { display: inline-flex; align-items: center; gap: var(--cc-space-s); margin-left: auto; }
+.cc-cx-score.is-outdated { position: relative; container-type: inline-size; }
+.cc-health-flag { display: inline-flex; align-items: center; gap: var(--cc-space-s); margin-left: auto; margin-block: calc(var(--cc-control-h-s) / -2); }
+@container (max-width: 16.5rem) {
+  .cc-health-flag { position: absolute; bottom: 0; right: var(--cc-space-l); background: var(--cc-bg); border-radius: var(--cc-control-radius); }
+}
 .cc-outdated-tag { display: inline-flex; align-items: center; box-sizing: border-box; height: var(--cc-control-h-s); padding: 0 var(--cc-space-m); border-radius: var(--cc-control-radius); background: color-mix(in srgb, var(--cc-text) 8%, transparent); color: var(--cc-text); font-family: var(--cc-font-mono); font-size: var(--cc-xs); text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; }
 .cc-btn.cc-outdated-act:not(#cc-none) { min-width: var(--cc-control-h-s); padding: 0 calc((var(--cc-control-h-s) - var(--cc-mark) - 2px) / 2); gap: var(--cc-space-xs); justify-content: center; white-space: nowrap; }   /* square with its mark, wider while it says Copied */
 .cc-outdated-act > svg { width: var(--cc-mark); height: var(--cc-mark); margin: 0; }
+/* What a menu acts on, over its options: a band of its own in the label face, so it never reads as one of them. */
+.cc-menu-head { display: grid; gap: var(--cc-space-xxs); margin: calc(-1 * var(--cc-space-s)) calc(-1 * var(--cc-space-s)) var(--cc-space-s); padding: var(--cc-space-m) var(--cc-space-l); background: color-mix(in srgb, var(--cc-text) 6%, var(--cc-surface)); border-bottom: var(--cc-line); cursor: default; }
+.cc-menu-head > small { font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-weight: var(--cc-control-weight); text-transform: uppercase; letter-spacing: 0.05em; color: var(--cc-muted); }
+.cc-menu-head > b { max-width: 16rem; font-size: var(--cc-l); font-weight: var(--cc-control-weight); color: var(--cc-text-2); overflow-wrap: anywhere; }
+.cc-select-list .cc-menu-item.is-danger:not(#cc-none), .cc-menu-item.is-danger > svg:not(#cc-none) { color: var(--cc-danger); }
+.cc-select-list .cc-menu-item.is-danger.is-active:not(#cc-none) { background: color-mix(in srgb, var(--cc-danger) 10%, transparent); }
+.cc-menu-head ~ .cc-menu-item:not(#cc-none):not(.is-danger) { color: var(--cc-text); }
+/* What was just done, and its way back. */
+.cc-undo { position: fixed; z-index: 60; left: 50%; bottom: var(--cc-space-xl); transform: translateX(-50%); display: flex; align-items: center; gap: var(--cc-space-xl); padding: var(--cc-space-s) var(--cc-space-s) var(--cc-space-s) var(--cc-space-l); border: var(--cc-line); border-radius: var(--cc-radius); background: var(--cc-surface); color: var(--cc-text); font-size: var(--cc-s); box-shadow: var(--cc-shadow-lift); }
+.cc-menu.cc-menu--over:not(#cc-none) { position: fixed; right: auto; bottom: auto; width: max-content; min-width: 14rem; max-width: calc(100vw - 2 * var(--cc-space-s)); margin: 0; color: var(--cc-text); text-align: left; white-space: normal; }   /* over everything, placed by its button (18-component-playground.js, menuButton) */

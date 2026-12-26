@@ -70,6 +70,20 @@ test('the code fetched read-only, and a failure said in words, the rest going on
   assert.deepEqual(fetchFailures(failing), f.failed, 'kept for the Products page to say');
 });
 
+test('a year of history fetched with the code, and its newest commit alone where there is none in the year', () => {
+  const d = tempDir('prod-year-'), log = join(d, 'asked.txt'), f = join(d, 'git-year.mjs');
+  writeFileSync(f, "import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'; import { join } from 'node:path';\n"
+    + `appendFileSync(${JSON.stringify(log)}, process.argv.slice(2, -1).join(' ') + '\\n');\n`
+    + "if (process.argv.some((a) => a.startsWith('--shallow-since=')) && process.argv.at(-1).includes('old-app')) { process.stderr.write('fatal: error processing shallow info: 4\\n'); process.exit(128); }\n"
+    + "const last = process.argv.at(-1); mkdirSync(last, { recursive: true }); writeFileSync(join(last, 'package.json'), '{}');\n");
+  addProduct(d, 'acme/new-app-' + process.pid); addProduct(d, 'acme/old-app-' + process.pid);
+  assert.equal(fetchProducts(d, { git: [process.execPath, f] }).fetched.length, 2);
+  const asked = readFileSync(log, 'utf8').trim().split('\n');
+  assert.equal(asked.length, 3);
+  assert.match(asked[0], /^clone --shallow-since=\d{4}-\d\d-\d\d --quiet /);
+  assert.match(asked[2], /^clone --depth 1 --quiet /, 'the older one again, its newest commit alone');
+});
+
 test('a product\'s name from its README: its first title, never a badge or a word every README has', () => {
   const d = tempDir('prod-title-');
   assert.equal(titleOf(d), null, 'no README');

@@ -135,6 +135,64 @@ test('the theme editor in the page: New theme opens its starts, From scratch its
   } finally { c.kill(); }
 });
 
+// A system may list a size first (its modes are breakpoints) and its colours Dark before Light: each colour is still read in
+// its own mode, so a changed primitive reaches what follows it, in the mode it was changed in.
+test('light and dark are read by name: sizes listed first, and colours Dark before Light', { timeout: budget(300000) }, async (t) => {
+  const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
+  const chromePath = findChrome({ playwright: true });
+  if (!chromePath || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }
+  const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'tidepool-figma'), 'tp-modes-');
+  const ref = join(ENGINE, 'test', 'skill-evals', 'build-reference');
+  for (const p of ['src/components/chip.css', 'src/components/Chip.jsx']) { mkdirSync(dirname(join(dir, p)), { recursive: true }); writeFileSync(join(dir, p), readFileSync(join(ref, p), 'utf8')); }
+  // The ramp runs the other way in dark; the chip follows one step in light and another in dark.
+  const ramp = { 100: ['#1c1c1c', '#fafafa'], 300: ['#404040', '#bfbfbf'], 500: ['#828282', '#878787'], 700: ['#d6d6d6', '#303030'], 900: ['#ffffff', '#1c1c1c'] };
+  const css = (i, chip) => Object.entries(ramp).map(([k, v]) => `  --neutral-${k}: ${v[i]};\n`).join('') + `  --chip-background: var(--neutral-${chip});\n  --ink-primary: var(--neutral-300);\n`;
+  mkdirSync(join(dir, 'src', 'styles'), { recursive: true });
+  writeFileSync(join(dir, 'src', 'styles', 'tokens.css'), `:root {\n${css(0, 900)}  --radii-button: 8px;\n}\n:root[data-theme="dark"] {\n${css(1, 700)}}\n`);
+  const colour = (figma, name, values, aliases) => ({ figma, var: name, collection: 'Colours', type: 'colour', modes: ['Dark', 'Light'], values, ...(aliases ? { aliases } : {}) });
+  const allVars = [
+    { figma: 'radii/button', var: '--radii-button', collection: 'Sizing', type: 'radius', modes: ['Phone', 'Tablet', 'Laptop', 'Desktop'], values: ['8px', '8px', '8px', '8px'] },
+    ...Object.entries(ramp).map(([k, [light, dark]]) => colour(`primitives/Neutral ${k}`, `--neutral-${k}`, [dark, light])),
+    colour('chip/background/color', '--chip-background', ['#303030', '#ffffff'], ['primitives/Neutral 700', 'primitives/Neutral 900']),
+    colour('ink/primary/color', '--ink-primary', ['#bfbfbf', '#404040'], ['primitives/Neutral 300', 'primitives/Neutral 300']),
+  ];
+  const built = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  assert.equal(built.status, 0, built.stdout + built.stderr);
+  const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
+  const mark = '<script type="application/json" id="cc-theme-editor-data">{"enabled":false,', html = readFileSync(page, 'utf8');
+  assert.ok(html.includes(mark));
+  const sys = systemSlug(JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8')));
+  const draft = { source: 'scratch', brief: { tokens: { light: { '--neutral-900': '#cfe8dc' }, dark: {}, all: {}, text: {}, bp: {}, detached: {}, alias: {} } } };
+  // The chip placed in the preview, as the plan of a whole system places its components: a theme's values are read there.
+  const plan = '"specimen":{"sections":[]'; assert.ok(html.includes(plan));
+  writeFileSync(page, html.replace(mark, () => `<script>window.CC.allVars = ${JSON.stringify(allVars)}; window.CC.tokens.colors = ${JSON.stringify([{ items: [{ figma: 'ink/primary/color', var: '--ink-primary', values: { light: '#404040', dark: '#bfbfbf' } }] }])}; localStorage.setItem('cc-theme-draft:' + ${JSON.stringify(sys)}, ${JSON.stringify(JSON.stringify(draft))});</script>` + mark.replace('false', 'true')).replace(plan, '"specimen":{"sections":[{"components":["chip"]}]'));
+  const c = await launchChrome(chromePath);
+  try {
+    const { send, on, close } = await connectCDP(c.wsUrl);
+    const errors = []; on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
+    const { sessionId } = await openPage(send, `file://${page}`);
+    await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
+    const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId)).result.value;
+    const until = async (expr) => { const end = Date.now() + budget(30000); let v; while (Date.now() < end) { v = await run(expr); if (v) return v; await new Promise((r) => setTimeout(r, 100)); } assert.fail(`never ready: ${expr}`); };
+    await until(`!!document.querySelector('.cc-brand-ctl .cc-ts-new [data-menu-open]')`);
+    await run(`document.querySelector('.cc-brand-ctl .cc-ts-new [data-menu-open]').click()`);
+    await until(`!!document.querySelector('#cc-ts-menu:not([hidden]) [data-key="scratch"]')`);
+    await run(`document.querySelector('#cc-ts-menu [data-key="scratch"]').click()`);
+    await until(`!!document.getElementById('ts-primary-d-hex')?.value`);
+    assert.deepEqual(await run(`['ts-primary-hex', 'ts-primary-d-hex'].map((id) => document.getElementById(id).value)`), ['#404040', '#bfbfbf'], 'an unchanged colour shows the system\'s own value in each mode');
+    await run(`(() => { const n = document.getElementById('ts-name'); n.value = 'Mint'; n.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#cc-theme-panel [data-ts="create"]').click(); })()`);
+    const kept = JSON.parse(await until(`(() => { const k = Object.keys(localStorage).find((x) => x.startsWith('cc-ts-themes:') && localStorage.getItem(x).includes('Mint')); return k ? localStorage.getItem(k) : null; })()`));
+    // A theme's CSS says light first, then dark.
+    const [light, dark] = [...kept.find((x) => x.name === 'Mint').css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\{([^{}]*)\}/g)].map((m) => m[1]);
+    assert.match(light, /--neutral-900: #cfe8dc/, 'the step changed, in light');
+    assert.match(light, /--chip-background: var\(--neutral-900\)/, 'and what follows it in light goes with it');
+    assert.match(dark, /--neutral-900: #1c1c1c/, 'in dark the step keeps the system\'s own value');
+    assert.doesNotMatch(dark, /--chip-background/, 'and the chip, which follows another step there, is left alone');
+    assert.deepEqual(errors, [], 'the page threw nothing');
+    close();
+  } finally { c.kill(); }
+});
+
 // A token linked to one of the system's colours keeps a link per mode: the Light chip and the Dark chip each point their own
 // mode, and picking for one never moves the other (the owner's, 17 November 2026). A theme saved before, with one name for
 // both modes, still reads as both.

@@ -170,14 +170,17 @@
   var litQueued = false; col.addEventListener('scroll', function () { if (!litQueued) { litQueued = true; requestAnimationFrame(function () { litQueued = false; lit(); }); } }, { passive: true });
   // The label over every page's title is its area's name, as the menu lists it: Status says System, a component
   // Components (the owner's, 1 December 2026). A page drawn later is labelled as it appears.
+  var SMALL = window.matchMedia ? matchMedia('(max-width: 720px)') : null;
   var labelPage = function () {
     var a = areaOf(pageId()), main = document.getElementById('cc-main'); if (!a || !main) return;
     // A component's or a template's page says where it sits, Foundations / Components, its last step a link back to
     // the cards (the owner's, 3 December 2026).
     var p = parentOf(pageId()), pl = p === 'components' ? 'Components' : p === 'templates' ? 'Templates' : '';
-    var html = p ? esc(a.label) + '<span class="cc-crumb-sep" aria-hidden="true">/</span><a class="cc-crumb-link" href="#' + p + '">' + esc(pl) + '</a>' : esc(a.label);
+    // On a phone only what it belongs to, as plain words: Components, never the way there (the owner's, 26 December 2026).
+    var html = SMALL && SMALL.matches ? esc(pl || a.label) : p ? esc(a.label) + '<span class="cc-crumb-sep" aria-hidden="true">/</span><a class="cc-crumb-link" href="#' + p + '">' + esc(pl) + '</a>' : esc(a.label);
     Array.prototype.forEach.call(main.querySelectorAll(':scope > section:not([hidden]) .cc-section-badge'), function (b) { if (!b.closest('.cc-panel-head') && b.innerHTML !== html) b.innerHTML = html; });
   };
+  if (SMALL && SMALL.addEventListener) SMALL.addEventListener('change', function () { labelPage(); });
   // Labelled the moment the page shows, before it is drawn, so its old label never shows for a frame. A row parked or
   // sorted, a list or a chip drawn again, labels nothing: those are passed over.
   (function () { var main = document.getElementById('cc-main'); if (main && typeof MutationObserver !== 'undefined') new MutationObserver(function (rs) { if (rs.some(function (r) { return !(r.target.nodeType === 1 && r.target.closest('tbody, .cc-select-list, .cc-chips')); })) labelPage(); }).observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); })();

@@ -6,7 +6,7 @@ import { cpSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { asCode, leftOut, optionCases, harnessCases, propsOf, pageColours, loadTypeScript } from '../lib/component-harness.mjs';
+import { asCode, leftOut, optionCases, harnessCases, propsOf, pageColours, loadTypeScript, variantsFromCode } from '../lib/component-harness.mjs';
 import { findChrome } from '../lib/cdp.mjs';
 import { extractOptions } from '../lib/component-source.mjs';
 import { budget, tempDir, jsonFrom } from './helpers.mjs';
@@ -220,4 +220,21 @@ test('a word of Figma\'s that is none of the code\'s own sets nothing, and one t
   assert.deepEqual(asCode({ Align: 'Start' }, api, [{ figma: 'Align', code: 'align', role: 'value', kind: 'enum', values: { Start: 'start', End: 'end' } }]), {}, 'nor one its file writes');
   assert.deepEqual(asCode({ Align: 'End' }, api, [{ figma: 'Align', code: 'align', role: 'value', kind: 'enum', values: { Start: 'start', End: 'end' } }]), { align: 'end' });
   assert.deepEqual(asCode({ align: 'odd' }, api), { align: 'odd' }, 'a case in the code\'s own words is left as asked');
+});
+
+test('a yes/no prop with no default is drawn on, and one named type is read as what it says it is', async () => {
+  const { variantsFromCode } = await import('../lib/component-harness.mjs');
+  const api = { props: { isActive: { type: 'boolean' }, type: { type: 'string', options: ['text', 'email'], default: 'text' }, note: { type: 'string' } } };
+  const text = 'static properties = { isActive: { type: Boolean }, type: { type: String }, note: { type: String } }';
+  const cases = variantsFromCode(api, text);
+  assert.ok(cases.some((c) => c.label === 'isActive=true' && c.props.isActive === true), JSON.stringify(cases));
+  assert.equal(cases[0].props.type, 'text');
+  assert.ok(cases.some((c) => c.label === 'type=email'), JSON.stringify(cases));
+});
+
+test('a name the documentation says is required, empty until a page gives it, is given one', () => {
+  const api = (description) => ({ props: { chartLabel: { type: 'string', default: '', description } } });
+  assert.equal(variantsFromCode(api('What the chart is called (required).'))[0].props.chartLabel, 'ChartLabel');
+  assert.equal(variantsFromCode(api('What the chart is called.'))[0].props.chartLabel, '');
+  assert.equal(variantsFromCode(api('What it is called, not required.'))[0].props.chartLabel, '');
 });

@@ -96,13 +96,8 @@
   // sections). While it has words, a flyout under it shows what matches, in what it is set to look in. Escape clears it.
   var sMount = document.getElementById('cc-search');
   if (sMount) {
-    sMount.innerHTML = DATA.ui && DATA.ui.field ? DATA.ui.field.markup : '<input type="text" class="cc-input">';
-    sMount.insertAdjacentHTML('afterbegin', SEARCH_MARK);
-    var q = sMount.querySelector('input'); q.type = 'search'; q.placeholder = 'Search'; q.setAttribute('aria-label', 'Search the control center'); q.removeAttribute('value');
-    // Its clear button: the page's own (the browser's is hidden), 32px square inside the field, shown while it has words.
-    var qClear = document.createElement('button'); qClear.type = 'button'; qClear.className = 'cc-btn cc-search-clear'; qClear.setAttribute('aria-label', 'Clear the search'); qClear.hidden = true;
-    qClear.innerHTML = CLEAR_MARK;
-    q.insertAdjacentElement('afterend', qClear);
+    sMount.innerHTML = searchParts({ say: 'Search', name: 'Search the control center' });
+    var q = sMount.querySelector('input'), qClear = sMount.querySelector('.cc-search-clear');   // the clear button shown while it has words
     var qClearShow = function () { qClear.hidden = !q.value; };
     q.addEventListener('input', qClearShow);
     qClear.addEventListener('mousedown', function (e) { e.preventDefault(); });
@@ -234,7 +229,7 @@
     btn.setAttribute('aria-labelledby', labelId + ' ' + btn.id);
     // Its name inside it, before the choice (Brand  Acme · Retail), when its label is said for a screen reader only.
     var named = document.getElementById(labelId) || (wrap.parentElement && wrap.parentElement.querySelector('[id="' + labelId + '"]'));   // not on the page yet when drawn
-    btn.innerHTML = (named && named.classList.contains('cc-dd-named') ? '<span class="cc-dd-label" aria-hidden="true">' + esc(named.textContent) + '</span>' : '') + '<span class="cc-dd-value"></span>' + LIST_MARK;
+    btn.innerHTML = (named && named.classList.contains('cc-dd-named') ? '<span class="cc-dd-label" aria-hidden="true">' + esc(named.textContent) + '</span>' : '') + '<span class="cc-dd-value"></span>' + listMark();   // read as it is asked for: the page's own Theme choice is drawn before the constant is set
     var list = document.createElement('div'); list.className = 'cc-select-list'; list.id = id; list.setAttribute('role', 'listbox'); list.setAttribute('aria-labelledby', labelId); list.tabIndex = -1; list.hidden = true;
     var fill = function () {
       list.innerHTML = '';
@@ -335,9 +330,10 @@
     // 300 to 700, so 100..900 was refused and the theme drew in the fallback), and serves what a list names that it has.
     var asked = {};
     var fontNote = document.createElement('p'); fontNote.className = 'cc-mode-diff'; fontNote.setAttribute('aria-live', 'polite'); fontNote.hidden = true;
-    var checkFonts = function (k) {
+    // quiet: its families asked for and nothing said, for a page that draws a brand without choosing it (Themes)
+    var checkFonts = function (k, quiet) {
       var fams = (brandOf(k) || {}).fonts || [];
-      fontNote.hidden = true;
+      if (!quiet) fontNote.hidden = true;
       if (!fams.length || !document.fonts) return;
       var has = function (f) { var t = document.createElement('span'); t.textContent = 'mmmmmmmmmmlli'; t.style.cssText = 'position:absolute;visibility:hidden;font-size:40px;font-family:monospace'; document.body.appendChild(t); var a = t.offsetWidth; t.style.fontFamily = '"' + f + '",monospace'; var b = t.offsetWidth; t.remove(); return a !== b; };
       fams.forEach(function (f) {
@@ -345,7 +341,7 @@
         asked[f] = true;
         var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(f).replace(/%20/g, '+') + ':wght@100;200;300;400;500;600;700;800;900&display=swap'; document.head.appendChild(l);
       });
-      setTimeout(function () {
+      if (!quiet) setTimeout(function () {
         var missing = fams.filter(function (f) { return !has(f) && (BRANDS.embedded || []).indexOf(f) < 0; });
         if (html.getAttribute('data-brand') !== k || !missing.length) return;
         fontNote.textContent = missing.join(' and ') + (missing.length === 1 ? ' is' : ' are') + ' not on this computer or on Google Fonts: its components are drawn in the fallback font.';
@@ -374,7 +370,7 @@
     var bSel = bWrap.querySelector('select');
     bSel.addEventListener('change', function () { setBrand(bSel.value); });
     var bDrop = customSelect(bSel, bId + '-label');
-    BRAND_CTL = { select: bSel, set: setBrand, refresh: bDrop.refresh, sync: bDrop.sync };
+    BRAND_CTL = { fonts: function (k) { brandFonts(); checkFonts(k, true); }, select: bSel, set: setBrand, refresh: bDrop.refresh, sync: bDrop.sync };
     var kept = null; try { kept = localStorage.getItem('cc-brand'); } catch (e) {}
     if (URLQ.get('brand') != null) kept = URLQ.get('brand');   // the address's brand first: a shared link opens in it
     bWrap.appendChild(fontNote);
@@ -733,7 +729,7 @@
     pages: MENU_PAGES, areas: MENU_AREAS,   // the control center's pages and areas (00-start.js), which the menu is laid out from
     rowDetail: function (i) { return ROW_DETAIL[i] || null; },   // a findings row as its table drew it: { r, area } (22-one-table-for-every-issue.js)
     engine: ENGINE,   // what every request starts with
-    esc: esc, whenShort: whenShort, dayShort: dayShort, dayKey: dayKey, atOf: atOf, linkGo: LINK_GO, sysButton: sysButton, menuButton: menuButton, customSelect: customSelect, sidePanelPage: sidePanelPage, themesSoon: themesSoon,
+    esc: esc, releaseTag: releaseTag, whenShort: whenShort, dayShort: dayShort, dayKey: dayKey, atOf: atOf, linkGo: LINK_GO, sysButton: sysButton, menuButton: menuButton, customSelect: customSelect, searchField: searchField, sidePanelPage: sidePanelPage, rowMark: rowMark, ask: askDialog, panelCard: panelCard, cgridItemHTML: cgridItemHTML, cgridHTML: cgridHTML, gridOrTable: gridOrTable, themesSoon: themesSoon,
     tokens: TOKENS, allVars: DATA.allVars || [], mixedAway: DATA.mixedAway || [], brands: BRANDS, title: DATA.title || '', components: COMPONENTS,
     // A component's markup as the page draws it: its first rendering (the code's own), else the markup read from it.
     markupOf: function (c) { return (c && c.renders && c.renders[0] && c.renders[0].markup) || (c && c.markup) || ''; },
@@ -744,6 +740,7 @@
     underTitle: underTitle,   // what sticks under a page's title measured again (00-start.js): every frame while the title eases (38)
     redraw: function () { redrawAll(); },   // every page drawn again: a module's theme applied over the brand   // the page's own marks, so a module draws them alike
     brandChoice: BRAND_CTL,   // the Theme choice: { select, set(brand), refresh(), sync() }, when the system has brands
+    products: DATA.productList || [], noFigma: !!DATA.noFigma,
     screens: DATA.showroom || [],
     drawScreen: function (s, box) {
       if (!s || !s.markup || typeof drawAt !== 'function') return null;
@@ -753,6 +750,8 @@
       var fit = drawAt(s, el, box); fit();
       return { el: el, fit: fit };
     },
+    // Every source Activity lists, for its Info and for Ask: its name, what it brings and its tag
+    logSources: Object.keys(LOG_SOURCE).map(function (k) { return { key: k, name: LOG_SOURCE[k], brings: LOG_BRINGS[k] || '' }; }), logTag: logTag,
     foundRules: function () { return RULE_ROWS ? RULE_ROWS() : []; },   // the rules the search finds
     openPanel: function (o) {
       var m = panelShell(o.id || 'cc-module-panel', o.title || 'Panel');

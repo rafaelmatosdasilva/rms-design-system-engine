@@ -55,7 +55,7 @@ test('a table filtered to nothing: the head goes with the rows, and one line say
     assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#rules .cc-cx-table tbody tr')`, { attempts: 200 }), true, 'the Rules table has its rows');
     const shown = () => run(`[...document.querySelectorAll('#rules .cc-cx-table tbody tr')].filter((tr) => !tr.hidden).length`);
     const headGone = () => run(`document.querySelector('#rules .cc-cx-table').tHead.hidden`);
-    const note = () => run(`(() => { const p = document.querySelector('#rules .cc-none'); return p && !p.hidden ? p.innerText.replace(/\\s+/g, ' ').trim() : null; })()`);
+    const note = () => run(`(() => { const p = document.querySelector('#rules .cc-none'); return p && p.getClientRects().length ? p.innerText.replace(/\\s+/g, ' ').trim() : null; })()`);   // drawn, not only marked: a note put away once stayed on the page
     const all = await shown();
     assert.ok(all > 1, 'rows to filter');
     assert.equal(await headGone(), false, 'the head is there while rows are');

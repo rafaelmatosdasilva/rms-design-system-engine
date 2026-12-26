@@ -60,10 +60,10 @@ test('a decision asked for in words goes to --decision with what was ruled out a
 
 test('History: one table of the code\'s changes, Figma\'s, the intent layer\'s and the decisions, each row tagged, a chip each type', async () => {
   const tpl = templateText();
-  for (const [chip, type] of [['code', 'Code'], ['figma', 'Figma'], ['intent', 'Intent layer'], ['contracts', 'Contracts']]) assert.ok(tpl.includes(`'${chip}', '${type}'`), chip);
+  assert.match(tpl, /var kinds = Object\.keys\(LOG_SOURCE\)\.map\(/, 'a chip each source, from that one list');
   assert.match(tpl, /add\(d\.at, 'decisions', type,/, 'a decision, tagged as one');
   assert.match(tpl, /'<tr data-chip="' \+ x\.chip \+ '"'/, 'every row says its type for the chips');
-  assert.match(tpl, /\[\['code', 'Code'\], \['figma', 'Figma'\], \['intent', 'Intent layer'\], \['contracts', 'Contracts'\], \['docs', 'Documentation'\], \['decisions', 'Decisions'\], \['requests', 'Requests'\], \['audit', 'Audit'\], \['products', 'Products'\], \['themes', 'Themes'\]\]/);
+  assert.match(tpl, /var LOG_SOURCE = \{ code: 'Code', figma: 'Figma', intent: 'Intent layer', contracts: 'Contracts', docs: 'Documentation', decisions: 'Decisions', requests: 'Requests', audit: 'Audit', products: 'Products', themes: 'Themes' \};/, 'every source and its name, said once');
   assert.doesNotMatch(tpl, /box\.innerHTML = order\.map/, 'one table, never a card per release');
 });
 
@@ -142,12 +142,13 @@ test('the Decisions page finds a name in its Affects list: a search in the list 
   assert.match(tpl, /\{ key: 'by', label: 'Decided by', multi: true, find: true \}/);
   assert.match(tpl, /data-f-by="' \+ esc\(d\.by \|\| 'Not known'\)/);
   // The field is the combobox and the values its listbox, so the list holds options only.
-  assert.match(tpl, /role="combobox" aria-expanded="true" aria-controls="' \+ id \+ '-list"[^\n]*data-dd-find>[^\n]*<\/span><span class="cc-dd-found" id="' \+ id \+ '-list" role="listbox"/);
+  assert.match(tpl, /' \+ ddFind\(id, c\.label\) \+ '<span class="cc-dd-found" id="' \+ id \+ '-list" role="listbox"/);
+  assert.match(tpl, /function ddFind\(id, name\) \{ return searchField\(\{[^\n]*role="combobox" aria-expanded="true" aria-controls="' \+ esc\(id\) \+ '-list"[^\n]*data-dd-find/);
   // Its X is the one every search field has, shown once something is typed.
-  assert.match(tpl, /data-dd-find><button type="button" class="cc-btn cc-search-clear" aria-label="Clear the search" hidden>' \+ CLEAR_MARK/);
+  assert.match(tpl, /class="cc-btn cc-search-clear" aria-label="Clear the search"' \+ \(o\.clear \? ' ' \+ o\.clear : ''\) \+ ' hidden>' \+ CLEAR_MARK/);
   assert.match(tpl, /if \(clr\) clr\.hidden = !w;/);
   // On a phone the list the page placed under its chip stays there while it is open, whatever is typed in it.
-  assert.match(tpl, /\(list\.classList\.contains\('cc-list-placed'\) \|\| row\.scrollWidth > row\.clientWidth \+ 1\)/);
+  assert.match(tpl, /scrolls = function \(r\) \{ return r && \/auto\|scroll\/\.test\(getComputedStyle\(r\)\.overflowX\); \}[\s\S]{0,600}?if \(open && scrolls\(row\)\) \{/, 'a list open in a row that scrolls is placed over the page, whether or not the row overflows');
   // The keys move through what the search leaves. All is no result: it goes while something is typed.
   assert.match(tpl, /if \(w && \(k === 0 \|\| !findsIn\(o\.firstElementChild\.textContent, w\)\)\) o\.setAttribute\('data-find-out', ''\)/);
   assert.match(tpl, /var move = function \(from, step\) \{ var i = from \+ step; while \(opts\[i\] && !shown\(opts\[i\]\)\) i \+= step;/);

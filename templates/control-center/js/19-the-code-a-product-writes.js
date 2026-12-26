@@ -177,6 +177,8 @@
     if (words && !(put || []).some(function (x) { return x.f.slot === 'default' || x.f.slot === 'children'; })) inside.push(words);
     else if (c.codeText && !governed && !(put || []).some(function (x) { return x.f.slot === 'default'; })) inside.push(c.codeText);
     else if ((holds || (c.codeLeft || []).indexOf('children') >= 0) && !(put || []).some(function (x) { return x.f.slot === 'default' || x.f.slot === 'children'; }) && !attrs.some(function (a) { return /^children[={]/.test(a || ''); })) inside.push(syn === 'jsx' ? '{…}' : '…');
+    // The words its build put in a slot of its own (a panel's header), as the preview has them.
+    Object.keys(c.codeSlots || {}).forEach(function (n) { if (!(put || []).some(function (x) { return x.f.slot === n; })) inside.push('<span slot="' + n + '">' + attrText(c.codeSlots[n]).replace(/</g, '&lt;') + '</span>'); });
     attrs = attrs.filter(Boolean);
     // A custom element is written with its attributes, each by the name it reads (hide-label for hideLabel). One with none
     // is set as a property, and a switch left off as it starts is not said.

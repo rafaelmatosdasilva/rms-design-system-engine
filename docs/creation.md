@@ -1,6 +1,6 @@
 # Creation
 
-How the engine makes new themes of your system, and builds prototypes with your real components. What each part promises, and what to ask for it, is on the [features page](features.md#creation). All pages: [technical documentation](README.md).
+How the engine makes new themes of your system, and builds prototypes with your real components. What each part promises, and what to ask for it, is on the [features page](features.md). All pages: [technical documentation](README.md).
 
 **On this page**
 
@@ -21,6 +21,21 @@ The theme editor is built into every control center the engine builds, and needs
 - In a system with themes of its own, the Theme choice lists **Create new theme…** last. It unfolds into its four starts.
 - In a system with no themes, a **+** button beside the mode switches opens the same four starts.
 - Each theme you made is listed in the Theme choice too, with a pencil to edit it and a bin to delete it.
+
+### The Themes page
+
+**Brand › Themes** lists every theme of the system, as a grid or a table, as soon as there is more than one.
+
+- **A picture of each.** Drawn from the theme's own tokens: its main colour, secondary and neutrals, letters, corners, shadow, selected state, and the colours for yes and no. It turns with the page's light and dark. A line, a shadow or a corner shows only where your system has a token for it.
+- **What it changes.** The number of tokens that differ from the system's own. Click it for the list, each value before and after.
+- **Its products.** The products that use it, when they say their theme.
+- **Its tokens as files.** Any theme's, without choosing it first, in the formats the Tokens page gives.
+
+Where the theme editor is on, the page also makes and keeps themes:
+
+- **New theme** (the **+** button) starts from a theme you have, or from one of the four starts.
+- **Edit**, **Rename** and **Delete** are for the themes made here, never for the ones your system's code gives. **Undo** brings back a theme you deleted.
+- **New theme from this** opens the form with what that theme sets. The new one remembers which theme it came from, and follows nothing of it afterwards.
 
 ### The four starts
 
@@ -1302,6 +1317,10 @@ The full options are in [the reference](../reference/usage.md) (`--spec`).
 ## Generate in code from a prompt
 
 The same spec Figma is built from, written as a component file the way your own components are.
+
+### Not only components
+
+A template, a pattern or a page is written too, its tags nested the way the spec nests them, and each part that is one of your components is written as its own tag.
 
 ### What it follows
 

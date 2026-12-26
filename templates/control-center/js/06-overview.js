@@ -2,6 +2,20 @@
   // search, as the token map opened at its address is, has it too: the owner's, 7 December 2026).
   var SEARCH_MARK = '<svg class="cc-search-mark" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M7 11.33a4.33 4.33 0 1 0 0-8.66 4.33 4.33 0 0 0 0 8.66Zm3.07-1.26L13.5 13.5"/></svg>';
   var CLEAR_MARK = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M5.9 5.9l4.2 4.2M10.1 5.9l-4.2 4.2"/></svg>';
+  // Every search on the page is this field (the owner's rule, 26 December 2026): its mark, its box and its clear button,
+  // told apart only by what they are for (test/one-implementation.test.mjs holds every search to it).
+  // say: its placeholder, and its name unless `name` gives a fuller one · cls: a class of its own on the field · input and
+  // clear: attributes on its box and its button · hidden: drawn closed (a column's, until its mark is pressed).
+  function searchField(o) {
+    return '<span class="cc-search-field' + (o.cls ? ' ' + o.cls : '') + '" role="search"' + (o.hidden ? ' hidden' : '') + '>' + searchParts(o) + '</span>';
+  }
+  // What the field holds, for the page's own search, whose field (#cc-search) is in the page before its script runs.
+  function searchParts(o) {
+    return SEARCH_MARK + '<input type="search" class="cc-input" placeholder="' + esc(o.say) + '" aria-label="' + esc(o.name || o.say) + '" autocomplete="off" spellcheck="false"' + (o.input ? ' ' + o.input : '') + '>'
+      + '<button type="button" class="cc-btn cc-search-clear" aria-label="Clear the search"' + (o.clear ? ' ' + o.clear : '') + ' hidden>' + CLEAR_MARK + '</button>';
+  }
+  // The search at the top of a filter's list: the field is the combobox, the values under it its listbox.
+  function ddFind(id, name) { return searchField({ say: 'Find in ' + name, cls: 'cc-dd-find', input: 'role="combobox" aria-expanded="true" aria-controls="' + esc(id) + '-list" aria-autocomplete="list" data-dd-find' }); }
   /* ── Overview ─────────────────────────────────────────────────────────────────────────────────────────────── */
   // The menu's first group under its own label, as Foundations and Components are under theirs.
   (function () { var lab = document.createElement('div'); lab.className = 'cc-nav-label'; lab.textContent = 'Audit'; nav.appendChild(lab); })();
@@ -83,7 +97,7 @@
     return '<svg class="cc-motion-curve" viewBox="0 0 40 40" aria-hidden="true"><path class="cc-motion-axis" d="M2 2V38H38"/><path d="M' + x(0) + ' ' + y(0) + 'C' + x(b[0]) + ' ' + y(b[1]) + ' ' + x(b[2]) + ' ' + y(b[3]) + ' ' + x(1) + ' ' + y(1) + '"/></svg>';
   }
   var MOT = DATA.motion || null, motN = MOT ? (MOT.durations || []).length + (MOT.easings || []).length : 0;
-  var motTimings = MOT ? (MOT.overview || []).filter(function (r) { return !r.unused; }).length : 0;
+  var motTimings = MOT ? (MOT.overview || []).filter(function (r) { return !r.unused && !r.elsewhere; }).length : 0;
   // A text style's sample: a line in small letters and capitals with figures and signs, told with the system's own
   // counts (never a project's name), then its capitals and figures.
   var SPECIMEN = (function () {
@@ -103,7 +117,7 @@
   function motionThumb() {
     // The curve the components move with most (else the system's first easing), large, and a dot travelling along it:
     // time across, progress up. Nothing to read: the picture is the motion. Still when less motion is asked for.
-    var top = (MOT.overview || []).filter(function (r) { return !r.unused && r.ms && r.ms <= 10000; }).slice().sort(function (a, b) { return (b.uses || []).length - (a.uses || []).length; })[0];
+    var top = (MOT.overview || []).filter(function (r) { return !r.unused && !r.elsewhere && r.ms && r.ms <= 10000; }).slice().sort(function (a, b) { return (b.uses || []).length - (a.uses || []).length; })[0];
     var b = top ? bezierOf(top.easing) : ((MOT.easings || [])[0] || {}).bezier;
     b = b || [0.25, 0.1, 0.25, 1];
     var X = function (v) { return (12 + v * 176).toFixed(1); }, Y = function (v) { return (108 - v * 96).toFixed(1); };
@@ -126,7 +140,7 @@
   // change shipped in and when that was. Shown in the list alone; the grid's cards stay the picture and the name.
   var rowCells = function (c) {
     var f = factsOf(c), v = f.version && /^Merged/.test(f.version) ? 'Not released' : f.version;
-    return '<span class="cc-card-cell cc-card-ver">' + esc(v || '—') + '</span><span class="cc-card-cell cc-card-upd">' + esc(f.changed ? whenDay(f.changedAt) : '—') + '</span>';
+    return '<span class="cc-card-cell cc-card-ver">' + (releaseTag(v, true) || esc(v || '—')) + '</span><span class="cc-card-cell cc-card-upd">' + esc(f.changed ? whenDay(f.changedAt) : '—') + '</span>';
   };
   var whenDay = function (iso) { return String(when(iso)).replace(/, \d\d:\d\d$/, ''); };
   var famSeen = {}, famFirst = {};
@@ -190,9 +204,9 @@
       if (box) return box;
       box = document.createElement('div'); box.className = 'pg-par-card cc-cards-table'; box.hidden = true;
       var body = Array.prototype.map.call(grid.querySelectorAll(':scope > .cc-card'), function (a) {
-        var cell = function (c) { var x = a.querySelector('.' + c); return x ? x.textContent : ''; }, h = a.querySelector('.cc-cgrid-name, h3');
+        var cell = function (c) { var x = a.querySelector('.' + c); return x ? x.innerHTML : ''; }, h = a.querySelector('.cc-cgrid-name, h3');
         return '<tr class="cc-row-open" tabindex="0" data-href="' + esc(a.getAttribute('href')) + '"><td data-sort-value="' + esc(h ? h.textContent.trim() : '') + '"><span class="cc-row-name"><strong>' + (h ? nameOnly(h) : '') + '</strong></span></td>'
-          + cols.slice(1).map(function (k, i) { return k === 'Status' ? '<td class="cc-row-status" data-sort-value="9">\u2014</td>' : '<td>' + esc(cell(({ Version: 'cc-card-ver', Updated: 'cc-card-upd' })[k] || ['cc-card-ver', 'cc-card-upd'][i]) || '—') + '</td>'; }).join('') + '<td class="cc-row-go">' + rowMark() + '</td></tr>';   // each cell where its column's name is
+          + cols.slice(1).map(function (k, i) { return k === 'Status' ? '<td class="cc-row-status" data-sort-value="9">\u2014</td>' : '<td>' + (cell(({ Version: 'cc-card-ver', Updated: 'cc-card-upd' })[k] || ['cc-card-ver', 'cc-card-upd'][i]) || '—') + '</td>'; }).join('') + '<td class="cc-row-go">' + rowMark() + '</td></tr>';   // each cell where its column's name is
       }).join('');
       box.innerHTML = '<div class="pg-par-scroll"><table class="pg-par-table cc-issues"><thead><tr>' + cols.map(function (k, i) { return '<th' + (i ? '' : ' data-sort-default') + '>' + esc(k) + '</th>'; }).join('') + '<th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>' + body + '</tbody></table></div>';
       grid.insertAdjacentElement('afterend', box);
@@ -770,9 +784,8 @@
     return String(w || '').toLowerCase().split(/[\s\-_\/.]+/).filter(Boolean).every(function (p) { return t.indexOf(p) >= 0 || joined.indexOf(p) >= 0; });
   }
   function columnFind(th, say, o) {
-    var smark = SEARCH_MARK, cmark = CLEAR_MARK;
-    th.insertAdjacentHTML('beforeend', '<button type="button" class="cc-col-find-btn" aria-label="' + esc(say) + '" title="' + esc(say) + '"><span class="cc-col-find-in">' + smark.replace('cc-search-mark', 'cc-col-find-mark') + '</span></button>'
-      + '<span class="cc-search-field cc-col-find" role="search" hidden>' + smark + '<input type="search" class="cc-input" placeholder="' + esc(say) + '" aria-label="' + esc(say) + '" autocomplete="off"><button type="button" class="cc-btn cc-search-clear" aria-label="Clear the search" hidden>' + cmark + '</button></span>');
+    th.insertAdjacentHTML('beforeend', '<button type="button" class="cc-col-find-btn" aria-label="' + esc(say) + '" title="' + esc(say) + '"><span class="cc-col-find-in">' + SEARCH_MARK.replace('cc-search-mark', 'cc-col-find-mark') + '</span></button>'
+      + searchField({ say: say, cls: 'cc-col-find', hidden: true }));
     var open = th.querySelector('.cc-col-find-btn'), field = th.querySelector('.cc-col-find'), q = field.querySelector('input'), clr = field.querySelector('.cc-search-clear');
     var hold = o.hold || function () {}, input = function () { clr.hidden = !q.value.trim(); o.input(q.value.trim().toLowerCase()); };
     // One magnifier, carried across (the owner's, 8 December 2026): opening, the field's box fades in as the mark beside the

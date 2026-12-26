@@ -1,4 +1,4 @@
-// Record design decisions: the two of its counted checks that live in the decisions log itself (decisions.mjs). Each
+// Follow your team's activity: the two of its counted checks that live in the decisions log itself (decisions.mjs). Each
 // gives sentences or flags rather than a kind, so each is named here by a label, and what it gives is mapped to it.
 import { decisionsFrom, decisionView, ruledOutLines } from '../../lib/decisions.mjs';
 
