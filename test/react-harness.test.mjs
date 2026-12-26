@@ -452,9 +452,9 @@ test('a case that leaves its words out is drawn without them, never with the wor
   const dir = beacon('react-silent-'), put = (n, t) => writeFileSync(join(dir, 'src', 'components', n), t);
   put('Cell.jsx', 'export function Cell({ children }) { return <div className="bc-cell">{children}</div>; }');
   put('Cell.stories.jsx', "import { Cell } from './Cell.jsx';\nexport default { component: Cell };\nexport const Default = () => <Cell>Atlas</Cell>;\n");
-  const propsSnap = { Cell: { properties: { 'Show text': { type: 'BOOLEAN', defaultValue: true }, 'Cell text': { type: 'TEXT', defaultValue: 'Content' } } } };
-  const connect = () => ({ tag: 'Cell', props: [{ figma: 'Show text', kind: 'boolean', code: 'default', role: 'condition', slot: true, of: ['Cell text'] }, { figma: 'Cell text', kind: 'string', code: 'default', role: 'value', slot: true }] });
-  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Cell'], { locate: locate(dir), chromePath: CHROME, propsSnap, connect });
+  put('Cell.figma.ts', "// url=https://www.figma.com/design/AbC/Kit?node-id=1-2\n// component=Cell\nimport figma from 'figma';\nconst text = figma.selectedInstance.getBoolean('Show text', { true: figma.selectedInstance.getString('Cell text') });\nexport default { example: figma.code`<Cell>${figma.helpers.react.renderChildren(text)}</Cell>` };\n");
+  const propsSnap = { Cell: { nodeId: '1:2', properties: { 'Show text': { type: 'BOOLEAN', defaultValue: true }, 'Cell text': { type: 'TEXT', defaultValue: 'Content' } } } };
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Cell'], { locate: locate(dir), chromePath: CHROME, propsSnap, max: 4 });
   assert.deepEqual(r.failed, [], r.why);
   assert.deepEqual(r.cases.Cell.map((c) => [c.label, c.markup]).slice(0, 2), [['default', '<div class="bc-cell">Content</div>'], ['Show text=false', '<div class="bc-cell"></div>']]);
 });
