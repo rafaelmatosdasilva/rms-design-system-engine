@@ -128,12 +128,12 @@
     { sel: '.cc-dec-table', title: ['Decision'], key: ['Date'], order: ['Affects', 'Outcome', 'Decided by', 'Area'] },
     { sel: '.cc-proto-table', title: ['Prototype'], key: ['Status'], order: ['Product', 'Asked on', 'Source', 'System version', 'Asked by'] },
     { sel: '.cc-req-table', title: ['Need'], key: ['Status'], order: ['Decision', 'Asked by'] },
-    { sel: '.cc-prod-table', title: ['Product'], key: ['Release'], order: ['Version', 'Last updated', 'Components', 'Findings'] },
+    { sel: '.cc-prod-table', title: ['Product'], key: ['Release'], order: ['Version', 'Theme', 'Last updated'] },
     { sel: '.cc-matrix', title: ['Component'], key: ['Parity'], order: ['Accessibility', 'Figma', 'Code', 'Documentation', 'Last checked'] },
     { sel: '.cc-a11y-table', title: ['Affects', 'Component', 'WCAG'], key: ['Status'], order: ['WCAG', 'Who acts', 'Task nr', 'Last checked'] },
     { sel: '.cc-log', title: ['Affects'], key: ['Date'], order: ['Source', 'Action', 'Author'] },
     { sel: '.cc-ty-table table', title: ['Style'], key: ['Preview'], order: ['Size', 'Line height', 'Weight', 'Letter spacing', 'Case'], keepGo: true },   // Typography: on a small screen its style and sample, the row's panel the rest (the owner's, 3 December 2026)
-    { sel: '.cc-cards-table table', title: ['Component', 'Template', 'Name'], key: ['Status'], order: ['Version', 'Updated'] },   // Components and Templates as a list (the owner's, 3 December 2026); with no Status column, its version stays
+    { sel: '.cc-cards-table table', title: ['Component', 'Template', 'Name'], key: ['Updated'], order: ['Status', 'Version'], phone: true },   // Components and Templates as a list (the owner's, 3 December 2026), a phone's its name and its day alone (26 December 2026)
     { sel: '.cc-usage-most', title: ['Name'], key: ['Times used'], order: ['Version', 'Changed by', 'Used by', 'Type'] },   // Usage: its kind goes first, never which products change it
     { sel: '.cc-issues', title: ['What to do', 'What happens', 'When', 'Type', 'Where'], key: ['Status'], order: ['Where', 'WCAG', 'Level', 'Figma', 'Code', 'What changes', 'Who acts', 'Open since', 'Task nr', 'Last checked'] },
     { sel: '.cc-token-card:not(.cc-tk-table) table', title: ['Name'], key: ['Preview', 'Value'], order: [] },   // the Tokens table keeps every mode (the owner's, 1 December 2026: a mode was dropped)
@@ -154,7 +154,7 @@
     Array.prototype.forEach.call(head.cells, function (c) { cols.push({ i: at, span: c.colSpan || 1, name: fitName(c), go: fitIsGo(c), th: c }); at += c.colSpan || 1; });
     if (cols.length < 3 || cols.some(function (c) { return c.span > 1; })) return null;   // nothing to drop, or a head of its own shape
     var spec = FIT_SPECS.filter(function (s) { try { return t.matches(s.sel); } catch (e) { return false; } })[0];
-    t._fitKeepGo = !!spec.keepGo;   // its arrow column kept whatever the room: the sample it sits beside gives way (Typography, the owner's, 9 December 2026)
+    t._fitPhone = !!spec.phone; t._fitKeepGo = !!spec.keepGo;   // its arrow column kept whatever the room: the sample it sits beside gives way (Typography, the owner's, 9 December 2026)
     var low = function (n) { return String(n).toLowerCase(); };
     var named = function (n) { return cols.filter(function (c) { return !c.go && low(c.name) === low(n); })[0]; };
     var out = [], take = function (c, keep) { if (c && out.indexOf(c) < 0) { c.keep = keep; out.push(c); } };
@@ -217,27 +217,29 @@
     t.classList.add('cc-fit'); t.classList.remove('cc-fit-cut', 'cc-fit-tight', 'cc-fit-go-off');
     Array.prototype.forEach.call(t.querySelectorAll('.cc-fit-last'), function (c) { c.classList.remove('cc-fit-last'); });
     fitCells(t, ranks[0], function (c) { if (c.tagName !== 'COL') c.classList.add('cc-fit-title'); });
-    var room = box.clientWidth, off = 0;
+    // Its room is read each time, never once: with every column shown the rows grow, the page's scroll bar comes and its room
+    // shrinks, and once some columns go the bar goes too. Against the room read first, every column but two was dropped for it.
+    var over = function () { return t.offsetWidth > box.clientWidth + 1; }, off = 0, bare = t._fitPhone && matchMedia('(max-width: 720px)').matches;   // bare: only what always shows
     // Too wide for its box, or what a cell says running into the next one in columns made to fit.
-    for (var k = ranks.length - 1; k >= 0 && (t.offsetWidth > room + 1 || fitSpills(t)); k--) {
+    for (var k = ranks.length - 1; k >= 0 && (bare || over() || fitSpills(t)); k--) {
       if (ranks[k].keep) continue;
       fitCells(t, ranks[k], function (c) { c.classList.add('cc-col-off'); });
       off++;
     }
     // Still too wide with only what matters: the arrow column gives its room up, its arrow drawn at the row's end instead.
     var goCol = ranks.filter(function (c) { return c.go; })[0];
-    if (goCol && !t._fitKeepGo && t.offsetWidth > room + 1) { fitCells(t, goCol, function (c) { c.classList.add('cc-col-off'); }); off++; t.classList.add('cc-fit-go-off'); }
+    if (goCol && !t._fitKeepGo && over()) { fitCells(t, goCol, function (c) { c.classList.add('cc-col-off'); }); off++; t.classList.add('cc-fit-go-off'); }
     // The last column shown ends the row: its corner rounded, its arrow when the table has no arrow column of its own.
     var lastCol = ranks.filter(function (c) { return !c.th.classList.contains('cc-col-off'); }).sort(function (a, b) { return b.i - a.i; })[0];
     if (lastCol) fitCells(t, lastCol, function (c) { if (c.tagName !== 'COL') c.classList.add('cc-fit-last'); });
     t.classList.toggle('cc-fit-has-go', ranks.some(function (c) { return c.go; }));
     if (off) t.classList.add('cc-fit-cut');
     // Its important columns alone still wider than its box (a long word, its borders): their words break where they must.
-    t.classList.toggle('cc-fit-tight', t.offsetWidth > room + 1);
+    t.classList.toggle('cc-fit-tight', over());
     // A row across the whole table (a group's name) spans what is left.
     var shown = ranks.length - off, width = sortWidth(t);
     Array.prototype.forEach.call(t.rows, function (tr) { if (tr.cells.length !== 1) return; var c = tr.cells[0]; var was = +(c.getAttribute('data-fit-span') || c.colSpan || 1); if (was >= width && width > 1) { c.setAttribute('data-fit-span', was); c.colSpan = shown; } });
-    t._fitW = room; t._fitFonts = !!(document.fonts && document.fonts.status === 'loaded');   // fitted with the fonts in: their arrival changes nothing for it
+    t._fitW = box.clientWidth; t._fitFonts = !!(document.fonts && document.fonts.status === 'loaded');   // fitted with the fonts in: their arrival changes nothing for it
   }
   var fitRO = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(function (es) {
     es.forEach(function (e) {
@@ -300,7 +302,7 @@
   // A row of tabs or chips that scrolls sideways (a phone, a tablet) fades at the side where more of it is, so what is
   // cut reads as more to swipe to. The list a chip opens in such a row is placed by the page under its chip, so the row
   // never cuts it, and follows the chip as the page or the row scrolls. A row that does not scroll is left as it is.
-  var EDGE_SEL = '.pg-areas-scroll, .cc-chips, .pg-par-filter, .cc-swipe';
+  var EDGE_SEL = '.pg-areas-scroll, .cc-chips, .pg-par-filter, .cc-swipe, :is(.cc-tk-filter, .cc-todo-sum):has(> .cc-view-switch)';
   function edgeMarks(el) {
     var more = el.scrollWidth > el.clientWidth + 1, x = Math.abs(el.scrollLeft);
     el.classList.toggle('cc-more-start', more && x > 1);
@@ -320,9 +322,10 @@
   function chipListsPlace(again) {
     Array.prototype.forEach.call(document.querySelectorAll('.cc-chip-dd > .cc-chip--menu'), function (btn) {
       var list = document.getElementById(btn.getAttribute('aria-controls')); if (!list) return;
-      var row = btn.closest(EDGE_SEL), open = btn.getAttribute('aria-expanded') === 'true' && !list.hidden;
+      var scrolls = function (r) { return r && /auto|scroll/.test(getComputedStyle(r).overflowX); }, row = btn.closest(EDGE_SEL); if (row && !scrolls(row) && row.parentElement) row = row.parentElement.closest(EDGE_SEL);   // the filters alone, or with the view switch beside them on a phone
+      var open = btn.getAttribute('aria-expanded') === 'true' && !list.hidden;
       if (again === true && list.classList.contains('cc-list-placed')) { list.classList.remove('cc-list-placed'); list.style.top = list.style.left = ''; }
-      if (open && row && /auto|scroll/.test(getComputedStyle(row).overflowX)) {
+      if (open && scrolls(row)) {
         var r = btn.getBoundingClientRect(); list.classList.add('cc-list-placed');
         list.style.top = (r.bottom + 4) + 'px'; list.style.left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - list.offsetWidth - 8)) + 'px';
       } else if (list.classList.contains('cc-list-placed')) { list.classList.remove('cc-list-placed'); list.style.top = list.style.left = ''; }

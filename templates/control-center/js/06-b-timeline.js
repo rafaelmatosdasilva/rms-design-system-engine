@@ -38,7 +38,7 @@
   function logLead(said, more, why, who, date) {
     var ln = function (h) { return '<p class="cc-il-line">' + h + '</p>'; };
     return panelCard('What', (said ? '<p class="cc-il-line tl-lead">' + said + '</p>' : '') + (more || '') + logFact('Why', why ? ln(esc(capital(why).replace(/\.?$/, '.'))) : '') +
-      '<div class="tl-facts">' + (who === null ? '' : logFact('Author', ln(who && who.length ? esc(who.join(', ')) : '<span class="pg-dim">Not known</span>'))) + logFact('Date', ln(date ? esc(date) : '<span class="pg-dim">Not known</span>')) + '</div>', { lead: true });
+      '<div class="tl-facts">' + (who === null ? '' : logFact('Author', ln(who && who.length ? esc(who.join(', ')) : '<span class="pg-dim">Not known</span>') + (who && who.length && who.every(function (n) { return /^(Scheduled a|A)utomation$/.test(n); }) ? ln('<span class="pg-dim">An automatic job made this change, not a person.</span>') : ''))) + logFact('Date', ln(date ? esc(date) : '<span class="pg-dim">Not known</span>')) + '</div>', { lead: true });
   }
   // A related change, pressed in a panel, opens in its place: by the timeline that opened the panel.
   // The tokens kept behind a row's "N more", drawn when it is pressed, in the table and in a change's panel alike.
@@ -359,14 +359,15 @@
     function say() { period.textContent = day(new Date(G.a + S.ms)) + ' – ' + day(new Date(G.b + S.ms - DAY)); }
 
     var lst = bar.querySelector('[data-aff-pick]'), someTokens = ROWS.some(function (x) { return x.tokens; });
-    // What is affected, by kind, at the top of its own filter: the list under it holds only that kind
-    if (lst && someTokens) lst.closest('.cc-dd-found').insertAdjacentHTML('beforebegin', '<span class="tl-kinds">' + segHTML([{ v: '', label: 'Both' }, { v: 'Components', label: 'Components', mark: NAV_MARK.component }, { v: 'Tokens', label: 'Tokens', mark: NAV_MARK.tokens }], 'What is affected') + '</span>');
+    // What is affected, by kind, at the top of its own filter: the search under it finds in that kind, the only one the list holds
+    if (lst && someTokens) lst.closest('.cc-dd-finds').insertAdjacentHTML('afterbegin', '<span class="tl-kinds">' + segHTML([{ v: '', label: 'Both' }, { v: 'Components', label: 'Components', mark: NAV_MARK.component }, { v: 'Tokens', label: 'Tokens', mark: NAV_MARK.tokens }], 'What is affected') + '</span>');
     var kindBox = bar.querySelector('.tl-kinds'), KINDS = ['', 'Components', 'Tokens'];
     if (kindBox) Array.prototype.forEach.call(kindBox.querySelectorAll('button'), function (b, i) { b.setAttribute('data-aff-kind', KINDS[i]); });
     function kinds() {
       if (!kindBox) return; var f = words(), k = kindOf(f.Affects), src = SRC[f.Source];
       if (S.on) bar.querySelector('[data-aff-menu] .cc-chip-n').innerHTML = f.Affects === 'All' ? '' : countHTML(it.filter(function (o) { return affIt(f.Affects, o) && (!src || o.src === src) && byWho(o); }).length);
       Array.prototype.forEach.call(kindBox.querySelectorAll('[data-aff-kind]'), function (b) { var on = String(b.getAttribute('data-aff-kind') === k); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); });
+      findSay(k);
       // Counted once for every name: a system can have moved thousands of tokens
       var of = Object.create(null), any = 0, plus = function (n) { of[n] = (of[n] || 0) + 1; };
       if (S.on) it.forEach(function (o) { if (src && o.src !== src || !byWho(o)) return; if (affIn(k || 'All', o.c)) any++; plus(o.c); if (o.c !== 'Tokens') return; var had = Object.create(null); o.l.forEach(function (x) { x.toks.forEach(function (n) { if (!had[n]) { had[n] = 1; if (isTok(n)) plus(n); } }); }); });
@@ -374,6 +375,11 @@
         var n = op.getAttribute('data-aff-pick'), c = n ? of[n] || 0 : any;
         op.classList.toggle('tl-not', !!k && !!n && kindOf(n) !== k); if (S.on) { op.querySelector('.cc-count').outerHTML = countHTML(c); op.hidden = !!n && !c; }
       });
+    }
+    // The search says what it finds in, and what was typed is looked for again in the kind chosen
+    function findSay(k) {
+      var fd = bar.querySelector('[data-aff-menu] ~ .cc-dd-finds [data-dd-find]'), t = 'Find in ' + (k || 'Affects'); if (!fd || fd.placeholder === t) return;
+      fd.placeholder = t; fd.setAttribute('aria-label', t); if (fd.value.trim()) fd.dispatchEvent(new Event('input', { bubbles: true }));
     }
     // ── From one scale to the next, in one movement: every change and date travels from where it stood to where it
     // now stands, the rows grow or shrink, and the dates of the scale before fade out as the new ones fade in ──
@@ -579,8 +585,8 @@
       if (e.target.closest('[data-pb-clear]')) S.who = S.st = '';
       setTimeout(redraw, 0);
     }, true);
-    // The search and the kinds stay in sight while the names under them scroll
-    function fitFind() { var l = kindBox && kindBox.closest('.cc-select-list'), fd = l && l.querySelector('.cc-dd-find'); if (fd && fd.offsetHeight) { l.style.setProperty('--tl-find', fd.offsetHeight + 'px'); l.style.scrollPaddingTop = fd.offsetHeight + kindBox.offsetHeight + 'px'; } }
+    // The kinds and the search stay in sight while the names under them scroll
+    function fitFind() { var l = kindBox && kindBox.closest('.cc-select-list'), fd = l && l.querySelector('.cc-dd-find'); if (fd && fd.offsetHeight) { l.style.setProperty('--tl-kinds', kindBox.offsetHeight + 'px'); l.style.scrollPaddingTop = fd.offsetHeight + kindBox.offsetHeight + 'px'; } }
     tl.addEventListener('click', function (e) {
       var b = e.target.closest('button'), rw = e.target.closest('.tl-row'); if (!b) { if (rw && !e.target.closest('a')) openAll(rw.getAttribute('aria-label'), rw); return; }
       if (b.hasAttribute('data-tl-sort')) resort();

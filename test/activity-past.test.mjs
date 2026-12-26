@@ -53,7 +53,7 @@ test('a product says each version it took and each component the first time, and
     r.commit('2026-05-03', { 'src/page.html': '<div class="chip">a</div>\n<div class="big card">b</div>\n' }); return r.dir; };
   const one = make('past-a-'), l = productsPast([{ name: 'Harbour', dir: one }, { name: 'The same folder', dir: join(one, '.') }, { name: 'Pier', dir: make('past-b-') }, { name: 'No git', dir: tempDir('past-c-') }], { name: '@example/ds', components: [{ name: 'chip', cls: 'chip' }, { name: 'card', cls: 'card' }] });
   assert.deepEqual(l.filter((e) => e.kind === 'adopted').map((e) => [e.names, e.from ?? null, e.to]), [[['Harbour', 'Pier'], null, 'v1.0.0'], [['Harbour', 'Pier'], 'v1.0.0', 'v1.1.0']]);
-  assert.match(l.find((e) => e.to === 'v1.1.0').by, /pipeline/, 'an account is never a person');
+  assert.match(l.find((e) => e.to === 'v1.1.0').by, /Automation/, 'an account is never a person');
   assert.deepEqual(l.filter((e) => e.kind === 'using' && e.name === 'Pier').map((e) => [e.at.slice(0, 10), e.items]), [['2026-05-01', ['chip']], ['2026-05-03', ['card']]], 'a word in a text is no use');
 });
 

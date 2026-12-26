@@ -199,7 +199,19 @@ test('History filters by what a change affects', { timeout: budget(300000) }, as
     const token = await run(`[...document.querySelectorAll('#history [data-aff-pick]')].map((o) => o.getAttribute('data-aff-pick')).find((n) => /text-default/.test(n))`);
     assert.ok(token, 'the token the commit moved is in the list');
     await run(`document.querySelector('#history [data-aff-menu]').click()`);
+    // The kind is chosen first and the search under it finds in that kind; the list keeps its width whatever is chosen or typed.
+    const box = async () => run(`(() => { const l = document.querySelector('#history .cc-dd-finds'), y = (q) => l.querySelector(q).getBoundingClientRect(); return { w: l.getBoundingClientRect().width, under: y('.cc-dd-find').top >= y('.tl-kinds').bottom - 1, find: l.querySelector('[data-dd-find]').placeholder }; })()`);
+    const both = await box();
+    assert.ok(both.w > 0 && both.under, 'the search is under the kinds'); assert.equal(both.find, 'Find in Affects');
+    await run(`document.querySelector('#history [data-aff-kind="Components"]').click()`);
+    assert.equal(await waitForTrue(send, sessionId, `document.querySelector('#history .cc-dd-finds [data-dd-find]').placeholder === 'Find in Components'`), true);
+    assert.equal((await box()).w, both.w);
     await run(`document.querySelector('#history [data-aff-kind="Tokens"]').click()`);
+    assert.equal(await waitForTrue(send, sessionId, `document.querySelector('#history .cc-dd-finds [data-dd-find]').placeholder === 'Find in Tokens'`), true);
+    assert.equal((await box()).w, both.w);
+    await run(`(() => { const f = document.querySelector('#history .cc-dd-finds [data-dd-find]'); f.value = 'zzz'; f.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    assert.equal((await box()).w, both.w, 'nor when nothing is found');
+    await run(`document.querySelector('#history .cc-dd-finds .cc-search-clear').click()`);
     const listed = await run(`[...document.querySelectorAll('#history [data-aff-pick]')].filter((o) => o.getClientRects().length).map((o) => o.getAttribute('data-aff-pick')).filter(Boolean)`);
     assert.ok(listed.includes(token) && !listed.includes(badge), listed.join(', '));
     await run(`document.querySelector('#history [data-aff-pick="${token}"]').click()`);

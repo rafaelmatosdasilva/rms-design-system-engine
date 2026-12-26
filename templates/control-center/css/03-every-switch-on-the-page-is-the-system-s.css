@@ -80,6 +80,7 @@
    (their size, corners and hover untouched), side by side, centred, the page's separator between two (the owner's,
    8 December 2026: the most basic button, no button made for one place). Whatever holds it only places it. */
 :root { --cc-cell-act: calc(var(--cc-icon-btn) + var(--cc-space-xs)); }   /* one action and the room after it, for what gives the group its room */
+.cc-cell-acts > .cc-btn--table { margin: 0 var(--cc-space-m) 0 0; }   /* apart from the row's arrow, so the two are not one control (the owner's, 26 December 2026) */
 .cc-cell-acts { display: flex; align-items: center; justify-content: flex-end; gap: var(--cc-space-xs); }
 /* The one separator between things in a row (a bar's filters, a cell's actions): a short line in the line's colour,
    centred on the row (the owner's, 8 December 2026: one style, wherever a separator is). */
@@ -143,8 +144,9 @@ tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-cell-acts > .cc-btn--icon
   --cc-cgrid-radius: 0px;                                  /* a tile's corners: square (the owner's, 9 December 2026) */
   --cc-cgrid-edge: var(--cc-line);                         /* a tile's line, and the line over its name */
   --cc-cgrid-edge-hover: var(--cc-text-2);                 /* the line of a tile that opens a page, under the pointer */
-  --cc-cgrid-name-size: var(--cc-s);                       /* the name's size (the owner's, 9 December 2026: bigger) */
-  --cc-cgrid-name-pad: var(--cc-space-m) var(--cc-space-l); /* the room round the name (the owner's, 9 December 2026: more) */
+  --cc-cgrid-name-size: var(--cc-l);                       /* the name's size (the owner's, 9 and 26 December 2026: bigger) */
+  --cc-cgrid-side: calc(var(--cc-space-l) + var(--cc-space-xs)); /* the room at a tile's sides, for its name and what is under it */
+  --cc-cgrid-name-pad: var(--cc-space-l) var(--cc-cgrid-side); /* the room round the name (the owner's, 9 and 26 December 2026: more) */
 }
 .cc-cgrid:not(#cc-none) { grid-template-columns: repeat(auto-fill, minmax(min(var(--cc-cgrid-min), 100%), 1fr)); gap: var(--cc-cgrid-gap); margin: 0; padding: 0; }
 .cc-cgrid:not(.cc-card-grid--list) { display: grid; }

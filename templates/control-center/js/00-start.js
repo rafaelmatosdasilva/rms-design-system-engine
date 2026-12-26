@@ -356,6 +356,21 @@
   // A page opens at its top (route), a reload too: the browser puts back where the person had scrolled only once the
   // page has loaded, after the page has opened at its top, so the page keeps its own place instead.
   try { history.scrollRestoration = 'manual'; } catch (e) { /* an older browser: it keeps its own */ }
+  // A product at its own address (?product=<key>): its built page alone over the whole window, nothing of this page drawn.
+  // It runs in a frame, sandboxed: its scripts run, nothing of this page is theirs. Once hosted somewhere, it is there.
+  var prodKey = /[?&]product=([^&]*)/.exec(location.search);
+  var prodAt = prodKey && (DATA.productList || []).find(function (x) { try { return x.key === decodeURIComponent(prodKey[1]); } catch (err) { return false; } });
+  if (prodAt && prodAt.url) { location.replace(prodAt.url); return; }
+  if (prodAt && prodAt.page != null) {
+    window.stop();   // the rest of this page is never read: it is the product's window now
+    var prodShow = function () {
+      var f = document.createElement('iframe'); f.className = 'cc-product-frame'; f.title = prodAt.name;
+      f.setAttribute('sandbox', 'allow-scripts allow-forms allow-popups allow-downloads'); f.srcdoc = prodAt.page;
+      document.title = prodAt.name; html.classList.add('cc-product', 'cc-ready'); document.body.appendChild(f);
+    };
+    if (!needLater('productPages', prodShow)) prodShow();
+    return;
+  }
   // Opened in the Status page's panel (?embed): the component's page alone, no menu and no bar.
   if (/[?&]embed\b/.test(location.search)) html.classList.add('cc-embed');
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

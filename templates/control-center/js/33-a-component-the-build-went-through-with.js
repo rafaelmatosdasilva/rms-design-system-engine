@@ -963,11 +963,15 @@ var pgSelN = 0;
     (function () {
       var card = sec.querySelector('.pg-preview-card'); if (!card || card.querySelector('.pg-stage-grip')) return;
       // TALL: the most of the window the stage takes, dragged or as it opens.
-      var KEY = 'cc-stage-h:' + location.pathname + ':' + c.name, MIN = 200, TALL = 0.9, max = function () { return Math.max(MIN, Math.round(window.innerHeight * TALL)); };
+      var KEY = 'cc-stage-h:' + location.pathname + ':' + c.name, MIN = 200, TALL = 0.9, want = 0;
+      // Where the props stand under the stage (a phone, a narrow window), the stage leaves their tabs in sight at the
+      // window's foot, dragged or not, so what is under it is always seen and reached (the owner's, 26 December 2026).
+      var under = function () { var seg = card.querySelector('.pg-panel-seg'), col = card.querySelector('.pg-preview-col'); if (!seg || !col || !seg.offsetParent) return 0; var s = seg.getBoundingClientRect(); return s.top >= col.getBoundingClientRect().bottom - 1 ? s.height : 0; };
+      var max = function () { var u = under(); return Math.max(MIN, Math.round(u ? window.innerHeight - (card.getBoundingClientRect().top + (window.scrollY || 0)) - u : window.innerHeight * TALL)); };
       var grip = document.createElement('div'); grip.className = 'pg-stage-grip'; grip.tabIndex = 0;
       grip.setAttribute('role', 'separator'); grip.setAttribute('aria-orientation', 'horizontal'); grip.setAttribute('aria-label', 'Preview height'); grip.setAttribute('aria-valuemin', String(MIN));
       card.appendChild(grip);
-      var set = function (h, keep) { h = Math.max(MIN, Math.min(max(), Math.round(h))); card.style.setProperty('--pg-stage-h', h + 'px'); grip.setAttribute('aria-valuenow', String(h)); if (keep) { try { localStorage.setItem(KEY, String(h)); } catch (e) {} } };
+      var set = function (h, keep) { want = h; h = Math.max(MIN, Math.min(max(), Math.round(h))); card.style.setProperty('--pg-stage-h', h + 'px'); grip.setAttribute('aria-valuenow', String(h)); if (keep) { try { localStorage.setItem(KEY, String(h)); } catch (e) {} } };
       // What the stage and the panel need, whatever height they have now: their bars as they are, the part that grows by
       // what it holds.
       var need = function () {
@@ -981,11 +985,14 @@ var pgSelN = 0;
       var room = function () { var top = card.getBoundingClientRect().top + (window.scrollY || 0); return top > 0 && top < window.innerHeight ? window.innerHeight - top : 0; };
       var saved = null; try { saved = parseFloat(localStorage.getItem(KEY)); } catch (e) {}
       if (saved) set(saved);
-      else { var fit = function () { if (!card.dataset.sized && card.offsetParent) { var r = room(); if (r >= MIN) sec.classList.add('pg-to-edge'); set(r >= MIN ? r : need()); if (r >= MIN) { var over = document.scrollingElement.scrollHeight - window.innerHeight; if (over > 0 && r - over >= MIN) set(r - over); } card.dataset.sized = '1'; } };
+      else { var fit = function () { if (!card.dataset.sized && card.offsetParent) { var r = room(); if (r >= MIN) sec.classList.add('pg-to-edge'); set(r >= MIN ? r : need()); if (r >= MIN) { var over = document.scrollingElement.scrollHeight - window.innerHeight, now = +grip.getAttribute('aria-valuenow'); if (over > 0 && now - over >= MIN) set(now - over); } card.dataset.sized = '1'; } };
         // Sized at its first layout, before it is painted, never drawn at a default height first and then jumping to its
         // own as the page opens (the owner's, 8 December 2026).
         if (window.ResizeObserver) { var firstFit = new ResizeObserver(function () { fit(); if (card.dataset.sized) firstFit.disconnect(); }); firstFit.observe(card); }
         setTimeout(fit, 1200); }
+      // What is over the stage or the window itself changes size: held to the room there is now, the height asked for kept.
+      var again = function () { if (want && card.isConnected && card.offsetParent) set(want); };
+      window.addEventListener('resize', again); offs.push(function () { window.removeEventListener('resize', again); }); if (window.ResizeObserver) new ResizeObserver(again).observe(sec.querySelector('.pg-head') || card); setTimeout(again, 1300);
       grip.addEventListener('pointerdown', function (e) {
         if (e.button !== 0) return; e.preventDefault(); grip.setPointerCapture(e.pointerId); grip.classList.add('is-dragging'); document.documentElement.classList.add('cc-stage-dragging');
         var y0 = e.clientY, h0 = card.getBoundingClientRect().height;
@@ -1154,6 +1161,13 @@ var pgSelN = 0;
     // plain bars that keep their size, so nothing moves as they stick.
     var headRow = sec.querySelector('.pg-head');
     if (headRow) { var headHeight = function () { sec.style.setProperty('--pg-head-h', stuckH(headRow) + 'px'); areasHeight(); }; headHeight(); if (window.ResizeObserver) new ResizeObserver(headHeight).observe(headRow); }
+    // More areas than the row has room for: an arrow at each side where more of them are, since a row cut between two
+    // tabs reads as all there is (the owner's, 26 December 2026). It slides the row on. The keys reach every tab already.
+    var tabStrip = areaBar && areaBar.querySelector('.pg-areas-scroll');
+    if (tabStrip) {
+      tabStrip.insertAdjacentHTML('afterend', [-1, 1].map(function (d) { return '<button type="button" class="cc-btn cc-btn--icon pg-areas-more pg-areas-more--' + (d < 0 ? 'back' : 'on') + '" data-areas-more="' + d + '" tabindex="-1" aria-hidden="true" title="' + (d < 0 ? 'Earlier tabs' : 'More tabs') + '"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="' + (d < 0 ? 'M10 3.5 5.5 8l4.5 4.5' : 'M6 3.5 10.5 8 6 12.5') + '"/></svg></button>'; }).join(''));
+      areaBar.addEventListener('click', function (e) { var b = e.target.closest('[data-areas-more]'); if (b) tabStrip.scrollBy({ left: +b.getAttribute('data-areas-more') * tabStrip.clientWidth * 0.7, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
+    }
     function showArea(v, kept) {
       // The area last chosen, kept for the next component only when that one has it (not every one is built with others).
       // Variants, once an area of its own, is the Playground's list now: a link to it opens the list over the stage.
