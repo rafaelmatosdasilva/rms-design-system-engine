@@ -372,7 +372,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 [How it works](documentation.md#follow-your-teams-activity)
 
 - Every change in one place: a commit to the code, a read of Figma, a page of your docs, a contract, a theme, and a product that moved to another version.
-- Who made each one, when, and the release it shipped in. A change no release holds yet says so by having none.
+- Who made each one, when, and the release it shipped in. A change that is in no release yet shows none.
 - What it changed: each token's value before and after, and the components it touched.
 - As a table or on a timeline, for the whole system or on one component's page, filtered by source, by person and by what it affects.
 - Every decision in four kinds: a choice, an option ruled out, an exception kept on purpose or for now, and a decision confirmed after a change.
