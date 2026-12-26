@@ -2665,17 +2665,29 @@ var pgSelN = 0;
       bareEl.textContent = on ? 'Nothing shows as it is set now. ' + c.name + ' is closed, or empty, until something opens or fills it.' : '';
       bareEl.hidden = !on;
     }
-    if (window.ResizeObserver) new ResizeObserver(function () { sayBare(); }).observe(preview);   // once its page is opened, the first time it is laid out
-    function inspect(e) {
+    // What a component draws past its own box (a row whose cells need more than it has) ends flush with the stage's
+    // scroll: a little room is kept after it, so its last control and its focus ring are seen whole.
+    function roomPast() {
+      preview.classList.remove('pg-preview--past'); if (preview.scrollWidth <= preview.clientWidth + 1) return;
+      var from = preview.getBoundingClientRect().left + preview.clientLeft - preview.scrollLeft, end = 0;
+      Array.prototype.forEach.call(preview.querySelectorAll('*'), function (x) { var r = x.getBoundingClientRect(); if (r.width && r.height) end = Math.max(end, r.right - from); });
+      if (preview.scrollWidth - end >= 12 || end > preview.scrollWidth + 1) return;
+      preview.style.setProperty('--pg-end', Math.ceil(end) + 'px'); preview.classList.add('pg-preview--past');
+    }
+    if (window.ResizeObserver) new ResizeObserver(function () { sayBare(); roomPast(); }).observe(preview);   // once its page is opened, the first time it is laid out
+    function inspect(e, again) {
       if (inspecting && !anatQueued) { anatQueued = true; requestAnimationFrame(function () { anatQueued = false; drawAnatomy(); }); }
       var el = (c.cls && (e.classList.contains(clsName(c)) ? e : e.querySelector(clsSel(clsName(c))))) || e;
+      // Read on its way (a fill that eases in), a value is neither of its two: read again once it has arrived.
+      var easing = again === true || !e.getAnimations ? [] : e.getAnimations({ subtree: true }).filter(function (a) { return window.CSSTransition && a instanceof CSSTransition && a.playState === 'running'; });
+      if (easing.length) Promise.all(easing.map(function (a) { return a.finished.catch(function () {}); })).then(function () { if (lastShown === e && e.isConnected) inspect(e, true); });
       wholeTokens = '<thead><tr><th scope="col">Property</th><th scope="col">Value</th></tr></thead><tbody>' + rowsHTML(lookRows(el, true).concat(partRows(el, c.name))) + '</tbody>';
       lastShown = e;
       if (!(inspecting && anatPicked)) tTokens.innerHTML = wholeTokens;   // a part picked in Inspect keeps its own   // a table with its columns named, its head in view as it scrolls (the owner's, 1 December 2026)
       writeLink(); checkLive(); codeHeight();
       if (!(inspecting && anatPicked)) showCode(e);
       if (!inspecting) drawLayers();
-      nudge();
+      nudge(); roomPast();
       followSize();
       if (WIDTH !== 'fit') renderFrame();
       if (compareOn) requestAnimationFrame(drawCompare);

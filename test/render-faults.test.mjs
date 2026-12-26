@@ -158,6 +158,16 @@ test('a field flush with the foot of a panel that scrolls has its ring cut; a pa
   }
 });
 
+test('a box that clips a little past its edge shows a ring that near, and cuts one further out', { skip, timeout: 120000 }, async () => {
+  const page = `<!doctype html><html><head><style>body{margin:40px;font:16px sans-serif}.box{overflow:clip;width:200px;height:40px;margin:20px}.room{overflow-clip-margin:4px}
+    button{width:200px;height:40px}button:focus{outline:2px solid #06c;outline-offset:1px}.box .far:focus{outline-offset:6px}</style></head><body>
+    <div class="box room"><button>Seen</button></div><div class="box"><button>Cut</button></div><div class="box room"><button class="far">Far</button></div></body></html>`;
+  await withPage(page, async (send, sessionId) => {
+    const r = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'] });
+    assert.deepEqual(r.findings.filter((f) => f.kind === 'clippedring').map((f) => f.text), ['Cut', 'Far']);
+  });
+});
+
 test('a ring drawn mostly over its control, and a control kept to a pixel, have no ring cut', { skip, timeout: 120000 }, async () => {
   const page = `<!doctype html><html><head><style>body{margin:0;font:16px sans-serif}.box{overflow:hidden;width:200px;height:40px}
     .in{width:200px;height:40px}.in:focus{outline:3px solid #06c;outline-offset:-2px}.out:focus{outline:3px solid #06c}.dot{width:1px;height:1px;padding:0;border:0;overflow:hidden}</style></head><body>

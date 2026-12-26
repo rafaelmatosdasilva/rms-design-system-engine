@@ -313,7 +313,8 @@ html.cc-panel-open { padding-right: var(--cc-gutter, 0px); }   /* at every width
 .pg-panel-grip:focus-visible { outline: none; }
 .pg-panel-grip:focus-visible::before { background: var(--cc-accent); height: calc(var(--cc-space-xxl) * 2); }
 :root.cc-panel-dragging, :root.cc-panel-dragging * { cursor: col-resize !important; user-select: none; }
-.pg-preview { min-width: 0; overflow: auto; padding: var(--cc-space-xl); display: flex; align-items: safe center; align-content: safe center; justify-content: safe center; gap: var(--cc-space-m); flex-wrap: wrap; position: relative; isolation: isolate; }   /* a component wider than the stage scrolls inside it, never over the controls */
+.pg-preview { min-width: 0; overflow: auto; scroll-padding: var(--cc-space-m); padding: var(--cc-space-xl); display: flex; align-items: safe center; align-content: safe center; justify-content: safe center; gap: var(--cc-space-m); flex-wrap: wrap; position: relative; isolation: isolate; }   /* a component wider than the stage scrolls inside it, never over the controls */
+.pg-preview--past::after { content: ''; position: absolute; left: var(--pg-end); top: 0; width: var(--cc-space-m); height: 1px; }   /* room after what a component draws past its own box */
 /* A transparency checkerboard over the system's own page surface: a transparent component shows it, an opaque one covers it. */
 /* One stage for every preview (the Playground's, its story, the token editor's), its checker faint (the owner's, 7 December 2026). */
 .pg-preview, .pg-frame, .pg-compare-stage, .cc-wi-view, .cc-cgrid-stage, .pg-preview-col > .pg-story {
