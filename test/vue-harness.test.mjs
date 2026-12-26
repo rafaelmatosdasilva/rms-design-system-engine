@@ -719,12 +719,15 @@ test('a Vue component that draws nothing by itself is drawn as its own story sho
   writeFileSync(join(C, 'HbSteps.vue'), "<script setup>\nimport { provide } from 'vue';\nprovide('steps', { word: 'Pack' });\n</script><template><ol><slot /></ol></template>");
   writeFileSync(join(C, 'HbSteps.stories.js'), "import HbSteps from './HbSteps.vue';\nimport HbStep from './HbStep.vue';\nexport default { component: HbSteps };\nexport const Default = { render: () => ({ components: { HbSteps, HbStep }, template: '<HbSteps><HbStep /></HbSteps>' }) };\n");
   writeFileSync(join(C, 'HbNotice.vue'), '<template><Teleport to="body"><p class="notice">Saved</p></Teleport></template>');
-  const files = { shelf: 'HbShelf.vue', step: 'HbStep.vue', notice: 'HbNotice.vue' };
+  // One that shows nothing, beside a bar the project's own tools put on the page's body.
+  writeFileSync(join(C, 'HbHush.vue'), "<script setup>\nconst bar = document.createElement('div'); bar.id = '__acme-devtools-container__'; bar.innerHTML = '<div class=\"acme-devtools-bar\">Tools</div>'; document.body.append(bar);\n</script><template><!-- quiet --></template>");
+  const files = { shelf: 'HbShelf.vue', step: 'HbStep.vue', notice: 'HbNotice.vue', hush: 'HbHush.vue' };
   const r = await renderedVue(dir, {}, Object.keys(files), { locate: (n) => join(C, files[n]), chromePath: CHROME, max: 4 });
   assert.equal(r.why, undefined, r.why);
-  assert.deepEqual(r.failed, []);
+  assert.deepEqual(r.failed.filter((f) => f.component !== 'hush'), []);
   assert.equal(r.markup.shelf.replace(/<!--[\s\S]*?-->/g, ''), '<div class="shelf"><b class="book">Atlas</b></div>', 'the shelf alone, never what the story puts round it');
   assert.match(r.cases.shelf.find((c) => c.label === 'tall=true').markup, /class="shelf tall"/, 'each case sets its own option over the story');
   assert.equal(r.markup.step, '<li class="step">Pack</li>', 'a part that stops without its whole, inside it');
   assert.match(r.markup.notice, /<p class="notice">Saved<\/p>/, 'one teleported to the page is read in its own box');
+  assert.doesNotMatch(r.markup.hush ?? '', /Tools/, 'a bar of the project\'s own tools is no drawing');
 });

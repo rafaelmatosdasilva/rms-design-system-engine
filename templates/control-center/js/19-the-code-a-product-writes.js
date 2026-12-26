@@ -84,6 +84,8 @@
       if (syn === 'jsx' && name === 'children' && p.type === 'TEXT') { if (v) words = String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;'); return; }   // what goes between its tags, as people write it
       // As the code spells it. A name only Figma has, that no tag could hold (Show icon), is left out.
       if (q) name = q.name; else if (!/^[A-Za-z_][\w:.-]*$/.test(name)) return;
+      // One the project's Code Connect file only reads to say when another prop is written (withPlank, for title).
+      if (!q && !p.fromCode && all.some(function (x) { return x.role === 'condition' && low(x.figma) === low(p.label); }) && !all.some(function (x) { return x.role === 'value' && low(x.figma) === low(p.label); })) return;
       if (!q && !p.fromCode && /^[A-Z]/.test(name) && (api.props || []).length) return;   // Figma's alone: the code declares no such prop
       // At rest it is what the preview was drawn with: what its build gave it, or nothing where it gave nothing.
       if (gave && !p.showsPart && String(p.type === 'BOOLEAN' ? !!v : v) === String(p.type === 'BOOLEAN' ? !!p.default : (p.default == null ? '' : p.default))) {
