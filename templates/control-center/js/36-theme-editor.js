@@ -116,13 +116,14 @@
   var hueGap = function (a, b) { var d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
 
   // The system's own choices, to start from: its families, its radii, its primary and secondary colours.
-  var WEB_FONTS = ['Inter', 'Roboto', 'Open Sans', 'Lato', 'Montserrat', 'Poppins', 'DM Sans', 'Manrope', 'Work Sans', 'IBM Plex Sans', 'Source Sans 3', 'Space Grotesk', 'Nunito', 'Playfair Display', 'Merriweather', 'JetBrains Mono'];
+  var WEB_FONTS = ["Albert Sans", "Alegreya", "Anton", "Archivo", "Archivo Narrow", "Arimo", "Arvo", "Asap", "Atkinson Hyperlegible", "Barlow", "Barlow Condensed", "Be Vietnam Pro", "Bebas Neue", "Besley", "Bitter", "Bricolage Grotesque", "Cabin", "Caveat", "Chivo", "Cormorant Garamond", "Crimson Pro", "DM Mono", "DM Sans", "DM Serif Display", "Dosis", "EB Garamond", "Epilogue", "Exo 2", "Figtree", "Fira Code", "Fira Sans", "Fjalla One", "Fraunces", "Geist", "Geist Mono", "Hanken Grotesk", "Heebo", "Hind", "Inconsolata", "Instrument Sans", "Instrument Serif", "Inter", "Inter Tight", "JetBrains Mono", "Josefin Sans", "Jost", "Kanit", "Karla", "Lato", "Lexend", "Libre Baskerville", "Libre Franklin", "Literata", "Lobster", "Lora", "Manrope", "Merriweather", "Montserrat", "Mukta", "Mulish", "Newsreader", "Noto Sans", "Noto Serif", "Nunito", "Nunito Sans", "Onest", "Open Sans", "Oswald", "Outfit", "Oxygen", "PT Sans", "PT Serif", "Pacifico", "Playfair Display", "Plus Jakarta Sans", "Poppins", "Prompt", "Public Sans", "Quicksand", "Raleway", "Red Hat Display", "Red Hat Text", "Roboto", "Roboto Condensed", "Roboto Mono", "Roboto Serif", "Roboto Slab", "Rubik", "Schibsted Grotesk", "Signika", "Sora", "Source Code Pro", "Source Sans 3", "Source Serif 4", "Space Grotesk", "Space Mono", "Spectral", "Syne", "Titillium Web", "Ubuntu", "Unbounded", "Urbanist", "Varela Round", "Vollkorn", "Work Sans", "Young Serif", "Zilla Slab"];   // checked on Google Fonts, every weight asked for answered
+  var OWN_FONTS = [], DEVICE_FONTS = ['Arial', 'Georgia', 'Helvetica', 'Times New Roman', 'Verdana'];
   var firstFamily = function (css) { return String(css || '').split(',')[0].replace(/["']/g, '').trim(); };
   var families = (function () {
     var out = [], add = function (f) { f = firstFamily(f); if (f && !out.some(function (x) { return x.toLowerCase() === f.toLowerCase(); })) out.push(f); };
     if (T.typeFamily) add(T.typeFamily.value || T.typeFamily.css || T.typeFamily.family);
     (T.typography || []).forEach(function (t) { if (t.family) add(t.family.value || t.family.css); });
-    WEB_FONTS.forEach(add);
+    OWN_FONTS = out.slice(); DEVICE_FONTS.forEach(add); WEB_FONTS.forEach(add);
     return out;   // the system's own first: what a new theme starts from (families[0])
   })();
   // A family drawn as chosen: one the page has no face for (and that is not one every computer has) is loaded from
@@ -158,7 +159,22 @@
     list.forEach(function (b) { byKey[b.key] = b; });
     return [['', 'Standard']].concat(list.map(function (b) { var up = b.parent && byKey[b.parent]; return [b.key, up ? up.name + ' · ' + b.name : b.name]; }));
   })();
-  var PRIMARY = colourToken(/primary/i), SECONDARY = colourToken(/secondary/i);
+  // The main colour is the main button's fill where the system names one, as the Themes page's pictures read it: a text called
+  // primary is the colour of words. Else the best token named for it.
+  var byName = function (res) {
+    for (var i = 0; i < res.length; i++) {
+      var hit = VARS.filter(function (v) { return v.var && res[i].test(v.figma) && hexOf(v.values && v.values[0]); }).sort(function (x, y) { return x.figma.length - y.figma.length; })[0];
+      if (hit) return { v: hit.var, hex: hexOf(hit.values[0]) };
+    }
+    return null;
+  };
+  var PRIMARY = byName([/button-?primary\/(background|bg|fill)(\/default)?(\/colou?r)?$/i, /primary\/(background|bg|fill)/i]) || colourToken(/primary/i), SECONDARY = colourToken(/secondary/i);
+  // The colour of the words on the main colour: a text token beside it (the same component or role), else none.
+  var ON_PRIMARY = (function () {
+    var main = PRIMARY && VARS.filter(function (v) { return v.var === PRIMARY.v; })[0]; if (!main) return null;
+    var up = String(main.figma).split('/').slice(0, -1).join('/') + '/'; if (up === '/') return null;
+    return VARS.filter(function (v) { return v.var && v.var !== PRIMARY.v && v.figma.indexOf(up) === 0 && /(text|label|icon|foreground|content|\bon\b)/i.test(v.figma.slice(up.length)) && !/(hover|press|disabled|focus)/i.test(v.figma) && hexOf(v.values && v.values[0]); })[0] || null;
+  })();
   // The app's background: the token named for it (app, page or canvas background), from every variable the system has.
   var FONT = T.typeFamily && T.typeFamily.var ? { v: T.typeFamily.var } : null;
   // Shadows: the system's switch for them (a shadow …display token, the shortest named) and each shadow's colour token.
@@ -242,21 +258,50 @@
     // One grid, no headings: each component a tile, its name only on hover. A button shows the variants its code renders;
     // what reads in a row (navigation, tables, charts) and a text area take two columns; an overlay stays in its tile.
     var tile = function (name, list, cls) { if (!list.length) return ''; placed.push(name); return '<figure class="cc-spec-tile' + (cls ? ' ' + cls : '') + '" title="' + esc(prettyName(name)) + '">' + list.map(function (m) { return '<div class="cc-spec-stage">' + stripIds(m) + '</div>'; }).join('') + '</figure>'; };
-    var body = '<div class="cc-spec-grid">' + (PLAN.sections || []).map(function (sec) {
-      return sec.components.map(function (c) {
-        var m = marks(c), wide = /^(navigation|data)$/.test(sec.key) || /text ?area/i.test(c);
-        return sec.key === 'actions' ? tile(c, m.slice(0, 4), 'is-buttons') : tile(c, m.slice(0, 1), (sec.overlays || []).indexOf(c) >= 0 ? 'is-overlay' : wide ? 'is-wide' : '');
-      }).join('');
-    }).join('') + '</div>';
+    // Everything at once is a composed page: a cover (the type and the colours), a few lines of text, a row of small
+    // parts, then groups packed into columns that end together, so no hole is left. A surface (a modal, a card, a
+    // toast) stands on the page by itself, and small controls share a card. One tile a component is kept for what a
+    // single token changes.
+    var over = []; (PLAN.sections || []).forEach(function (x) { over = over.concat(x.overlays || []); });
+    (CC.components || []).forEach(function (c) { tile(c.name, codeMarkups(c).slice(0, 4), ''); });
     if (!placed.length) return null;
+    var flat = function (n) { return String(n).toLowerCase().replace(/[^a-z]/g, ''); };
+    // A row a product fills as it runs is an empty shell in its code: no words, or an icon's place with no icon. Never a sample.
+    var whole = function (m) {
+      var d = document.createElement('div'); d.innerHTML = m; if (d.textContent.trim().length < 2 && !d.querySelector('svg,input,img')) return false;
+      return !Array.prototype.some.call(d.querySelectorAll('button,[class*="title"],[class*="label"]'), function (x) { return !x.closest('svg') && !x.textContent.trim() && !x.querySelector('svg,img,input'); }) &&
+        !Array.prototype.some.call(d.querySelectorAll('svg'), function (x) { return !x.children.length || Array.prototype.some.call(x.querySelectorAll('use'), function (u) { return !/#.+/.test(u.getAttribute('href') || u.getAttribute('xlink:href') || ''); }); });
+    };
+    // What goes together, by the words a component's name holds in any system: [a card of small parts, the kinds, how many
+    // components of a kind, how many looks of each]. A component is placed once, in the first kind that names it.
+    var used = {}, kind = function (re, comps, looks) {
+      return (CC.components || []).filter(function (c) { return !used[c.name] && over.indexOf(c.name) < 0 && re.test(flat(c.name)); }).slice(0, comps).map(function (c) {
+        var l = codeMarkups(c).filter(whole).slice(0, looks); if (!l.length) return ''; used[c.name] = 1;
+        return l.map(function (m) { return '<div class="cc-spec-stage">' + stripIds(m) + '</div>'; }).join('');
+      }).join('');
+    };
+    var strip = kind(/^(?!.*(group|list|bar|segment|radio|icon)).*button/, 5, 3) + kind(/(badge|chip|tag|pill)$/, 2, 3);
+    var GROUPS = [
+      ['is-card', [[/(segment|tabs?$|actionbar|toolbar|statusbar|breadcrumb|pagination)/, 4, 1]]],
+      ['is-card', [[/(radio|checkbox|switch|toggle|slider)/, 4, 2]]],
+      ['is-card', [[/(input|textfield|textarea|select|search|combobox)/, 3, 2]]],
+      ['is-card', [[/^list|(list|menu|group|item|row)$/, 3, 3]]],
+      ['is-card', [[/(empty|avatar|progress|loader|spinner|skeleton)/, 3, 1]]],
+      ['', [[/(modal|dialog|sheet)$/, 1, 1]]], ['', [[/card/, 1, 1]]], ['', [[/(toast|snackbar|alert|banner|notification)/, 2, 1]]]
+    ].map(function (g) { return [g[0], g[1].map(function (q) { return kind(q[0], q[1], q[2]); }).join('')]; }).filter(function (g) { return g[1]; });
     var colourVar = function (t) { return t && t.v ? 'var(' + t.v + ')' : null; };
-    var swatch = function (label, v) { return v ? '<div class="cc-spec-sw"><span class="cc-spec-dot" style="background:' + v + '"></span><span>' + esc(label) + '</span></div>' : ''; };
-    var lead = ((PLAN.sections[0] || {}).key === 'actions' ? PLAN.sections[0].components : []).slice(0, 2);
-    var hero = '<section class="cc-spec-hero"><div class="cc-spec-hero-text"><p class="cc-spec-title">' + esc(CC.title || 'Your system') + '</p><div class="cc-spec-hero-acts">' + lead.map(function (x) { var m = marks(x); return m.length ? '<div class="cc-spec-stage">' + stripIds(m[0]) + '</div>' : ''; }).join('') + '</div></div>' +
-      '<div class="cc-spec-hero-art" aria-hidden="true"><span class="cc-spec-blob is-a" style="background:' + (colourVar(PRIMARY) || 'currentColor') + '"></span><span class="cc-spec-blob is-b" style="background:' + (colourVar(SECONDARY) || 'currentColor') + '"></span><span class="cc-spec-glyph">Aa</span></div>' +
-      '<div class="cc-spec-swatches">' + swatch('Primary', colourVar(PRIMARY)) + swatch('Secondary', colourVar(SECONDARY)) + swatch('Background', APP_BG ? 'var(' + APP_BG.v + ')' : null) +
-      '<div class="cc-spec-sw"><span class="cc-spec-shape" style="border-radius:' + (BTN && BTN.v ? 'var(' + BTN.v + ')' : '8px') + '"></span><span>Button corner</span></div><div class="cc-spec-sw"><span class="cc-spec-shape" style="border-radius:' + (CARD && CARD.v ? 'var(' + CARD.v + ')' : '16px') + '"></span><span>Card corner</span></div></div></section>';
-    return { key: 'cc-specimen', title: 'Specimen · every component', size: [1280, 900], flow: true, uses: placed,
+    var block = function (cls, label, v) { return v ? '<div class="cc-te-s-c ' + cls + '" style="--c:' + v + '"><span>' + esc(label) + '</span></div>' : ''; };
+    var ramp = VARS.filter(function (v) { return v.var && /(neutral|gr[ae]y)[ /-]*\d+$/i.test(v.figma) && hexOf(v.values && v.values[0]); });
+    var sizes = VARS.filter(function (v) { return v.var && /(typo|text|type)/i.test(v.figma) && /font-?size$/i.test(v.figma) && parseFloat(v.values && v.values[0]); }).sort(function (a, b) { return parseFloat(b.values[0]) - parseFloat(a.values[0]); });
+    var sib = function (v, what) { var f = v.figma.replace(/font-?size$/i, ''), o = VARS.filter(function (x) { return x.var && x.figma.indexOf(f) === 0 && what.test(x.figma); })[0]; return o ? 'var(' + o.var + ')' : 'var(' + v.var.replace(/font-?size$/i, what.test('weight') ? 'font-weight' : 'line-height') + ', inherit)'; };
+    var line = function (at, words) { var v = sizes[Math.min(sizes.length - 1, at)]; return '<p' + (v ? ' style="font-size:var(' + v.var + ');line-height:' + sib(v, /line-?height$/i) + ';font-weight:' + sib(v, /weight$/i) + '"' : '') + '>' + words + '</p>'; };
+    var hero = '<section class="cc-spec-hero cc-te-s-cover"><div class="cc-te-s-face"><p class="cc-te-s-family"></p><p class="cc-te-s-abc">ABCDEFGHIJKLM<br>nopqrstuvwxyz<br>0123456789</p><span class="cc-te-s-aa">Aa</span></div>' +
+      '<div class="cc-te-s-colours"><div class="cc-te-s-pair">' + block('cc-te-s-c-p', 'Primary', colourVar(PRIMARY)) + block('cc-te-s-c-s', 'Secondary', colourVar(SECONDARY)) + '</div>' + (ramp.length > 2 ? '<div class="cc-te-s-ramp" aria-hidden="true">' + ramp.map(function (v) { return '<i data-ramp="' + esc(v.var) + '" style="background:var(' + v.var + ')"></i>'; }).join('') + '</div>' : '') + '</div></section>' +
+      '<section class="cc-te-s-type">' + line(0, 'A clear heading') + line(1, 'A subtitle adds one detail') + line(3, 'Body text is short and calm, and wraps when it needs to.') + line(4, 'A caption, for the small things') + '</section>';
+    var body = '<div class="cc-te-s-lay"><div class="cc-te-s-strip">' + strip + '</div><div class="cc-te-s-cols"><div class="cc-te-s-col">' + GROUPS.map(function (g) { return '<div class="cc-te-s-g ' + g[0] + '">' + g[1] + '</div>'; }).join('') + '</div></div></div>' +
+      '<div class="cc-spec-grid">' + (CC.components || []).map(function (c) { return tile(c.name, codeMarkups(c).slice(0, 4), 'cc-te-more' + (over.indexOf(c.name) >= 0 ? ' is-overlay' : '')); }).join('') + '</div>';
+    placed = placed.filter(function (x, n) { return placed.indexOf(x) === n; });
+    return { key: 'cc-specimen', title: 'Specimen', size: [1280, 900], flow: true, uses: placed,
       markup: '<div class="cc-spec" style="' + (PRIMARY && PRIMARY.v ? '--spec-accent:var(' + PRIMARY.v + ');' : '') + (SECONDARY && SECONDARY.v ? '--spec-accent-2:var(' + SECONDARY.v + ');' : '') + (CARD && CARD.v ? '--spec-r:var(' + CARD.v + ');' : '') + (APP_BG ? 'background:var(' + APP_BG.v + ');' : '') + (specText ? 'color:var(' + specText + ');' : '') + (T.typeFamily && T.typeFamily.var ? 'font-family:var(' + T.typeFamily.var + '), inherit;' : '') + '">' + hero + body + '</div>' };
   };
   CC.specimen = function () { previewScreens(); return SPECIMEN || null; };   // for the check and its tests
@@ -298,10 +343,14 @@
   // its group is its tokens too, picked where something on the screen carries its name. Never merged into a component's
   // own group, and not counted as owned, so another component's tokens are never shown with them.
   VARS.forEach(function (v) { var p = String(v.figma).split('/'); if (!v.var || p.length < 3 || !/^semantic$/i.test(p[0])) return; var k = normN(p[1]); if (COMP_TOK[k] && !COMP_TOK[k].semantic) return; (COMP_TOK[k] = COMP_TOK[k] || { name: p[1], toks: [], semantic: true }).toks.push(v); });
+  var HEADED = /^(advanced|components?|semantic)$/i, restOf = function (v) { var p = String(v.figma).split('/'); return p.slice(HEADED.test(p[0]) ? 2 : 1); };
+  var NAMES = {}; (CC.components || []).forEach(function (c) { if (c && c.name) NAMES[normN(c.name)] = c.name; });
+  VARS.forEach(function (v) { var p = String(v.figma).split('/'), k = normN(p[0]); if (!v.var || p.length < 2 || HEADED.test(p[0]) || !Object.keys(NAMES).some(function (n) { return n === k; })) return; (COMP_TOK[k] = COMP_TOK[k] || { name: p[0], toks: [] }).toks.push(v); OWNER[v.var] = k; });
+  Object.keys(NAMES).forEach(function (k) { if (!COMP_TOK[k]) COMP_TOK[k] = { name: NAMES[k], toks: [] }; });
   // The component an element of a screen belongs to: the nearest one whose class names it (card-primary, has-card-primary…).
   // A class names its component with what is around the name taken off (has-, is-, data-; -wrapper, -container…):
   // data-table-wrapper is the table's.
-  var compKey = function (c) { var a = String(c).replace(/^(has|is)-/, '').replace(/-(wrapper|container|styles|root|wrap)$/, ''), k = normN(a); if (COMP_TOK[k]) return k; var b = normN(a.replace(/^(data|ds|ui|app|c)-/, '')); return COMP_TOK[b] ? b : k; };
+  var compKey = function (c) { var a = String(c).replace(/^(has|is)-/, '').replace(/-?(wrapper|container|styles|root|wrap)$/i, ''), k = normN(a); if (COMP_TOK[k]) return k; var b = normN(a.replace(/^(data|ds|ui|app|c)-/, '')); return COMP_TOK[b] ? b : k; };
   // An element's Figma name (a Showroom screen marks each component with it) and the families that name sits in: a
   // set's path, navigation/MenuBar, is the navigation's, whose tokens are its family's.
   var figNames = function (n) { var fig = n.getAttribute('data-figma') || '', path = fig.split('/'), out = [fig]; for (var pl = path.length - 1; pl > 0; pl--) out.push(path.slice(0, pl).join('/')); return out; };
@@ -459,22 +508,18 @@
   // A background in dark: moved as the system moves its own, keeping only a hint of the hue.
   var bgDark = function (hex) { var n = toLch(hex), Ld = Math.min(0.97, Math.max(0.04, n.l + darkShift(APP_BG))); return fromLch(Ld, Math.min(n.c, 0.03), n.h); };
   var live = {};   // the colours the screen shows in light before any change
+  // A main colour that is a step of a ramp of its own hue moves that ramp with it. One that borrows a grey changes alone:
+  // the neutrals are everyone's.
+  var followsRamp = function (mode) { var r = rootOf(PRIMARY.v, mode), h = r && r !== BYVAR[PRIMARY.v] && shown(r, mode); return !!h && toLch(h).c >= 0.03; };
   var themeCss = function (b, scope, mode) {
     var set = {}, prim = [], m = modeIndex(mode);
-    if (PRIMARY && b.primary && (b.primary !== (live.primary || PRIMARY.hex) || (mode !== 'light' && (b.dark || {}).primary))) prim = recolour(PRIMARY, b.primary, mode, set, null, (b.dark || {}).primary);
+    if (PRIMARY && b.primary && (b.primary !== (live.primary || PRIMARY.hex) || (mode !== 'light' && (b.dark || {}).primary))) prim = followsRamp(mode) ? recolour(PRIMARY, b.primary, mode, set, null, (b.dark || {}).primary) : (function () {   // a main colour that follows no ramp: every token that shows it takes the new one
+      var old = hex6(shown(BYVAR[PRIMARY.v], mode)), to = mode === 'light' ? b.primary : (b.dark || {}).primary || inMode(PRIMARY, b.primary, mode), out = [];
+      VARS.forEach(function (v) { if (v.var && hex6(shown(v, mode)) === old && toLch(old).c > 0.02 || v.var === PRIMARY.v) { set[v.var] = to; out.push(v); } });
+      var on = ON_PRIMARY && ON_PRIMARY.var, now = on && shown(ON_PRIMARY, mode); if (on && contrast(now, to) < Math.min(4.5, contrast(now, old))) set[on] = contrast('#ffffff', to) > contrast('#000000', to) ? '#ffffff' : '#000000';
+      return out; })();
     if (SECONDARY && b.secondary && (b.secondary !== (live.secondary || SECONDARY.hex) || (mode !== 'light' && (b.dark || {}).secondary))) recolour(SECONDARY, b.secondary, mode, set, prim, (b.dark || {}).secondary);
-    // The neutrals from the primary: each step of the system's neutral ramp at its own lightness, in the primary's hue.
-    // A ramp the brand already tints keeps its tint, as strong next to the new colour as it was next to the old one; a
-    // pure grey takes a faint tint, strongest mid-ramp, none at white or black.
-    if (REF && PRIMARY && b.primary && b.primary !== (live.primary || PRIMARY.hex)) {
-      var pr = rootOf(PRIMARY.v, mode), p0 = pr && toLch(shown(pr, mode)), pn = toLch(inMode(PRIMARY, b.primary, mode));
-      REF.steps.forEach(function (st) {
-        var was = shown(st.v, mode); if (!was || set[st.v.var]) return;
-        var c = toLch(was), mid = Math.max(0, 1 - Math.abs(c.l - 0.55) / 0.45);
-        var chroma = c.c > 0.004 && p0 && p0.c > 0.01 ? c.c * (pn.c / p0.c) : pn.c * 0.06 * mid;
-        set[st.v.var] = withAlpha(fromLch(c.l, Math.min(chroma, 0.04), pn.h), alphaOf(was));
-      });
-    }
+    // The neutrals stay the system's own: a new main colour never tints them.
     // A roundness reaches only what is named for it: the tokens that point at the system's radius and name a card (or a
     // button). The radius itself is shared (a screen's own frame takes the card's), so it is left as it is; only when
     // nothing is named for it is the radius itself changed.
@@ -577,6 +622,7 @@
     Object.keys(tk.bp || {}).forEach(function (v) {
       Object.keys(tk.bp[v]).forEach(function (bp) {
         var val = tk.bp[v][bp], av = bp && BP_AXIS && (BP_AXIS.values || []).filter(function (x) { return String(x.label).toLowerCase() === bp.toLowerCase(); })[0];
+        if (av && !av.value) { extra += '\n' + scope + ':not([' + BP_AXIS.attr + ']), ' + scope + '[' + BP_AXIS.attr + '=""] { ' + v + ': ' + val + '; }'; return; }
         if (!bp || !av) { extra += '\n' + scope + ' { ' + v + ': ' + val + '; }'; return; }
         extra += '\n' + scope + '[' + BP_AXIS.attr + '="' + av.value + '"], ' + scope + ' [' + BP_AXIS.attr + '="' + av.value + '"] { ' + v + ': ' + val + '; }';
       });
@@ -585,11 +631,30 @@
     return scope + ' { ' + decl.join('; ') + (decl.length ? ';' : '') + ' }' + extra;
   };
 
+  // What a preview is drawn at: its breakpoint, then light or dark, the one pair of switches of every preview.
+  var SIZE_AXIS = (CC.axes || []).filter(function (a) { return !a.colour && a.attr && (a.values || []).some(function (x) { return /^(desktop|laptop|tablet|phone|mobile)$/i.test(x.label); }); })[0] || null;
+  var SIZE_W = { desktop: 0, laptop: 1024, tablet: 768, phone: 390, mobile: 390 };
+  var viewSwitches = function (bp, md) {
+    var of = function (what, items, say, on) { return CC.viewSwitchHTML(items, say, on).replace('<span class="', '<span data-seg="' + what + '" class="'); };
+    return (SIZE_AXIS ? of('bp', SIZE_AXIS.values.map(function (x) { return { v: x.value, label: x.label, mark: x.label.toLowerCase().replace('mobile', 'phone') }; }), 'Breakpoint', bp) : '') + (COLOUR_AXIS ? of('mode', [{ v: 'light', label: 'Light', mark: 'light' }, { v: 'dark', label: 'Dark', mark: 'dark' }], 'Mode', md) : '');
+  };
+
   // The controls, in the page's own rows (a name on the left, its control on the right).
   // under: what goes below the row's label and field, across its whole width (the spacing's list of tokens).
-  var row = function (label, id, control, hint, under) { return '<div class="pg-ctl' + (under ? ' cc-ts-has-under' : '') + '"><label class="cc-mode-label" for="' + id + '">' + esc(label) + '</label><div class="cc-ts-field">' + control + (hint ? '<p class="cc-ts-hint">' + esc(hint) + '</p>' : '') + '<p class="cc-ts-error" id="' + id + '-error" hidden></p></div>' + (under || '') + '</div>'; };
+  var NEEDED = ['ts-fig-name', 'ts-url', 'ts-file-name', 'ts-file', 'ts-ref-name', 'ts-refs', 'ts-name'];   // From scratch asks for a name alone: the rest starts as the theme it is made from
+  var row = function (label, id, control, hint, under) { return '<div class="pg-ctl' + (under ? ' cc-ts-has-under' : '') + '"><label class="cc-mode-label" for="' + id + '">' + esc(label) + (NEEDED.indexOf(id) >= 0 ? ' <span class="cc-te-req">Required</span>' : '') + '</label><div class="cc-ts-field">' + control + (hint ? '<p class="cc-ts-hint">' + esc(hint) + '</p>' : '') + '<p class="cc-ts-error" id="' + id + '-error" hidden></p></div>' + (under || '') + '</div>'; };
   // On or off: the playground's own switch (pg-switch), so a switch reads the same everywhere on the page.
   var toggle = function (attrs, on) { return '<button type="button" class="pg-switch" role="switch" aria-checked="' + (on ? 'true' : 'false') + '"' + attrs + '></button>'; };
+  // What the column edits: the theme's main settings, or every token of the system.
+  // The very tabs a component's page has (CC.tabs), each naming the view it opens.
+  var PAGE_MODE = function () { return document.documentElement.getAttribute('data-cc-scheme') === 'dark' ? 'dark' : 'light'; };
+  // The editor's three parts are the page's one tabs, each told what it opens and which is on.
+  var viewTabs = function (on) {
+    var box = document.createElement('div'); box.innerHTML = CC.tabsHTML([{ v: 'base', label: 'Basics' }, { v: 'all', label: 'Tokens' }, { v: 'comp', label: 'Components' }]);
+    var row = box.firstElementChild; row.classList.add('cc-te-views'); row.setAttribute('aria-label', 'What to edit');
+    Array.prototype.forEach.call(row.children, function (t) { var v = t.getAttribute('data-v'); t.removeAttribute('data-v'); t.setAttribute('data-te-view', v); t.classList.toggle('is-on', v === on); t.setAttribute('aria-selected', String(v === on)); t.tabIndex = v === on ? 0 : -1; });
+    return box.innerHTML;
+  };
   var seg = function (name, opts, on) { return '<div class="cc-switch cc-switch--default cc-ts-seg" role="group" data-seg="' + name + '">' + opts.map(function (o) { return '<button type="button" data-v="' + esc(o[0]) + '" aria-pressed="' + (String(o[0]) === String(on)) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>'; };
   // A choice: the guide's own dropdown (as its Theme choice), drawn over a select that keeps the value.
   var select = function (id, opts, on, label) { return '<span class="cc-hidden-text" id="' + id + '-label">' + esc(label) + '</span><span class="cc-dd cc-ts-dd"><select id="' + id + '" class="cc-input cc-select-native" tabindex="-1" aria-hidden="true">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(on) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></span>'; };
@@ -626,7 +691,7 @@
     var dark = mode === 'Dark', hand = dark && !!v;
     return '<label class="cc-ts-colour cc-input"><input type="color" id="' + id + '" value="' + esc(hex6(v) || '#000000') + '" aria-label="' + esc(mode) + ' colour"><input type="text" class="cc-ts-hex" id="' + id + '-hex" value="' + esc(v || '') + '" spellcheck="false" aria-label="' + esc(mode) + ' hex"' + (dark ? ' placeholder="Auto"' + (hand ? ' data-hand="1"' : '') : '') + '>' +
       (!dark ? '<button type="button" class="cc-btn cc-btn--icon cc-ts-auto" data-undo="' + esc(id) + '" title="Back to where it started" aria-label="Back to the colour it started from" hidden>' + RESET + '</button>' : '') +
-      (dark ? '<button type="button" class="cc-btn cc-btn--icon cc-ts-auto" data-auto="' + esc(id) + '" title="Back to automatic" aria-label="Back to the automatic dark colour"' + (hand ? '' : ' hidden') + '>' + RESET + '</button>' : '') +
+      (dark ? '<button type="button" class="cc-btn cc-btn--icon cc-ts-auto" data-auto="' + esc(id) + '" title="Back to where it started" aria-label="Back to the dark colour it started from" hidden>' + RESET + '</button>' : '') +
       '<span class="cc-ts-mode-tag">' + esc(mode) + '</span></label>';
   };
   // A colour in light and in dark: dark is worked out from light, and can be set by hand (emptied, it is worked out again).
@@ -646,22 +711,22 @@
     var screenKey = (screens.filter(function (s) { return s.key === draft.screen; })[0] || screens[0] || {}).key;
     var form = '<div class="cc-ts">' +
       '<div class="pg-inspect cc-token-card" data-pane="figma"' + (source === 'figma' ? '' : ' hidden') + '><div class="pg-controls">' +
-        row('Name', 'ts-fig-name', '<input type="text" class="cc-input" id="ts-fig-name" value="' + esc(draft.name || '') + '" placeholder="Ocean">') +
-        row('Figma link', 'ts-url', '<input type="url" class="cc-input" id="ts-url" value="' + esc(draft.url || '') + '" placeholder="https://www.figma.com/design/…">', 'Its variables are read and matched to this system\'s tokens.') +
+        row('Name', 'ts-fig-name', '<input type="text" class="cc-input" id="ts-fig-name" maxlength="60" value="' + esc(draft.name || '') + '" placeholder="Name this theme">') +
+        row('Figma link', 'ts-url', '<input type="url" class="cc-input" id="ts-url" value="' + esc(draft.url || '') + '" placeholder="Paste the file\'s link">', 'Its variables are read and matched to this system\'s tokens.') +
       '</div></div>' +
       '<div class="pg-inspect cc-token-card" data-pane="file"' + (source === 'file' ? '' : ' hidden') + '><div class="pg-controls">' +
-        row('Name', 'ts-file-name', '<input type="text" class="cc-input" id="ts-file-name" value="' + esc(draft.name || '') + '" placeholder="Ocean">') +
+        row('Name', 'ts-file-name', '<input type="text" class="cc-input" id="ts-file-name" maxlength="60" value="' + esc(draft.name || '') + '" placeholder="Name this theme">') +
         row('File', 'ts-file', '<input type="file" class="cc-input" id="ts-file" accept=".json,.css,.zip,application/json,text/css,application/zip">', 'Tokens as JSON (DTCG or a theme), CSS variables, or a .zip of them.') +
       '</div></div>' +
       '<div class="pg-inspect cc-token-card" data-pane="references"' + (source === 'references' ? '' : ' hidden') + '><div class="pg-controls">' +
-        row('Name', 'ts-ref-name', '<input type="text" class="cc-input" id="ts-ref-name" value="' + esc(draft.name || '') + '" placeholder="Ocean">') +
+        row('Name', 'ts-ref-name', '<input type="text" class="cc-input" id="ts-ref-name" maxlength="60" value="' + esc(draft.name || '') + '" placeholder="Name this theme">') +
         row('Pictures', 'ts-refs', '<input type="file" class="cc-input" id="ts-refs" accept="image/*" multiple>', 'Screens, moodboards or brand pictures. Reading them into a theme comes next.') +
       '</div></div>' +
       '<div class="pg-inspect cc-token-card cc-ts-pick" data-pane="scratch"' + (source === 'scratch' ? '' : ' hidden') + '></div>' +
-      '<div class="pg-inspect cc-token-card" data-pane="scratch"' + (source === 'scratch' ? '' : ' hidden') + '><div class="pg-inspect-head cc-ts-pick-head"><span>Base customization</span></div><div class="pg-controls">' +
-        row('Name', 'ts-name', '<input type="text" class="cc-input" id="ts-name" value="' + esc(brief.name || (madeFrom ? '' : draft.name) || '') + '" placeholder="Ocean">') +
+      '<div class="pg-inspect cc-token-card" data-pane="scratch"' + (source === 'scratch' ? '' : ' hidden') + '><div class="pg-inspect-head cc-ts-pick-head">' + viewTabs('base') + '</div><div class="pg-controls">' +
+        row('Name', 'ts-name', '<input type="text" class="cc-input" id="ts-name" maxlength="60" value="' + esc(brief.name || (madeFrom ? '' : draft.name) || '') + '" placeholder="Name this theme">') +
         row('Font family', 'ts-font', select('ts-font', families.slice().sort(function (x, y) { return x.localeCompare(y, 'en', { sensitivity: 'base' }); }).map(function (f) { return [f, f]; })   /* A to Z (the owner's, 16 November 2026), Other… after them all */.concat([['other', 'Other…']]), famKnown ? brief.fontFamily : 'other', 'Font family') +
-          '<input type="text" class="cc-input" id="ts-font-other" value="' + esc(famKnown ? '' : brief.fontFamily) + '" placeholder="Family name"' + (famKnown ? ' hidden' : '') + '>') +
+          '<input type="text" class="cc-input" id="ts-font-other" value="' + esc(famKnown ? '' : brief.fontFamily) + '" placeholder="Name the font family"' + (famKnown ? ' hidden' : '') + '>') +
         row('Primary colour', 'ts-primary', colour('ts-primary', brief.primary, (brief.dark || {}).primary)) +
         row('Secondary colour', 'ts-secondary', colour('ts-secondary', brief.secondary, (brief.dark || {}).secondary)) +
         (APP_BG ? row('App background', 'ts-bg', colour('ts-bg', brief.appBg, (brief.dark || {}).appBg)) : '') +
@@ -677,10 +742,9 @@
       '</div></div>' +
       '<p class="cc-info cc-ts-done" role="status" hidden></p>' +
     '</div>';
-    var preview = screens.length ? '<div class="cc-ts-preview pg-inspect cc-token-card"><div class="pg-inspect-head cc-ts-preview-head"><span>Preview</span>' +
-        (screens.length > 1 ? select('ts-screen', screens.map(function (s) { return [s.key, s.title || s.key]; }), screenKey, 'Screen') : screens[0].key === 'cc-row' ? '' : '<span>' + esc(screens[0].title || screens[0].key) + '</span>') +
-        '<label class="cc-ts-num cc-input cc-ts-zoom"><input type="number" class="cc-ts-hex" id="ts-zoom" min="10" max="400" step="1" data-by="10" value="100" aria-label="Zoom in percent"><span class="cc-ts-mode-tag" aria-hidden="true">%</span></label><button type="button" class="cc-btn cc-btn--icon cc-ts-auto" data-zoom="reset" title="Back to fit" aria-label="Zoom back to fit" hidden>' + RESET + '</button>' +
-        (COLOUR_AXIS ? seg('mode', [['light', 'Light'], ['dark', 'Dark']], 'light') : '') + (document.fullscreenEnabled ? CC.sysButton('button', '', ' data-ts-full aria-pressed="false" aria-label="Full screen" title="Full screen"', 'cc-ts-full', null, FULL_ICON) : '') + '</div><div class="cc-ts-stage"><div class="cc-ts-screen" data-screen="' + esc(screenKey) + '"></div></div></div>' : '';
+    var preview = screens.length ? '<div class="cc-ts-preview pg-inspect cc-token-card"><div class="pg-inspect-head cc-ts-preview-head"><span class="cc-te-pv-w">' + select('cc-te-show', [['', 'Components']].concat((CC.products || []).filter(function (x) { return x.page != null; }).map(function (x) { return [x.key, x.name]; })), '', 'Preview').replace('cc-hidden-text', 'cc-hidden-text cc-dd-named') + '</span>' + '<span class="cc-te-pv-n">Preview</span><span class="cc-switch cc-switch--default cc-ts-seg cc-te-pv-s" role="group" aria-label="What the preview shows" hidden><button type="button" data-te-scope="only" aria-pressed="true">Affected<span class="cc-count"></span></button><button type="button" data-te-scope="all" aria-pressed="false">Everything</button></span>' +
+        (screens.length > 1 ? select('ts-screen', screens.map(function (s) { return [s.key, s.title || s.key]; }), screenKey, 'Screen') : screens[0].key === 'cc-row' || screens[0].key === 'cc-specimen' ? '' : '<span>' + esc(screens[0].title || screens[0].key) + '</span>') +
+        CC.sysButton('button', '', ' data-te-insp aria-pressed="false" aria-label="Inspect" title="Inspect: pick a component in the product to change it"', 'cc-te-insp', null, '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5V2h3M11 2h3v3M14 11v3h-3M5 14H2v-3"/><rect x="5.5" y="5.5" width="5" height="5" rx="1"/></svg>') + viewSwitches('', PAGE_MODE()) + (document.fullscreenEnabled ? CC.sysButton('button', '', ' data-ts-full aria-pressed="false" aria-label="Full screen" title="Full screen"', 'cc-ts-full', null, FULL_ICON) : '') + '</div><div class="cc-ts-stage"><div class="cc-ts-screen" data-screen="' + esc(screenKey) + '"></div></div><div class="cc-te-zoom pg-zoom" data-cc-scheme="light" role="group" aria-label="Zoom"><button type="button" class="cc-btn cc-btn--icon" data-zoom="reset" title="Back to fit" aria-label="Zoom back to fit" hidden>' + RESET + '</button><button type="button" class="cc-btn cc-btn--icon" data-zoomby="1" title="Zoom in" aria-label="Zoom in">' + PLUS + '</button><button type="button" class="cc-btn cc-btn--icon" data-zoomby="-1" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M3 8h10"/></svg></button></div></div>' : '';
     return '<div class="cc-ts-split">' + form + preview + '</div>';
   };
 
@@ -701,23 +765,36 @@
     if (theme) { source = 'scratch'; brief = Object.assign({}, start, theme.brief || {}, { name: theme.name }); baseTheme = theme.base || ''; }
     else {
       if (kind) source = kind;
-      brief = Object.assign({}, start, like ? JSON.parse(JSON.stringify(like.brief || {})) : draft.brief || {}, like ? { name: '' } : {}); brief.buttonRadius = asPx(brief.buttonRadius); brief.cardRadius = asPx(brief.cardRadius);
+      // A new theme starts from the system's own default, never from the theme the page shows, and one made like another
+      // starts from that one.
+      if (!like) { draft.brief = null; draft.name = ''; draft.base = null; }
+      brief = Object.assign({}, start, like ? JSON.parse(JSON.stringify(like.brief || {})) : {}, like ? { name: '' } : {}); brief.buttonRadius = asPx(brief.buttonRadius); brief.cardRadius = asPx(brief.cardRadius);
       if (like) source = 'scratch';
-      baseTheme = like ? like.base || '' : document.documentElement.getAttribute('data-brand') || '';
+      baseTheme = like ? like.base || '' : '';
       madeFrom = like ? like.name || null : null;
     }
     var panel = CC.openPanel({ id: 'cc-theme-panel', purpose: theme ? 'Edit theme' : 'New theme', title: theme ? theme.name : madeFrom ? 'From ' + madeFrom : startName(source), crumbs: theme ? ['Theme', 'Edit theme'] : ['Theme', 'New theme'], body: body(), from: from });
     var root = panel.el.querySelector('.cc-ts-split'), $ = function (id) { return root.querySelector('#' + id); };
+    // The top says the theme's name as it is typed. Where a new one came from stays in the small line over it.
+    var topSay = function () {
+      var h = panel.el.querySelector('.cc-panel-head h2'), l = panel.el.querySelector('.cc-panel-head .cc-panel-crumbs span:last-child'), i = $({ figma: 'ts-fig-name', file: 'ts-file-name', tokens: 'ts-file-name', references: 'ts-ref-name' }[source] || 'ts-name'), n = i ? i.value.trim() : ''; if (!h || !l) return;
+      if (!theme) { var o = madeFrom ? 'From ' + madeFrom : source === 'file' ? 'From uploaded tokens' : startName(source); l.textContent = 'New theme ' + o.charAt(0).toLowerCase() + o.slice(1); }
+      else if (theme.from) l.textContent = 'Edit theme \u00b7 from ' + theme.from;
+      h.textContent = n || (theme ? theme.name : 'Untitled'); h.classList.toggle('is-untitled', !n);
+    };
+    CC.editorFrame(panel.el);
+    topSay(); root.addEventListener('input', function (e) { if (/^ts-(fig-|file-|ref-)?name$/.test(e.target.id)) topSay(); });
     dropdowns(root); steppers(root);
     var phead = panel.el.querySelector('.cc-panel-head');
-    if (phead && !phead.querySelector('.cc-ts-actions')) phead.insertAdjacentHTML('beforeend', '<div class="cc-ts-actions"><button type="button" class="cc-ts-reset" data-ts="reset" disabled>Reset changes</button>' + CC.sysButton('button', 'Cancel', ' data-ts="cancel"') + CC.sysButton('button', editing ? 'Save changes' : 'Create theme', ' data-ts="create" data-tone="primary"' + (editing ? ' disabled' : '')) + '</div>');
+    if (phead && !phead.querySelector('.cc-ts-actions')) phead.insertAdjacentHTML('beforeend', '<div class="cc-ts-actions"><button type="button" class="cc-ts-reset" data-ts="reset" aria-label="Reset changes" title="Reset changes" disabled>Reset</button>' + CC.sysButton('button', 'Cancel', ' data-ts="cancel"') + CC.sysButton('button', editing ? 'Save changes' : 'Create theme', ' data-ts="create" data-tone="primary"' + (editing ? ' disabled' : '')) + '<button type="button" class="cc-ts-reset cc-te-c" data-te-undo disabled>Undo changes</button>' + CC.sysButton('button', 'Done', ' data-te-back data-tone="primary"', 'cc-te-c') + '</div>');
     // Reset changes: the editor as it opened (a new theme from the system's own values, a saved one as it was saved),
     // every setting and every token changed since put back.
-    phead.querySelector('.cc-ts-actions').onclick = function (e) {
+    var pacts = phead.querySelector('.cc-ts-actions'); phead.parentNode.appendChild(pacts); [60, 500].forEach(function (t) { setTimeout(function () { if (root.isConnected) fit(); }, t); });
+    pacts.onclick = function (e) {
       var a = e.target.closest('[data-ts]'); if (!a) return;
       var what = a.getAttribute('data-ts');
       if (what === 'cancel') return panel.close();
-      if (what === 'reset') { confirmReset(a, function () { if (!editing) { draft.brief = null; draft.base = null; keep(); } var st = document.getElementById('cc-ts-theme'); if (st) st.textContent = ''; open(from, source, editing, like); }); return; }
+      if (what === 'reset') { confirmReset(a, function () { if (putBack()) return; if (!editing) { draft.brief = null; draft.base = null; keep(); } var st = document.getElementById('cc-ts-theme'); if (st) st.textContent = ''; open(from, source, editing, like); }); return; }
       create();
     };
     var err = function (id, text) { var e = $(id + '-error'); if (!e) return; e.textContent = text || ''; e.hidden = !text; var f = $(id); if (f) { if (text) f.setAttribute('aria-invalid', 'true'); else f.removeAttribute('aria-invalid'); } };
@@ -727,12 +804,37 @@
     // The preview's box, and the page's own style for the theme (kept empty: the theme goes in the preview's frame).
     var box = root.querySelector('.cc-ts-screen'), drawn = null, style = document.getElementById('cc-ts-theme');
     if (!style) { style = document.createElement('style'); style.id = 'cc-ts-theme'; document.head.appendChild(style); }
-    var mode = 'light';
+    var mode = PAGE_MODE();   // the editor opens in the mode the control center is in
     // The preview: one Showroom screen in a frame of its own, made of the page's own styles, with the page's brand and
     // the mode chosen on its own <html>, so it reads in light or in dark exactly as the Showroom draws it then (inside
     // the guide's page, a screen would take the page's mode for the brand's colours); the theme's CSS is in it alone.
-    var frame = null, fdoc = null, screenEl = null, tstyle = null, size = [1280, 800], zoom = 1, lastFit = 1;   // zoom: times what fits
+    var frame = null, fdoc = null, screenEl = null, tstyle = null, size = [1280, 800], zoom = 1, lastFit = 1, nowK = 1, at = { x: 0, y: 0 };   // zoom: times what fits; at: how far the preview was moved
+    var unhover = null, movedAt = 0;
+    var moveTo = function (x, y) {
+      movedAt = Date.now(); if (unhover) unhover();
+      var stage = box && box.parentNode; if (!stage) return;
+      var W = box.offsetWidth, H = box.offsetHeight, L = box.offsetLeft, T = box.offsetTop, sw = stage.clientWidth, sh = stage.clientHeight, mx = Math.min(sw / 2, W / 2), my = Math.min(sh / 2, H / 2);
+      at.x = Math.round(Math.max(mx - L - W, Math.min(sw - mx - L, x))); at.y = Math.round(Math.max(my - T - H, Math.min(sh - my - T, y)));
+      box.style.transform = at.x || at.y ? 'translate(' + at.x + 'px,' + at.y + 'px)' : '';
+      var zr = root.querySelector('[data-zoom="reset"]'); if (zr) zr.hidden = zoom === 1 && !at.x && !at.y;
+      if (typeof placeLabel === 'function') placeLabel();
+    };
+    // Zoom to a scale, the point under the pointer (else the middle of the stage) staying where it is
+    var zoomAt = function (to, cx, cy) {
+      var stage = box && box.parentNode; if (!stage || !frame) return; var s = stage.getBoundingClientRect(); if (cx == null) { cx = s.left + s.width / 2; cy = s.top + s.height / 2; }
+      var r = frame.getBoundingClientRect(), px = (cx - r.left) / nowK, py = (cy - r.top) / nowK;
+      zoom = Math.max(0.3, Math.min(4, to)); if (Math.abs(zoom - 1) < 0.02) zoom = 1; fit();
+      r = frame.getBoundingClientRect(); moveTo(at.x + cx - (r.left + px * nowK), at.y + cy - (r.top + py * nowK));
+    };
+    var bpNow = '', bpW = 0;
+    var setBp = function (v) {
+      var x = SIZE_AXIS && SIZE_AXIS.values.filter(function (y) { return y.value === v; })[0]; if (!x) return;
+      bpNow = v; bpW = SIZE_W[x.label.toLowerCase()] || 0; if (screenEl) { if (v) screenEl.setAttribute(SIZE_AXIS.attr, v); else screenEl.removeAttribute(SIZE_AXIS.attr); }
+      Array.prototype.forEach.call(root.querySelectorAll('[data-seg="bp"] > button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === v)); });
+      fit(); if (SCOPE.v) { SCOPE.els = drawnWith(SCOPE.v, true); scopeShow(); } soloFit();
+    };
     var setMode = function (md) {
+      var zb = root.querySelector('.cc-te-zoom'), sg = root.querySelector('.cc-ts-stage'); if (zb) { zb.setAttribute('data-cc-scheme', md); }   // the zoom and the ground take the preview's own mode, as the Playground's do
       if (!fdoc) return;
       var html = fdoc.documentElement, v = axisValue(md);
       if (COLOUR_AXIS && v != null) html.setAttribute(COLOUR_AXIS.attr, v);
@@ -743,29 +845,30 @@
       var stage = box && box.parentNode; if (!frame || !stage || !stage.clientWidth) return;
       var cs = getComputedStyle(stage), w = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
       var sc = box.closest('.cc-tk-detail'), pvEl = box.closest('.cc-ts-preview'), headEl = pvEl && pvEl.querySelector('.cc-ts-preview-head');
-      var top = parseFloat(getComputedStyle(root).getPropertyValue('--ts-top')) || 0;
+      var top = window.matchMedia('(min-width: 1101px)').matches ? 0 : parseFloat(getComputedStyle(root).getPropertyValue('--ts-top')) || 0;
       var oneScroll = getComputedStyle(root.querySelector('.cc-ts')).overflowY === 'auto';   // side by side: the split is the room
       var full = pvEl && document.fullscreenElement === pvEl;   // full screen: the whole screen is the room
       var h = full ? pvEl.clientHeight - (headEl ? headEl.offsetHeight : 0) - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) : oneScroll ? root.clientHeight - (headEl ? headEl.offsetHeight : 0) - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 8 :
-        sc ? sc.clientHeight - top - (headEl ? headEl.offsetHeight : 0) - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 8 : Infinity;
+        sc ? sc.clientHeight - top - (headEl ? headEl.offsetHeight : 0) - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) : Infinity;
       // Fluid: the screen laid out in all the room there is (its own width at least, scaled down to fit when the room
       // is narrower), so it fills the stage's width and the panel's height.
       // Zoom (the bar's − and +) scales what fits: in, the screens keep their own size and the stage scrolls; out, they
       // are laid out in the room there is, as at fit.
-      var kFit = Math.max(0.2, Math.min(1, w / size[0])), k = Math.max(0.1, kFit * zoom), roomH = h > 160 ? h : size[1] * kFit;
-      var lw = Math.max(zoom > 1 ? size[0] : 0, Math.round(w / k)), lh = Math.max(zoom > 1 ? size[1] : 0, Math.round(roomH / k));
+      var kFit = Math.max(0.2, Math.min(1, w / (bpW || size[0]))), k = Math.max(0.1, kFit * zoom), roomH = h > 160 ? h : size[1] * kFit;
+      var lw = bpW || Math.round(w / kFit), lh = Math.round(roomH / kFit);   // laid out as at fit whatever the zoom, and as tall as it runs: a canvas to move over
+      if (screenEl && screenEl._flow) { screenEl.style.width = lw + 'px'; screenEl.style.height = 'auto'; screenEl.style.minHeight = '0'; frame.style.width = lw + 'px'; frame.style.height = '1px'; lh = Math.max(lh, screenEl.offsetHeight, screenEl.scrollHeight); }
+      nowK = k;
       // Zoom is the page's own number field (− the value % reset +), its value the scale the screens are drawn at.
       lastFit = kFit;
       var zv = $('ts-zoom'); if (zv && document.activeElement !== zv) zv.value = Math.round(k * 100);
-      var zr = root.querySelector('[data-zoom="reset"]'); if (zr) zr.hidden = zoom === 1;
-      frame.style.width = lw + 'px'; frame.style.height = lh + 'px'; frame.style.transform = 'scale(' + k + ')';
+            frame.style.width = lw + 'px'; frame.style.height = lh + 'px'; frame.style.transform = 'scale(' + k + ')';
       // Every screen scrolls in its frame: the specimen as long as it runs, a Showroom screen at its own height at least.
       if (screenEl) { screenEl.style.width = lw + 'px'; screenEl.style.minHeight = lh + 'px'; screenEl.style.height = screenEl._flow ? 'auto' : Math.max(lh, size[1]) + 'px'; }
       box.style.width = Math.floor(lw * k) + 'px'; box.style.height = Math.floor(lh * k) + 'px'; box.style.marginInline = 'auto';
       // Zoomed in, the stage keeps the size it has at fit and scrolls: the zoom is the preview's alone, and never grows the
       // panel around it, whose own scroll it would take over.
       var bs = getComputedStyle(stage).boxSizing === 'border-box' ? parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) : 0;
-      stage.style.height = zoom > 1 ? Math.floor(Math.round(roomH / kFit) * kFit) + bs + 'px' : '';
+      stage.style.height = Math.floor(roomH) + bs + 'px'; moveTo(at.x, at.y);
       if (typeof placeLabel === 'function') placeLabel();   // the labels follow the zoom
     };
     window.addEventListener('resize', function () { fit(); }); window.addEventListener('cc:bars', function () { fit(); });   // cc:bars: the stuck title eased to its new size (38)
@@ -780,9 +883,10 @@
     root.addEventListener('click', function (e) {
       var zb = e.target.closest('[data-zoom]'); if (!zb) return;
       var d = zb.getAttribute('data-zoom');
-      zoom = 1; fit();
+      zoom = 1; at.x = at.y = 0; fit();
       if (d === 'reset' || d === 'fit') { var stg = root.querySelector('.cc-ts-stage'); if (stg) stg.scrollTo(0, 0); }
     });
+    root.addEventListener('click', function (e) { var b = e.target.closest('[data-zoomby]'); if (!b) return; zoomAt(zoom * (b.getAttribute('data-zoomby') === '1' ? 1.25 : 0.8)); });
     var fullBtn = root.querySelector('[data-ts-full]'), pvBox = root.querySelector('.cc-ts-preview');
     if (fullBtn && pvBox) {
       fullBtn.addEventListener('click', function () { if (document.fullscreenElement === pvBox) document.exitFullscreen(); else pvBox.requestFullscreen().catch(function () { /* refused: it stays in the panel */ }); });
@@ -795,6 +899,154 @@
         requestAnimationFrame(fit);
       });
     }
+    // A product's own page in the preview, live, with the theme being made on it. It runs in a sandboxed frame, as its
+    // window does, and is only ever sent the values of the custom properties it already declares.
+    // The product's own screen may sit in a frame of its own (a plugin's window does): the theme is handed on to it.
+    // Escape on an open list closes the list, never the panel behind it.
+    window.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || !root.isConnected) return;
+      var t = root.querySelector('.cc-select-trigger[aria-expanded="true"]'); if (!t) return;
+      e.preventDefault(); e.stopImmediatePropagation(); t.click(); t.focus();
+    }, true);
+    var PROD_CODE = function (code, css) {
+      var last = { teTheme: css }, put = function () { var s = document.getElementById('cc-te-t') || document.createElement('style'); s.id = 'cc-te-t'; s.textContent = last.teTheme; (document.head || document.documentElement).appendChild(s); if (last.teFont && !document.querySelector('link[href="' + last.teFont + '"]')) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = last.teFont; document.head.appendChild(l); } };
+      var on = function (w) { try { w.postMessage(last, '*'); } catch (e) { /* gone */ } };
+      // Inspecting: a component under the pointer is outlined and named, a click says which one it is, and the screen does nothing of its own.
+      var I = {}, hov = null, sel = null, layer = null, ends = function () { return !!I.on && !document.querySelector('iframe'); };
+      var keyOf = function (n) { var c = String(n.getAttribute('class') || '').split(/\s+/); for (var i = 0; i < c.length; i++) if (I.names[c[i]]) return I.names[c[i]]; return null; };
+      var chain = function (n) { var o = []; for (; n && n.nodeType === 1; n = n.parentElement) { var k = keyOf(n); if (k && !o.some(function (x) { return x.k[0] === k[0]; })) o.unshift({ el: n, k: k }); } return o; };
+      var box = function (el, kind, name) {
+        var r = el.getBoundingClientRect(); if (!r.width || !r.height) return; var b = document.createElement('div'), g = kind === 'sel' ? 4 : 3;
+        // Never past the screen's own edge: what fills it from side to side still shows its four lines.
+        var L = Math.max(3, r.left - g), T = Math.max(3, r.top - g), W = Math.min(innerWidth - 3, r.right + g) - L, H = Math.min(innerHeight - 3, r.bottom + g) - T; if (W < 4 || H < 4) return;
+        b.style.cssText = 'all:initial;position:fixed;box-sizing:border-box;pointer-events:none;left:' + L + 'px;top:' + T + 'px;width:' + W + 'px;height:' + H + 'px;border:2px ' + (kind === 'sel' ? 'solid ' : 'dashed ') + I.ink + ';box-shadow:0 0 0 1px ' + I.paper + ',inset 0 0 0 1px ' + I.paper + ';background:' + (kind === 'hov' ? 'color-mix(in srgb,' + I.ink + ' 12%,transparent)' : 'transparent') + ';border-radius:4px;opacity:' + (kind === 'also' ? '.55' : '1'); layer.appendChild(b);
+        if (!name) return; var t = document.createElement('div'); t.textContent = name; t.style.cssText = 'all:initial;position:fixed;pointer-events:none;padding:2px 8px;border-radius:4px;background:' + I.ink + ';color:' + I.paper + ';font:600 12px/1.5 system-ui,sans-serif;white-space:nowrap'; layer.appendChild(t);
+        var h = t.offsetHeight, y = r.top - h - 5; t.style.top = (y < 0 ? Math.min(r.bottom + 5, innerHeight - h) : y) + 'px'; t.style.left = Math.max(2, Math.min(r.left, innerWidth - t.offsetWidth - 2)) + 'px';
+      };
+      var mark = '', draw = function () {
+        if (!ends()) { if (layer) { layer.remove(); layer = null; mark = ''; } return; }
+        var at = null, also = [];
+        if (I.picked) { var same = Array.prototype.filter.call(document.querySelectorAll('[class]'), function (n) { var k = keyOf(n); return k && k[0] === I.picked && n.getClientRects().length; }); at = same.filter(function (n) { return sel && n.contains(sel); }).pop() || same[0] || null; also = same.filter(function (n) { return n !== at && !n.contains(at); }).slice(0, 60); }
+        var h = hov && hov.el.isConnected && hov.el !== at ? hov : null, sig = [at, h && h.el].concat(also).map(function (n) { if (!n) return ''; var r = n.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].join(); }).join('|') + I.ink + (h ? h.k[1] : '') + I.picked;
+        if (sig === mark && layer && layer.isConnected) return; mark = sig;
+        if (!layer || !layer.isConnected) { layer = document.createElement('div'); layer.id = 'cc-te-i'; layer.style.cssText = 'all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483647'; document.body.appendChild(layer); }
+        layer.textContent = ''; also.forEach(function (n) { box(n, 'also'); }); if (at) box(at, 'sel'); if (h) box(h.el, 'hov', h.k[1]);
+      };
+      setInterval(draw, 80);
+      // What is under the pointer, with what takes no pointer itself (a disabled button) counted in.
+      var under = function (e) {
+        var t = e.target, x = e.clientX, y = e.clientY; if (!t || !t.querySelectorAll) return t;
+        var in_ = Array.prototype.filter.call(t.querySelectorAll('[class]'), function (n) { if (!keyOf(n)) return false; var q = n.getBoundingClientRect(); return q.width && x >= q.left && x <= q.right && y >= q.top && y <= q.bottom && getComputedStyle(n).pointerEvents === 'none' && getComputedStyle(n).visibility === 'visible' && getComputedStyle(n).opacity !== '0'; });
+        return in_.pop() || t;
+      };
+      ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'dblclick', 'contextmenu', 'submit'].forEach(function (t) { addEventListener(t, function (e) {
+        if (!ends()) return; e.preventDefault(); e.stopImmediatePropagation(); if (t !== 'pointerup' || e.button) return;   // the pointer's own event: a disabled button gives no click
+        var tg = under(e), c = chain(tg); sel = c.length ? tg : null; parent.postMessage({ tePick: c.map(function (x) { return x.k[0]; }) }, '*');
+      }, true); });
+      addEventListener('pointermove', function (e) { if (!ends()) return; var c = chain(under(e)); hov = c[c.length - 1] || null; draw(); }, true);
+      var off = function () { hov = null; draw(); }; document.addEventListener('mouseleave', off); addEventListener('blur', off); document.addEventListener('scroll', off, true);
+      addEventListener('keydown', function (e) { if (ends() && e.key === 'Escape' && I.picked) { e.preventDefault(); e.stopImmediatePropagation(); parent.postMessage({ tePick: [] }, '*'); } }, true);
+      addEventListener('message', function (e) { if (e.source !== parent || !e.data || !e.data.teOut) return; e.stopImmediatePropagation(); off(); for (var i = 0; i < frames.length; i++) frames[i].postMessage(e.data, '*'); });
+      addEventListener('message', function (e) { if (e.data && e.data.tePick && e.source !== parent) parent.postMessage(e.data, '*'); });
+      put(); var up = function () { parent.postMessage({ teReady: 1 }, '*'); }; addEventListener('message', function (e) { if (e.data && e.data.teReady && e.source !== parent) up(); }); addEventListener('load', function () { setTimeout(function () { if (!document.querySelector('iframe')) up(); }, parent === top ? 0 : 60); });
+      addEventListener('message', function (e) { if (e.source !== parent || !e.data || typeof e.data.teTheme !== 'string') return; e.stopImmediatePropagation(); last = e.data; I = last.teInspect || {}; put(); document.documentElement.style.cursor = I.on ? 'default' : ''; draw(); for (var i = 0; i < frames.length; i++) on(frames[i]); });
+      var d = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'srcdoc');
+      Object.defineProperty(HTMLIFrameElement.prototype, 'srcdoc', { configurable: true, enumerable: true, get: d.get, set: function (h) { var f = this, run = '<scr' + 'ipt>(' + code + ')(' + JSON.stringify(code).replace(/<\//g, '<\\/') + ',' + JSON.stringify(last.teTheme).replace(/<\//g, '<\\/') + ')</scr' + 'ipt>', t = String(h); f.addEventListener('load', function () { on(f.contentWindow); }); d.set.call(f, /<head[^>]*>/i.test(t) ? t.replace(/<head[^>]*>/i, function (m) { return m + run; }) : run + t); } });
+    };
+    var PROD_RUN = function (css) { return '<script>(' + PROD_CODE + ')(' + JSON.stringify(String(PROD_CODE)).replace(/<\//g, '<\\/') + ',' + JSON.stringify(css) + ')<\/script>'; };
+    var PROD = { insp: false, names: {}, key: '', el: null, vars: [], pages: null };
+    var prodCss = function () { var cs = fdoc.defaultView.getComputedStyle(screenEl); return ':root,:root body{color-scheme:' + mode + ';' + PROD.vars.map(function (n) { var v = cs.getPropertyValue(n).trim(); return v ? n + ':' + v + '!important;' : ''; }).join('') + '}'; };
+    var prodSend = function () {
+      if (!PROD.key || !PROD.el || !screenEl) return;
+      var st = box.parentNode, w = bpW || st.clientWidth, k = Math.min(1, st.clientWidth / w), y = PROD.el.style; y.width = w + 'px'; y.height = Math.ceil(st.clientHeight / k) + 'px'; y.transform = 'scale(' + k + ')'; y.left = Math.max(0, (st.clientWidth - w * k) / 2) + 'px'; y.colorScheme = mode;
+      if (PROD.el.contentWindow) PROD.el.contentWindow.postMessage({ teTheme: prodCss(), teFont: (function () { var l = fdoc.querySelectorAll('link[id^="cc-ts-font-"]'), f = current().fontFamily, id = 'cc-ts-font-' + String(f).toLowerCase().replace(/[^a-z0-9]+/g, '-'); return Array.prototype.filter.call(l, function (x) { return x.id === id; }).map(function (x) { return x.href; })[0] || ''; })(), teInspect: { on: PROD.insp && !document.fullscreenElement, names: PROD.names, picked: picked && picked.key !== '__all' && picked.key !== '__text' ? picked.key : '', ink: mode === 'dark' ? '#ffffff' : '#111111', paper: mode === 'dark' ? '#111111' : '#ffffff' } }, '*');
+    };
+    window.addEventListener('message', function (e) { if (PROD.el && e.source === PROD.el.contentWindow && e.data && e.data.teReady) { prodSoon(); reveal(PROD.el); } });
+    // The pointer anywhere on the page itself is out of the product: nothing in it stays outlined.
+    var outAt = 0; document.addEventListener('mousemove', function () { if (!PROD.el || !PROD.el.isConnected || Date.now() - outAt < 80) return; outAt = Date.now(); if (PROD.el.contentWindow) PROD.el.contentWindow.postMessage({ teOut: 1 }, '*'); }, true);
+    // A component picked in a product is the same component picked among the components: its tokens open, and what changes shows in the product at once.
+    window.addEventListener('message', function (e) {
+      if (!PROD.el || e.source !== PROD.el.contentWindow || !e.data || !Array.isArray(e.data.tePick)) return;
+      if (!e.data.tePick.length) { var dn = picked && pickCard.querySelector('[data-tok-done]'); if (dn) dn.click(); prodSoon(); return; }
+      var all = Array.prototype.slice.call(screenEl.querySelectorAll('[class]')), ch = e.data.tePick.map(function (k) { var own = null; all.some(function (n) { var x = compChain(n).filter(function (y) { return y.key === k && y.el === n; })[0]; if (x) own = x; return !!x; }); return own; }).filter(Boolean);
+      var c = ch[ch.length - 1]; if (c) { pick({ el: c.el, key: c.key, cls: c.cls, chain: ch, part: null }); prodSoon(); }
+    });
+    // What the preview shows, under the menu's own area names: the components are the foundations', each product is its own.
+    var drawList = function () {
+      var sel = $('cc-te-show'), list = sel && sel.parentElement.querySelector('.cc-select-list'); if (!list || list._mk) return; list._mk = 1; list.classList.add('cc-te-groups');
+      var o = list.querySelectorAll('[role="option"]'), head = function (t, at) { var h = document.createElement('div'); h.className = 'cc-cp-col'; h.setAttribute('role', 'presentation'); h.textContent = t; list.insertBefore(h, at); };
+      if (o[0]) head('Foundations', o[0]); if (o[1]) head('Products', o[1]);
+    };
+    // The families: found by name, each written in itself, and drawn in the preview while the pointer or the keys are on it.
+    var fontList = function () {
+      var sel = $('ts-font'), wrap = sel && sel.parentElement, list = wrap && wrap.querySelector('.cc-select-list'); if (!list || list._mk) return; list._mk = 1; list.classList.add('cc-te-fonts');
+      var opts = Array.prototype.slice.call(list.querySelectorAll('[role="option"]')), low = function (a) { return a.map(function (x) { return x.toLowerCase(); }); }, own = low(OWN_FONTS), dev = low(DEVICE_FONTS);
+      var bar = document.createElement('div'); bar.className = 'cc-te-font-find'; bar.innerHTML = CC.searchField({ say: 'Find a font', cls: 'cc-cp-search cc-te-s', input: 'cc-cp-find' });
+      var none = document.createElement('p'); none.className = 'cc-cp-none'; none.hidden = true; none.textContent = 'No font matches. Other… takes any name.';
+      var groups = [['In the system', []], ['On this computer', []], ['Google Fonts', []]], last = null;
+      opts.forEach(function (o) { var v = o.dataset.v.toLowerCase(); if (v === 'other') { last = o; return; } groups[own.indexOf(v) >= 0 ? 0 : dev.indexOf(v) >= 0 ? 1 : 2][1].push(o); });
+      // The select's own options go in the same order, since the list finds a choice by its place.
+      var order = []; list.textContent = ''; list.appendChild(bar);
+      groups.forEach(function (g) { if (!g[1].length) return; var h = document.createElement('div'); h.className = 'cc-cp-col'; h.textContent = g[0]; var box = document.createElement('div'); box.className = 'cc-te-fgroup'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', g[0]); g.h = box; box.appendChild(h); list.appendChild(box); g[1].forEach(function (o) { box.appendChild(o); order.push(o.dataset.v); }); });
+      if (last) { list.appendChild(last); order.push('other'); } list.appendChild(none);
+      var was = sel.value; order.forEach(function (v) { var o = Array.prototype.filter.call(sel.options, function (x) { return x.value === v; })[0]; if (o) sel.appendChild(o); }); sel.value = was;
+      // A name in its own face: only its letters are asked for, and only once it is on screen.
+      var face = function (o) {
+        var f = o.dataset.v; if (o._f) return; o._f = 1; if (own.indexOf(f.toLowerCase()) >= 0 || dev.indexOf(f.toLowerCase()) >= 0) { o.style.fontFamily = '"' + f + '"'; return; }
+        fetch('https://fonts.googleapis.com/css2?family=' + encodeURIComponent(f) + '&text=' + encodeURIComponent(f)).then(function (r) { return r.text(); }).then(function (c) { var u = /url\(([^)]+)\)/.exec(c); return u && new FontFace('mkf ' + f, 'url(' + u[1] + ')').load(); }).then(function (x) { if (x) { document.fonts.add(x); o.style.fontFamily = '"mkf ' + f + '"'; } }).catch(function () { /* offline: the page's own face */ });
+      };
+      var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); face(e.target); } }); }, { root: list, rootMargin: '120px' }); opts.forEach(function (o) { if (o.dataset.v !== 'other') io.observe(o); });
+      var find = bar.querySelector('input'), tm = 0, tryOn = function (f) { clearTimeout(tm); tm = setTimeout(function () { if (f === FONT_TRY) return; FONT_TRY = f; repaint(); }, f ? 70 : 0); };
+      var filter = function () { var q = find.value.trim().toLowerCase(), any = 0; opts.forEach(function (o) { o.hidden = o !== last && !!q && o.dataset.v.toLowerCase().indexOf(q) < 0; if (!o.hidden && o !== last) any++; }); groups.forEach(function (g) { if (g.h) g.h.hidden = !g[1].some(function (o) { return !o.hidden; }); }); none.hidden = !!any; };
+      find.addEventListener('input', function (e) { e.stopPropagation(); filter(); list.scrollTop = 0; var q = find.value.trim().toLowerCase(), seen = opts.length ? Array.prototype.filter.call(list.querySelectorAll('[role="option"]'), function (o) { return !o.hidden; }) : [], at = seen.findIndex(function (o) { return o.dataset.v.toLowerCase().indexOf(q) === 0; }); list.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home' })); for (; at > 0; at--) list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' })); });
+      find.addEventListener('change', function (e) { e.stopPropagation(); });
+      find.addEventListener('keydown', function (e) { if (!/^(ArrowDown|ArrowUp|Enter|Escape|Tab)$/.test(e.key)) e.stopPropagation(); });
+      var moved = 0; list.addEventListener('pointermove', function () { moved = 1; }); list.addEventListener('keydown', function () { moved = 1; });
+      // Under the search and its group's title, both kept in view, never behind them.
+      new MutationObserver(function () { var o = document.getElementById(list.getAttribute('aria-activedescendant')), over = 92; if (o && !list.hidden && o.offsetTop - over < list.scrollTop) list.scrollTop = Math.max(0, o.offsetTop - over); }).observe(list, { attributes: true, attributeFilter: ['aria-activedescendant'] });
+      new MutationObserver(function (ms) {
+        if (list.hidden) { moved = 0; tryOn(''); if (find.value) { find.value = ''; filter(); } return; }
+        if (ms.some(function (m) { return m.attributeName === 'hidden'; })) find.focus({ preventScroll: true });
+        var at = document.getElementById(list.getAttribute('aria-activedescendant') || ''); if (moved && at) tryOn(at.dataset.v === 'other' ? '' : at.dataset.v);
+      }).observe(list, { attributes: true, attributeFilter: ['hidden', 'aria-activedescendant'] });
+      if (sel._dd) sel._dd.sync();
+    };
+    setTimeout(function () { fontList(); drawList(); }, 0);
+    root.addEventListener('click', function (e) { var b = e.target.closest('[data-te-insp]'); if (!b) return; e.stopImmediatePropagation(); PROD.insp = !PROD.insp; b.setAttribute('aria-pressed', String(PROD.insp)); prodSend(); }, true);
+    document.addEventListener('fullscreenchange', function () { prodSoon(); });
+    setTimeout(function () { if (pickCard) new MutationObserver(function () { prodSoon(); }).observe(pickCard, { childList: true }); }, 0);
+    var prodSoon = function () { clearTimeout(PROD.t); PROD.t = setTimeout(prodSend, 40); };
+    // The next screen fades in over the one shown, which stays until it is covered: never an empty stage between them.
+    var FADE = 280, reveal = function (f) {
+      if (f._in) return; f._in = true;
+      setTimeout(function () {
+        if (PROD.el !== f) { f.remove(); return; }
+        root.classList.add('cc-te-reveal', 'cc-te-on-prod'); f.classList.add('is-ready'); if (PROD.wait) { PROD.wait.remove(); PROD.wait = null; }
+        setTimeout(function () {
+          if (PROD.old) { PROD.old.remove(); PROD.old = null; }
+          var c = PROD.leave; PROD.leave = null; if (c && c === picked && c !== ALL) { var dn = pickCard.querySelector('[data-tok-done]'); if (dn) dn.click(); }
+          root.classList.remove('cc-te-reveal');
+        }, FADE + 20);
+      }, 60);
+    };
+    var prodShow = function (key) {
+      PROD.key = key; if (PROD.wait) { PROD.wait.remove(); PROD.wait = null; } if (PROD.old) PROD.old.remove(); PROD.old = null;
+      if (PROD.el && !PROD.el.classList.contains('is-ready')) { PROD.el.remove(); PROD.el = null; }
+      if (!key) { root.classList.remove('cc-te-on-prod'); var gone = PROD.el; PROD.el = null; if (gone) { gone.classList.remove('is-ready'); setTimeout(function () { gone.remove(); }, FADE + 20); } fit(); return; }
+      PROD.old = PROD.el; PROD.el = null;
+      var called = ((CC.products || []).filter(function (x) { return x.key === key; })[0] || {}).name || key, wait = PROD.wait = document.createElement('p'); wait.className = 'cc-te-prod-wait'; wait.setAttribute('role', 'status'); wait.innerHTML = '<span></span>'; wait.firstChild.textContent = 'Opening ' + called; box.parentNode.appendChild(wait);
+      var go = function () {
+        if (PROD.key !== key) return; var html = PROD.pages[key], seen = {}; PROD.names = {}; (html.match(/[A-Za-z][\w-]{2,40}/g) || []).forEach(function (w) { if (w in seen) return; seen[w] = 0; var k = compKey(w); if (COMP_TOK[k]) PROD.names[w] = [k, COMP_TOK[k].name]; }); PROD.vars = (html.match(/--[a-zA-Z][\w-]*(?=\s*:)/g) || []).filter(function (n) { if (seen[n] || !BYVAR[n]) return false; seen[n] = 1; return true; });
+        var f = document.createElement('iframe'); f.className = 'cc-te-prod'; f.setAttribute('sandbox', 'allow-scripts allow-forms'); f.title = 'Preview: ' + called; PROD.el = f; prodSend(); setTimeout(function () { reveal(f); }, 9000); f.addEventListener('load', prodSend); f.addEventListener('mouseleave', function () { if (f.contentWindow) f.contentWindow.postMessage({ teOut: 1 }, '*'); });
+        f.srcdoc = html.replace(/<head[^>]*>/i, function (m) { return m + PROD_RUN(prodCss()); });
+        box.parentNode.appendChild(f);
+      };
+      if (PROD.pages) return go(); var got = function () { PROD.pages = window.CC_LATER.productPages(); go(); };
+      if (window.CC_LATER && typeof window.CC_LATER.productPages === 'function') return got();
+      var sc = document.createElement('script'); sc.src = 'assets/index-productPages.later.f41c8ae957.js'; sc.onload = got; document.head.appendChild(sc);
+    };
+    root.addEventListener('change', function (e) { if (e.target.id !== 'cc-te-show') return; e.stopImmediatePropagation(); PROD.leave = picked && picked !== ALL ? picked : null; if (!e.target.value && PROD.leave) { PROD.leave = null; var dn = pickCard.querySelector('[data-tok-done]'); if (dn) dn.click(); } prodShow(e.target.value); if (e.target._dd) e.target._dd.sync(); }, true);   // a component picked in one product is not one of the next
+    window.addEventListener('resize', prodSoon);
     var draw = function (key) {
       if (!box) return;
       var s = previewScreens().filter(function (x) { return x.key === key; })[0]; if (!s) return;
@@ -808,7 +1060,7 @@
       tstyle = fdoc.createElement('style'); fdoc.head.appendChild(tstyle);
       fdoc.body.style.margin = '0'; fdoc.body.style.background = 'transparent';
       screenEl = fdoc.createElement('div'); screenEl.id = 'ts-screen'; screenEl.className = 'cc-showroom cc-showroom-screen'; screenEl.setAttribute('aria-hidden', 'true');
-      screenEl.style.cssText = 'position: relative; width: ' + size[0] + 'px; height: ' + size[1] + 'px;';
+      screenEl.style.cssText = 'position: relative; margin: 0; width: ' + size[0] + 'px; height: ' + size[1] + 'px;';
       screenEl._flow = !!s.flow;   // the specimen runs as long as the system has components: the frame scrolls it
       screenEl.innerHTML = s.markup;
       // The screen's own other modes (its breakpoint, its language), as the Showroom sets them.
@@ -827,7 +1079,11 @@
       var hovered = null, stop = function (e) { if (testing()) return; e.preventDefault(); e.stopPropagation(); };
       ['mousedown', 'mouseup', 'submit', 'keydown', 'dblclick', 'contextmenu'].forEach(function (t) { fdoc.addEventListener(t, stop, true); });
       // What the next click picks is outlined and named (the component, and the layer when it is one), never a tooltip.
-      fdoc.addEventListener('mouseover', function (e) { if (testing()) return; var n = nextPick(e.target); if (hovered) hovered.classList.remove('ts-hover'); hovered = !n ? null : n.node || n.el; if (hovered) hovered.classList.add('ts-hover'); boxes('hover', hovered && !hovered.classList.contains('ts-picked') && !hovered.classList.contains('ts-picked-part') ? [hovered] : []); tagOn('ts-hover-label', hovered, n ? nameOf(n) + (n.part ? ' › ' + n.part : '') : ''); }, true);
+      // While the preview moves nothing is hovered: what passes under a still pointer is not what it points at.
+      unhover = function () { if (!hovered) return; hovered.classList.remove('ts-hover'); hovered = null; boxes('hover', []); tagOn('ts-hover-label', null, ''); };
+      fdoc.addEventListener('mousemove', function (e) { if (!hovered && !pan && Date.now() - movedAt > 160) overIt(e); }, true);
+      var overIt = function (e) { if (testing() || pan && panned || Date.now() - movedAt < 160) return; var n = nextPick(e.target); if (hovered) hovered.classList.remove('ts-hover'); hovered = !n ? null : n.node || n.el; if (hovered) hovered.classList.add('ts-hover'); boxes('hover', hovered && !hovered.classList.contains('ts-picked') && !hovered.classList.contains('ts-picked-part') ? [hovered] : []); tagOn('ts-hover-label', hovered, n ? nameOf(n) + (n.part ? ' › ' + n.part : '') : ''); };
+      fdoc.addEventListener('mouseover', overIt, true);
       // Scrolled (the screen in its frame, or the stage around it): the labels move with what they name.
       fdoc.defaultView.addEventListener('scroll', function () { placeLabel(); }, { passive: true });
       if (box.parentNode && !box.parentNode._tagScroll) { box.parentNode._tagScroll = true; box.parentNode.addEventListener('scroll', function () { placeLabel(); }, { passive: true }); }
@@ -837,12 +1093,61 @@
       // a drag never picks.
       var pan = null, panned = false, stageEl = box.parentNode;
       var spaceOn = function () { return !!window._tsSpace && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)); };
-      fdoc.addEventListener('mousedown', function (e) { if (!(spaceOn() || e.button === 1) || !stageEl) return; pan = { x: e.screenX, y: e.screenY, l: stageEl.scrollLeft, t: stageEl.scrollTop }; panned = false; screenEl.style.cursor = 'grabbing'; }, true);
-      var move = function (e) { if (!pan) return; var dx = e.screenX - pan.x, dy = e.screenY - pan.y; if (Math.abs(dx) + Math.abs(dy) > 3) panned = true; stageEl.scrollLeft = pan.l - dx; stageEl.scrollTop = pan.t - dy; };
-      var end = function () { if (pan) { pan = null; screenEl.style.cursor = ''; } };
-      fdoc.addEventListener('mousemove', move, true); document.addEventListener('mousemove', move, true);
-      fdoc.addEventListener('mouseup', end, true); document.addEventListener('mouseup', end, true);
-      fdoc.addEventListener('keydown', function (e) { if (e.code === 'Space') window._tsSpace = true; }, true); fdoc.addEventListener('keyup', function (e) { if (e.code === 'Space') window._tsSpace = false; }, true);
+      // A drag moves the preview and a click picks: past 12px it is a drag (a click on a trackpad slips a few), and nothing is picked. Two fingers on a
+      // trackpad (or the wheel) move it too, and a pinch, or Ctrl or Cmd with the wheel, zooms where the pointer is.
+      var html0 = fdoc.documentElement, pcss = fdoc.createElement('style'); pcss.textContent = 'html{overflow:hidden!important;touch-action:none}html.ts-panning,html.ts-panning *{cursor:grabbing!important;user-select:none!important}.cc-spec-stage.cc-te-airy{overflow:visible}.seg-pill:not([style*="width"]){display:none!important}#ts-screen>.cc-spec{display:flex;flex-direction:column;align-items:stretch;gap:32px;padding:48px}.cc-te-s-cover.cc-spec-hero{display:grid;grid-template:none;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:0;padding:0;align-items:stretch;border-radius:var(--spec-r);overflow:hidden}.cc-te-s-cover p,.cc-te-s-type p{margin:0}.cc-te-s-face{position:relative;min-height:300px;padding:32px 32px 32px 0;box-sizing:border-box;display:flex;justify-content:space-between;align-items:flex-start;gap:32px}.cc-te-s-family{font-size:16px;line-height:1.4;font-weight:600}.cc-te-s-abc{font-size:14px;line-height:1.7;letter-spacing:.06em;text-align:right;opacity:.75}.cc-te-s-aa{position:absolute;left:-4px;bottom:20px;font-size:168px;line-height:.9;font-weight:600;letter-spacing:-.04em}.cc-te-s-colours{display:flex;flex-direction:column}.cc-te-s-pair{flex:1;display:grid;grid-template-columns:2fr 1fr}.cc-te-s-c{background:var(--c);padding:32px 24px;display:flex;align-items:flex-end;font-size:14px;line-height:1.4;font-weight:600;color:oklch(from var(--c) calc((.64 - l)*1000) 0 0)}.cc-te-s-ramp{display:flex;height:60px}.cc-te-s-ramp i{flex:1}.cc-te-s-type{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px;align-items:baseline;padding:8px 0}.cc-te-s-lay{display:grid;gap:32px}.cc-te-s-strip{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;padding:24px 0;border-block:1px solid var(--spec-line)}.cc-te-s-strip .cc-spec-stage{flex:none}.cc-te-s-cols{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:24px;align-items:stretch}.cc-te-s-col{display:flex;flex-direction:column;gap:24px;min-width:0}.cc-te-s-g{display:flex;flex-direction:column;gap:16px;min-width:0}.cc-te-s-g.is-card{padding:24px;border-radius:var(--spec-r);background:var(--spec-soft);box-shadow:inset 0 0 0 1px var(--spec-line)}.cc-te-s-col>.cc-te-s-g:last-child{flex:1;justify-content:space-between}.cc-spec-grid{display:none}.cc-spec.cc-te-only .cc-te-s-lay,.cc-spec.cc-te-only .cc-te-s-type{display:none}.cc-spec.cc-te-only .cc-spec-grid{display:grid}.cc-te-s-narrow .cc-te-s-cover.cc-spec-hero{grid-template-columns:minmax(0,1fr)}.cc-te-s-narrow .cc-te-s-type{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cc-te-s-narrow .cc-te-s-strip{justify-content:flex-start}.cc-te-s-one .cc-te-s-type{grid-template-columns:minmax(0,1fr);gap:16px}.cc-te-s-one .cc-te-s-colours{min-height:240px}'; fdoc.head.appendChild(pcss);
+      // The icons the components point at live in the page: their sheet goes with them into the preview.
+      var sheet = document.getElementById('ds-icon-sheet'); if (sheet && !fdoc.getElementById('ds-icon-sheet')) fdoc.body.appendChild(fdoc.importNode(sheet, true));
+      // What fits its place is never cut, so its shadow shows whole. Only what is too wide for its tile is.
+      var airy = function () { var all = Array.prototype.slice.call(fdoc.querySelectorAll('.cc-spec-tile:not(.is-overlay) > .cc-spec-stage, .cc-te-s-lay .cc-spec-stage')); all.forEach(function (x) { x.classList.remove('cc-te-airy'); }); var ok = all.filter(function (x) { var b = x.getBoundingClientRect(); return b.height > 1 && x.scrollWidth <= x.clientWidth + 1 && x.scrollHeight <= x.clientHeight + 1 && Array.prototype.every.call(x.querySelectorAll('*'), function (y) { var r = y.getBoundingClientRect(); return !r.width || !r.height || (r.top >= b.top - 2 && r.left >= b.left - 2 && r.right <= b.right + 2 && r.bottom <= b.bottom + 2); }); }); ok.forEach(function (x) { x.classList.add('cc-te-airy'); }); };
+      // The groups are shared among the columns so that they end as close together as they can, and each column's last
+      // one takes what is left: no hole anywhere. An example that draws nothing, or is wider than its place, is left out.
+      var pack = function () {
+        var sp = fdoc.querySelector('.cc-spec'), cols = fdoc.querySelector('.cc-te-s-cols'); if (!cols || !sp.offsetWidth || sp.classList.contains('cc-te-only')) return;
+        var n = sp.offsetWidth >= 1000 ? 3 : sp.offsetWidth >= 640 ? 2 : 1; sp.classList.toggle('cc-te-s-narrow', n < 3); sp.classList.toggle('cc-te-s-one', n < 2);
+        var fam = fdoc.querySelector('.cc-te-s-family'); if (fam) fam.textContent = fdoc.defaultView.getComputedStyle(fam).fontFamily.split(',')[0].replace(/["']/g, '');
+        var key = n + ':' + sp.offsetWidth; if (cols._n === key) return; cols._n = key;
+        var gs = cols._gs || (cols._gs = Array.prototype.slice.call(cols.querySelectorAll('.cc-te-s-g'))), made = []; cols.textContent = '';
+        for (var q = 0; q < n; q++) { var c = fdoc.createElement('div'); c.className = 'cc-te-s-col'; cols.appendChild(c); made.push(c); }
+        gs.forEach(function (g) { g.style.display = ''; made[0].appendChild(g); });
+        Array.prototype.forEach.call(fdoc.querySelectorAll('.cc-te-s-lay .cc-spec-stage'), function (x) { x.style.display = ''; });
+        Array.prototype.forEach.call(fdoc.querySelectorAll('.cc-te-s-lay .cc-spec-stage'), function (x) { if (x.offsetHeight < 4 || x.offsetWidth < 4 || x.scrollWidth > x.clientWidth + 1) x.style.display = 'none'; });
+        gs = gs.filter(function (g) { var on = Array.prototype.some.call(g.children, function (x) { return x.style.display !== 'none'; }); if (!on) g.remove(); return on; });
+        var hs = gs.map(function (g, m) { return (m === gs.length - 1 ? g.firstElementChild.offsetHeight : g.offsetHeight) + 24; }), card = gs.map(function (g) { return g.classList.contains('is-card'); }), best = null, low = Infinity, tot = Math.pow(n, gs.length);
+        for (var t = 0; t < tot; t++) { var sum = [0, 0, 0], cd = [0, 0, 0], r = t, put = []; for (var m = 0; m < gs.length; m++) { var at = r % n; r = (r - at) / n; put.push(at); sum[at] += hs[m]; if (card[m]) cd[at]++; } var u = sum.slice(0, n), sc = Math.max.apply(null, u) - Math.min.apply(null, u); for (var b2 = 0; b2 < n; b2++) if (cd[b2] < 1) sc += 1000; else if (cd[b2] > 2) sc += 40; if (sc < low) { low = sc; best = put; } }
+        made.forEach(function (c, at) { var mine = gs.filter(function (g, m) { return best[m] === at; }), ca = mine.filter(function (g) { return g.classList.contains('is-card'); }), lo = mine.filter(function (g) { return !g.classList.contains('is-card'); }), out = []; while (ca.length + lo.length) { if (ca.length > 1 || (!lo.length && ca.length)) out.push(ca.shift()); if (lo.length) out.push(lo.shift()); } out.forEach(function (g) { c.appendChild(g); }); });
+      };
+      var dress = function () { pack(); airy(); }; fdoc._dress = dress;
+      // One ground: what lies round the preview is the theme's own background, followed as it changes.
+      var ground = function () { var sg = root.querySelector('.cc-ts-stage'), c = fdoc.defaultView.getComputedStyle(fdoc.documentElement).backgroundColor; if (sg && c && !/, 0\)$|transparent/.test(c)) sg.style.setProperty('--te-ground', c); }, gt = 0, soon = function () { cancelAnimationFrame(gt); gt = requestAnimationFrame(ground); };
+      new fdoc.defaultView.MutationObserver(soon).observe(fdoc.documentElement, { attributes: true, childList: true, subtree: true, characterData: true, attributeFilter: ['class', 'style', 'data-theme', 'data-cc-scheme', 'data-brand'] }); soon();
+      if (window.MutationObserver) { var see = new MutationObserver(prodSoon); see.observe(tstyle, { childList: true, characterData: true, subtree: true }); see.observe(fdoc.documentElement, { attributes: true }); see.observe(screenEl, { attributes: true }); }
+      dress(); setTimeout(dress, 900); var settle = 0; new fdoc.defaultView.ResizeObserver(function () { clearTimeout(settle); settle = setTimeout(dress, 350); }).observe(html0); if (fdoc.fonts && fdoc.fonts.ready) fdoc.fonts.ready.then(dress);
+      var fingers = {}, two = null, pts = function () { return Object.keys(fingers).map(function (q) { return fingers[q]; }); }, gap2 = function (f) { return Math.hypot(f[0].x - f[1].x, f[0].y - f[1].y) || 1; };
+      fdoc.addEventListener('pointerdown', function (e) { panned = false; if (testing() && !spaceOn() && e.button !== 1 && e.pointerType === 'mouse') return; if (e.button !== 0 && e.button !== 1) return; fingers[e.pointerId] = { x: e.screenX, y: e.screenY }; if (pts().length === 2) { pan = null; panned = true; two = { d: gap2(pts()), z: zoom }; return; } pan = { x: e.screenX, y: e.screenY, l: at.x, t: at.y, id: e.pointerId }; }, true);
+      fdoc.addEventListener('pointermove', function (e) {
+        if (fingers[e.pointerId]) fingers[e.pointerId] = { x: e.screenX, y: e.screenY };
+        if (two && pts().length === 2) { zoomAt(two.z * gap2(pts()) / two.d); return; }
+        if (!pan || e.pointerId !== pan.id) return; var dx = e.screenX - pan.x, dy = e.screenY - pan.y;
+        if (!e.buttons && e.pointerType === 'mouse') { pan = null; delete fingers[e.pointerId]; return; }
+        if (!panned) { if (Math.hypot(dx, dy) < 12) return; panned = true; html0.classList.add('ts-panning'); try { html0.setPointerCapture(pan.id); } catch (er) { /* a pointer already gone */ } boxes('hover', []); tagOn('ts-hover-label', null, ''); }
+        moveTo(pan.l + dx, pan.t + dy);
+      }, true);
+      ['pointerup', 'pointercancel'].forEach(function (t) { fdoc.addEventListener(t, function (e) { delete fingers[e.pointerId]; if (pts().length < 2) two = null; pan = null; html0.classList.remove('ts-panning'); }, true); });
+      var wheel = function (e, inner) {
+        e.preventDefault(); e.stopPropagation(); var u = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+        if (e.ctrlKey || e.metaKey) { var r = frame.getBoundingClientRect(); zoomAt(zoom * Math.exp(-Math.max(-60, Math.min(60, e.deltaY * u)) * 0.01), inner ? r.left + e.clientX * nowK : e.clientX, inner ? r.top + e.clientY * nowK : e.clientY); return; }
+        moveTo(at.x - (e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * u, at.y - (e.shiftKey && !e.deltaX ? 0 : e.deltaY) * u);
+      };
+      fdoc.addEventListener('wheel', function (e) { wheel(e, true); }, { capture: true, passive: false });
+      if (stageEl && !stageEl._canvas) {
+        stageEl._canvas = true; stageEl.tabIndex = 0; stageEl.setAttribute('role', 'group'); stageEl.setAttribute('aria-label', 'Preview. The arrow keys move it');
+        stageEl.addEventListener('wheel', function (e) { wheel(e, false); }, { passive: false });
+        stageEl.addEventListener('pointerdown', function (e) { if (e.button > 1 || e.target.closest('button')) return; var g = { x: e.clientX, y: e.clientY, l: at.x, t: at.y }; stageEl.setPointerCapture(e.pointerId); stageEl.style.cursor = 'grabbing'; var mv = function (v) { moveTo(g.l + v.clientX - g.x, g.t + v.clientY - g.y); }, up = function () { stageEl.style.cursor = ''; stageEl.removeEventListener('pointermove', mv); stageEl.removeEventListener('pointerup', up); stageEl.removeEventListener('pointercancel', up); }; stageEl.addEventListener('pointermove', mv); stageEl.addEventListener('pointerup', up); stageEl.addEventListener('pointercancel', up); });
+        stageEl.addEventListener('keydown', function (e) { var d = { ArrowLeft: [80, 0], ArrowRight: [-80, 0], ArrowUp: [0, 80], ArrowDown: [0, -80] }[e.key]; if (!d || e.target !== stageEl) return; e.preventDefault(); moveTo(at.x + d[0], at.y + d[1]); });
+      }
+      if (window.ResizeObserver && screenEl.firstElementChild) { var tall = 0, grow = new fdoc.defaultView.ResizeObserver(function () { var n = screenEl.firstElementChild && screenEl.firstElementChild.offsetHeight; if (n && Math.abs(n - tall) > 1) { tall = n; dress(); fit(); } }); grow.observe(screenEl.firstElementChild); }
+      fdoc.addEventListener('keydown', function (e) { if (e.code === 'Space') window._tsSpace = true; }, true); fdoc.addEventListener('keyup', function (e) { if (e.code === 'Space') window._tsSpace = false; }, true); fdoc.defaultView.addEventListener('blur', function () { window._tsSpace = false; });
       fdoc.addEventListener('click', function (e) { if (testing()) return; if (panned || spaceOn()) { stop(e); panned = false; return; } stop(e); var n = nextPick(e.target); if (n) pick(n, n.same); }, true);
       if (picked) { var again = picked.cls ? screenEl.querySelector(picked.cls) : null; if (again) { again.classList.add('ts-picked'); picked.el = again; picked.node = null; picked.part = null; } }
       ['dark', 'light'].forEach(function (md) { setMode(md); readLive(screenEl, md); }); setMode(mode);
@@ -994,13 +1299,24 @@
       Object.keys(win).forEach(function (k) { win[k].vars.forEach(function (v) { out[v] = 1; hit(v, win[k].t); }); });
       c.who = who;   // each token, the elements that draw with it: what a token's row outlines on the screen
       Object.keys(states).forEach(function (v) { out[v] = 1; });
-      var toks = Object.keys(out).filter(function (v) { return OWNER[v]; }).map(function (v) { return BYVAR[v]; }).filter(Boolean);
+      var toks = Object.keys(out).map(function (v) { return BYVAR[v]; }).filter(Boolean).sort(function (a, b) { return (OWNER[b.var] ? 1 : 0) - (OWNER[a.var] ? 1 : 0); });   // its own first, then those it shares
       return toks.length ? toks : null;
     };
     // What a click picks: the innermost component under the pointer, then, clicked again, its layers (its row, cell, icon
     // or text). The components it sits in are in the card's path.
+    var SPEC = [['.cc-te-s-c-p', 'ts-primary-hex', 'Primary colour'], ['.cc-te-s-c-s', 'ts-secondary-hex', 'Secondary colour'], ['.cc-te-s-face', 'ts-font', 'Font family'], ['.cc-spec-blob.is-a', 'ts-primary-hex', 'Primary colour'], ['.cc-spec-blob.is-b', 'ts-secondary-hex', 'Secondary colour'], ['.cc-spec-title, .cc-spec-glyph', 'ts-font', 'Font family']];
+    var SWATCH = { Primary: ['ts-primary-hex', 'Primary colour'], Secondary: ['ts-secondary-hex', 'Secondary colour'], Background: ['ts-bg-hex', 'App background'], 'Button corner': ['ts-btn-r', 'Button roundness'], 'Card corner': ['ts-card-r', 'Card roundness'] };
+    var fieldPick = function (t) {
+      if (!t || !t.closest) return null;
+      var rp = t.closest('[data-ramp]'), rv = rp && VARS.filter(function (v) { return v.var === rp.getAttribute('data-ramp') && /\d$/.test(v.figma); })[0]; if (rv) return { el: rp, key: '__tok', v: rv, name: String(rv.figma).split('/').pop(), chain: [], cls: '', part: null };
+      var sw = t.closest('.cc-spec-sw'), to = sw && SWATCH[sw.textContent.trim()]; if (to) return { el: sw, key: '__field', field: to[0], name: to[1], chain: [], cls: '', part: null };
+      for (var i = 0; i < SPEC.length; i++) { var el = t.closest(SPEC[i][0]); if (el) return { el: el, key: '__field', field: SPEC[i][1], name: SPEC[i][2], chain: [], cls: '', part: null }; }
+      return null;
+    };
     var nextPick = function (t) {
+      var fp = fieldPick(t); if (fp) return fp;
       var chain = compChain(t);
+      if (!chain.length && t && t.closest) { var tile = t.closest('.cc-spec-stage') || t.closest('.cc-spec-tile'), inside = tile && Array.prototype.filter.call(tile.querySelectorAll('*'), function (x) { return compChain(x).length; })[0]; if (inside && !(picked && picked.el === inside)) return nextPick(inside); if (inside) return null; }
       // No component under the pointer: a text of its own is picked by its text style (the balance on a screen, a title);
       // anything else picks nothing (the app's background is the form's).
       if (!chain.length) { var tx = t && t.nodeType === 1 && ownText(t) ? t : null; return tx && !(picked && picked.el === tx) ? { el: tx, key: '__text', cls: '', chain: [], part: null } : null; }
@@ -1077,7 +1393,7 @@
       lab.textContent = text; lab._for = el; placeTag(lab, el);
     };
     // A pick's name: its component's, else (a text of its own) its text style's.
-    var nameOf = function (c) { if (!c) return ''; if (c.key === '__text') { var st = styleOf(c.el); return st ? st.scale : 'Text'; } return COMP_TOK[c.key] ? COMP_TOK[c.key].name : ''; };
+    var nameOf = function (c) { if (!c) return ''; if (c.key === '__field' || c.key === '__tok') return c.name; if (c.key === '__text') { var st = styleOf(c.el); return st ? st.scale : 'Text'; } return COMP_TOK[c.key] && c.key !== '__all' ? COMP_TOK[c.key].name : ''; };
     // A linked token shows what it follows, whenever that changes (its field is locked, so it is never being typed in).
     var refreshLinked = function () {
       if (!fdoc || !screenEl) return;
@@ -1138,27 +1454,163 @@
       };
       return '<p class="cc-ts-tok-group">Text style · ' + esc(st.scale) + '</p>' + field(st.size, 'Size') + field(st.lh, 'Line height');
     };
+    var ALL = { key: '__all', name: '', chain: [], cls: '', part: null, g: '', q: '', cq: '', tab: 'all' }, allOn = false, holdScope = false;
+    // The components the preview draws, by name: what the Components tab lists.
+    var compsIn = function () { var o = {}; Array.prototype.forEach.call(screenEl.querySelectorAll('[class]'), function (n) { compChain(n).forEach(function (x) { var ar = x.el.offsetWidth * x.el.offsetHeight || 0; if (COMP_TOK[x.key] && (!o[x.key] || ar > o[x.key].ar)) { x.ar = ar; o[x.key] = x; } }); }); return Object.keys(o).map(function (k) { return { k: k, name: COMP_TOK[k].name, x: o[k] }; }).sort(function (a, b) { return a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }); }); };
+    // A component with tokens of its own that the preview does not draw: listed with the others, its tokens opened alone.
+    var unseen = function () { var on = {}, o = {}; compsIn().forEach(function (d) { on[d.k] = 1; }); VARS.forEach(function (v) { var g = String(v.figma || '').split('/')[0], k = normN(g); if (v.var && NAMES[k] && !on[k]) o[k] = { k: k, g: g, name: NAMES[k] }; }); return Object.keys(o).map(function (k) { return o[k]; }); };
+    var showAll = function (keep) { allOn = true; ALL.el = screenEl; ALL.part = ALL.node = null; pick(ALL, keep); };
+    var groupName = function (g) { return prettyName(g).replace(/^General$/, 'General sizes'); };
+    // The groups open or closed, and what a search leaves.
+    var filterAll = function () {
+      if (ALL.tab === 'comp') { var cq = ALL.cq.trim().toLowerCase(), some = false; Array.prototype.forEach.call(pickCard.querySelectorAll('.cc-te-comp'), function (b) { b.hidden = !!cq && b.textContent.toLowerCase().indexOf(cq) < 0; if (!b.hidden) some = true; }); pickCard.querySelector('.cc-te-none').hidden = some; return; }
+      // Two levels, as the components are: the groups, then one group's tokens under its own parts. A search at the first
+      // level finds in every group at once, each one's name over what was found.
+      var q = ALL.q.trim().toLowerCase(), any = false, inG = ALL.g, how = inG ? 'in' : q ? 'find' : 'nav'; pickCard.setAttribute('data-how', how);
+      Array.prototype.forEach.call(pickCard.querySelectorAll('.cc-te-tg'), function (h) {
+        var g = h.getAttribute('data-g'), away = !inG && !!NAMES[normN(g)], hit = 0, fam = null, famHit = 0, shut = function () { if (fam) fam.hidden = how !== 'in' || !famHit; famHit = 0; };
+        for (var r = h.nextElementSibling; r && !r.matches('.cc-te-tg, .cc-te-none, .cc-te-sec'); r = r.nextElementSibling) {
+          if (r.classList.contains('cc-te-fam')) { shut(); fam = r; continue; }
+          var ok = !away && (!inG || inG === g) && (!q || (r.getAttribute('data-name') || '').indexOf(q) >= 0); if (ok) { hit++; famHit++; } r.hidden = !ok || how === 'nav'; var lb = r.querySelector('.cc-mode-label'); if (lb) { if (!lb.dataset.full) lb.dataset.full = lb.textContent; var pre = fam ? fam.textContent + ' / ' : ''; lb.textContent = how === 'in' && pre && lb.dataset.full.indexOf(pre) === 0 ? lb.dataset.full.slice(pre.length) : lb.dataset.full; }   // under its part's name, the rest of its own
+        }
+        shut(); h.hidden = !hit || how === 'in'; if (hit) any = true; h.querySelector('.cc-te-tg-n').textContent = hit;
+      });
+      Array.prototype.forEach.call(pickCard.querySelectorAll('.cc-te-sec'), function (x) { x.hidden = how !== 'nav'; });
+      var first = true; Array.prototype.forEach.call(pickCard.querySelectorAll('.cc-te-fam'), function (x) { x.classList.toggle('is-first', !x.hidden && first); if (!x.hidden) first = false; });
+      pickCard.querySelector('.cc-te-none').hidden = any;
+    };
+    // The parts of the screen drawn with a token, through what follows it.
+    var drawnWith = function (cssVar, every) {
+      var reach = {}; reach[cssVar] = 1;
+      for (var again = true; again;) { again = false; VARS.forEach(function (v) { if (reach[v.var]) return; if ((v.aliases || []).some(function (a) { return a && BY[a] && reach[BY[a].var]; }) || ['light', 'dark'].some(function (m) { var l = linkIn(tokOver.alias[v.var], m); return l && reach[l]; })) { reach[v.var] = 1; again = true; } }); }
+      var out = [], dynOnly = []; tokRules().forEach(function (r) { if (!r.decls.some(function (d) { return d.vars.some(function (v) { return reach[v]; }); })) return; r.sels.forEach(function (x) { if (x.dyn && !every) return; try { Array.prototype.forEach.call(screenEl.querySelectorAll(x.s), function (el) { if (every && x.dyn) { dynOnly.push(el); return; } if (out.indexOf(el) < 0) out.push(el); }); } catch (e) { /* a selector this browser does not read */ } }); });
+      if (every) { out.live = !out.length && dynOnly.length > 0; if (out.live) dynOnly.live = true; return out.length ? out : dynOnly; }
+      return out.slice(0, 60);
+    };
+    // The preview follows the token being changed: only the components drawn with it, larger, with everything a click away.
+    // From All tokens it goes there by itself. In a component picked in the preview it stays where the person is.
+    var SCOPE = { v: null, view: 'all', els: [] };
+    // A component chosen in the list is drawn alone, in the middle of the preview, as large as reads well. A product
+    // shown is only put aside meanwhile: Done brings it back.
+    var SOLO = null;
+    var soloFit = function () {
+      if (!SOLO) return; var b = SOLO.box, h = SOLO.hold; h.style.zoom = 1;
+      var w = h.offsetWidth || 1, t = h.offsetHeight || 1; h.style.zoom = Math.max(0.5, Math.min(Math.max(w, t) < 32 ? 4 : 2, b.clientWidth * 0.72 / w, b.clientHeight * 0.72 / t)).toFixed(3); placeLabel();
+    };
+    var easeIn = function (el) { if (el && el.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' }); };
+    var unsolo = function (now) {
+      if (!SOLO) return; var old = SOLO.box, back = !!PROD.key && !!PROD.el; SOLO = null; root.classList.remove('cc-te-solo'); root.classList.toggle('cc-te-on-prod', back);
+      var end = function () { old.remove(); if (SOLO) return; screenEl.classList.remove('cc-te-alone'); if (fdoc._dress) fdoc._dress(); zoom = 1; at.x = at.y = 0; fit(); scopeShow(); if (!back && !now) easeIn(screenEl.querySelector('.cc-spec')); };
+      if (back && !now) setTimeout(end, FADE + 20); else end();   // the product fades back in over the component first
+    };
+    var solo = function (el, name) {
+      unsolo(true); scopeTo(null);
+      if (!fdoc.getElementById('cc-te-solo-css')) { var st = fdoc.createElement('style'); st.id = 'cc-te-solo-css'; st.textContent = '#ts-screen.cc-te-alone{position:relative}#ts-screen.cc-te-alone>:not(.cc-te-solo-box){display:none!important}.cc-te-solo-box{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}.cc-te-solo-hold{display:grid;max-width:none}'; fdoc.head.appendChild(st); }
+      var cs = fdoc.defaultView.getComputedStyle(el), par = el.parentElement, fills = !/inline/.test(cs.display) && par && el.offsetWidth >= par.clientWidth - parseFloat(fdoc.defaultView.getComputedStyle(par).paddingLeft) * 2 - 2, wide = el.offsetWidth;
+      var bx = fdoc.createElement('div'), h = fdoc.createElement('div'), c = el.cloneNode(true); bx.className = 'cc-te-solo-box'; h.className = 'cc-te-solo-hold';
+      c.classList.remove('ts-picked', 'ts-tok-hit'); c.style.margin = '0'; if (/absolute|fixed|sticky/.test(cs.position)) { c.style.position = 'relative'; c.style.inset = 'auto'; }
+      // A group drawn empty in the screens is shown with two of what it holds.
+      var slot = c.querySelector('[class$="-slot"]:empty'), one = slot && /Group$/.test(name) && compsIn().filter(function (y) { return y.name.toLowerCase() === name.slice(0, -5).toLowerCase(); })[0];
+      if (one) { slot.appendChild(one.x.el.cloneNode(true)); slot.appendChild(one.x.el.cloneNode(true)); var sl = c.querySelector('[class$="-label"]'); if (sl && sl.textContent.trim().length < 2) sl.textContent = 'Label'; }
+      if (fills && wide) h.style.width = Math.max(wide, 120) + 'px'; else h.style.justifyItems = 'center';
+      h.appendChild(c); bx.appendChild(h); screenEl.appendChild(bx); screenEl.classList.add('cc-te-alone'); bx.style.marginLeft = -bx.getBoundingClientRect().left + 'px'; bx.style.width = '100%'; easeIn(h); SOLO = { el: c, box: bx, hold: h, name: name };
+      root.classList.add('cc-te-solo'); root.classList.remove('cc-te-on-prod'); zoom = 1; at.x = at.y = 0; fit(); soloFit();
+      return c;
+    };
+    var scopeShow = function () {
+      var sp = screenEl && screenEl.querySelector('.cc-spec'), hd = root.querySelector('.cc-ts-preview-head'); if (!sp || !hd) return;
+      if (!fdoc.getElementById('cc-te-only-css')) { var st = fdoc.createElement('style'); st.id = 'cc-te-only-css'; st.textContent = '.cc-spec-tile.cc-te-more:not(.cc-te-hit){display:none}.cc-spec:not(.cc-te-only) .cc-spec-tile.cc-te-more{display:none}.cc-spec.cc-te-only .cc-spec-hero.cc-spec-hero,.cc-spec.cc-te-only .cc-spec-tile:not(.cc-te-hit){display:none}.cc-spec.cc-te-only .cc-spec-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}.cc-spec.cc-te-only .cc-spec-tile{min-height:220px;justify-content:center}.cc-spec.cc-te-only .cc-spec-tile.is-wide{grid-column:auto}.cc-spec.cc-te-only .cc-spec-stage{zoom:1.35}'; fdoc.head.appendChild(st); }
+      var tiles = [];
+      Array.prototype.forEach.call(sp.querySelectorAll('.cc-spec-tile'), function (t) { var on = SCOPE.v && SCOPE.els.some(function (x) { return t !== x && t.contains(x); }); t.classList.toggle('cc-te-hit', !!on); if (on) tiles.push(t); });
+      var only = !!SCOPE.v && SCOPE.view === 'only' && tiles.length > 0, was = sp.classList.contains('cc-te-only');
+      sp.classList.toggle('cc-te-only', only);
+      hd.querySelector('.cc-te-pv-n').textContent = SCOPE.v ? String(BYVAR[SCOPE.v].figma).split('/').slice(-2).join(' / ') + (!tiles.length ? ' · not drawn in this preview' : SCOPE.els.live ? ' · only on hover or focus' : '') : 'Preview';
+      var sw = hd.querySelector('.cc-te-pv-s'); sw.hidden = !SCOPE.v || !tiles.length; hd.classList.toggle('cc-te-scoped', !!SCOPE.v);
+      sw.querySelector('.cc-count').textContent = tiles.length;
+      Array.prototype.forEach.call(sw.children, function (b) { b.setAttribute('aria-pressed', String((b.getAttribute('data-te-scope') === 'only') === only)); });
+      if (only !== was && fdoc._dress) fdoc._dress();
+      if (only !== was) { var se = fdoc.scrollingElement; if (se) se.scrollTop = 0; screenEl.scrollTop = 0; at.x = at.y = 0; fit(); }
+      placeLabel();
+    };
+    var scopeTo = function (cssVar) {
+      if (cssVar === SCOPE.v || (cssVar && (SOLO || !BYVAR[cssVar]))) return;
+      if (cssVar && !SCOPE.v) SCOPE.view = picked === ALL ? 'only' : 'all'; SCOPE.v = cssVar; SCOPE.els = cssVar ? drawnWith(cssVar, true) : []; scopeShow();
+    };
+    var modeOf = function (e) { var f = e.target.closest && e.target.closest('.cc-ts-colour'), g = f && f.querySelector('.cc-ts-mode-tag'), md = g && g.textContent.trim().toLowerCase(); if (md === 'light' || md === 'dark') showMode(md); };
+    root.addEventListener('pointerdown', modeOf, true); root.addEventListener('focusin', modeOf, true);
+    // A size's field, its − and + included, shows the breakpoint it is for, as a colour's shows its mode.
+    var sizeName = function (t) { return String(t || '').trim().toLowerCase().replace('mobile', 'phone'); };
+    var bpOf = function (e) {
+      var f = e.target.closest && e.target.closest('.cc-ts-bp'), g = f && f.querySelector('.cc-ts-mode-tag'); if (!g || !SIZE_AXIS) return;
+      var x = SIZE_AXIS.values.filter(function (y) { return sizeName(y.label) === sizeName(g.textContent); })[0]; if (x && x.value !== bpNow) setBp(x.value);
+    };
+    root.addEventListener('pointerdown', bpOf, true); root.addEventListener('focusin', bpOf, true);
+    pickCard.addEventListener('focusin', function (e) { var r = e.target.closest('[data-hit]'); if (r && !holdScope) scopeTo(r.getAttribute('data-hit')); var bv = e.target.getAttribute('data-bpv'), md = e.target.getAttribute('data-mode'); if (bv !== null && bv !== bpNow) setBp(bv); if (md && md !== mode) showMode(md); });
+    pickCard.addEventListener('click', function (e) { var r = e.target.closest('[data-hit]'); if (r) scopeTo(r.getAttribute('data-hit')); }, true);
+    root.addEventListener('click', function (e) { var b = e.target.closest('[data-te-scope]'); if (b) { SCOPE.view = b.getAttribute('data-te-scope'); scopeShow(); } if (e.target.closest('[data-te-view="base"], [data-te-view="comp"]')) scopeTo(null); }, true);
+    root.addEventListener('click', function (e) { var b = e.target.closest('[data-te-view]'); var to = b && b.getAttribute('data-te-view'); if (to && to !== 'base' && !(allOn && ALL.tab === to)) { ALL.tab = to; showAll(); var t = pickCard.querySelector('[data-te-view="' + to + '"]'); if (t) t.focus({ preventScroll: true }); }
+      var gb = e.target.closest('[data-te-group]'); if (gb) { ALL.tab = 'all'; ALL.g = gb.getAttribute('data-te-group'); ALL.q = ''; ALL.back = 'comp'; showAll(); var gk = pickCard.querySelector('[data-tok-done]'); if (gk) gk.focus({ preventScroll: true }); return; }
+      var cb = e.target.closest('[data-te-comp]'); if (cb) { var ck = cb.getAttribute('data-te-comp'), d = compsIn().filter(function (y) { return y.k === ck; })[0]; if (d) { var alone = solo(d.x.el, d.name); pick({ el: alone, key: ck, cls: d.x.cls, chain: null, part: null }); prodSoon(); var db = pickCard.querySelector('[data-tok-done]'); if (db) db.focus({ preventScroll: true }); } } }, true);   // before the card's own clicks, which stop there
+    // The arrow keys move between the tabs, as on every row of tabs.
+    root.addEventListener('keydown', function (e) { var b = e.target.closest && e.target.closest('.cc-te-views [role="tab"]'); if (!b || !/^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) return; e.preventDefault(); var o = Array.prototype.slice.call(b.parentNode.children), i = o.indexOf(b); o[e.key === 'Home' ? 0 : e.key === 'End' ? o.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + o.length) % o.length].click(); });
+    pickCard.addEventListener('input', function (e) { if (!e.target.closest('.cc-te-find')) return; e.stopImmediatePropagation(); if (ALL.tab === 'comp') ALL.cq = e.target.value; else ALL.q = e.target.value; filterAll(); var sl = pickCard.querySelector('.pg-controls'); if (sl) sl.scrollTop = 0; }, true);
+    pickCard.addEventListener('change', function (e) { if (e.target.closest('.cc-te-find')) e.stopImmediatePropagation(); }, true);
+    // One level at a time: inside a component the foot holds what is done to that component (its changes undone, or kept
+    // and back to the theme), and the theme's own Cancel and Save come back with the theme.
+    var CAME = '', AT = '', level = function () {
+      var ac = panel.el.querySelector('.cc-ts-actions'); if (!ac) return; var on = !!picked && (picked.key !== '__all' || ALL.tab !== 'comp' && !!ALL.g); if (!on) AT = ''; ac.classList.toggle('is-comp', on);
+      var u = ac.querySelector('[data-te-undo]'); if (u) u.disabled = !on || JSON.stringify(tokOver) === CAME;
+    };
+    panel.el.addEventListener('click', function (e) {
+      if (e.target.closest('[data-te-back]')) { e.stopImmediatePropagation(); var dn = pickCard.querySelector('[data-tok-done]'); if (dn) dn.click(); level(); return; }
+      if (e.target.closest('[data-te-undo]')) { e.stopImmediatePropagation(); var was = JSON.parse(CAME); Object.keys(tokOver).forEach(function (k) { delete tokOver[k]; }); Object.assign(tokOver, was); repaint(); setTimeout(function () { if (picked) pick(picked, true); level(); }, 80); return; }
+      setTimeout(level, 120);
+    }, true);
+    panel.el.addEventListener('input', function () { setTimeout(level, 120); });
     var pick = function (c, keep) {
+      var lv = c.key !== '__all' ? c.key : ALL.tab !== 'comp' && ALL.g ? 'g:' + ALL.g : ''; if (!keep && lv && lv !== AT) CAME = JSON.stringify(tokOver); if (!keep) AT = lv;
+      setTimeout(level, 0);
+      // A colour of the scale: its own field in Tokens, in the mode on screen, with the preview left as it is.
+      if (c.key === '__tok') {
+        ALL.tab = 'all'; ALL.g = String(c.v.figma).split('/')[0]; ALL.q = ''; ALL.back = ''; showAll();
+        var tf = Array.prototype.filter.call(pickCard.querySelectorAll('input[data-tok="' + c.v.var + '"]'), function (x) { return x.offsetWidth && x.type !== 'color' && (x.getAttribute('data-mode') || mode) === mode; })[0] || pickCard.querySelector('input[data-tok="' + c.v.var + '"][data-mode="' + mode + '"]');
+        if (tf) { holdScope = true; tf.focus({ preventScroll: true }); holdScope = false; setTimeout(function () { tf.scrollIntoView({ block: 'center' }); }, 60); }
+        return;
+      }
+      if (c.key === '__field') { allOn = false; var dn = pickCard.querySelector('[data-tok-done]'); if (dn) dn.click(); var fd = (mode === 'dark' && $(c.field.replace(/-hex$/, '-d-hex'))) || $(c.field); if (fd) { var ctl = fd.closest('.pg-ctl'); if (ctl) ctl.scrollIntoView({ block: 'center' }); var f2 = fd.offsetWidth ? fd : ctl && ctl.querySelector('button, input:not([hidden])'); if (f2) f2.focus(); } return; }
       if (!keep) {
-        Array.prototype.forEach.call(fdoc.querySelectorAll('.ts-picked'), function (x) { x.classList.remove('ts-picked'); }); c.el.classList.add('ts-picked');
+        if (SOLO && !SOLO.box.contains(c.el)) unsolo();
+        Array.prototype.forEach.call(fdoc.querySelectorAll('.ts-picked'), function (x) { x.classList.remove('ts-picked'); }); if (c.key !== '__all') c.el.classList.add('ts-picked');
         if (!c.chain) c.chain = compChain(c.el);
         c.cls = c.cls || (c.chain.filter(function (x) { return x.el === c.el; })[0] || {}).cls || '';
       }
       picked = c; focusMode(true); boxes('hover', []);   // what is picked carries its name, not the dashed box
-      var comp = COMP_TOK[c.key] || { name: nameOf(c), toks: [] }, groups = {}, used = usedBy(c);
+      var comp = COMP_TOK[c.key] || { name: nameOf(c), toks: [] }, groups = {}, all = c.key === '__all', used = all ? null : usedBy(c);
+      // A whole component lists every token of its own, in the system's order: a state not on the screen now (selected,
+      // disabled) is a token to set like the others. Those it shares come after, as they were.
+      if (used && !(c.part && c.node)) { var ownT = comp.toks.filter(function (v) { return OWNER[v.var] === c.key; }); used = ownT.concat(used.filter(function (v) { return ownT.indexOf(v) < 0; })); }
+      if (all) VARS.forEach(function (v) { var kind = v.var && tokKind(v); if (!kind) return; var p = String(v.figma).split('/'), g = p[0]; (groups[g] = groups[g] || []).push({ v: v, kind: kind, label: p.slice(1).join(' / ') || p[0] }); });
       // A layer picked (a card's text) shows only what that layer draws with, never its component's other tokens.
-      (used || (c.part && c.node ? [] : comp.toks)).forEach(function (v) { var kind = tokKind(v); if (!kind) return; var p = String(v.figma).split('/'), rest = p.slice(2), g = (OWNER[v.var] !== c.key ? p[1] + ' · ' : '') + (rest.length > 1 ? rest[0] : 'other'); (groups[g] = groups[g] || []).push({ v: v, kind: kind, label: rest.slice(rest.length > 1 ? 1 : 0).join(' / ') || rest.join(' / ') }); });
+      (used || (c.part && c.node ? [] : comp.toks)).forEach(function (v) { var kind = tokKind(v); if (!kind) return; var p = String(v.figma).split('/'), mine = OWNER[v.var] || comp.semantic, rest = mine ? restOf(v) : p, g = !mine ? 'shared' : (OWNER[v.var] && OWNER[v.var] !== c.key ? COMP_TOK[OWNER[v.var]].name + ' · ' : '') + (rest.length > 1 ? rest[0] : 'other'); if (!mine) { (groups[g] = groups[g] || []).push({ v: v, kind: kind, label: p.join(' / ') }); return; } (groups[g] = groups[g] || []).push({ v: v, kind: kind, label: rest.slice(rest.length > 1 ? 1 : 0).join(' / ') || rest.join(' / ') }); });
       var colourOf = function (x, md) {
         var dark = md === 'dark', val = dark ? darkOf(x.v) : lightOf(x.v), hand = dark ? !!tokOver.dark[x.v.var] : !!tokOver.light[x.v.var];
-        return '<label class="cc-ts-colour cc-input"><input type="color" data-tok="' + esc(x.v.var) + '" data-kind="colour" data-mode="' + md + '" value="' + esc(hex6(val)) + '" aria-label="' + esc(x.label + (dark ? ' in dark' : ' in light')) + '"><input type="text" class="cc-ts-hex" data-tok="' + esc(x.v.var) + '" data-kind="colour-hex" data-mode="' + md + '" value="' + esc(val) + '" spellcheck="false" aria-label="' + esc(x.label + (dark ? ' in dark, hex' : ' in light, hex')) + '">' +
+        return '<label class="cc-ts-colour cc-input"><input type="color" style="--te-a:' + alphaOf(val) + '" data-alpha="' + alphaOf(val) + '" data-tok="' + esc(x.v.var) + '" data-kind="colour" data-mode="' + md + '" value="' + esc(hex6(val)) + '" aria-label="' + esc(x.label + (dark ? ' in dark' : ' in light')) + '"><input type="text" class="cc-ts-hex" data-tok="' + esc(x.v.var) + '" data-kind="colour-hex" data-mode="' + md + '" value="' + esc(val) + '" spellcheck="false" aria-label="' + esc(x.label + (dark ? ' in dark, hex' : ' in light, hex')) + '">' +
           '<button type="button" class="cc-btn cc-btn--icon cc-ts-auto" data-tok-reset="' + esc(x.v.var) + '" data-kind="colour" data-mode="' + md + '" title="' + (dark ? 'Back to automatic' : 'Back to the theme') + '" aria-label="' + (dark ? 'Back to the automatic dark colour' : 'Back to the theme\'s colour') + '"' + (hand ? '' : ' hidden') + '>' + RESET + '</button><span class="cc-ts-mode-tag">' + (dark ? 'Dark' : 'Light') + '</span></label>';
       };
       // What a token follows in a mode (light when none is named): the theme's own link for that mode, else the system's.
       var aliasOf = function (v, md) { var mine = linkIn(tokOver.alias[v.var], md || 'light'); if (mine && BYVAR[mine]) return BYVAR[mine]; var m = modeIndex(md || 'light'), to = v.aliases && v.aliases[m] && BY[v.aliases[m]]; return to && to.var ? to : null; };
-      var shortName = function (v) { var p = String(v.figma).split('/'); return (p.length > 2 && OWNER[v.var] ? p.slice(2) : p).join(' / '); };
+      var shortName = function (v) { var p = String(v.figma).split('/'); return (OWNER[v.var] && restOf(v).length ? restOf(v) : p).join(' / '); };
+      var bpOf = function (v) { return SIZE_AXIS && (v.modes || []).length > 1 && SIZE_AXIS.values.every(function (y) { return v.modes.some(function (m) { return m.toLowerCase() === y.label.toLowerCase(); }); }) && /^-?[\d.]+px$/.test(String(v.values[0]).trim()); };
+      var bpFields = function (x) {
+        return '<div class="cc-ts-bps cc-te-bps">' + SIZE_AXIS.values.map(function (y) {
+          var i = x.v.modes.map(function (m) { return m.toLowerCase(); }).indexOf(y.label.toLowerCase()), bp = x.v.modes[i], orig = parseFloat(x.v.values[i]) || 0, over = (tokOver.bp[x.v.var] || {})[bp];
+          return '<label class="cc-ts-num cc-input cc-ts-tok-num cc-ts-bp"><input type="number" class="cc-ts-hex" data-kind="bp" data-var="' + esc(x.v.var) + '" data-bp="' + esc(bp) + '" data-bpv="' + esc(y.value) + '" data-orig="' + orig + '" step="1" min="0" value="' + (over != null ? parseFloat(over) : orig) + '" aria-label="' + esc(x.label + ' at ' + bp + ' in px') + '"><span class="cc-ts-mode-tag" aria-hidden="true">' + esc(y.label) + '</span><button type="button" class="cc-btn cc-btn--icon cc-ts-auto" data-bp-reset="' + esc(x.v.var) + '" data-bp="' + esc(bp) + '" title="Back to the theme" aria-label="' + esc(x.label + ' at ' + bp) + ' back to the theme"' + (over != null ? '' : ' hidden') + '>' + RESET + '</button></label>';
+        }).join('') + '</div>';
+      };
       var rowOf = function (x) {
         var cur = nowOf(x.v), over = tokOver.all[x.v.var], ctl;
         if (x.kind === 'colour') ctl = '<div class="cc-ts-pair">' + colourOf(x, 'light') + (COLOUR_AXIS ? colourOf(x, 'dark') : '') + '</div>';
+        else if (x.kind === 'size' && bpOf(x.v)) ctl = bpFields(x);
         else if (x.kind === 'size') { var u = unitOf(x.v, cur); ctl = '<label class="cc-ts-num cc-input cc-ts-tok-num"><input type="number" class="cc-ts-hex" data-tok="' + esc(x.v.var) + '" data-kind="size" data-scale="' + u.scale + '" data-px="' + (/px$/.test(String(cur).trim()) ? 1 : '') + '" step="' + (u.unit === 'px' || u.scale === 100 ? 1 : 0.1) + '" value="' + esc(u.unit === 'px' ? Math.round(parseFloat(cur) || 0) : Math.round((parseFloat(cur) || 0) * u.scale * 100) / 100) + '" aria-label="' + esc(x.label + (u.unit ? ' in ' + (u.unit === '%' ? 'percent' : u.unit) : '')) + '">' + (u.unit ? '<span class="cc-ts-mode-tag" aria-hidden="true">' + esc(u.unit) + '</span>' : '') + '</label>'; }
         else ctl = toggle(' data-tok="' + esc(x.v.var) + '" data-kind="bool" aria-label="' + esc(x.label) + '"', /^true$/i.test(cur));
         // A token that takes its value from another shows, as Figma does, the name of what it follows in its field instead
@@ -1173,7 +1625,7 @@
           // A colour: its light and its dark apart, side by side as an own value's pair is, each the name it follows with
           // that mode's swatch and the mode under it; the detach button after them.
           if (x.kind === 'colour') {
-            var modeChip = function (md) { var val = md === 'dark' ? darkOf(x.v) : lightOf(x.v), msrc = aliasOf(x.v, md) || src; return '<div class="cc-ts-chipfield cc-input cc-ts-chip-mode" data-mode="' + md + '"><button type="button" class="cc-ts-alias-chip" data-lib="' + esc(x.v.var) + '" data-lib-mode="' + md + '" title="' + esc(msrc.figma) + ': choose another of the system\'s colours for ' + md + '"><span class="cc-ts-chip"><span class="cc-ts-chip-swatch" style="background:' + esc(val) + '" title="' + esc(hex6(val)) + '"></span><span>' + esc(shortName(msrc)) + '</span></span></button><span class="cc-ts-mode-tag">' + (md === 'dark' ? 'Dark' : 'Light') + '</span></div>'; };
+            var modeChip = function (md) { var val = md === 'dark' ? darkOf(x.v) : lightOf(x.v), msrc = aliasOf(x.v, md) || src; return '<label class="cc-ts-colour cc-input cc-te-linked"><input type="color" style="--te-a:' + alphaOf(val) + '" data-alpha="' + alphaOf(val) + '" data-tok="' + esc(x.v.var) + '" data-kind="colour" data-mode="' + md + '" data-linked="' + esc(msrc.var) + '" value="' + esc(hex6(val)) + '" aria-label="' + esc(x.label + ' in ' + md + ', follows ' + msrc.figma) + '"><span class="cc-te-ln" title="' + esc(msrc.figma + ', ' + val) + '">' + esc(String(msrc.figma).split('/').slice(1).filter(function (p) { return !/^colou?r$/i.test(p.trim()); }).join(' / ') || shortName(msrc)) + '</span><span class="cc-ts-mode-tag">' + (md === 'dark' ? 'Dark' : 'Light') + '</span></label>'; };
             ctl = '<div class="cc-ts-pair">' + modeChip('light') + (COLOUR_AXIS ? modeChip('dark') : '') + '</div><button type="button" class="cc-btn cc-btn--icon cc-ts-link-btn" data-detach="' + esc(x.v.var) + '" title="Detach: set it on its own" aria-label="Detach ' + esc(x.label) + ' from ' + esc(shortName(src)) + '">' + UNLINK + '</button>';
           }
         }
@@ -1181,7 +1633,6 @@
         // the system's own colours to point at.
         var link = '';   // detached says nothing under its name: the reset in its field, titled with what it followed, is the way back
         if (src && !linked) ctl += '<button type="button" class="cc-btn cc-btn--icon cc-ts-auto cc-ts-relink" data-relink="' + esc(x.v.var) + '" title="Back to ' + esc(shortName(src)) + '" aria-label="' + esc(x.label) + ' back to ' + esc(shortName(src)) + '">' + RESET + '</button>';
-        if (!linked && x.kind === 'colour') ctl += '<button type="button" class="cc-btn cc-btn--icon cc-ts-auto cc-ts-lib-btn" data-lib="' + esc(x.v.var) + '" title="Use one of the system\'s colours" aria-label="Use one of the system\'s colours for ' + esc(x.label) + '">' + LIB + '</button>';
         if (linked) over = null;
         var mixed = x.kind === 'colour' && MIXED_AWAY[x.v.var];
         var note = mixed ? '<p class="cc-ts-hint cc-ts-mixed">The code mixes this colour at 0% under <code>' + esc(mixed.other) + '</code>, so a change here never shows. A task for the code, on the Status page.</p>' : '';
@@ -1198,17 +1649,35 @@
       if (c.part && c.node) { for (var q = c.node; q && q !== c.el; q = q.parentElement) if (!(q !== c.node && q.children.length === 1 && !ownText(q) && sameBox(q, q.children[0]))) c.layers.unshift(q); }
       trail += c.layers.map(function (q, i) { var sep = '<span class="cc-ts-trail-sep" aria-hidden="true">›</span>'; return sep + (i === c.layers.length - 1 ? '<span class="cc-ts-trail-now" aria-current="true">' + esc(layerName(q)) + '</span>' : '<button type="button" class="cc-ts-trail" data-tok-layer="' + i + '">' + esc(layerName(q)) + '</button>'); }).join('');
       // The path ends at the level picked: what is inside it is picked in the preview, not listed here.
-      var n = 0, html = '<div class="pg-inspect-head cc-ts-pick-head"><span class="cc-ts-pick-trail">' + trail + '</span>' + CC.sysButton('button', 'Done', ' data-tok-done') + '</div><div class="pg-controls">';
+      var n = 0, html = '<div class="pg-inspect-head cc-ts-pick-head">' + CC.sysButton('button', '', ' data-tok-done aria-label="Back to the theme" title="Back to the theme"', 'cc-btn--icon cc-te-back', null, '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 4-4 4 4 4"/></svg>') + '<span class="cc-ts-pick-trail">' + trail + '</span></div><div class="pg-controls">';
+      var list = all && ALL.tab === 'comp'; if (list) { groups = {}; html = '<div class="pg-inspect-head cc-ts-pick-head">' + viewTabs('comp') + '</div><div class="pg-controls"><div class="cc-te-find">' + CC.searchField({ say: 'Search components', cls: 'cc-te-s', value: ALL.cq }) + '</div><div class="cc-te-comps">' + compsIn().concat(unseen()).sort(function (a, b) { return a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }); }).map(function (d) { n++; return '<button type="button" class="cc-te-comp" ' + (d.g ? 'data-te-group="' + esc(d.g) : 'data-te-comp="' + esc(d.k)) + '"><span>' + esc(d.name) + '</span><svg class="cc-area-chev" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 4 4 4-4 4"/></svg></button>'; }).join('') + '</div><p class="cc-ts-hint cc-te-none" hidden>No component has that name.</p>'; }
+      else if (all) html = (ALL.g ? html.replace(/(<span class="cc-ts-pick-trail">)[\s\S]*$/, '$1<span class="cc-ts-trail-now" aria-current="true">' + esc(groupName(ALL.g)) + '</span></span></div>').replace(/Back to the theme/g, ALL.back ? 'Back to the components' : 'Back to the tokens') : '<div class="pg-inspect-head cc-ts-pick-head">' + viewTabs('all') + '</div>') + '<div class="pg-controls"><div class="cc-te-find">' + CC.searchField({ say: 'Search tokens', cls: 'cc-te-s', value: c.q }) + '</div>';
       var PART = { icon: /icon/i, text: /text|label|title|font|typo/i };
       var shownG = Object.keys(groups).filter(function (g) { return !c.part || (c.node && used) || !PART[c.part] || PART[c.part].test(g.split(' · ').pop()); });   // a layer's own rules already chose
       if (!shownG.length) shownG = Object.keys(groups);
-      html += textRow(c);
-      shownG.sort().forEach(function (g) { html += '<p class="cc-ts-tok-group">' + esc(g) + '</p>' + groups[g].map(function (x) { n++; return rowOf(x); }).join(''); });
+      if (!all) html += textRow(c);
+      if (list) { /* its list is drawn */ } else if (all) {
+        // The primitives first, then what every component shares, then each component's own.
+        var shared = function (g) { return NAMES[normN(g)] ? 1 : 0; }, first = ['primitives', 'semantic', 'typography'], at = function (g) { var i = first.indexOf(g); return i < 0 ? 9 : i; };
+        shownG.sort(function (x, y) { return shared(x) - shared(y) || at(x) - at(y) || x.localeCompare(y); }).forEach(function (g) {
+          html += '<p class="cc-te-tg" data-g="' + esc(g) + '"><button type="button"><span>' + esc(groupName(g)) + '</span><span class="cc-count cc-te-tg-n"></span><svg class="cc-area-chev" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 4 4 4-4 4"/></svg></button></p>';
+          // Its parts: the second level of its tokens' names, or a scale's own name (Neutral 100, 200…). One part has no heading.
+          var famOf = function (x) { var p = String(x.v.figma || '').split('/'); return p.length > 2 ? p[1] : / \d+$/.test(p[p.length - 1]) ? p[p.length - 1].replace(/ \d+$/, '') : ''; }, fams = [], by = {};
+          groups[g].forEach(function (x) { var f = famOf(x); if (!by[f]) { by[f] = []; fams.push(f); } by[f].push(x); });
+          fams.sort(function (x, y) { return !x - !y; }).forEach(function (f) {
+            if (fams.length > 1) html += '<p class="cc-ts-tok-group cc-te-fam">' + esc(f || 'Other') + '</p>';
+            html += by[f].map(function (x) { n++; return rowOf(x).replace(/^<div /, '<div data-name="' + esc((x.v.figma + ' ' + x.v.var).toLowerCase()) + '" '); }).join('');
+          });
+        });
+        html += '<p class="cc-ts-hint cc-te-none" hidden>No shared token has that name. A component\'s own are in Components.</p>';
+      } else shownG.sort(function (x, y) { return (x === 'shared') - (y === 'shared') || x.localeCompare(y); }).forEach(function (g) { html += '<p class="cc-ts-tok-group">' + (g === 'shared' ? 'Shared tokens' : g === 'other' ? 'Own tokens' : esc(g)) + '</p>' + (g === 'shared' ? '<p class="cc-ts-hint cc-te-shared">Other components use these too, so they change with it.</p>' : '') + groups[g].map(function (x) { n++; return rowOf(x); }).join(''); });
       // Redrawn for the same pick (a reset, a link, a value), the panel stays where it was scrolled: its own list and the
       // panel round it alike. A new pick starts at the top.
       var scrolled = [], sc0 = pickCard.querySelector('.pg-controls'), inner = keep && sc0 ? sc0.scrollTop : 0;
       if (keep) for (var up = pickCard; up && up !== document.documentElement; up = up.parentElement) if (up.scrollTop) scrolled.push([up, up.scrollTop]);
       pickCard.innerHTML = html + (n || c.key === '__text' ? '' : '<p class="cc-ts-hint">Nothing to change here: its tokens are not colours, sizes or switches.</p>') + '</div>';
+      if (!all) pickCard.removeAttribute('data-how');   // a component has no search over its groups: their names stick right under the head
+      if (all) filterAll();
       if (keep) { var sc1 = pickCard.querySelector('.pg-controls'); if (sc1) sc1.scrollTop = inner; scrolled.forEach(function (x) { x[0].scrollTop = x[1]; }); }
       placeLabel(); dropdowns(pickCard); steppers(pickCard);
       // Its head stays just under the panel's own; picked, the panel scrolls to the card's top.
@@ -1287,7 +1756,15 @@
     pickCard.addEventListener('input', function (e) {
       e.stopPropagation();
       var t = e.target, v = t.getAttribute('data-tok'), k = t.getAttribute('data-kind'), md = t.getAttribute('data-mode'); if (!v) return;
-      if (k === 'colour') { t.parentNode.querySelector('[data-kind="colour-hex"]').value = t.value; showMode(md); setTok(v, 'colour', t.value, md); }
+      if (k === 'colour') {
+        var full = window.ccColourFull(t), hb = t.parentNode.querySelector('[data-kind="colour-hex"]');
+        if (hb) hb.value = full;
+        else {   // it followed another token: from here on it has its own value, and its other mode keeps the one it had
+          var nm = t.parentNode.querySelector('.cc-te-ln'), om = md === 'dark' ? 'light' : 'dark', vv = BYVAR[v]; if (nm) nm.textContent = full;
+          if (!t._own) { t._own = 1; if (tokOver[om][v] == null) tokOver[om][v] = om === 'dark' ? darkOf(vv) : lightOf(vv); delete tokOver.alias[v]; tokOver.detached[v] = 1; }
+        }
+        showMode(md); setTok(v, 'colour', full, md);
+      }
       else if (k === 'colour-hex') { var hx = hexOf(t.value); if (hx) { t.parentNode.querySelector('[data-kind="colour"]').value = hex6(hx); showMode(md); setTok(v, 'colour', hx, md); } }
       else if (k === 'size') { var n = parseFloat(t.value); if (!isNaN(n)) { if (t.getAttribute('data-px')) { n = Math.round(n); if (String(n) !== t.value) t.value = n; } n = n / (+t.getAttribute('data-scale') || 1); setTok(v, 'size', String(Math.round(n * 10000) / 10000) + (t.getAttribute('data-px') ? 'px' : '')); } }
     });
@@ -1309,7 +1786,7 @@
     });
     pickCard.addEventListener('change', function (e) {
       e.stopPropagation();
-      var t = e.target; if (t.getAttribute('data-kind') !== 'bp') return;
+      var t = e.target; if (t.getAttribute('data-kind') === 'colour' && picked) { var ts = '[data-kind="colour"][data-tok="' + t.getAttribute('data-tok') + '"][data-mode="' + t.getAttribute('data-mode') + '"]'; setTimeout(function () { if (!picked) return; pick(picked, true); var nf = pickCard.querySelector(ts); if (nf) nf.focus({ preventScroll: true }); }, 80); return; } if (t.getAttribute('data-kind') !== 'bp') return;
       var n = Math.round(parseFloat(t.value)); if (isNaN(n)) return;   // whole pixels only
       var v = t.getAttribute('data-var'), bpk = t.getAttribute('data-bp'), back = n === +t.getAttribute('data-orig');
       if (back) { if (tokOver.bp[v]) { delete tokOver.bp[v][bpk]; if (!Object.keys(tokOver.bp[v]).length) delete tokOver.bp[v]; } } else (tokOver.bp[v] = tokOver.bp[v] || {})[bpk] = Math.max(0, n) + 'px';
@@ -1319,9 +1796,9 @@
     ['mouseover', 'mouseout', 'focusin', 'focusout'].forEach(function (t) { pickCard.addEventListener(t, function (e) {
       // A token's row: the parts of the screen drawn with it, outlined while the pointer (or the focus) is on the row.
       var row = e.target.closest && e.target.closest('[data-hit]');
-      if (row && fdoc) { var on = t === 'mouseover' || t === 'focusin', els = (picked && picked.who && picked.who[row.getAttribute('data-hit')]) || [];
+      if (row && fdoc) { var on = t === 'mouseover' || t === 'focusin', els = picked === ALL ? (on ? drawnWith(row.getAttribute('data-hit')) : []) : (picked && picked.who && picked.who[row.getAttribute('data-hit')]) || [];
         Array.prototype.forEach.call(fdoc.querySelectorAll('.ts-tok-hit'), function (x) { x.classList.remove('ts-tok-hit'); });
-        if (on) (els.length ? els : [picked && (picked.node || picked.el)]).forEach(function (x) { if (x) x.classList.add('ts-tok-hit'); }); tokBoxes(); }
+        if (on) (els.length || picked === ALL ? els : [picked && (picked.node || picked.el)]).forEach(function (x) { if (x) x.classList.add('ts-tok-hit'); }); tokBoxes(); }
     }); });
     pickCard.addEventListener('click', function (e) {
       e.stopPropagation();
@@ -1332,22 +1809,36 @@
       var dt = e.target.closest('[data-detach]'); if (dt) { tokOver.detached[dt.getAttribute('data-detach')] = 1; changed(); pick(picked, true); return; }
       var rl = e.target.closest('[data-relink]'); if (rl) { var rv = rl.getAttribute('data-relink'); delete tokOver.detached[rv]; delete tokOver.alias[rv]; ['light', 'dark', 'all'].forEach(function (k) { delete tokOver[k][rv]; }); changed(); repaint(); setTimeout(function () { if (picked) pick(picked, true); }, 80); return; }
       var tr = e.target.closest('[data-text-reset]'); if (tr) { delete tokOver.text[tr.getAttribute('data-text-reset')]; changed(); repaint(); setTimeout(function () { if (picked) pick(picked, true); }, 80); return; }
-      if (e.target.closest('[data-tok-done]')) { picked = null; focusMode(false); placeLabel(); Array.prototype.forEach.call(fdoc.querySelectorAll('.ts-picked'), function (x) { x.classList.remove('ts-picked'); }); pickCard.innerHTML = ''; return; }
+      var tg = e.target.closest('.cc-te-tg'); if (tg) { ALL.g = tg.getAttribute('data-g'); ALL.q = ''; showAll(); var bk = pickCard.querySelector('[data-tok-done]'); if (bk) bk.focus({ preventScroll: true }); return; }
+      var vw = e.target.closest('[data-te-view]'); if (vw && vw.getAttribute('data-te-view') !== 'base') return; if (vw) allOn = false;
+      if (vw || e.target.closest('[data-tok-done]')) { if (allOn) { var wasG = picked === ALL && ALL.g; if (wasG) { ALL.g = ''; ALL.q = ''; if (ALL.back) { ALL.tab = ALL.back; ALL.back = ''; } } showAll(); if (wasG) { var tb = pickCard.querySelector('.cc-te-tg[data-g="' + wasG + '"] button, [data-te-group="' + wasG + '"]'); if (tb) { tb.focus({ preventScroll: true }); tb.scrollIntoView({ block: 'center' }); } } return; } unsolo(); picked = null; focusMode(false); scopeTo(null); placeLabel(); Array.prototype.forEach.call(fdoc.querySelectorAll('.ts-picked'), function (x) { x.classList.remove('ts-picked'); }); pickCard.innerHTML = ''; if (vw) { var bt = root.querySelector('[data-pane="scratch"] [data-te-view="base"]'); if (bt) bt.focus({ preventScroll: true }); } return; }
       var ch = e.target.closest('[data-tok-chain]'); if (ch && picked && picked.chain) { var ci = +ch.getAttribute('data-tok-chain'), x = picked.chain[ci]; if (x) pick({ el: x.el, key: x.key, cls: x.cls, chain: picked.chain.slice(0, ci + 1) }); return; }   /* that level becomes the end of the path: the ones below it go */
       if (e.target.closest('[data-tok-part-clear]') && picked) { picked.part = null; picked.node = null; pick(picked, true); return; }
       var ly = e.target.closest('[data-tok-layer]'); if (ly && picked && picked.layers) { var q = picked.layers[+ly.getAttribute('data-tok-layer')]; if (q) { picked.node = q; picked.part = layerName(q); pick(picked, true); } return; }
       var bt = e.target.closest('[data-kind="bool"]'); if (bt) { var to = bt.getAttribute('aria-checked') === 'true' ? 'false' : 'true'; bt.setAttribute('aria-checked', to); setTok(bt.getAttribute('data-tok'), 'bool', to); return; }
       var rs = e.target.closest('[data-tok-reset]'); if (rs) { e.preventDefault(); setTok(rs.getAttribute('data-tok-reset'), rs.getAttribute('data-kind'), null, rs.getAttribute('data-mode')); setTimeout(function () { if (picked) pick(picked, true); }, 60); }
     });
+    // The system's colour under the pointer in the picker: drawn in the preview, never kept until chosen.
+    var COLOUR_TRY = null;
+    root.addEventListener('cc-colour-try', function (e) {
+      var t = e.target, d = e.detail; COLOUR_TRY = d && { id: t.getAttribute('data-tok') ? '' : t.id, tok: t.getAttribute('data-tok'), mode: t.getAttribute('data-mode'), v: d.v, hex: d.hex }; repaint();
+    });
+    var withTry = function (c) {
+      var y = COLOUR_TRY; if (!y) return c;
+      if (y.tok) { if (y.v === y.tok) return c; var t = c.tokens; t.alias[y.tok] = linkSet(t.alias[y.tok], y.mode, y.v); (y.mode ? [y.mode] : ['light', 'dark', 'all']).forEach(function (k) { delete t[k][y.tok]; }); delete t.detached[y.tok]; return c; }
+      var dark = /-d$/.test(y.id), at = { 'ts-primary': 'primary', 'ts-secondary': 'secondary', 'ts-bg': 'appBg', 'ts-hbg': 'headerBg', 'ts-shc': 'shadowColour' }[y.id.replace(/-d$/, '')], st = STOPS.filter(function (s) { return s.id === y.id.replace(/-d$/, ''); })[0], to = dark ? c.dark : c;
+      if (at) to[at] = y.hex; else if (st) to.grad[st.v] = y.hex; return c;
+    };
+    var FONT_TRY = '';   // the family under the pointer in the list: drawn in the preview, never kept until chosen
     var lastSide = 'bg';   // the menu's background or its content (the colours drawn on it): which was edited last
     var byHand = function (id) { var f = $(id + '-hex'); return f && f.dataset.hand === '1' ? hexOf(f.value) : null; };
     var current = function () {
-      var fam = $('ts-font').value === 'other' ? $('ts-font-other').value.trim() : $('ts-font').value;
-      return { fontFamily: fam || start.fontFamily, primary: hexOf($('ts-primary-hex').value) || start.primary, secondary: hexOf($('ts-secondary-hex').value) || start.secondary, appBg: ($('ts-bg-hex') && hexOf($('ts-bg-hex').value)) || start.appBg, headerBg: ($('ts-hbg-hex') && hexOf($('ts-hbg-hex').value)) || start.headerBg,
+      var fam = FONT_TRY ? FONT_TRY : $('ts-font').value === 'other' ? $('ts-font-other').value.trim() : $('ts-font').value;
+      return withTry({ fontFamily: fam || start.fontFamily, primary: hexOf($('ts-primary-hex').value) || start.primary, secondary: hexOf($('ts-secondary-hex').value) || start.secondary, appBg: ($('ts-bg-hex') && hexOf($('ts-bg-hex').value)) || start.appBg, headerBg: ($('ts-hbg-hex') && hexOf($('ts-hbg-hex').value)) || start.headerBg,
         buttonRadius: Math.max(0, Math.round(+$('ts-btn-r-num').value || 0)), cardRadius: Math.max(0, Math.round(+$('ts-card-r-num').value || 0)), spacing: $('ts-space-num') ? Math.max(0, +$('ts-space-num').value || 100) : 100, borderWidth: $('ts-border-num') ? Math.max(0, Math.round(+$('ts-border-num').value || 0)) : start.borderWidth, shadowColour: ($('ts-shc-hex') && hexOf($('ts-shc-hex').value)) || start.shadowColour, shadowBlur: $('ts-blur-num') ? Math.max(0, +$('ts-blur-num').value || 0) : start.shadowBlur,
         grad: STOPS.reduce(function (o, st) { var f = $(st.id + '-hex'); if (f && hexOf(f.value)) o[st.v] = hexOf(f.value); return o; }, {}),
         menuLead: lastSide, tokens: JSON.parse(JSON.stringify(tokOver)),
-        dark: { primary: byHand('ts-primary-d'), secondary: byHand('ts-secondary-d'), appBg: byHand('ts-bg-d'), headerBg: byHand('ts-hbg-d'), shadowColour: byHand('ts-shc-d'), grad: STOPS.reduce(function (o, st) { var d = byHand(st.id + '-d'); if (d) o[st.v] = d; return o; }, {}) }, shadows: swVal('shadows') !== 'false' };
+        dark: { primary: byHand('ts-primary-d'), secondary: byHand('ts-secondary-d'), appBg: byHand('ts-bg-d'), headerBg: byHand('ts-hbg-d'), shadowColour: byHand('ts-shc-d'), grad: STOPS.reduce(function (o, st) { var d = byHand(st.id + '-d'); if (d) o[st.v] = d; return o; }, {}) }, shadows: swVal('shadows') !== 'false' });
     };
     var paint = function () {
       if (!box) return;
@@ -1383,7 +1874,7 @@
         aff.querySelector('.cc-ts-affects-list').innerHTML = list.map(function (v) { var x = SPACE_NOW[v.var], to = Math.round(x.n * pct / 100); return '<li data-hit="' + esc(v.var) + '"><span class="cc-ts-affects-name">' + esc(v.figma) + '</span><span class="cc-ts-affects-val">' + x.n + 'px' + (to !== x.n ? ' → <b>' + to + 'px</b>' : '') + '</span></li>'; }).join('');
       }
       // A component picked shows its tokens as they are now: drawn again, unless one of its own fields is being typed in.
-      if (picked && !pickCard.contains(document.activeElement)) pick(picked, true);
+      if (picked && !pickCard.contains(document.activeElement) && !document.querySelector('.cc-cp:popover-open')) pick(picked, true);   // never under an open colour picker, whose field it would replace
       else if (picked) refreshLinked();   // the card is in use: only the linked tokens' values follow, its fields stay as typed
       fit(); placeLabel();
     };
@@ -1430,6 +1921,7 @@
         Array.prototype.forEach.call(b.parentNode.children, function (x) { x.setAttribute('aria-pressed', String(x === b)); });
         var which = b.parentNode.getAttribute('data-seg');
         if (which === 'mode') { mode = b.getAttribute('data-v'); setMode(mode); }
+        if (which === 'bp') { setBp(b.getAttribute('data-v')); return; }
         if (which === 'source') { source = b.getAttribute('data-v'); Array.prototype.forEach.call(root.querySelectorAll('[data-pane]'), function (p) { p.hidden = p.getAttribute('data-pane') !== source; }); root.querySelector('.cc-ts-done').hidden = true; }
         repaint(); return;
       }
@@ -1437,7 +1929,7 @@
       var un = e.target.closest('[data-undo]');
       if (un) { e.preventDefault(); var uid = un.getAttribute('data-undo'), hx = $(uid + '-hex'), sw = $(uid); if (hx && hx.dataset.orig) { hx.value = hx.dataset.orig; if (sw) sw.value = hex6(hx.dataset.orig); } var nu = $(uid + '-num'); if (nu && nu.dataset.orig != null) { nu.value = nu.dataset.orig; if (sw) sw.value = Math.max(+sw.min, Math.min(+nu.value, +sw.max)); } un.hidden = true; changed(); repaint(); return; }
       var au = e.target.closest('[data-auto]');
-      if (au) { e.preventDefault(); var f = $(au.getAttribute('data-auto') + '-hex'); f.dataset.hand = ''; f.value = ''; au.hidden = true; paint(); return; }
+      if (au) { e.preventDefault(); var f = $(au.getAttribute('data-auto') + '-hex'), was = (FIELDS0 || []).filter(function (y) { return y.el === f; })[0]; f.dataset.hand = was && was.hand || ''; f.value = was && was.hand ? was.v : ''; if (f.value) $(au.getAttribute('data-auto')).value = hex6(f.value); au.hidden = true; paint(); changed(); return; }
       var a = e.target.closest('[data-ts]'); if (!a) return;
       if (a.getAttribute('data-ts') === 'cancel') { style.textContent = ''; return panel.close(); }
       create();
@@ -1445,14 +1937,38 @@
     // A field corrected clears its message; a colour and its hex follow each other; a slider shows its size; Other…
     // shows its field. Every change shows in the preview at once.
     // A change wakes Save and Reset changes, both asleep until there is one to save or to undo.
-    var changed = function () { var sb = phead && phead.querySelector('[data-ts="create"]'); if (sb && sb.disabled) sb.disabled = false; var rb = phead && phead.querySelector('[data-ts="reset"]'); if (rb) rb.disabled = false; };
+    // What the theme says, name and all: Reset and Save wake only when it differs from how the editor opened. How it is
+    // looked at (light or dark, a breakpoint, a product, the zoom) is no part of it.
+    var says = function () { var c = current(); delete c.menuLead; var nm = root.querySelector('#ts-name'); return JSON.stringify([nm ? nm.value.trim() : '', c]); }, OPENED = null;
+    setTimeout(function () { if (OPENED == null) { OPENED = says(); FIRST = JSON.stringify(tokOver); FIELDS0 = formNow(); } }, 0);
+    // Reset puts every value back where it stands: the product, the screen, the mode, the zoom and the tab stay as they were.
+    // A colour offers its way back only once it differs from what it started as: a theme made from another starts with
+    // that theme's dark colours, and nothing there is to undo yet.
+    var undoSync = function () { (FIELDS0 || []).forEach(function (f) { var b = f.el.id && root.querySelector('[data-auto="' + f.el.id.replace(/-hex$/, '') + '"]'); if (b && /-hex$/.test(f.el.id)) b.hidden = (f.el.dataset.hand || '') === (f.hand || '') && (!f.hand || f.el.value.trim().toLowerCase() === f.v.trim().toLowerCase()); }); root.querySelectorAll('[data-undo]').forEach(function (b) { var x = root.querySelector('#' + b.getAttribute('data-undo') + '-hex') || root.querySelector('#' + b.getAttribute('data-undo')), f = (FIELDS0 || []).filter(function (y) { return y.el === x; })[0]; if (f && f.el.value === f.v) b.hidden = true; }); };
+    var FIRST = null, FIELDS0 = null, formEls = function () { return Array.prototype.filter.call(root.querySelectorAll('input[id^="ts-"],select[id^="ts-"],[data-sw]'), function (x) { return !pickCard.contains(x); }); };
+    var formNow = function () { return formEls().map(function (x) { return { el: x, v: x.value, on: x.getAttribute('aria-checked'), hand: x.dataset.hand }; }); };
+    var putBack = function () {
+      FIELDS0.forEach(function (f) {
+        var x = f.el; if (f.on != null) x.setAttribute('aria-checked', f.on); if (x.value !== f.v) x.value = f.v; if (f.hand == null) delete x.dataset.hand; else x.dataset.hand = f.hand;
+        if (x._dd) x._dd.sync(); if (x.type === 'range' && window.ccRangeFill) window.ccRangeFill(x);
+      });
+      Object.keys(tokOver).forEach(function (k) { delete tokOver[k]; }); Object.assign(tokOver, JSON.parse(FIRST));
+      if (!editing) { draft.brief = null; draft.base = null; keep(); }
+      topSay(); undoSync(); repaint(); changed(); if (typeof prodSoon === 'function') prodSoon(); setTimeout(function () { if (allOn) showAll(); else if (picked) pick(picked, true); }, 80);
+      return says() === OPENED;
+    };
+    var wake = function () {
+      if (OPENED == null || FONT_TRY || COLOUR_TRY) return; var same = says() === OPENED, sb = pacts && pacts.querySelector('[data-ts="create"]'), rb = pacts && pacts.querySelector('[data-ts="reset"]');
+      if (sb && editing) sb.disabled = same; if (rb) rb.disabled = same;
+    };
+    var changed = function () { [60, 400].forEach(function (t) { setTimeout(function () { level(); wake(); }, t); }); };
     root.addEventListener('change', changed); root.addEventListener('click', function (e) { if (e.target.closest('[data-seg] > button, [data-auto]')) changed(); });
     root.addEventListener('input', function (e) {
       changed();
       if (/^ts-g\d+/.test(e.target.id)) lastSide = 'bg'; else if (/^ts-(primary|secondary)/.test(e.target.id)) lastSide = 'content';
       var id = e.target.id; err(id.replace(/-(hex|other)$/, ''), ''); err(id, '');
       if (e.target.type === 'color') $(id + '-hex').value = e.target.value;
-      if (/-d(-hex)?$/.test(id)) { var did = id.replace(/-hex$/, ''), hf = $(did + '-hex'); if (e.target.type === 'color') hf.value = e.target.value; hf.dataset.hand = hf.value.trim() ? '1' : ''; var rb = root.querySelector('[data-auto="' + did + '"]'); if (rb) rb.hidden = hf.dataset.hand !== '1'; }
+      if (/-d(-hex)?$/.test(id)) { var did = id.replace(/-hex$/, ''), hf = $(did + '-hex'); if (e.target.type === 'color') hf.value = e.target.value; hf.dataset.hand = hf.value.trim() ? '1' : ''; var rb = root.querySelector('[data-auto="' + did + '"]'); undoSync(); }
       // Editing a colour shows the mode it is for: light, or dark for a dark field.
       var forMode = /^ts-(primary|secondary|bg|shc|g\d+)-d(-hex)?$/.test(id) ? 'dark' : /^ts-(primary|secondary|bg|shc|g\d+)(-hex)?$/.test(id) ? 'light' : null;
       if (forMode && mode !== forMode) { mode = forMode; setMode(mode); Array.prototype.forEach.call(root.querySelectorAll('[data-seg="mode"] > button'), function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-v') === mode)); }); }
@@ -1499,11 +2015,15 @@
         else req.file = { name: f.name, size: f.size, type: f.type };
       } else {
         req.name = need('ts-name', 'Give the theme a name.');
-        if ($('ts-font').value === 'other') need('ts-font-other', 'Name the font family.');
-        ['ts-primary', 'ts-secondary'].forEach(function (id) { if (!hexOf($(id + '-hex').value)) { err(id, 'A colour as hex, like #1c1c1e.'); ok = false; } });
+                ['ts-primary', 'ts-secondary'].forEach(function (id) { var h = $(id + '-hex'); if (!h.value.trim()) h.value = start[id.slice(3)]; if (!hexOf(h.value)) { err(id, 'A colour as hex, like #1c1c1e.'); ok = false; } });
         req.brief = current(); req.base = baseTheme || null;
       }
-      if (!ok) { var first = root.querySelector('[aria-invalid="true"]'); if (first) first.focus(); return; }
+      if (!ok) {
+        // What is missing may be behind another level or tab: back to the Basics, where the field is, and into it
+        var first = root.querySelector('[aria-invalid="true"]'); if (!first) return;
+        for (var up = 0; up < 3 && !first.offsetWidth; up++) { var bs = pickCard.querySelector('[data-te-view="base"]') || pickCard.querySelector('[data-tok-done]'); if (!bs) break; bs.click(); }
+        level(); first.focus({ preventScroll: true }); setTimeout(function () { first.focus({ preventScroll: true }); (first.closest('.pg-ctl') || first).scrollIntoView({ block: 'center' }); }, 60); return;
+      }
       draft = { source: source, name: req.name, url: req.url || draft.url, brief: req.brief || draft.brief, screen: draft.screen, base: baseTheme }; keep();
       if (req.brief) brief = Object.assign({}, start, req.brief, { name: req.name });
       var done = root.querySelector('.cc-ts-done');
@@ -1649,7 +2169,7 @@
   var PENCIL = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5Z"/><path d="M9 4l3 3"/></svg>';
   var TRASH = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 8.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L12 4.5"/></svg>';
   // Resetting asks first, as deleting does: every change since the editor opened goes.
-  var confirmReset = function (back, yes) { CC.ask({ title: 'Reset changes?', text: 'Every change made since the editor opened is undone. This cannot be undone.', yes: 'Reset changes', danger: true, then: yes }, back); };
+  var confirmReset = function (back, yes) { CC.ask({ title: 'Reset changes?', text: 'Everything you changed since you opened the editor goes back to how it was. This cannot be undone.', yes: 'Reset changes', danger: true, then: yes }, back); };
   var confirmDelete = function (t, back) { CC.ask({ title: 'Delete ' + t.name + '?', text: 'It is removed from the Theme list and from its theme file. This cannot be undone.', yes: 'Delete theme', icon: TRASH, danger: true, then: function () { deleteTheme(t.id); } }, back); };
   var deleteTheme = function (id) {
     var t = savedThemes().filter(function (x) { return x.id === id; })[0];
@@ -1785,7 +2305,7 @@
   CC.themes = {
     starts: STARTS.map(function (x) { return { key: x[0], label: x[1], icon: x[2] }; }),
     saved: savedThemes, use: useTheme,
-    make: function (kind, from) { open(from, kind, null, kind === 'scratch' ? { base: '' } : null); },
+    make: function (kind, from) { open(from, kind); },
     like: function (t, from) { open(from, 'scratch', null, t); },
     edit: function (id, from) { var t = savedThemes().filter(function (x) { return x.id === id; })[0]; if (t) open(from, 'scratch', t); },
     rename: function (id, name) {

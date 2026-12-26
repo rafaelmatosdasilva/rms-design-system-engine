@@ -95,7 +95,7 @@ test('the theme editor in the page: New theme opens its starts, From scratch its
     await run(`document.querySelector('.cc-brand-ctl .cc-ts-new [data-menu-open]').click()`);
     assert.deepEqual(await until(`(() => { const m = document.getElementById('cc-ts-menu'); return m && !m.hidden ? [...m.querySelectorAll('[role="menuitem"]')].map((x) => x.textContent.trim()) : null; })()`), ['From a Figma file', 'Upload tokens', 'From scratch', 'From references']);
     await run(`document.querySelector('#cc-ts-menu [data-key="scratch"]').click()`);
-    assert.equal(await until(`(() => { const p = document.getElementById('cc-theme-panel'); return p && !p.hidden && p.querySelector('#ts-name') ? p.querySelector('.cc-ts-pick-head > span').textContent.trim() : null; })()`), 'Base customization', 'From scratch opens its form');
+    assert.equal(await until(`(() => { const p = document.getElementById('cc-theme-panel'); return p && !p.hidden && p.querySelector('#ts-name') ? [...p.querySelectorAll('.cc-ts-pick-head [data-te-view]')].map((x) => x.textContent.trim() + (x.getAttribute('aria-selected') === 'true' ? '*' : '')).join() : null; })()`), 'Basics*,Tokens,Components', 'From scratch opens its form, on the basics');
     // A name is asked for first.
     await run(`document.querySelector('#cc-theme-panel [data-ts="create"]').click()`);
     assert.equal(await run(`document.getElementById('ts-name-error').textContent`), 'Give the theme a name.');
@@ -162,10 +162,12 @@ test('light and dark are read by name: sizes listed first, and colours Dark befo
   const mark = '<script type="application/json" id="cc-theme-editor-data">{"enabled":false,', html = readFileSync(page, 'utf8');
   assert.ok(html.includes(mark));
   const sys = systemSlug(JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8')));
-  const draft = { source: 'scratch', brief: { tokens: { light: { '--neutral-900': '#cfe8dc' }, dark: {}, all: {}, text: {}, bp: {}, detached: {}, alias: {} } } };
+  // A theme made before, with one step of the ramp changed in light: From scratch starts from the system's own values, so a
+  // change is carried by a theme that is edited.
+  const saved = [{ id: 'tsmint', v: 6, name: 'Mint', base: '', css: '', changed: '2026-11-01T00:00:00.000Z', brief: { name: 'Mint', tokens: { light: { '--neutral-900': '#cfe8dc' }, dark: {}, all: {}, text: {}, bp: {}, detached: {}, alias: {} } } }];
   // The chip placed in the preview, as the plan of a whole system places its components: a theme's values are read there.
   const plan = '"specimen":{"sections":[]'; assert.ok(html.includes(plan));
-  writeFileSync(page, html.replace(mark, () => `<script>window.CC.allVars = ${JSON.stringify(allVars)}; window.CC.tokens.colors = ${JSON.stringify([{ items: [{ figma: 'ink/primary/color', var: '--ink-primary', values: { light: '#404040', dark: '#bfbfbf' } }] }])}; localStorage.setItem('cc-theme-draft:' + ${JSON.stringify(sys)}, ${JSON.stringify(JSON.stringify(draft))});</script>` + mark.replace('false', 'true')).replace(plan, '"specimen":{"sections":[{"components":["chip"]}]'));
+  writeFileSync(page, html.replace(mark, () => `<script>window.CC.allVars = ${JSON.stringify(allVars)}; window.CC.tokens.colors = ${JSON.stringify([{ items: [{ figma: 'ink/primary/color', var: '--ink-primary', values: { light: '#404040', dark: '#bfbfbf' } }] }])}; localStorage.setItem('cc-ts-themes:' + ${JSON.stringify(sys)}, ${JSON.stringify(JSON.stringify(saved))});</script>` + mark.replace('false', 'true')).replace(plan, '"specimen":{"sections":[{"components":["chip"]}]'));
   const c = await launchChrome(chromePath);
   try {
     const { send, on, close } = await connectCDP(c.wsUrl);
@@ -180,10 +182,14 @@ test('light and dark are read by name: sizes listed first, and colours Dark befo
     await run(`document.querySelector('#cc-ts-menu [data-key="scratch"]').click()`);
     await until(`!!document.getElementById('ts-primary-d-hex')?.value`);
     assert.deepEqual(await run(`['ts-primary-hex', 'ts-primary-d-hex'].map((id) => document.getElementById(id).value)`), ['#404040', '#bfbfbf'], 'an unchanged colour shows the system\'s own value in each mode');
-    await run(`(() => { const n = document.getElementById('ts-name'); n.value = 'Mint'; n.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#cc-theme-panel [data-ts="create"]').click(); })()`);
-    const kept = JSON.parse(await until(`(() => { const k = Object.keys(localStorage).find((x) => x.startsWith('cc-ts-themes:') && localStorage.getItem(x).includes('Mint')); return k ? localStorage.getItem(k) : null; })()`));
+    await run(`document.querySelector('#cc-theme-panel .cc-ts-actions [data-panel-close]').click()`);
+    await until(`!document.getElementById('cc-theme-panel').classList.contains('is-open')`);
+    await run(`CC.themes.edit('tsmint', document.body)`);
+    await until(`document.getElementById('ts-name')?.value === 'Mint' && document.getElementById('cc-theme-panel').classList.contains('is-open')`);
+    await run(`(() => { const n = document.getElementById('ts-name'); n.value = 'Mint tea'; n.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#cc-theme-panel [data-ts="create"]').click(); })()`);
+    const kept = JSON.parse(await until(`(() => { const k = Object.keys(localStorage).find((x) => x.startsWith('cc-ts-themes:') && localStorage.getItem(x).includes('Mint tea')); return k ? localStorage.getItem(k) : null; })()`));
     // A theme's CSS says light first, then dark.
-    const [light, dark] = [...kept.find((x) => x.name === 'Mint').css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\{([^{}]*)\}/g)].map((m) => m[1]);
+    const [light, dark] = [...kept.find((x) => x.name === 'Mint tea').css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\{([^{}]*)\}/g)].map((m) => m[1]);
     assert.match(light, /--neutral-900: #cfe8dc/, 'the step changed, in light');
     assert.match(light, /--chip-background: var\(--neutral-900\)/, 'and what follows it in light goes with it');
     assert.match(dark, /--neutral-900: #1c1c1c/, 'in dark the step keeps the system\'s own value');
@@ -215,8 +221,22 @@ test('a linked colour\'s Light and Dark are pointed apart: picking for one mode 
   // No mode named (a colour with one mode only): one name for all, as before.
   assert.equal(linkSet({ light: '--a', dark: '--b' }, null, '--c'), '--c');
   // The page uses them: each chip says its mode, the theme writes each mode its own link, a pick changes its mode only.
-  assert.match(src, /data-lib-mode="' \+ md \+ '"/, 'each chip names its mode');
+  assert.match(src, /data-kind="colour" data-mode="' \+ md \+ '" data-linked="/, 'each chip names its mode');
   assert.match(src, /var to = linkIn\(tk\.alias\[k\], mode\); if \(to\)/, 'the theme writes the mode\'s own link');
   assert.match(src, /tokOver\.alias\[tv\] = linkSet\(tokOver\.alias\[tv\], pm, /, 'a pick moves its mode only');
   assert.match(src, /var aliasOf = function \(v, md\)/, 'a chip names what its own mode follows');
+});
+
+// One field for a size per breakpoint and one for a colour, in the theme editor and the token editor alike: wide enough for
+// its number and its breakpoint's name, and both editors built on one frame.
+test('the two editors share one frame and one field, and a breakpoint\'s field is never narrower than 136px', () => {
+  const css = (f) => readFileSync(join(ENGINE, 'templates', 'control-center', 'css', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const px = (v, u) => parseFloat(v) * (u === 'rem' ? 16 : 1), widths = [];
+  for (const f of ['10-theme-editor.css', '19-editors.css']) for (const m of css(f).matchAll(/([^{}]*bps[^{}]*)\{([^{}]*)\}/g)) for (const w of m[2].matchAll(/grid-template-columns:[^;]*?minmax\(([\d.]+)(px|rem)/g)) widths.push([px(w[1], w[2]), m[1].trim()]);
+  assert.ok(widths.length >= 2, 'the fields\' own rules are read');
+  assert.deepEqual(widths.filter(([w]) => w < 136), [], 'no rule lets a breakpoint\'s field go under 136px');
+  assert.doesNotMatch(css('08-foundations.css'), /\.cc-wi \.cc-ts-pair/, 'the token editor has no colour field of its own');
+  const js = (f) => readFileSync(join(ENGINE, 'templates', 'control-center', 'js', f), 'utf8');
+  assert.match(js('36-theme-editor.js'), /CC\.editorFrame\(panel\.el\)/);
+  assert.match(js('12-dependencies.js'), /editorFrame\(panel\.el\)/);
 });
