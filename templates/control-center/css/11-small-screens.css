@@ -28,7 +28,7 @@
   .cc-health-tiles.cc-swipe::-webkit-scrollbar { display: none; }
   .cc-health-tiles.cc-swipe > .cc-health-tile { scroll-snap-align: start; min-width: 0; }
   .cc-swipe-dots { display: flex; justify-content: center; gap: calc(var(--cc-space-s) + var(--cc-space-xs)); margin-top: var(--cc-space-m); margin-bottom: calc(var(--cc-space-xl) + var(--cc-space-s)); }
-  .cc-swipe-dot { width: var(--cc-space-s); height: var(--cc-space-s); border-radius: var(--cc-radius); background: var(--cc-muted); opacity: 0.35; transition: opacity var(--cc-fast); }
+  .cc-swipe-dot { width: var(--cc-space-s); height: var(--cc-space-s); border-radius: var(--cc-dot-radius); background: var(--cc-muted); opacity: 0.35; transition: opacity var(--cc-fast); }
   .cc-swipe-dot.is-on { opacity: 1; background: var(--cc-text); }
   .cc-health-tiles.cc-swipe:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
   /* The small marching row of the identity page kept to the screen: it is there to move, not to be read in full. */

@@ -153,6 +153,7 @@ What every page shares:
 
 - **The top of the menu.** Your logo, when `controlCenter.logo` names one. With none named, the logo your team keeps in its store's `setup/` folder (`setup/logo.svg`), taken once and kept, so every person's guide and every quick rebuild shows it. With no logo anywhere, your system's own name, as `name` in `ds-config.json` gives it, over "Living control center". Never another system's name or mark. No version: a version read from the code says nothing about the Figma file the same guide shows.
 - **The menu marks the page you are on.** A component's or a template's page lights nothing, since it is not in the menu; its area stays open. On a phone the menu opens from the three-line button, with the search first in it.
+- **A page's title stays put on a smaller screen.** It stands beside the menu button from the start and never moves or shrinks as you scroll. On a phone it says only what the page belongs to, such as Components, and every page has one **More** button. It holds the theme, About, and what the page downloads or creates, the longer lists under a row that opens them.
 - **One count for the components.** The menu's Components number is the Code card's Built number. The menu lists every component the Status table counts as built, a part inside its component however deep it sits, and a component only the code has too.
 - **Findings sent together.** Pick rows, over every findings table (Rules, Documentation, a component's areas) but never an Accessibility one, nor a component's Parity or Motion area, puts a tick on each open row. Tick the ones to fix together, or tick one and press Pick all like these for every row that needs the same kind of fix, then Send one plan: one request for your agent, its rows grouped by the fix each needs, in place of one request per row.
 - **Every table sorts.** Click a column's name to sort by it, and again for the other way round.
@@ -253,8 +254,10 @@ A component's page links each prototype that uses it to that prototype's own pag
 
 The Products page lists every product that uses your system: the ones `ds-config.json` names, and any checked out beside the system. It shows them as a grid or a table, with a switch beside the title.
 
-- **Each card.** The thumbnail of its hosted page (see Its picture), its name, the release of the system it builds with, and a **Preview** button.
-- **The table.** Product, Components, System version and Status, each column sortable.
+- **Each card.** The thumbnail of its hosted page (see Its picture), its name, the release of the system it builds with, and an **Open** button that opens the product in a new tab.
+- **The table.** Product, Theme, Release, Version and Last updated, each column sortable. The components a product uses and what was found in its files are in its panel.
+- **Its theme.** For a system with themes of its own, each product says which one it uses, as a link to the system drawn in that theme. The engine reads it from what the product's code names, or from the values it was built with. When neither settles it, it says Not known, and you can write it once as `"theme"` beside the product's repository in `products.json` (one name or a list).
+- **Its links.** The panel links to everywhere the product lives, its repository first. The engine finds the ones the product's own files prove are its own: its Figma Community page, its npm package, its page in the VS Code Marketplace or the Chrome Web Store, and the website in its `package.json`. Add any other in `products.json`, with the name you want: `"links": { "Documentation": "https://docs.example.com/lab" }`. What you write wins over what was found, and `false` takes one out.
 - **Up to date or behind.** A product that builds with an older release than your newest is Behind. One whose release is not known says so.
 - **A copy of the system.** Some teams copy the system's component files into each product to freeze it at a release, instead of installing it. The engine finds that copy by file, so it reads the same for Vue, React, Angular and Web Components.
   - **How it finds it.** It looks in the product for the folder that holds the system's component files at the same paths, and compares each file's content.
@@ -278,9 +281,9 @@ The Products page lists every product that uses your system: the ones `ds-config
 - **Refresh only this page.** `--control-center --only products` fetches the listed products, reads their copies and releases again, and writes the new list into the last built page. It takes seconds and runs no audit, no accessibility step and no other page. The component usage counts and the pictures are the last full build's, so a product added since has no picture until the next full build. With no control center built yet it says so and asks for the full build once. `--add-product` runs it for you when a page is already built.
 - **Private products.** A product on a private GitLab or GitHub is fetched with the `GITLAB_TOKEN` or `GITHUB_TOKEN` in your `.env`. It is sent only to that product's host, through git's environment, and is never written anywhere or printed.
 - **The components it uses.** Its code's uses, each followed through its imports to the system's own component (see How a use is found in [Documentation](documentation.md#how-a-use-is-found)): a Button imported under another name counts, the product's own Button does not, and an Angular component chosen by an attribute counts too.
-- **The files behind it.** A product with files the engine could not read says how many beside its components. Its panel lists them by cause, with what fixes each under What to do (see [The files behind the count](documentation.md#the-files-behind-the-count)).
-- **Its panel.** A row or a card opens the product's panel: what it builds with, the components it uses (most used first), how many edit-check findings stand in its files, and a **Try it** card with its picture and an **Open it** button.
-- **Its own versions.** A product that built its own version of a component the system already has, with nothing that says why, shows how many beside its components (see [Copies nobody recorded](audit.md#copies-nobody-recorded)). Its panel lists each one: which component it stands in for, its file, since when and why it matches, with two choices, **Record why** or **Use the system's**. One with a reason recorded leaves the list. None counts as a finding.
+- **The files behind it.** A product with files the engine could not read says how many in its panel, by cause, with what fixes each under What to do (see [The files behind the count](documentation.md#the-files-behind-the-count)).
+- **Its panel.** A row or a card opens the product's panel: its thumbnail at the top, the same as on its card, the **Open** button, what it builds with, the components it uses (most used first) and how many edit-check findings stand in its files.
+- **Its own versions.** A product that built its own version of a component the system already has, with nothing that says why, lists each one in its panel (see [Copies nobody recorded](audit.md#copies-nobody-recorded)): which component it stands in for, its file, since when and why it matches, with two choices, **Record why** or **Use the system's**. One with a reason recorded leaves the list. None counts as a finding.
 
 #### Its own page
 
@@ -294,7 +297,7 @@ The Products page lists every product that uses your system: the ones `ds-config
 - **Taken by the full build.** The full `--control-center` build asks each hosted page, or opens each product's own web page, and takes the picture. A Products-only refresh shows the pictures already kept and takes none.
 - **A page that did not answer.** The panel says "the page did not answer" and why (a status of 400 or more, a host that is down, no answer in time), and the last picture of the same address stays, with its date. A new address is another page, so the old picture is let go.
 - **No link: its own web page.** A product with no link is pictured from its own web page as it opens (`web/index.html`, the web build its own scripts leave), the same way, and its panel says so and where to give the link. With no web page either, it has no thumbnail. A cover a product keeps of itself (`docs/preview.png`) is never its thumbnail.
-- **Open prototype.** A product with a link has an **Open prototype** link in its panel, to the page in a tab of its own.
+- **Where Open goes.** A product with a link opens at that address, where your team hosts it (GitHub, GitLab or anywhere else). One with no link opens at a fixed address on the control center itself (`?product=` and its key), which you can reload, keep and send to anyone who can open the control center.
 - **Tinted by its own app.** The window sits on a backdrop tinted with the colour the app shows most. An app that shows only greys gets the page's own.
 - **Kept outside your repository.** The pictures and when each was taken are kept in the engine's output folder (`product-pictures`), never in the product's repository.
 
@@ -616,7 +619,7 @@ Every number on the control center is worked out the same way each time it is bu
 #### Numbers on other pages
 
 - **Components**, its Status column: Ready to fix when anything in Parity, Accessibility or Documentation is to fix, Needs a decision when something waits on a person, Done otherwise. The number in brackets is everything open.
-- **Products**: a release is Behind, Up to date or Not known (no release, or the system's newest is not known or was read earlier). Findings counts what stands in that product's files.
+- **Products**: a release is Behind, Up to date or Not known (no release, or the system's newest is not known or was read earlier).
 - **Requests**: Asked by counts the prototypes that asked for it.
 - **Usage, Decisions and Tokens** list what there is. They have no score.
 

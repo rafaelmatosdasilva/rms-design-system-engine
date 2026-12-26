@@ -335,7 +335,7 @@
     // A list with a search of its own (filterBar's find): the field keeps the focus and names the option the keys are
     // on, and the keys move through the options the search leaves.
     var find = list.querySelector('[data-dd-find]'), clr = find && find.parentElement.querySelector('.cc-search-clear');
-    var shown = function (o) { return !!o && !o.hidden && !o.hasAttribute('data-find-out'); };
+    var shown = function (o) { return !!o && !o.hidden && !o.hasAttribute('data-find-out') && !o.classList.contains('tl-not'); };
     var setActive = function (i) { list._i = Math.max(0, Math.min(opts.length - 1, i)); opts.forEach(function (o, k) { o.classList.toggle('is-active', k === list._i); }); if (opts[list._i]) { (find || list).setAttribute('aria-activedescendant', opts[list._i].id); if (find) opts[list._i].scrollIntoView({ block: 'nearest' }); } };
     var move = function (from, step) { var i = from + step; while (opts[i] && !shown(opts[i])) i += step; if (opts[i]) setActive(i); };
     if (!list._wired) {
@@ -367,7 +367,9 @@
     if (open) {
       Array.prototype.forEach.call(document.querySelectorAll('.cc-chip--menu[aria-expanded="true"]'), function (b) { if (b !== btn) mxMenu(b, false); });
       list.hidden = false; btn.setAttribute('aria-expanded', 'true');
-      if (find) { find.value = ''; if (clr) clr.hidden = true; opts.forEach(function (o) { o.removeAttribute('data-find-out'); }); }
+      if (find) { find.value = ''; if (clr) clr.hidden = true; opts.forEach(function (o) { o.removeAttribute('data-find-out'); });
+        // As wide as its longest value for as long as it is open: a search or a kind chosen in it leaves fewer values, never a narrower list.
+        list.style.width = ''; list.classList.add('is-measured'); list.style.width = Math.ceil(list.getBoundingClientRect().width) + 'px'; list.classList.remove('is-measured'); }
       var sel = opts.map(function (o) { return o.getAttribute('aria-selected'); }).indexOf('true'); setActive(sel < 0 ? 0 : sel); (find || list).focus({ preventScroll: true });
       btn._outside = function (e) { if (!btn.parentElement.contains(e.target)) mxMenu(btn, false); }; document.addEventListener('mousedown', btn._outside, true);
     } else {

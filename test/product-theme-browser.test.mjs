@@ -101,7 +101,7 @@ test('in the browser: a product panel opens with no console error, with the them
     assert.doesNotMatch(plain, /;/, 'the page writes no ";" in its own words');
     assert.doesNotMatch(current, /not read/, 'a product with every file read says nothing of it');
     const row = await run(`[...document.querySelectorAll('[data-prod-row]')].find(function (x) { return x.textContent.indexOf('Acme Plain') >= 0; }).textContent`);
-    assert.match(row, /1 file not read/, 'and the list says it beside the product');
+    assert.doesNotMatch(row, /not read/, 'and the list, no audit, leaves it to the panel');
     assert.deepEqual(errors, [], 'no console error opening any panel');
     await close();
   } finally { c.kill?.(); }
