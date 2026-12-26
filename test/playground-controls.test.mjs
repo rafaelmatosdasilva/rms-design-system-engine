@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { playgroundFills, openAsDrawn, drawnValues, caseCode, neverGiven, propsAnswered, slotFor, iconNamed, stillControls, onElement, handedOn, unsetChoices, reachablePairs } from '../lib/playground-controls.mjs';
 import { codeControls } from '../lib/control-center-data.mjs';
-import { asCode, asideOut, pairCases, pairLimit, playgroundCases, slotMark, SLOT_CASE } from '../lib/component-harness.mjs';
+import { asCode, asideOut, pairCases, pairLimit, playgroundCases, slotMark, slotChanges, SLOT_CASE } from '../lib/component-harness.mjs';
 import { playgroundRead, playgroundLines } from '../lib/playground-check.mjs';
 
 const ICONS = ['icon-spark', 'icon-shut'];
@@ -66,6 +66,10 @@ test('what the Playground asks for beside the component\'s own cases never count
   const cases = [{ label: 'default', props: { on: false } }];
   const asked = playgroundCases(cases, { slots: { default: true, named: ['icon'] } });
   assert.deepEqual([asked.cases[0].label, Object.keys(asked.cases[0].slots)], [SLOT_CASE, ['default', 'icon']]);
+  assert.deepEqual(asked.cases.slice(1).map((c) => [c.label, Object.keys(c.slots), c.aside]), [['slot default marked', ['default'], true], ['slot icon marked', ['icon'], true]], 'each alone too');
+  assert.equal(playgroundCases(cases, { slots: { default: true } }).cases.length, 1, 'one slot is already alone');
+  assert.ok(!slotChanges('<b id="a">Chip</b>', '<b id="b"><span data-dse-slot="default"></span></b>'), 'only where the content goes');
+  assert.ok(slotChanges('<b>Chip</b>', '<b class="with-icon"><span data-dse-slot="icon"></span>Chip</b>'), 'the component made room for it');
   const r = asideOut({ cases: { chip: [{ label: 'default', markup: '<i></i>' }] }, failed: [{ component: 'chip', case: SLOT_CASE, of: 2, why: 'x' }] }, [{ name: 'chip', cases: [...cases, ...asked.cases] }]);
   assert.deepEqual([r.cases.chip.length, r.failed.length, r.notAside.length], [1, 0, 1]);
 });

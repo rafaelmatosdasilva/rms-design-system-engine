@@ -49,7 +49,9 @@
   function renderFor(c, state) { return drawFor(c, state).markup; }
   // The same, with whether the component itself drew this mix (one case, or a pair of options its build drew together) or
   // it was put together from each option's own drawing (added), so the page can say which it shows.
-  function drawFor(c, state) {
+  // slot: the one slot a person fills, when it is the only one: at rest, the component is drawn as it draws itself with
+  // something there (a dialog given a footer), its own mark standing where the content goes.
+  function drawFor(c, state, slot) {
     if (!c.renders || !c.renders.length || !state) return { markup: null };
     var base = c.renders[0], baseRoot = rootOf(base.markup);
     if (!baseRoot) return { markup: base.markup };
@@ -65,6 +67,7 @@
       })[0] || null;
     };
     var away = (c.controls || []).filter(function (k) { return !eq(at(base, k), state[k.label]); });
+    if (!away.length && slot && c.slotAlone && c.slotAlone[slot]) return { markup: c.slotAlone[slot] };
     // The case its build drew with the most of the chosen values together (alignment centred with full width on), and
     // nothing else changed: drawn as it is, the props it does not cover added one by one as below.
     var best = null, covered = [];
@@ -173,6 +176,19 @@
   }
   // Content put in a slot of a component its build drew, where the component itself puts it.
   function fillSlot(c, e, name, nodes) {
+    // Drawn with its own mark there: the content takes the mark's place, named for its slot as the mark was.
+    var marks = Array.prototype.slice.call(e.querySelectorAll('[data-dse-slot="' + name + '"]'));
+    if (marks.length) {
+      marks.forEach(function (m, i) {
+        var own = m.getAttribute('slot');
+        nodes.map(function (k) { return i ? k.cloneNode(true) : k; }).forEach(function (k) {
+          if (own) { if (k.nodeType !== 1) { var s = document.createElement('span'); s.textContent = k.textContent; k = s; } k.setAttribute('slot', own); }
+          m.parentNode.insertBefore(k, m);
+        });
+        m.remove();
+      });
+      return true;
+    }
     var place = slotPlace(c, name), at = place && slotNodes(e, place);
     if (!at) return false;
     // A custom element takes each piece by the slot it is marked for.

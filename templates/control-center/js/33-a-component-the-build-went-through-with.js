@@ -2416,7 +2416,8 @@ var pgSelN = 0;
       Array.prototype.forEach.call(sec.querySelectorAll('.pg-preview-col > :is(.pg-wsize, .pg-anat-dim, .pg-stage-bar, .pg-stage-corner, .pg-zoom)'), function (n) { n.setAttribute('data-cc-scheme', stageSch); });
       var used = !drawingVariants && !probing && !checking && cur && preview.contains(cur) ? usedState(cur) : null;
       preview.innerHTML = '';
-      var drawn = drawFor(c, state), e = baseElement(c, drawn.markup);
+      var inIt = fills.filter(function (f) { return put[f.label]; });
+      var drawn = drawFor(c, state, inIt.length === 1 && put[inIt[0].label] !== 'empty' && inIt[0].slot), e = baseElement(c, drawn.markup);
       preview.appendChild(e);
       attachShadows(preview);   // its own styles now, not a moment later: what follows reads where it sits (a dialog fixed to the window)
       sayMix(!!(drawn && drawn.added));
