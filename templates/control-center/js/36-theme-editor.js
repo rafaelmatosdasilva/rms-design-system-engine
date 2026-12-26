@@ -64,7 +64,15 @@
   var esc = CC.esc, T = CC.tokens || {}, KEY = 'cc-theme-draft' + PER;
   // Every variable of the system, each with its CSS variable: its own, else its Figma name as the system writes it
   // (a/b/c → --a-b-c; a switch has none in the page's data). A copy: the page's own data is left as it is.
-  var VARS = (CC.allVars || []).map(function (v) { return Object.assign({}, v, { var: v.var || '--' + String(v.figma).split('/').join('-').replace(/\s+/g, '') }); });
+  // Light first and dark second, whatever order the system lists its modes in: a token's first value and its first link are
+  // its light ones everywhere below, and its second its dark ones. A token with no such modes (a size) is left as it is.
+  var lightFirst = function (v) {
+    var names = v.modes || [], at = function (re) { for (var i = 0; i < names.length; i++) if (re.test(names[i])) return i; return -1; }, l = at(/\blight\b/i), d = at(/\bdark\b/i);
+    if (l < 0 || d < 0 || (l === 0 && d === 1)) return v;
+    var order = [l, d].concat(names.map(function (_, i) { return i; }).filter(function (i) { return i !== l && i !== d; })), sorted = function (a) { return a && order.map(function (i) { return a[i]; }); };
+    return Object.assign({}, v, { modes: sorted(names), values: sorted(v.values), aliases: sorted(v.aliases) });
+  };
+  var VARS = (CC.allVars || []).map(lightFirst).map(function (v) { return Object.assign({}, v, { var: v.var || '--' + String(v.figma).split('/').join('-').replace(/\s+/g, '') }); });
   // The colour tokens the code mixes at 0% (the audit's Colour never shows): a change to one never shows, so its field
   // says so rather than leave the person changing a colour nothing draws.
   var MIXED_AWAY = {}; (CC.mixedAway || []).forEach(function (x) { if (x && x.var) MIXED_AWAY[x.var] = x; });
@@ -195,7 +203,10 @@
   })();
   var STOPS = []; GRADIENTS.forEach(function (g) { g.stops.forEach(function (st) { st.id = 'ts-g' + STOPS.length; st.stem = g.stem; st.label = g.name + ' · ' + st.stop.charAt(0).toUpperCase() + st.stop.slice(1); STOPS.push(st); }); });
   // A colour in dark, for a token the system draws lighter or darker in dark: moved by as much as the system moves it.
-  var tokenDark = function (st, hex) { var v = BYVAR[st.v]; if (!v) return hex6(hex); var n = toLch(hex), shift = toLch(shown(v, 'dark')).l - toLch(shown(v, 'light')).l; return fromLch(Math.min(0.99, Math.max(0.01, n.l + shift)), n.c, n.h); };
+  // A step of a ramp of primitives keeps its own dark value: a ramp often runs the other way in dark, so moving a step by the
+  // distance between its two values takes it to black or white.
+  var isStep = function (v) { return /^(primitives?|base)\//i.test(v.figma) || !!(REF && REF.steps.some(function (s) { return s.v === v; })); };
+  var tokenDark = function (st, hex) { var v = BYVAR[st.v]; if (!v) return hex6(hex); if (isStep(v)) return shown(v, 'dark') || hex6(hex); var n = toLch(hex), shift = toLch(shown(v, 'dark')).l - toLch(shown(v, 'light')).l; return fromLch(Math.min(0.99, Math.max(0.01, n.l + shift)), n.c, n.h); };
   var BTN = radiusNamed(/button/i) || radiusNamed(/control/i) || radii[0] || null, CARD = radiusNamed(/card/i) || radiusNamed(/container|surface/i) || radii[radii.length - 1] || null;
   // The other surfaces' own corners: a bar, a panel, a sheet, a modal (the navigation bar, say), with a radius of their
   // own that follows no token. The card's roundness reaches them too, as the surfaces they are.
@@ -301,7 +312,8 @@
     }
     return null;
   };
-  var MODES = (VARS.filter(function (v) { return (v.modes || []).length > 1; })[0] || { modes: ['Light'] }).modes;
+  // The colour modes, read from a token that has them: the first with several may be a size, whose modes are breakpoints.
+  var MODES = (VARS.filter(function (v) { return (v.modes || []).some(function (x) { return /\bdark\b/i.test(x); }); })[0] || VARS.filter(function (v) { return (v.modes || []).length > 1; })[0] || { modes: ['Light'] }).modes;
   var modeIndex = function (mode) { var i = MODES.map(function (x) { return String(x).toLowerCase(); }).indexOf(mode); return i < 0 ? (mode === 'dark' ? Math.min(1, MODES.length - 1) : 0) : i; };
   var COLOUR_AXIS = (CC.axes || []).filter(function (a) { return a.colour && a.attr; })[0] || null;
   var axisValue = function (mode) { if (!COLOUR_AXIS) return null; var v = (COLOUR_AXIS.values || []).filter(function (x) { return new RegExp(mode, 'i').test(x.label || x.value); })[0]; return v ? v.value : null; };
@@ -496,7 +508,7 @@
       if (turnedOn && b.shadowBlur != null) VARS.forEach(function (v) { if (v.var && /shadow/i.test(v.figma) && /blur$/i.test(v.figma)) set[v.var] = b.shadowBlur + 'px'; });
       // A shadow's offset and spread the system has in Figma but never wrote to its CSS: one missing part and the browser
       // draws no shadow at all, so they are declared with Figma's own value.
-      if (b.shadows) (CC.allVars || []).forEach(function (v) { if (v.var || !/shadow/i.test(v.figma) || !/\/(x|y|spread|blur)$/i.test(v.figma)) return; var x = String(v.values && v.values[m] != null ? v.values[m] : (v.values || [])[0]).trim(); if (/^-?[\d.]+(px)?$/.test(x)) set[varOf(v)] = /blur$/i.test(v.figma) && turnedOn && b.shadowBlur != null ? b.shadowBlur + 'px' : parseFloat(x) + 'px'; });
+      if (b.shadows) (CC.allVars || []).map(lightFirst).forEach(function (v) { if (v.var || !/shadow/i.test(v.figma) || !/\/(x|y|spread|blur)$/i.test(v.figma)) return; var x = String(v.values && v.values[m] != null ? v.values[m] : (v.values || [])[0]).trim(); if (/^-?[\d.]+(px)?$/.test(x)) set[varOf(v)] = /blur$/i.test(v.figma) && turnedOn && b.shadowBlur != null ? b.shadowBlur + 'px' : parseFloat(x) + 'px'; });
     }
     // The button's radius reaches every token that follows it (buttons, the menu's items…); the card's only the cards'.
     STOPS.forEach(function (st) { var hex = (b.grad || {})[st.v]; if (!hex) return; var hand = ((b.dark || {}).grad || {})[st.v]; if (hex6(hex) === hex6((live.grad || {})[st.v] || st.hex) && !(mode !== 'light' && hand)) return; set[st.v] = mode === 'light' ? hex6(hex) : (hand || tokenDark(st, hex)); });
@@ -851,10 +863,12 @@
       if (THEMED[md]) return THEMED[md];
       var out = THEMED[md] = {}; if (!fdoc || !screenEl || !tstyle) return out;
       var was = tstyle.textContent, swap = md !== mode;
+      // Nothing moves while the other mode is read: a colour with a transition would otherwise be seen changing to it and back.
+      var still = swap && fdoc.head.appendChild(fdoc.createElement('style')); if (still) still.textContent = '*, *::before, *::after { transition: none !important; }';
       if (swap) { if (source === 'scratch') tstyle.textContent = themeCss(current(), '#ts-screen', md); setMode(md); }
       var cs = fdoc.defaultView.getComputedStyle(screenEl);
       VARS.forEach(function (v) { if (v.var) { var x = cs.getPropertyValue(v.var).trim(); if (x) out[v.var] = x; } });
-      if (swap) { setMode(mode); tstyle.textContent = was; }
+      if (swap) { setMode(mode); tstyle.textContent = was; void fdoc.defaultView.getComputedStyle(screenEl).color; still.remove(); }
       return out;
     };
     var lightOf = function (v) { return tokOver.light[v.var] || hexOf(themed('light')[v.var]) || shown(v, 'light') || '#000000'; };
@@ -1343,10 +1357,12 @@
       // Nor a shadow colour: its fields are off with them too.
       ['ts-shc', 'ts-shc-hex', 'ts-shc-d', 'ts-shc-d-hex'].forEach(function (id) { var x = $(id); if (x) x.disabled = noShadow; });
       var shcRow = $('ts-shc') && $('ts-shc').closest('.pg-ctl'); if (shcRow) { shcRow.classList.toggle('is-off', noShadow); Array.prototype.forEach.call(shcRow.querySelectorAll('.cc-ts-auto'), function (x) { x.disabled = noShadow; }); }
-      // Each colour's dark field shows the value worked out from light until it is set by hand.
+      // Each colour's dark field shows the system's own dark value while its light one is unchanged, then the value worked
+      // out from light, until it is set by hand.
       [['ts-primary', PRIMARY, b.primary], ['ts-secondary', SECONDARY, b.secondary], ['ts-bg', APP_BG, b.appBg]].forEach(function (x) {
         var f = $(x[0] + '-d-hex'), pick = $(x[0] + '-d'); if (!f || !x[1] || !x[2] || f.dataset.hand === '1') return;
-        var d = x[1] === APP_BG ? bgDark(x[2]) : inMode(x[1], x[2], 'dark'); if (!d) return;
+        var own = BYVAR[x[1].v], same = own && hex6(shown(own, 'light')) === hex6(x[2]);
+        var d = same ? shown(own, 'dark') : x[1] === APP_BG ? bgDark(x[2]) : inMode(x[1], x[2], 'dark'); if (!d) return;
         if (document.activeElement !== f) f.value = d; pick.value = hex6(d);
       });
       (function () { var f = $('ts-hbg-d-hex'), pk = $('ts-hbg-d'); if (!f || !HEADER_BG || !b.headerBg || f.dataset.hand === '1') return; var d = tokenDark({ v: HEADER_BG.v }, b.headerBg); if (document.activeElement !== f) f.value = d; pk.value = hex6(d); })();
