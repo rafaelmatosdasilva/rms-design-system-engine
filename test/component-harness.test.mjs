@@ -206,3 +206,9 @@ test('the sizes a component takes are read where its folder\'s index hands them 
   const text = "import Shelf, { type ShelfSize } from '.';\nexport interface PickerProps {\n  size?: ShelfSize;\n}\nexport function Picker({ size }: PickerProps) { return null; }\n";
   assert.deepEqual([...extractOptions(text, join(dir, 'Picker.tsx')).get('size')], ['xs', 'sm', 'lg']);
 });
+
+test('a size Figma says in words is the code\'s own word for it, with no file to say so', () => {
+  const api = { props: { size: { options: ['xs', 'sm', 'lg'] }, tone: { options: ['large-print'] } } };
+  assert.deepEqual(asCode({ Size: 'Large', size: 'Large', Tone: 'Loud' }, api), { size: 'lg', tone: 'Loud' });
+  assert.deepEqual(asCode({ Size: 'Extra small' }, api), { size: 'xs' });
+});
