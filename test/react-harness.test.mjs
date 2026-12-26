@@ -494,7 +494,7 @@ test('a component its own story shows by its parts alone is drawn from a story t
 
 test('a button that holds nothing is drawn with what its story puts in it, though a tooltip names it', { skip: READY, timeout: budget(300000) }, async () => {
   const dir = beacon('react-blank-'), put = (n, t) => writeFileSync(join(dir, 'src', 'components', n), t);
-  put('Knob.jsx', 'export function Knob({ size = "m", ...rest }) { return <span><button aria-labelledby="t" className={"bc-knob bc-" + size} {...rest} /><span id="t" role="tooltip" aria-hidden="true">Turn</span></span>; }'); put('Knob.stories.jsx', "import { Knob } from './Knob.jsx';\nexport default { component: Knob };\nexport const Default = () => <div><Knob><svg width=\"16\" height=\"16\" /></Knob></div>;\n");
+  put('Knob.jsx', 'export function Knob({ size = "m", ...rest }) { return <span><button aria-labelledby="t" className={"bc-knob bc-" + size} {...rest} /><span id="t" role="tooltip" aria-hidden="true" style={{ visibility: "hidden" }}>Turn</span></span>; }'); put('Knob.stories.jsx', "import { Knob } from './Knob.jsx';\nexport default { component: Knob };\nexport const Default = () => <div><Knob><svg width=\"16\" height=\"16\" /></Knob></div>;\n");
   const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Knob'], { locate: locate(dir), chromePath: CHROME, max: 4 });
   assert.match(r.markup?.Knob ?? '', /<button[^>]*bc-knob bc-m[^>]*><svg/, JSON.stringify(r.failed ?? r.why));
 });
