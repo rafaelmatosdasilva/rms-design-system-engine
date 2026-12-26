@@ -465,3 +465,16 @@ export default { example: figma.code\`<Shelf\${figma.helpers.react.renderProp('l
     { figma: 'Framed', kind: 'boolean', code: 'edge', role: 'condition', negated: true, fixed: 'none' },
   ]);
 });
+
+test('a bound attribute names a variable of whoever writes it, never words to give the component', () => {
+  const [m] = parseConnectFile(`// url=https://www.figma.com/design/KEY/?node-id=9-2
+// component=shelf
+import figma from 'figma'
+const more = figma.selectedInstance.getBoolean('More')
+export default { example: figma.html\`<acme-shelf \${more ? ':busy="busy"' : ''} \${more ? 'edge="none"' : ''} \${more ? ':side="\\'left\\'"' : ''} />\` }
+`, 'Shelf.figma.js');
+  const of = (code) => m.props.find((p) => p.code === code);
+  assert.deepEqual([of('busy').bound, of('busy').fixed], [true, undefined]);
+  assert.deepEqual([of('edge').bound, of('edge').fixed], [undefined, 'none']);
+  assert.deepEqual([of('side')?.bound, of('side')?.fixed], [undefined, 'left']);
+});

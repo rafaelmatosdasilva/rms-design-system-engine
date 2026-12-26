@@ -94,3 +94,7 @@ test('a prop with no type written has the one React\'s propTypes give it', () =>
   const { props } = textComponentApi('Mark.jsx', "export const Mark = ({ note, wide, rows, tone }) => <b>{note}</b>;\nMark.propTypes = { note: PropTypes.string.isRequired, wide: PropTypes.bool, rows: PropTypes.number, tone: PropTypes.any };\n");
   assert.deepEqual(['note', 'wide', 'rows', 'tone'].map((k) => props[k].type), ['string', 'boolean', 'number', undefined]);
 });
+
+test('a switch a decorator declares is drawn on, with no default written', () => {
+  assert.deepEqual(variantsFromCode({ props: { ruled: { type: 'boolean' } } }, '@property({ type: Boolean }) ruled;').map((c) => c.label), ['default', 'ruled=true']);
+});

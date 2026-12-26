@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { attrModeCSS, colourAttrMode, modeAxes, modeScopes, codeControls, apiView } from '../lib/control-center-data.mjs';
 import { textComponentApi, extractTypes, extractDocumented } from '../lib/component-source.mjs';
-import { codeCases, optionCases, figmaPropFor } from '../lib/component-harness.mjs';
+import { codeCases, optionCases, figmaPropFor, drawnOr } from '../lib/component-harness.mjs';
 
 const cfg = { figma: { modes: [{ name: 'Light', cssSelector: 'root' }, { name: 'Dark', cssSelector: 'data:theme=dark' }] } };
 const THEME = ':root { --bg: #fff; --gap: 16px; }\n:root[data-theme="dark"] { --bg: #000; }\n:root[data-size="phone"] { --gap: 8px; }\n:root[data-theme="dark"][data-size="phone"] { --bg: #111; }';
@@ -90,4 +90,30 @@ test('every option a page offers is drawn: the sizes and switches only the code 
   // Vue's cases, whose props are read by name as they are drawn.
   assert.deepEqual(codeCases({ Size: 'Lg' }, { props: { size: api.props.size } }, 9, { properties: { Size: { type: 'VARIANT', variantOptions: ['Lg', 'Sm'] } } }).map((c) => c.label), ['Size=xs']);
   assert.deepEqual(codeCases({ Size: 'Large' }, { props: { size: api.props.size } }, 9, { properties: { Size: { type: 'VARIANT', variantOptions: ['Large', 'Small'] } } }), [], 'never a second drawing of an option Figma only spells another way');
+});
+
+test('an option only the code has is drawn under the name its control has, whatever Figma calls it', () => {
+  const tone = { type: 'string', options: ['calm', 'loud'] };
+  const figma = { properties: { State: { type: 'VARIANT', variantOptions: ['Fine', 'Waiting'] } } };
+  const cases = codeCases({ State: 'Fine' }, { props: { tone } }, 9, figma, [{ role: 'value', figma: 'State', code: 'tone', values: { Fine: 'calm' } }]);
+  assert.deepEqual(cases, [{ label: 'State=loud', props: { State: 'loud' } }], 'Fine is calm, and is drawn already');
+  assert.deepEqual(codeCases({ Look: '1' }, { props: { shelfLook: { options: ['look1', 'look2', 'look3'] } } }, 9, { properties: { Look: { type: 'VARIANT', variantOptions: ['1', '2'] } } }).map((c) => c.label), ['Look=look3'], '1 is look1');
+  assert.deepEqual(codeCases({ State: 'Fine' }, { props: { tone: { type: 'string' } } }, 9, figma, [{ role: 'value', figma: 'State', code: 'tone' }]), [], 'the code lists none');
+  const wrote = [{ role: 'condition', figma: 'State', code: 'state', equals: 'Fine', fixed: 'good' }];
+  assert.deepEqual(codeCases({ State: 'Fine' }, { props: { state: { options: ['good', 'bad'] } } }, 9, figma, wrote).map((c) => c.label), ['State=bad'], 'a word its file writes for one of them');
+  assert.deepEqual(codeCases({}, { props: { edge: { options: ['left', 'right'] } } }).map((c) => c.label), ['edge=left', 'edge=right'], 'no default written: each is drawn');
+  assert.deepEqual(codeCases({}, { props: { edge: { options: ['left', 'right'], default: 'left' } } }).map((c) => c.label), ['edge=right']);
+});
+
+test('a place a slot goes is no switch, however the prop is named', () => {
+  const slot = { guid: { sessionID: -1, localID: -1 } }, api = { props: { hugContent: { type: 'boolean' } } };
+  assert.deepEqual(codeCases({ Content: slot }, api).map((c) => c.label), ['hugContent=true']);
+  const [k] = codeControls([], apiView({ file: 'Shelf.vue', props: api.props }), { 'Content#1:2': { type: 'SLOT', defaultValue: slot } });
+  assert.deepEqual([k.label, k.prop, k.default], ['hugContent', 'hugContent', false]);
+});
+
+test('a drawing that stops with an error is said as broken, never left silent', async () => {
+  const r = await drawnOr(async () => { throw new TypeError('options is not iterable\nat draw'); });
+  assert.deepEqual([r.broke, r.why, r.markup], [true, 'options is not iterable', {}]);
+  assert.equal(await drawnOr(async () => 7), 7);
 });

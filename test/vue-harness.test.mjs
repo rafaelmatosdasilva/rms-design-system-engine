@@ -721,7 +721,9 @@ test('a Vue component that draws nothing by itself is drawn as its own story sho
   writeFileSync(join(C, 'HbNotice.vue'), '<template><Teleport to="body"><p class="notice">Saved</p></Teleport></template>');
   // One that shows nothing, beside a bar the project's own tools put on the page's body.
   writeFileSync(join(C, 'HbHush.vue'), "<script setup>\nconst bar = document.createElement('div'); bar.id = '__acme-devtools-container__'; bar.innerHTML = '<div class=\"acme-devtools-bar\">Tools</div>'; document.body.append(bar);\n</script><template><!-- quiet --></template>");
-  const files = { shelf: 'HbShelf.vue', step: 'HbStep.vue', notice: 'HbNotice.vue', hush: 'HbHush.vue' };
+  // One that takes itself away after a while: its wait is never begun while the page draws.
+  writeFileSync(join(C, 'HbToast.vue'), "<script setup>\nimport { ref } from 'vue';\nconst on = ref(true), wait = setTimeout(() => { on.value = false; }, 5000);\n</script><template><p v-if=\"on\" class=\"toast\">{{ wait === 0 ? 'stays' : 'going' }}</p></template>");
+  const files = { shelf: 'HbShelf.vue', step: 'HbStep.vue', notice: 'HbNotice.vue', hush: 'HbHush.vue', toast: 'HbToast.vue' };
   const r = await renderedVue(dir, {}, Object.keys(files), { locate: (n) => join(C, files[n]), chromePath: CHROME, max: 4 });
   assert.equal(r.why, undefined, r.why);
   assert.deepEqual(r.failed.filter((f) => f.component !== 'hush'), []);
@@ -729,5 +731,6 @@ test('a Vue component that draws nothing by itself is drawn as its own story sho
   assert.match(r.cases.shelf.find((c) => c.label === 'tall=true').markup, /class="shelf tall"/, 'each case sets its own option over the story');
   assert.equal(r.markup.step, '<li class="step">Pack</li>', 'a part that stops without its whole, inside it');
   assert.match(r.markup.notice, /<p class="notice">Saved<\/p>/, 'one teleported to the page is read in its own box');
+  assert.match(r.markup.toast, /stays/, 'a toast is read as it opens, however long the page takes');
   assert.doesNotMatch(r.markup.hush ?? '', /Tools/, 'a bar of the project\'s own tools is no drawing');
 });
