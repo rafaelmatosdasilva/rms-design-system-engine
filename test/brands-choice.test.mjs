@@ -1,0 +1,71 @@
+// The choice beside a page's title in a system with several brands (customSelect in templates/control-center/js/34-…): each
+// brand a row that opens onto its themes, by pointer and by keys, and every theme named with its brand wherever it stands.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { fixtureProject, budget } from './helpers.mjs';
+import { themesOf } from '../lib/control-center-bake.mjs';
+
+const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
+
+test('a brand opens onto its themes, a theme is named with its brand, and a theme of no brand stands beside them', { timeout: budget(300000) }, async (t) => {
+  const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
+  const chromePath = findChrome({ playwright: true });
+  if (!chromePath || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }
+  const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'demo-ds'), 'brands-choice-');
+  const name = '--button-background';   // the one button's fill: the colour each theme is known by
+  const sheet = (file, colour, up = '') => writeFileSync(join(dir, file), `${up}:root { ${name}: ${colour}; }\n`);
+  sheet('Harbor.css', '#5b3df5'); sheet('Summer.css', '#c2410c', '/* extends: harbor */\n'); sheet('Winter.css', '#1f3a8a', '@import "./Harbor.css";\n'); sheet('Reef.css', '#0f766e');
+  const cfg = JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8'));
+  writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ ...cfg, brands: { css: ['Harbor.css', 'Summer.css', 'Winter.css', 'Reef.css'] } }));
+  for (const args of [['--brands-css'], ['--control-center', '--no-a11y-bake']]) {
+    const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+  }
+  const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
+  const c = await launchChrome(chromePath);
+  try {
+    const { send, on, close } = await connectCDP(c.wsUrl);
+    const errors = []; on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
+    const { sessionId } = await openPage(send, `file://${page}?brand=summer#identity`);
+    await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
+    const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId)).result.value;
+    const until = async (expr) => { const end = Date.now() + budget(30000); let v; while (Date.now() < end) { v = await run(expr); if (v) return v; await new Promise((r) => setTimeout(r, 100)); } assert.fail(`never ready: ${expr}`); };
+    const LIST = `document.getElementById('cc-brand-select-list')`, ROWS = `[...${LIST}.querySelectorAll('.cc-dd-option')].filter((x) => !x.hidden && x.dataset.v !== '__ts-new').map((x) => x.textContent.trim() + (x.dataset.group ? (x.getAttribute('aria-expanded') === 'true' ? ' -' : ' +') : ''))`;
+    const key = (k) => run(`${LIST}.dispatchEvent(new KeyboardEvent('keydown', { key: '${k}', bubbles: true, cancelable: true }))`);
+    const active = () => run(`${LIST}.querySelector('.is-active').textContent.trim()`);
+    const value = () => run(`document.querySelector('#cc-brand-select-trigger .cc-dd-value').textContent`);
+    await until(`!!document.querySelector('#cc-brand-select-trigger .cc-dd-swatch')`);
+    assert.equal(await value(), 'Harbor · Summer');
+    assert.equal(await run(`document.querySelector('#cc-brand-select-trigger .cc-dd-label').textContent`), 'Brand');
+    assert.equal(await run(`document.querySelector('#cc-brand-select-trigger .cc-dd-swatch').style.background`), 'rgb(194, 65, 12)', 'the theme\'s own main colour');
+    // It opens on the choice, with only its own brand open.
+    await run(`document.getElementById('cc-brand-select-trigger').click()`);
+    assert.deepEqual(await run(ROWS), ['Base system', 'Harbor -', 'Standard', 'Summer', 'Winter', 'Reef']);
+    assert.deepEqual([await active(), await run(`${LIST}.getAttribute('role')`), await run(`${LIST}.querySelector('[aria-selected="true"]').getAttribute('aria-label')`)], ['Summer', 'tree', 'Harbor · Summer']);
+    // A brand only opens and closes: nothing is chosen, and the list stays.
+    await run(`${LIST}.querySelector('[data-group]').click()`);
+    assert.deepEqual([await run(ROWS), await value(), await run(`${LIST}.hidden`)], [['Base system', 'Harbor +', 'Reef'], 'Harbor · Summer', false]);
+    // By keys: right opens it and steps in, left goes back up and closes it, Enter chooses.
+    await key('ArrowRight'); assert.equal((await run(ROWS)).length, 6);
+    await key('ArrowRight'); assert.equal(await active(), 'Standard');
+    await key('ArrowLeft'); assert.equal(await active(), 'Harbor');
+    await key('ArrowLeft'); assert.equal((await run(ROWS)).length, 3);
+    await key('End'); await run(`${LIST}.querySelector('[data-v="reef"]').click()`);
+    assert.deepEqual([await value(), await run(`document.documentElement.getAttribute('data-brand')`), await run(`${LIST}.hidden`)], ['Reef', 'reef', true]);
+    // The Themes page has them in the same order and by the same names.
+    await run(`location.hash = '#themes'`);
+    const cards = await until(`(() => { const l = [...document.querySelectorAll('#themes [data-th-card] .cc-cgrid-name a')].map((x) => x.textContent.trim()); return l.length && l; })()`);
+    assert.deepEqual(cards, ['Base system', 'Harbor · Standard', 'Harbor · Summer', 'Harbor · Winter', 'Reef']);
+    assert.deepEqual(errors, []);
+    close();
+  } finally { c.kill(); }
+});
+
+test('every brand is measured in its own values, the one others are built on among them', () => {
+  const data = { brands: { list: [{ key: 'harbor', parent: null }, { key: 'summer', parent: 'harbor' }] } };
+  assert.deepEqual(themesOf(`<script type="application/json" id="cc-data">${JSON.stringify(data)}</script>`), ['default', 'harbor', 'summer']);
+});

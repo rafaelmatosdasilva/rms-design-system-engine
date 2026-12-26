@@ -2143,7 +2143,8 @@
     Array.prototype.forEach.call(list.querySelectorAll('.cc-dd-option'), function (o) {
       var id = /^ts:/.test(o.dataset.v || '') ? o.dataset.v.slice(3) : null; if (!id) return;
       var name = o.textContent; o.classList.add('cc-ts-saved');
-      o.innerHTML = '<span class="cc-ts-saved-name">' + esc(name) + '</span><span class="cc-ts-saved-acts">' +
+      var tog = o.querySelector('.cc-dd-tog');   // in a list of brands, the room its arrow would take
+      o.innerHTML = (tog ? tog.outerHTML : '') + '<span class="cc-ts-saved-name">' + esc(name) + '</span><span class="cc-ts-saved-acts">' +
         CC.sysButton('button', '', ' data-ts-edit="' + esc(id) + '" data-size="s" title="Edit" aria-label="Edit ' + esc(name) + '"', 'cc-ts-act', null, PENCIL) +
         CC.sysButton('button', '', ' data-ts-delete="' + esc(id) + '" data-size="s" title="Delete" aria-label="Delete ' + esc(name) + '"', 'cc-ts-act', null, TRASH) + '</span>';
     });

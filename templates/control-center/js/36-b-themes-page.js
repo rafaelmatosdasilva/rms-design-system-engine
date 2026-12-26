@@ -8,11 +8,13 @@
   var esc = CC.esc, TK = window.CC_TK || {}, VARS = (CC.allVars || []).filter(function (v) { return v.var; }), soon = sec.querySelector('.cc-soon-page');
   var LIST = (CC.brands && CC.brands.list) || [];
   var saved = function () { return CC.themes ? CC.themes.saved() : []; };
-  // key: '' the system's own, a brand's key, 'ts:<id>' one made here. A brand others are built on only names them.
+  // key: '' the system's own, a brand's key, 'ts:<id>' one made here.
   var all = function () {
-    var base = {}; LIST.forEach(function (b) { if (b.parent) base[b.parent] = 1; });
-    var nameOf = function (k) { var b = LIST.filter(function (x) { return x.key === k; })[0], up = b && b.parent && LIST.filter(function (x) { return x.key === b.parent; })[0]; return b ? (up ? up.name + ' · ' : '') + b.name : 'Standard'; };
-    return [{ k: '', name: 'Standard', own: true }].concat(LIST.filter(function (b) { return !base[b.key]; }).map(function (b) { return { k: b.key, name: nameOf(b.key), brand: b.key }; }),
+    var nameOf = LIST.length ? CC.brands.nameOf : function () { return 'Standard'; }, order = [];
+    // In the order the choice beside the title has them: each brand with its themes, then what is of no brand.
+    ((CC.brands && CC.brands.tree && CC.brands.tree.brands) || []).forEach(function (g) { if (g.pick) order.push(g.key); g.themes.forEach(function (t) { order.push(t.key); }); });
+    LIST.forEach(function (b) { if (order.indexOf(b.key) < 0) order.push(b.key); });
+    return [{ k: '', name: nameOf(''), own: true }].concat(order.map(function (k) { return { k: k, name: nameOf(k), brand: k }; }),
       saved().map(function (t) { return { k: 'ts:' + t.id, name: t.name, brand: t.base || '', made: t, from: t.from || nameOf(t.base || '') }; }));
   };
 
@@ -57,7 +59,9 @@
     var rad = function (re) { var l = VARS.filter(function (v) { return /radi(us|i)|corner/i.test(v.figma) && re.test(v.figma); }).sort(function (a, b) { return a.figma.length - b.figma.length; })[0]; return l ? l.var : null; };
     var sh = find(/(modal|dialog|card|popover)[^/]*\/shadow\/blur$/i, /shadow(\/|-)blur$/i), at = sh && VARS.filter(function (v) { return v.var === sh; })[0].figma.replace(/blur$/i, ''), part = function (re) { var v = at && VARS.filter(function (x) { return x.figma.indexOf(at) === 0 && re.test(x.figma.slice(at.length)); })[0]; return v ? v.var : null; };
     return (ROLE = {
-      main: find(/button-?primary\/(background|bg|fill)(\/default)?(\/colou?r)?$/i, /primary\/(background|bg|fill)/i, /(^|\/)primary(-?hue)?(\/default)?(\/colou?r)?$/i, /primary/i),
+      main: find(/button-?primary\/(background|bg|fill)(\/default)?(\/colou?r)?$/i, /primary\/(background|bg|fill)/i, /^(?!.*(text|ink|icon|label|border|line|content|foreground|surface)).*(^|\/)primary(-?hue)?(\/default)?(\/colou?r)?$/i,
+        // A system with one button and no primary one: its button's fill, then its accent. A text called primary comes last.
+        /(^|\/)button\/(background|bg|fill)(\/default)?(\/colou?r)?$/i, /(^|\/)(accent|brand)(-?hue)?(\/default)?(\/colou?r)?$/i, /primary/i),
       on: find(/button-?primary\/(icon-?text|text|label|content|foreground)(\/default)?(\/colou?r)?$/i, /on-?primary/i),
       second: find(/(^|\/)secondary-?hue/i, /(content|brand|action|accent)\/secondary(\/default)?(\/colou?r)?$/i, /(^|\/)secondary(\/default)?(\/colou?r)?$/i),
       ramp: ramp, good: find(/background\/(positive|success)(\/colou?r)?$/i, /(^|\/)(positive|success)(\/|$)/i), bad: find(/background\/(negative|error|danger)(\/colou?r)?$/i, /(^|\/)(negative|error|danger)(\/|$)/i),
@@ -88,6 +92,8 @@
   var pill = function (words, attrs) { return '<button type="button" class="cc-btn cc-btn--s cc-btn--table"' + attrs + '><span class="cc-link-words">' + esc(words) + '</span>' + CC.linkGo + '</button>'; };
   var changed = function (t, i) { var n = changes(t).length; return t.own ? '<span class="pg-dim">Every theme starts here</span>' : !n ? '<span class="pg-dim">None</span>' : pill(n + ' of ' + VARS.length, ' data-th-changes="' + i + '" aria-haspopup="dialog" aria-label="' + esc('See the ' + n + ' tokens ' + t.name + ' changes') + '"'); };
   var home = function (t) { return t.made ? 'Control center' : t.own ? (CC.noFigma ? 'Code' : 'Figma · Code') : CC.brands && CC.brands.file ? 'Figma' : 'Code'; };
+  CC.themeColour = function (k) { var t = all().filter(function (x) { return x.k === k; })[0], c = t && read(t)[modeNow()][roles().main]; return c || null; };
+  if (CC.brandChoice) CC.brandChoice.sync();   // the choice beside the title shows the colour of the theme it is on
   var swatch = function (t) { var c = read(t)[modeNow()][roles().main]; return c ? '<span class="cc-token-swatch" style="background:' + esc(c) + '"></span> ' : ''; };
 
   var THEMES = [], box = null;
