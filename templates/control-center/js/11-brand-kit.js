@@ -2555,6 +2555,9 @@
     var tkTheme = function () {
       if (!tkThemed()) return null;
       var h = document.documentElement, own = h.hasAttribute('data-ts-theme') && window.CC && CC.savedTheme ? CC.savedTheme() : null, key = h.getAttribute('data-brand'), name = own && own.name;
+      return tkThemeNamed(name, key);
+    };
+    var tkThemeNamed = function (name, key) {
       if (!name) { var list = (DATA.brands && DATA.brands.list) || [], b = list.filter(function (x) { return x.key === key; })[0], up = b && b.parent && list.filter(function (x) { return x.key === b.parent; })[0]; name = b ? (up ? up.name + ' · ' : '') + b.name : key || 'Theme'; }
       return { name: name, slug: name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || tkSlug(key) || 'theme' };
     };
@@ -2639,20 +2642,25 @@
       var tkMenuOf = null, tkMenu = function () {
         var theme = tkTheme(), key = theme ? theme.name : ''; if (tkMenuOf === key) return; tkMenuOf = key;
         tkActs.replaceChildren(menuButton({ id: 'cc-tk-files', aria: theme ? 'Export the tokens of ' + theme.name : 'Export the tokens', lead: DOWNLOAD_SVG, cls: 'cc-tk-dl', menuCls: 'cc-tk-menu',
-          items: TK_FILES.map(function (f) { return { key: f[0], label: f[1], sub: tkNamed(f[3], theme), icon: TK_ICONS[f[0]], title: f[2] + tkLeft + tkNotes(f[0]) }; }),
-          onChoose: function (k) {
-            var now = tkTheme(), save = function (files) { var f = files.filter(function (x) { return x[0] === k; })[0]; if (f) saveFile(tkNamed(f[3], now), f[5], f[4]); };
-            if (!now) return save(TK_FILES);
-            // Each file of a theme is checked as it is made (export-check.mjs), and one with a value wrong in it is not saved:
-            // the tokens are named instead, as a build stops for the system's own files.
-            var made = function () {
-              var t = tkThemeFiles(now); if (!t) return;
-              var f = tkFiles(t).filter(function (x) { return x[0] === k; })[0], bad = f && (t.faults || []).filter(function (x) { return x.every || x.file.split('/').pop() === f[3]; });
-              if (bad && bad.length) return notSaved(tkNamed(f[3], now), f[1], bad); save(tkFiles(t));
-            };
-            if (!needLater('tokenMaker', made)) made();
-          } }));
+          items: tkItems(theme),
+          onChoose: function (k) { tkSave(k, tkTheme()); } }));
       };
+      // The formats a theme's tokens come in, and one of them saved. as(fn) runs fn with the theme on the page, for one that
+      // is not the one chosen (the Themes page's).
+      var tkItems = function (theme) { return TK_FILES.map(function (f) { return { key: f[0], label: f[1], sub: tkNamed(f[3], theme), icon: TK_ICONS[f[0]], title: f[2] + tkLeft + tkNotes(f[0]) }; }); };
+      var tkSave = function (k, now, as) {
+        var save = function (files) { var f = files.filter(function (x) { return x[0] === k; })[0]; if (f) saveFile(tkNamed(f[3], now), f[5], f[4]); };
+        if (!now) return save(TK_FILES);
+        // Each file of a theme is checked as it is made (export-check.mjs), and one with a value wrong in it is not saved:
+        // the tokens are named instead, as a build stops for the system's own files.
+        var made = function () {
+          var t = as ? as(function () { return tkThemeFiles(now); }) : tkThemeFiles(now); if (!t) return;
+          var f = tkFiles(t).filter(function (x) { return x[0] === k; })[0], bad = f && (t.faults || []).filter(function (x) { return x.every || x.file.split('/').pop() === f[3]; });
+          if (bad && bad.length) return notSaved(tkNamed(f[3], now), f[1], bad); save(tkFiles(t));
+        };
+        if (!needLater('tokenMaker', made)) made();
+      };
+      if (window.CC_TK) window.CC_TK.exports = { items: function (name) { return tkItems(name ? tkThemeNamed(name) : null); }, save: function (k, name, as) { tkSave(k, name ? tkThemeNamed(name) : null, as); } };
       tkMenu();
       if (typeof MutationObserver !== 'undefined') new MutationObserver(tkMenu).observe(document.documentElement, { attributes: true, attributeFilter: ['data-brand', 'data-ts-theme'] });
       (tk.querySelector(':scope > h2') || tk).appendChild(tkActs);

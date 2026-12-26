@@ -79,9 +79,9 @@
   --cc-move: 0.3s cubic-bezier(0.2, 0, 0, 1);
   --cc-move-quick: 0.2s cubic-bezier(0.2, 0, 0, 1);   /* the same ease, quicker: a choice that moves a little (a node chosen) */
   /* Every overlay the page opens over itself (a side panel, the menu on a smaller screen, a dialog): one veil behind it
-     and one motion, set here only. The veil dims the page, the text's colour see-through in light, the page's own
-     near black in dark (never a grey wash). It comes in as something moves (--cc-move) and leaves a little faster. */
-  --cc-overlay: var(--cc-a5);
+     and one motion, set here only. The veil dims the page, the text's colour see-through in light, black in
+     dark (--cc-veil, never a grey wash). It comes in as something moves (--cc-move) and leaves a little faster. */
+  --cc-overlay: var(--cc-veil, var(--cc-a5));
   --cc-overlay-in: var(--cc-move);
   --cc-overlay-out: 0.2s cubic-bezier(0.4, 0, 1, 1);   /* 200ms: the panels are parked and the dialogs removed after it (32-a-component-s-state-in-parity.js, 36-theme-editor.js) */
   --cc-cell-x: var(--cc-space-l);   /* the side padding a card holds its contents by: its head, a table's first and last columns, a list's rows, a bar. One value on every screen but a phone (12px there, 11-small-screens.css), the same a card pads itself with, so a table's words start where a card's do. */
@@ -132,7 +132,7 @@
   --cc-line-solid: color-mix(in srgb, var(--cc-text) 14%, var(--cc-bg));   /* the same line, solid: where pieces of it meet, nothing doubles or shows through */
   --cc-warning-ink: var(--cc-warning);
   --cc-tint: color-mix(in srgb, var(--cc-text) 2.5%, transparent);
-  --cc-overlay: color-mix(in srgb, var(--cc-bg) 75%, transparent);
+  --cc-veil: rgb(0 0 0 / 0.8);   /* black, never the page's own dark, which hid nothing behind it (the owner's, 26 December 2026) */
 }
 /*{{CHROME}}*/
 /* The page's panels (the menu, a table's head, a card's name, a list over the page) are its background with a faint

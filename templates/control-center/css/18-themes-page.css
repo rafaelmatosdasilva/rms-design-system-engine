@@ -1,0 +1,40 @@
+/* The Themes page (36-b-themes-page.js): its grid is the component grid and its table every page's, and what is its own is
+   each theme's picture. Every length in a picture is a share of its own width (cqw) or height (cqh), so it is the same
+   picture at any size, and its colours, corners, lines and shadow are the theme's (--th-*), read from its tokens. */
+.cc-th-grid { --cc-cgrid-stage-h: calc(var(--cc-space-xxl) * 9); }
+.cc-th-grid[hidden], .cc-th-tablecard[hidden] { display: none; }   /* the view not chosen */
+.cc-th-table .cc-token-swatch, .cc-th-mark > .cc-token-swatch, .cc-th-changes .cc-token-swatch { display: inline-block; vertical-align: middle; width: var(--cc-space-l); height: var(--cc-space-l); margin: 0 var(--cc-space-s) 0 0; }
+.cc-th-table .pg-dim { color: var(--cc-muted); }
+.cc-th-tile > .cc-cgrid-name a { color: inherit; text-decoration: none; }
+.cc-th-tile > .cc-cgrid-name a::before { content: ""; position: absolute; inset: 0; z-index: 1; }   /* the whole tile opens the theme */
+.cc-th-more { flex: none; position: relative; z-index: 2; }
+.cc-th-more > [data-menu-open]:not(#cc-none) { width: var(--cc-control-h-s); height: var(--cc-control-h-s); border-color: transparent; background: none; color: var(--cc-muted); }
+.cc-th-more > [data-menu-open]:is(:hover, :focus-visible, [aria-expanded="true"]):not(#cc-none) { background: var(--cc-control-fill); color: var(--cc-text); }
+.cc-cgrid-item > .cc-th-stage:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { padding: 0; min-height: var(--cc-cgrid-stage-h); overflow: hidden; }
+.cc-th-pic { position: absolute; inset: 0; overflow: hidden; container-type: size; background: var(--th-main); font-family: var(--th-face); }
+.cc-th-card { --th-lh: 1.1; --w: 48cqw; --a: calc(var(--k, 0) * 10deg); --d: calc(var(--k, 0) * 10cqh - 3cqh); position: absolute; bottom: -24cqh; left: calc(50cqw - var(--w) / 2); width: var(--w); height: calc((108cqh - var(--d) - var(--w) / 2 * sin(var(--a))) / cos(var(--a))); transform-origin: 50% 100%; rotate: calc(var(--s, 0) * var(--a)); background: color-mix(in srgb, var(--c) var(--th-see), transparent); border-radius: var(--th-r-box); box-shadow: var(--th-shadow); transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.cc-th-card.is-first { --c: var(--th-on); --w: 62cqw; height: 108cqh; box-sizing: border-box; padding: 7cqh 5.4cqw 0; display: flex; flex-direction: column; gap: 2.4cqw; border: var(--cc-line-width, 1px) solid var(--th-edge); }
+.cc-th-card > b { color: var(--th-main); font-size: 15.4cqw; line-height: var(--th-lh); font-weight: var(--cc-control-weight); }   /* sized by the picture it is drawn in */
+.cc-th-card.is-first span { display: flex; flex: none; gap: 2.4cqw; }
+.cc-th-card.is-first span > i { flex: 1; }
+.cc-th-blocks { height: 12.5cqw; }
+.cc-th-blocks > i { border-radius: min(var(--th-r-card), 6.2cqw); background: color-mix(in srgb, var(--th-main) 16%, transparent); }
+.cc-th-blocks > i:first-child { flex: 0 0 60% !important; }
+.cc-th-blocks > i:last-child { background: var(--th-main); }
+.cc-th-card.is-first .cc-th-seg { gap: 0; height: 7.7cqw; box-sizing: border-box; border: var(--cc-line-width, 1px) solid color-mix(in srgb, var(--th-main) 32%, transparent); border-radius: min(var(--th-r-btn), 3.85cqw); }
+.cc-th-seg > i { position: relative; border-radius: inherit; }
+.cc-th-seg > i::before { content: ""; position: absolute; inset: 0; margin: auto; width: 2.4cqw; height: 2.4cqw; border-radius: 50%; background: color-mix(in srgb, var(--th-main) 45%, transparent); }
+.cc-th-seg > i:first-child { margin: calc(-1 * var(--cc-line-width, 1px)); background: var(--th-main); }
+.cc-th-seg > i:first-child::before { background: var(--th-on); }
+.cc-th-field { height: 4.8cqw; box-sizing: border-box; border: var(--cc-line-width, 1px) solid var(--th-field); border-radius: min(var(--th-r-btn), 2.4cqw); }
+.cc-th-acts { height: 8.3cqw; }
+.cc-th-acts > i { border-radius: min(var(--th-r-btn), 4.15cqw); background: var(--th-good); }
+.cc-th-acts > i:first-child { flex: 0 0 40% !important; background: var(--th-bad); }
+.cc-th-tile:is(:hover, :focus-within) .cc-th-card { transform: rotate(calc(var(--s, 0) * var(--k, 0) * 1.25deg)); }
+.cc-th-tile:is(:hover, :focus-within) .cc-th-card.is-first { transform: translateY(-1.2cqw); }
+@media (prefers-reduced-motion: reduce) { .cc-th-card { transition: none; transform: none !important; } }
+/* The tokens a theme changes, in the side panel: a line between two, each value beside what it was. */
+.cc-th-changes { list-style: none; margin: 0; padding: 0; }
+.cc-th-changes > li { display: grid; gap: var(--cc-space-xs); padding: var(--cc-space-s) 0; font-size: var(--cc-s); }
+.cc-th-changes > li + li { border-top: var(--cc-line); }
+.cc-th-changes code { overflow-wrap: anywhere; }

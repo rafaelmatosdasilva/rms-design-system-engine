@@ -149,7 +149,7 @@ The page is built from what the engine last read: Figma, the intent layer, the c
 | Area | What you find there |
 |---|---|
 | Governance | How the system is kept: Status (how far it has come, in one number and by area, and everything still open with who acts and what to do), Rules, Accessibility, Documentation and Activity (everything that changed or was decided, as a table or a timeline) |
-| Brand | How the brand looks and feels: Visuals (the system at a glance), Personality (what its tokens say about it, in light and dark), Voice and Themes (both coming soon) |
+| Brand | How the brand looks and feels: Visuals (the system at a glance), Personality (what its tokens say about it, in light and dark), Voice (coming soon) and Themes (every theme of the system side by side, when it has more than one) |
 | Foundations | Tokens, Components (a table or a grid of the components, each drawn as it is built and opening its own page, in areas you switch between), Templates (a card for each page template, each opening its own page: what it is made of and the frame it comes from, when you list templates), Typography, Iconography and Motion |
 | Adoption | What is made with the system (Prototypes), what it is asked for (Requests) and where it is used (Usage) |
 
