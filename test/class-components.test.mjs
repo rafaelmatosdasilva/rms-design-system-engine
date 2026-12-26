@@ -1,4 +1,6 @@
 import { test } from 'node:test';
+import { mergeApiReadings } from '../lib/component-api.mjs';
+import { apiView } from '../lib/control-center-data.mjs';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { tempDir } from './helpers.mjs';
@@ -276,4 +278,18 @@ export class AcmeTile extends LitElement {
   assert.deepEqual(Object.keys(api.props).sort(), ['get', 'hint', 'wide']);
   assert.equal(api.props.hint.type, 'string');
   assert.equal(api.props.wide.type, 'boolean');
+});
+
+test('a property is written by the attribute it reads, and one with none only by a script', () => {
+  const t = `import { LitElement } from 'lit';
+import { property } from 'lit/decorators.js';
+export class AcmeShelf extends LitElement {
+  @property({ type: Boolean, reflect: true, attribute: 'hide-label' }) hideLabel = false;
+  @property({ attribute: false }) books = [];
+  @property({ type: String }) tone = 'quiet';
+}
+customElements.define('acme-shelf', AcmeShelf);
+`;
+  const attr = (n) => apiView({ file: 'x', props: mergeApiReadings([{ source: 'text', ...textComponentApi('acme-shelf.ts', t) }], {}).props }).props.find((p) => p.name === n).attr;
+  assert.deepEqual([attr('hideLabel'), attr('books'), attr('tone')], ['hide-label', false, undefined]);
 });

@@ -140,6 +140,14 @@
     else if (c.codeText && !(put || []).some(function (x) { return x.f.slot === 'default'; })) inside.push(c.codeText);
     else if (!inside.length && (holds || (c.codeLeft || []).indexOf('children') >= 0) && !(put || []).some(function (x) { return x.f.slot === 'default' || x.f.slot === 'children'; }) && !attrs.some(function (a) { return /^children[={]/.test(a || ''); })) inside.push(syn === 'jsx' ? '{…}' : '…');
     attrs = attrs.filter(Boolean);
+    // A custom element is written with its attributes, each by the name it reads (hide-label for hideLabel). One with none
+    // is set as a property, and a switch left off as it starts is not said.
+    if (syn === 'lit' || syn === 'html') attrs = attrs.map(function (a) {
+      var m = /^(\.?)([\w:-]+)(?:=([\s\S]*))?$/.exec(a), q = m && codeProp(m[2]); if (!q) return a;
+      if (m[1]) return m[3] === '${false}' && String(q.default) === 'false' ? '' : a;
+      if (q.attr === false) return syn === 'lit' ? '.' + q.name + '=${' + (m[3] == null ? 'true' : written(m[3].slice(1, -1).replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&amp;/g, '&'))) + '}' : '';
+      return (q.attr || m[2]) + (m[3] == null ? '' : '=' + m[3]);
+    }).filter(Boolean);
     var one = attrs.length ? ' ' + attrs.join(' ') : '';
     var open = '<' + api.tag + (one.length > 60 ? '\n  ' + attrs.join('\n  ') + '\n' : one);
     // A custom element is never self-closed (HTML, Lit and Angular templates alike): it is closed by its own end tag.

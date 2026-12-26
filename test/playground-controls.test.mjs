@@ -293,3 +293,28 @@ test('where a menu opens changes nothing while it is shut: said so, though each 
   assert.deepEqual(s.controls, []);
   assert.equal(s.still[0].short, 'Once open');
 });
+
+test('a number opens on the one it was drawn with, and offers only those its build drew', () => {
+  const at = (v) => ({ label: v === 4 ? 'default' : `step=${v}`, props: { step: v }, markup: `<i>${v}</i>` });
+  const [k] = openAsDrawn([{ label: 'step', prop: 'step', type: 'VARIANT', number: true, fromCode: true, default: '', options: ['', '1', '10'].map((label) => ({ label })) }], [at(4), at(1), at(10)], {});
+  assert.deepEqual([k.default, k.options.map((o) => o.label)], ['4', ['1', '4', '10']]);
+});
+
+test('an option that only repeats another is not offered: a size by its second name, a value another property has', () => {
+  const draw = (label, props, markup) => ({ label, props, markup });
+  const c = { controls: [
+    { label: 'size', prop: 'size', type: 'VARIANT', fromCode: true, default: 'lg', options: ['sm', 'small', 'lg'].map((label) => ({ label })) },
+    { label: 'Fill', type: 'VARIANT', default: 'None', options: ['None', 'Half', 'Done', 'Failed', 'Waiting'].map((label) => ({ label })) },
+    { label: 'State', type: 'VARIANT', default: 'Active', options: ['Active', 'Done', 'Failed'].map((label) => ({ label })) },
+  ], renders: [draw('default', { Fill: 'None' }, '<b class="lg"></b>'), draw('size=sm', { Fill: 'None', size: 'sm' }, '<b class="sm"></b>'), draw('size=small', { Fill: 'None', size: 'small' }, '<b class="sm"></b>'),
+    draw('Fill=Half', { Fill: 'Half' }, '<b class="half"></b>'), ...['Done', 'Failed', 'Waiting'].map((v) => draw(`Fill=${v}`, { Fill: v }, '<b class="on"></b>')),
+    ...['Done', 'Failed'].map((v) => draw(`State=${v}`, { Fill: 'None', State: v }, `<b class="${v}"></b>`))] };
+  const s = stillControls(c, { connect: [{ figma: 'Fill', code: 'value', role: 'value', kind: 'enum', values: { None: '0', Half: '50' } }] });
+  assert.deepEqual(s.controls.map((k) => k.options.map((o) => o.label)), [['sm', 'lg'], ['None', 'Half', 'Waiting'], ['Active', 'Done', 'Failed']]);
+});
+
+test('a choice between two that a switch of Figma\'s sets has no control of its own', () => {
+  const api = { props: [{ name: 'layout', values: ['row', 'column'] }] }, wide = [{ label: 'Wide', type: 'BOOLEAN', default: false }];
+  assert.deepEqual(codeControls(wide, api, { Wide: { type: 'BOOLEAN', defaultValue: false } }, [{ figma: 'Wide', kind: 'boolean', code: 'layout', role: 'condition', fixed: 'row' }]), []);
+  assert.equal(codeControls(wide, api, { Wide: { type: 'BOOLEAN', defaultValue: false } }, []).length, 1);
+});

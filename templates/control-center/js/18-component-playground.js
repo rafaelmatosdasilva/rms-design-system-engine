@@ -148,12 +148,14 @@
     use.setAttribute('href', '#' + id); svg.appendChild(use);
     return svg;
   }
+  // What a page puts in an element: never its shadow root's template, there in a drawing and gone once the preview has it.
+  function inLight(e) { return Array.prototype.filter.call(e.childNodes, function (k) { return !(k.nodeName === 'TEMPLATE' && k.hasAttribute('shadowrootmode')); }); }
   // Where a slot sits, from the drawing its build made with a mark in each one: the steps from the root to the element
   // that holds it, and the nodes before and after the slots in it. A slot drawn nowhere has no place.
   function slotPlace(c, name) {
     var root = rootOf(c.slotsDrawn), mark = root && root.querySelector('[data-dse-slot="' + name + '"]');
     if (!mark) return null;
-    var box = mark.parentElement, kids = Array.prototype.slice.call(box.childNodes), steps = [];
+    var box = mark.parentElement, kids = inLight(box), steps = [];
     var isMark = function (k) { return k.nodeType === 1 && k.hasAttribute('data-dse-slot'); };
     for (var n = box; n && n !== root; n = n.parentElement) steps.unshift(Array.prototype.indexOf.call(n.parentElement.children, n));
     var marks = kids.filter(isMark), first = kids.indexOf(marks[0]), last = kids.indexOf(marks[marks.length - 1]);
@@ -163,7 +165,7 @@
   function slotNodes(e, place) {
     var box = place.steps.reduce(function (n, i) { return n && n.children[i]; }, e);
     if (!box) return null;
-    var kids = Array.prototype.slice.call(box.childNodes), mid = kids.slice(place.before, Math.max(place.before, kids.length - place.after)), held = {};
+    var kids = inLight(box), mid = kids.slice(place.before, Math.max(place.before, kids.length - place.after)), held = {};
     var main = place.names.indexOf('default') >= 0 ? 'default' : place.names[0], pic = place.names.filter(function (n) { return /icon|glyph|symbol/i.test(n); })[0];
     place.names.forEach(function (n) { held[n] = []; });
     mid.forEach(function (k) { var own = k.nodeType === 1 && k.getAttribute('slot'); held[own && held[own] ? own : place.names.length > 1 && pic && k.nodeType === 1 && /^(svg|img)$/i.test(k.tagName) ? pic : main].push(k); });
