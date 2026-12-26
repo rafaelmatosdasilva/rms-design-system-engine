@@ -35,6 +35,9 @@ test('a tag that leaves a value for the product to give is said as not drawn, ne
   const r = codeCases([{ label: 'as it opens', code: '<Chip icon={…} />' }, { label: 'size l', code: '<Chip size="l" />' }], 'jsx');
   assert.deepEqual([r.cases.length, r.unread[0].why], [1, 'it leaves a value for the product to give']);
   assert.equal(codeCase('<Chip', 'jsx').why != null, true);
+  // One it was drawn without is passed over, one it was drawn with that no code can say is not.
+  assert.deepEqual(codeCase('<Chip style={…} size="l">{…}</Chip>', 'jsx', ['icon']).props, { size: 'l' });
+  assert.ok(codeCase('<Chip icon={…} size="l" />', 'jsx', ['icon']).why);
 });
 
 test('what each check read is said, and what it could not', () => {

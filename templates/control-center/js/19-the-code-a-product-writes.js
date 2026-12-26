@@ -102,8 +102,10 @@
         attrs.push(name + '="' + attrText(v) + '"');
       }
     });
-    var left = (c.codeLeft || []).filter(function (n) { return n !== 'children'; });
+    var holds = false, left = (c.codeLeft || []).filter(function (n) { return n !== 'children'; });
     (api.props || []).forEach(function (q) {
+      if (q.name === 'children') { holds = holds || !!q.required; return; }   // between its tags, below
+      if (Object.prototype.hasOwnProperty.call(c.codeLists || {}, q.name) && c.codeLists[q.name] !== '') return;   // written with what it was drawn with
       if ((q.required || left.indexOf(q.name) >= 0) && !attrs.some(function (a) { return a && low(a.replace(/^[:.?[]/, '').split(/[=\s\]]/)[0]) === low(q.name); })) attrs.push(syn === 'html' || syn === 'vue' ? q.name + '="…"' : bind(q.name, '…'));
     });
     // Each list it was drawn with (a bar's tabs), written as the code takes it.
@@ -121,7 +123,7 @@
       if (n === 'children') { if (typeof v === 'string') words = v.replace(/&/g, '&amp;').replace(/</g, '&lt;'); return; }
       attrs.push(typeof v === 'string' ? n + '="' + attrText(v) + '"' : v === true && syn !== 'angular' ? n : bind(n, written(v)));
     });
-    var holds = more.left.indexOf('children') >= 0;
+    holds = holds || more.left.indexOf('children') >= 0;
     more.left.forEach(function (n) { if (n !== 'children' && !attrs.some(function (a) { return named(a, n); })) attrs.push(syn === 'html' || syn === 'vue' ? n + '="…"' : bind(n, '…')); });
     // An icon the code names by a word, and what is put in each slot, as this framework takes it.
     var inside = [];

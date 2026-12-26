@@ -301,3 +301,11 @@ test('a menu short only in the window the browser was left with is no fault: the
     assert.deepEqual(r.findings.map(faultLine), []);
   });
 });
+
+test('a menu beside the page that keeps its own scroll traps nothing: a box in the page that does is still found', { skip, timeout: 120000 }, async () => {
+  const page = (css) => `<!doctype html><html><head><style>body{margin:0;font:16px sans-serif}main{height:3000px;margin-left:240px}.col{overflow-y:auto;overscroll-behavior:contain;height:300px;${css}}.col p{margin:0;height:900px}</style></head><body><main><div class="col"><p>Shelf</p></div></main></body></html>`;
+  for (const [css, found] of [['position:fixed;top:0;left:0;width:200px', 0], ['width:200px', 1]]) await withPage(page(css), async (send, sessionId) => {
+    const r = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'] });
+    assert.equal(r.findings.filter((f) => f.kind === 'scrolltrap').length, found, css);
+  });
+});

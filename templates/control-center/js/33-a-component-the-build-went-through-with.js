@@ -2418,6 +2418,7 @@ var pgSelN = 0;
       preview.innerHTML = '';
       var inIt = fills.filter(function (f) { return put[f.label]; });
       var drawn = drawFor(c, state, inIt.length === 1 && put[inIt[0].label] !== 'empty' && inIt[0].slot, inIt.length === 1 && put[inIt[0].label] === 'text'), e = baseElement(c, drawn.markup);
+      var filledSo = !!drawn.filled;
       preview.appendChild(e);
       attachShadows(preview);   // its own styles now, not a moment later: what follows reads where it sits (a dialog fixed to the window)
       sayMix(!!(drawn && drawn.added));
@@ -2485,6 +2486,7 @@ var pgSelN = 0;
           if (drawn) { setText(drawn, v); written.push(drawn); leaves[p.label] = drawn; }
         } else if (p.type === 'TEXT' && v) {
           if (lastCompound(p.part).some(function (x) { return hidden.indexOf(x) >= 0; })) return;   // its show prop is off
+          if (filledSo && !wordsAt(e, String(p.default))) return;   // what fills it stands where these words were
           if (c.built && p.prop === p.label && unsaidIn(c, state, p, 'default')) return;   // the code writes no words here now
           var shown = leaves[p.label] && e.contains(leaves[p.label]) ? leaves[p.label] : drawnText(c, e, p);
           if (shown === false) return;
