@@ -115,10 +115,10 @@ before(async () => {
     '--mount-dir', join(root, 'proof'), '/wordpress/engine-proof'], (file, args, opts) => spawn(file, args, opts), { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
   server.stdout.on('data', (d) => { said += d; });
   server.stderr.on('data', (d) => { said += d; });
-  // Ready once WordPress answers the proof, which it does only once it is installed with the theme active.
+  // Ready once the proof says the theme is active: on a busy computer WordPress answers it before that, with its own theme.
   const until = Date.now() + budget(240000);
   for (;;) {
-    try { if ((await fetch(`${url}/engine-proof/index.php`)).ok) break; } catch { /* not listening yet */ }
+    try { if ((await read()).theme === 'acme') break; } catch { /* not listening yet */ }
     if (server.exitCode != null || Date.now() > until) throw new Error(`WordPress did not start:\n${said.slice(-2000)}`);
     await new Promise((r) => setTimeout(r, 1000));
   }
