@@ -3,9 +3,10 @@
 // and the lines. Invented products and components only (Acme).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { lookWrappers, goneAround, goneAroundView, withHistory, goneAroundLines, writeGoneAround, readGoneAround, FILE } from '../lib/gone-around.mjs';
+import { fillProducts } from '../lib/products-page.mjs';
 import { OUT_DIR } from '../lib/names.mjs';
 import { tempDir } from './helpers.mjs';
 
@@ -157,4 +158,19 @@ test('the ranking as the Usage page reads it: each product with its own ways and
   // twenty overrides by one product never push another product out
   const many = Array.from({ length: 20 }, (_, i) => ({ component: 'card', property: `p${i}`, value: '1', product: 'admin', file: 'a.css', line: i + 1 }));
   assert.ok(goneAroundView(goneAround({ overrides: [...many, { component: 'card', property: 'gap', value: '0', product: 'shop', file: 's.css', line: 1 }] }))[0].by.shop);
+});
+
+test('before any audit the page reads what the products change itself, and an audit that ran is taken at its word', async () => {
+  const dir = tempDir('around-'), root = join(dir, 'system'), cfg = { paths: { themeCSS: 'theme.css' }, pluginDirs: { shop: '../shop' } };
+  const files = { 'system/ds-config.json': JSON.stringify(cfg), 'system/figma-structure.snapshot.json': '{"components":{"button":{},"card":{}}}',
+    'system/theme.css': '.button { color: #111111; }\n.card { padding: 8px; }', 'shop/package.json': '{"name":"shop"}',
+    'shop/page.html': '<style>.button { color: #cc0000; }</style><p class="button">Buy</p><p class="card">Ours</p>' };
+  for (const [f, text] of Object.entries(files)) { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), text); }
+  const fill = async (over = {}) => { const view = { components: [{ name: 'button', usage: [] }, { name: 'card', usage: [] }] }; await fillProducts(root, { ...cfg, ...over }, view, { offline: true }); return view.goneAround; };
+  const got = await fill();
+  assert.deepEqual(got.ranking.map((r) => [r.component, r.products]), [['button', 1]], 'the one changed, and not the one used as it is');
+  assert.deepEqual(Object.values(got.ranking[0].by)[0][0].set, [{ property: 'color', to: '#cc0000', from: '#111111' }], 'from what to what');
+  assert.equal(await fill({ goneAround: false }), undefined, 'a project that turned it off');
+  writeGoneAround(root, '2026-11-01T10:00:00Z', []);
+  assert.equal(await fill(), undefined, 'an audit that found none');
 });

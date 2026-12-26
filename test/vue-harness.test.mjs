@@ -74,9 +74,9 @@ test('the browser check tries every variant of a Vue component, rendered by the 
   assert.match(out, /ℹ️ {2}\[a11y\] target: 4 Vue component\(s\) rendered with the project's own Vite in each variant \(button: 3 from Figma, badge: 3 from Figma, iconButton: 1 from its props, HbChip: 4 from its props\)/, out);
   const d = JSON.parse(r.stdout.slice(r.stdout.indexOf('{\n')));
   assert.ok(d.target.includes('the Vue components, rendered with the project\'s own Vite'), out);
-  // The icon button has no name in any variant; the chip has none only when its label is empty: two nameless buttons,
-  // one of them a variant no page shows.
-  assert.equal(d.issues.filter((i) => i.issue === 'name').length, 2, out);
+  // The icon button has no name in any variant. The chip has none only in the example that empties its label, which is a
+  // variant no page shows and no fault of the chip.
+  assert.equal(d.issues.filter((i) => i.issue === 'name').length, 1, out);
   assert.equal(d.notRead, undefined, out);
 });
 

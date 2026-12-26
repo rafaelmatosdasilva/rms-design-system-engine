@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { componentOf, storiesByComponent, storyUrl, pagesFor, storyLines, spread, targetsFor, variantOf, figmaPropertiesOf, storyStateLines, staticBuild, serveStatic, STORY_READY, isDefaultVariant, sameComponent } from '../lib/storybook-stories.mjs';
+import { storybookPictures, componentOf, storiesByComponent, storyUrl, pagesFor, storyLines, spread, targetsFor, variantOf, figmaPropertiesOf, storyStateLines, staticBuild, serveStatic, STORY_READY, isDefaultVariant, sameComponent } from '../lib/storybook-stories.mjs';
 import { tempDir } from './helpers.mjs';
 import { slashed } from '../lib/shown-path.mjs';
 
@@ -218,4 +218,16 @@ test("a Storybook build is never read as the team's code, wherever ds-config.jso
   writeFileSync(join(root, 'sb', 'iframe.js'), 'a{outline:1px solid #2980b9}');
   assert.deepEqual(sourceFiles(root).map((f) => f.file).sort(), ['sb/iframe.js', 'src/button.css']);
   assert.deepEqual(sourceFiles(root, { storybook: { static: 'sb' } }).map((f) => f.file), ['src/button.css']);
+});
+
+test("a picture a component names by its Storybook's own address is pointed at the page's copy of it", () => {
+  const dir = tempDir('dse-sb-pictures-');
+  mkdirSync(join(dir, 'images'), { recursive: true });
+  writeFileSync(join(dir, 'images', 'crowd.gif'), 'GIF89a');
+  const at = (m) => storybookPictures(m, dir, 'storybook/');
+  assert.equal(at('<img alt="" src="images/crowd.gif">'), '<img alt="" src="storybook/images/crowd.gif">');
+  assert.equal(at('<img src="/images/crowd.gif?v=2">'), '<img src="storybook/images/crowd.gif?v=2">');
+  assert.equal(at('<video poster="./images/crowd.gif"></video>'), '<video poster="storybook/images/crowd.gif"></video>');
+  for (const kept of ['<img src="images/none.gif">', '<img src="https://example.com/images/crowd.gif">', '<img src="data:image/gif;base64,AA">', '<img src="../images/crowd.gif">']) assert.equal(at(kept), kept);
+  assert.equal(at(null), null);
 });

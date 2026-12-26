@@ -1,4 +1,4 @@
-// Write component specs (codeconnect-check.mjs), Record design decisions (decision-status.mjs, decision-records.mjs)
+// Write component specs (codeconnect-check.mjs), Follow your team's activity (decision-status.mjs, decision-records.mjs)
 // and Publish a living control center (control-center-check.mjs): each check given a fault planted on purpose and the same
 // input with the fault taken out. decision-records.mjs and control-center-check.mjs give findings with no kind, so each of
 // their checks is named here by a label of its own, and their findings are mapped to it.

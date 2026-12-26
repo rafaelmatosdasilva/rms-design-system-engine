@@ -559,6 +559,8 @@ test('in the browser: no script error, a control changes the real component, the
     // says so as a filter chip does ("Audit Parity"), its dot Parity's own; the list closes.
     await run(`${areaTab('#c-chip', 'parity')}.click()`);
     assert.equal(await run(`[...document.querySelectorAll('.cc-tab-menu [data-pick]')].map((m) => m.dataset.pick).join() + '|' + ${areaTab('#c-chip', 'parity')}.getAttribute('aria-expanded')`), 'parity,rules,a11y,docs|true');
+    await run(`window.dispatchEvent(new Event('resize'))`);
+    assert.equal(await run(`!!document.querySelector('.cc-tab-menu')`), true, 'the page telling its scripts of a resize, with nothing resized, leaves the list open');
     await run(`document.querySelector('.cc-tab-menu [data-pick="parity"]').click()`);
     assert.equal(await run(`${areaTab('#c-chip', 'parity')}.textContent.split(',')[0] + '|' + !!document.querySelector('.cc-tab-menu')`), 'Audit Parity|false');
     assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-area')].filter((a) => !a.hidden).map((a) => a.dataset.area).join()`), 'parity');
@@ -1497,7 +1499,7 @@ test('the playground and the preview stay linked: a part\'s state set on the par
     cssText: '.radioButton { display: flex } .radioButton-input:checked + .radioButton-circle { border-color: red }' });
   assert.deepEqual(r.controls[0].options, [{ label: 'Default' }, { label: 'Selected', add: [], attrs: { checked: '' }, target: '.radioButton-input' }, { label: 'Unselected', unbuilt: true }]);
   const tpl = templateText();
-  assert.match(tpl, /if \(!field\.value \|\| !leaf \|\| !cur \|\| !cur\.isConnected \|\| !cur\.contains\(leaf\)\) \{ refresh\(\); return; \}/, 'a label edit writes into its part, the rest as it is');
+  assert.match(tpl, /if \(!field\.value \|\| !leaf \|\| !cur \|\| !cur\.isConnected \|\| !deepHolds\(cur, leaf\)\) \{ refresh\(\); return; \}/, 'a label edit writes into its part, the rest as it is');
   assert.match(tpl, /o\.unbuilt \? 'Figma has this option, but the code does not build it yet'/);
 });
 

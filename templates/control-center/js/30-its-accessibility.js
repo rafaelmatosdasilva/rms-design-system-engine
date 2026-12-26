@@ -729,7 +729,7 @@
     // Levels build on each other, as WCAG conformance does: Level AA is every criterion of A and of AA, the Status page's
     // number, never the AA criteria alone (the owner's, 15 November 2026).
     var IN_LEVEL = { A: ['A'], AA: ['A', 'AA'] };
-    var levelCard = function (lv) { return doneCard('Level ' + lv, Object.keys(bySc).filter(function (sc) { return IN_LEVEL[lv].indexOf(bySc[sc].level) >= 0 && bySc[sc].principle; }).map(function (sc) { return { state: A11Y_ST[bySc[sc].st] }; }), A11Y_LEVEL_HOW[lv], ['Met', 'Review', 'Issues']); };
+    var levelCard = function (lv) { return doneCard('Level ' + lv, Object.keys(bySc).filter(function (sc) { return IN_LEVEL[lv].indexOf(bySc[sc].level) >= 0 && bySc[sc].principle; }).map(function (sc) { return { state: A11Y_ST[bySc[sc].st] }; }), A11Y_LEVEL_HOW[lv], ['Met', 'Review', 'Issues'], { from: DATA.a11yReadsFigma ? 'Figma' : 'Code' }); };
     Array.prototype.forEach.call(sec.querySelectorAll(':scope > .cc-health-box'), function (n) { n.remove(); });
     doneCards(sec, levelCard('A') + levelCard('AA'));
     labelCells(sec);

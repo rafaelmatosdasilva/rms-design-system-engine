@@ -13,16 +13,17 @@ body:
       label: Which part
       description: The part of the [features page](https://github.com/rafaelmatosdasilva/rms-design-system-engine/blob/main/docs/features.md) it belongs to, or Not sure.
       options:
+        - Publish a living control center
         - Check your Figma library rules
         - Lint your codebase rules
         - Measure Figma-code parity
         - Test accessibility
         - Write component specs
         - Maintain usage guidelines
-        - Record design decisions
-        - Publish a living control center
+        - Follow your team's activity
         - Try components in a playground
         - Ask your system in plain language
+        - Track adoption across your products
         - Design themes over your system
         - Turn Figma into code
         - Turn code into Figma

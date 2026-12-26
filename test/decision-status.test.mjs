@@ -174,3 +174,12 @@ test('contract-gen emits status, tags llms.txt, reports a newly deprecated compo
   assert.ok(r2.breaking.some((c) => c.level === 'deprecation' && /component "switch" deprecated \(use toggle\)/.test(c.msg)));
   assert.ok(r2.statusIssues.some((f) => f.kind === 'chain'), 'two components pointing at each other, both deprecated');
 });
+
+test('a component that says it is retired is never its own replacement, and the one it names after "the generic" is', () => {
+  const names = ['find-box', ['acme-find-box', 'find-box'], 'field-form', ['acme-field-form', 'field-form']];
+  const st = readStatus({ code: ['/**\n * A box to look for things.\n *\n * @deprecated `acme-find-box` is deprecated in favor of the generic\n * `acme-field-form` base component, and goes in spring.\n *\n * More.\n * @use Never\n */'], names });
+  assert.equal(st.supersededBy, 'field-form');
+  assert.match(st.rationale, /goes in spring/);
+  assert.doesNotMatch(st.rationale, /More|Never/);
+  assert.equal(readStatus({ code: ['/** @deprecated acme-field-form */'], names }).supersededBy, 'field-form');
+});

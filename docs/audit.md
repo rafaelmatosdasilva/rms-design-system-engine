@@ -1,6 +1,6 @@
 # Audit
 
-How the engine checks your Figma library, lints your code and compares Figma with the code. What each part promises, and what to ask for it, is on the [features page](features.md#audit). All pages: [technical documentation](README.md).
+How the engine checks your Figma library, lints your code and compares Figma with the code. What each part promises, and what to ask for it, is on the [features page](features.md). All pages: [technical documentation](README.md).
 
 **On this page**
 
@@ -312,6 +312,12 @@ The engine only reads Figma, unless you say yes to a change: a rename, a descrip
 - **Its own frames are written again.** The to do page is simply drawn afresh on the next run.
 
 The full list of options is in the reference (`--reference usage`, *--figma-edits* and *The way back from a Figma write*).
+
+### A score for your library's rules
+
+- **One number**, on the Rules page's Figma card: how closely your library follows the rules your team keeps, by area, with its trend.
+- **How it is counted.** The rules every component already follows, out of all the rules read from Figma, rounded down. A rule still to decide, or one your team set aside, counts for nothing.
+- **The code has the same number**, counted the same way ([A score for your code's health](#a-score-for-your-codes-health)).
 
 ## Lint your codebase rules
 

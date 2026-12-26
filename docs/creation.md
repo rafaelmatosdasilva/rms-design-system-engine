@@ -1,6 +1,6 @@
 # Creation
 
-How the engine makes new themes of your system, and builds prototypes with your real components. What each part promises, and what to ask for it, is on the [features page](features.md#creation). All pages: [technical documentation](README.md).
+How the engine makes new themes of your system, and builds prototypes with your real components. What each part promises, and what to ask for it, is on the [features page](features.md). All pages: [technical documentation](README.md).
 
 **On this page**
 
@@ -1302,6 +1302,10 @@ The full options are in [the reference](../reference/usage.md) (`--spec`).
 ## Generate in code from a prompt
 
 The same spec Figma is built from, written as a component file the way your own components are.
+
+### Not only components
+
+A template, a pattern or a page is written too, its tags nested the way the spec nests them, and each part that is one of your components is written as its own tag.
 
 ### What it follows
 

@@ -39,7 +39,7 @@
   // Learn more only where the engine's documentation has a page about that very area (the owner's, 1 December 2026).
   var LEARN = {
     status: 'audit.md', rules: 'audit.md', documentation: 'documentation.md', decisions: 'documentation.md',
-    accessibility: 'test-accessibility.md', requests: 'creation.md', prototypes: 'creation.md', history: 'documentation.md#follow-every-change-in-activity'
+    accessibility: 'test-accessibility.md', requests: 'creation.md', prototypes: 'creation.md', history: 'documentation.md#follow-your-teams-activity'
   };
   // Which of the team's files each page reads: its Figma file and its code (Documentation reads its own sources, said
   // on the page).

@@ -1,4 +1,4 @@
-// Record design decisions (choices-followed.mjs, decision-reasons.mjs, decision-conflicts.mjs, lesson-clash.mjs): a
+// Follow your team's activity (choices-followed.mjs, decision-reasons.mjs, decision-conflicts.mjs, lesson-clash.mjs): a
 // choice nobody follows, an edit that gives a chosen part another token, a reason that stopped being true, two decisions
 // that contradict, and a correction against one already kept, each planted on purpose and the same input put right.
 import { notFollowed, editChoices, chosenEdits } from '../../lib/choices-followed.mjs';

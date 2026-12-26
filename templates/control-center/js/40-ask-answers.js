@@ -234,7 +234,7 @@
       a: 'Pick an answer on anything the control center asks you to decide. Your agent then saves it as a decision.',
       more: ['Rules to decide, Figma–code differences, parts and drafts each offer choices, like “Yes, the same prop” or “Its own component”. Send decision passes your choice to your agent, which saves the record. To change one, decide again: the newer decision replaces the old one, which is kept. For anything it hasn’t asked, tell your agent.'],
       next: ['What is waiting for me to decide?'],
-      link: D + 'features.md#record-design-decisions'
+      link: D + 'features.md#follow-your-teams-activity'
     },
     {
       need: /\b(ask|assistant|model|ai|llm|chatgpt|train\w*|make up|made up|chatbot)\b/i,

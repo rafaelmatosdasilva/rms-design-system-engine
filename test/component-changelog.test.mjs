@@ -2,7 +2,7 @@
 // changed what Figma says of it, from a project's git history.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { ruleChanges, changelogs, figmaChangelogs, releaseLog } from '../lib/component-changelog.mjs';
@@ -92,4 +92,31 @@ test('a link to a file goes through the folder of the repository the project is'
   assert.equal(link(join(dir, 'packages', 'tiles')), `${REPO}/blob/main/packages/tiles/src/Tile.tsx#L3`);
   writeFileSync(join(dir, 'package.json'), JSON.stringify({ repository: { url: REPO, directory: 'packages/tiles' } }));
   assert.equal(link(dir), `${REPO}/blob/main/packages/tiles/src/Tile.tsx#L3`);
+});
+
+// Activity reads the commits of every framework alike: a component's own file is the same file to git whatever wrote it.
+test('a commit that changes a component is its own row in every framework, with who, when and its release', () => {
+  const FILES = {
+    vue: ['src/AcmeChip.vue', (v) => `<template><span class="acme-chip">${v}</span></template>\n`],
+    react: ['src/AcmeChip.jsx', (v) => `export const AcmeChip = () => <span className="acme-chip">${v}</span>;\n`],
+    angular: ['src/chip.component.ts', (v) => `@Component({ selector: 'acme-chip', template: '<span>${v}</span>' })\nexport class ChipComponent {}\n`],
+    lit: ['src/acme-chip.ts', (v) => `export class AcmeChip extends LitElement { render() { return html\`<span>${v}</span>\`; } }\n`],
+    'custom element': ['src/acme-chip.js', (v) => `class AcmeChip extends HTMLElement { connectedCallback() { this.textContent = '${v}'; } }\ncustomElements.define('acme-chip', AcmeChip);\n`],
+    sass: ['src/_chip.scss', (v) => `.acme-chip { &__label { content: '${v}'; } }\n`],
+  };
+  for (const [kind, [file, text]] of Object.entries(FILES)) {
+    const dir = tempDir('changelog-kind-');
+    run(dir, 'init', '-q', '-b', 'main');
+    mkdirSync(join(dir, 'src'));
+    writeFileSync(join(dir, file), text('one')); writeFileSync(join(dir, 'src', 'other.txt'), 'x');
+    run(dir, 'add', '-A'); run(dir, 'commit', '-qm', 'the chip');
+    run(dir, 'tag', 'v1.0.0');
+    writeFileSync(join(dir, 'src', 'other.txt'), 'y'); run(dir, 'commit', '-qam', 'something else');
+    writeFileSync(join(dir, file), text('two')); run(dir, 'commit', '-qam', 'the chip says two');
+    const rows = changelogs(dir, [{ name: 'chip', files: [file] }]).chip;
+    assert.deepEqual(rows.map((r) => r.subject), ['the chip says two', 'the chip'], `${kind}: its own commits, and no other`);
+    assert.ok(rows.every((r) => r.by && r.date), `${kind}: who and when`);
+    assert.equal(rows[1].release, 'v1.0.0', `${kind}: the release it is in`);
+    assert.ok(!rows[0].release, `${kind}: a change no release holds yet has none`);
+  }
 });

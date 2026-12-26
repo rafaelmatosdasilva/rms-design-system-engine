@@ -220,7 +220,8 @@
     // Its room is read each time, never once: with every column shown the rows grow, the page's scroll bar comes and its room
     // shrinks, and once some columns go the bar goes too. Against the room read first, every column but two was dropped for it.
     var over = function () { return t.offsetWidth > box.clientWidth + 1; }, off = 0, bare = t._fitPhone && matchMedia('(max-width: 720px)').matches;   // bare: only what always shows
-    for (var k = ranks.length - 1; k >= 0 && (bare || over()); k--) {
+    // Too wide for its box, or what a cell says running into the next one in columns made to fit.
+    for (var k = ranks.length - 1; k >= 0 && (bare || over() || fitSpills(t)); k--) {
       if (ranks[k].keep) continue;
       fitCells(t, ranks[k], function (c) { c.classList.add('cc-col-off'); });
       off++;

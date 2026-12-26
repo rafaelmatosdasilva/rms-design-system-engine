@@ -288,6 +288,8 @@ rms-design-system-engine --code-connect-draft   # a draft Code Connect file for 
 - `--baseline` needs the whole run.
 - Every option is in `reference/usage.md` (`rms-design-system-engine --reference usage`).
 
+`rms-design-system-engine --help` lists every command, each with what it does, and checks nothing.
+
 ### Figma quota
 
 A Figma seat has a limited number of API calls a day or a month.
@@ -443,16 +445,17 @@ The command line reaches every feature. It is how an agent with a terminal, such
 
 | Feature | Command line | MCP |
 |:---|:---|:---|
+| [Publish a living control center](features.md#publish-a-living-control-center) | Yes | No |
 | [Check your Figma library rules](features.md#check-your-figma-library-rules) | Yes | Yes, in `audit` |
 | [Lint your codebase rules](features.md#lint-your-codebase-rules) | Yes | One page at a time, with `check_ui` |
 | [Measure Figma-code parity](features.md#measure-figma-code-parity) | Yes | Yes, with `audit` and `summary` |
 | [Test accessibility](features.md#test-accessibility) | Yes | Yes, in `audit` |
 | [Write component specs](features.md#write-component-specs) | Yes | No |
 | [Maintain usage guidelines](features.md#maintain-usage-guidelines) | Yes | Checked, with `check_guidelines`; not written |
-| [Record design decisions](features.md#record-design-decisions) | Yes | Read, with `decisions`; not recorded |
-| [Publish a living control center](features.md#publish-a-living-control-center) | Yes | No |
+| [Follow your team's activity](features.md#follow-your-teams-activity) | Yes | Its decisions read, with `decisions`; not recorded |
 | [Try components in a playground](features.md#try-components-in-a-playground) | Yes | No |
 | [Ask your system in plain language](features.md#ask-your-system-in-plain-language) | Yes | Yes, with `ask` |
+| [Track adoption across your products](features.md#track-adoption-across-your-products) | Yes | No |
 
 `rules` lists, through either way, what the engine checks.
 

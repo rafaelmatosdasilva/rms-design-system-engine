@@ -22,17 +22,16 @@ test('every part has one stage, the same in the table and in its section', () =>
   }
 });
 
-// The parts are listed in groups, one table each (Audit, Documentation, Collaboration, Creation). Inside a group, Ready
-// to use, then Actively improving, Early development and Coming soon, so each group reads as the status it is. The
-// order of the groups, and of the parts inside one stage, is the owner's: the order in which they build on each other.
+// The parts are one list, with no groups (the owner's, 26 December 2026): Ready to use, then Actively improving, Early
+// development and Coming soon, so the list reads as the status it is. The order of the parts inside one stage is the
+// owner's: the order in which they build on each other.
 const ORDER = ['Ready to use', 'Actively improving', 'Early development', 'Coming soon'];
 const inOrder = (stages) => stages.every((s, i) => i === 0 || ORDER.indexOf(stages[i - 1]) <= ORDER.indexOf(s));
 const OVERVIEW = PAGE.slice(PAGE.indexOf('**On this page**'), PAGE.search(/^## /m));
-const groups = OVERVIEW.split(/^### /m).slice(1).map((g) => ({ name: g.split('\n')[0], stages: [...g.matchAll(/^\| \[.+?\]\(#.+?\) \|.*\| ([^|]+?) \|$/gm)].map((m) => m[1]) }));
 
-test('parts are listed in groups, by stage inside each, and headings carry no stage', () => {
-  assert.ok(groups.length > 1 && groups.every((g) => g.stages.length), 'the parts are grouped, and no group is empty');
-  for (const g of groups) assert.ok(inOrder(g.stages), `${g.name}: ${g.stages.join(', ')}`);
+test('parts are one list, by stage, and headings carry no stage', () => {
+  assert.doesNotMatch(OVERVIEW, /^#/m, 'no group');
+  assert.ok(inOrder([...rows.values()]), [...rows.values()].join(', '));
   assert.deepEqual([...sections.keys()], [...rows.keys()], 'sections follow the table');
   assert.deepEqual([...PAGE.matchAll(/^## .+ · \w+$/gm)].map((m) => m[0]), []);
 });
@@ -62,57 +61,47 @@ test('every What to ask table sits under a part of the page, or under Set up', (
   assert.ok(/^## Set up$/m.test(PAGE), 'the requests that set the engine up have their section');
 });
 
-// The technical documentation is one page per group (Test accessibility, the largest part, on a page of its own), and
-// every part a reader can use has its section, under its own name, on its group's page. A page also carries sections
-// that are not parts (Install and update, Security and data), so only that direction can be held.
-const PAGE_OF_GROUP = { Audit: 'audit', Documentation: 'documentation', Collaboration: 'collaboration', Creation: 'creation' };
-const groupOf = new Map(groups.flatMap((g) => [...OVERVIEW.split(/^### /m).find((x) => x.startsWith(g.name)).matchAll(/^\| \[(.+?)\]\(#/gm)].map((m) => [m[1], g.name])));
-test('the technical documentation covers every usable part, on its group\'s page', () => {
-  for (const name of usable) {
-    const page = name === 'Test accessibility' ? 'test-accessibility' : PAGE_OF_GROUP[groupOf.get(name)];
-    assert.ok(page, `${name}: its group has a page`);
-    const sections = [...read(`docs/${page}.md`).matchAll(/^## (.+)$/gm)].map((m) => m[1]);
-    assert.ok(sections.includes(name), `${name} on docs/${page}.md`);
+// Every part links to its technical section, under its own name, on the page it belongs to (the owner's, 26 December
+// 2026), so a reader goes from what a part promises to how it works in one step. A page also carries sections that are
+// not parts (Install and update, Security and data), so only that direction can be held.
+test('every part links to its own technical section', () => {
+  const slug = (h) => h.toLowerCase().replace(/[^a-z0-9 -]/g, '').trim().replace(/ /g, '-');
+  for (const name of parts) {
+    const at = PAGE.indexOf(`\n## ${name}\n`), end = PAGE.indexOf('\n## ', at + 5);
+    const link = PAGE.slice(at, end).match(/^\[How it works\]\(([a-z-]+\.md)#([a-z0-9-]+)\)$/m);
+    assert.ok(link, `${name}: How it works`);
+    const headings = [...read(`docs/${link[1]}`).matchAll(/^## (.+)$/gm)].map((m) => m[1]);
+    assert.ok(headings.includes(name), `${name} on docs/${link[1]}`);
+    assert.equal(link[2], slug(name), name);
   }
 });
 
-// The README's feature list is this page's overview, word for word: the same groups, names, descriptions and stages,
-// only its links pointing here. It is the short index of this page, never a second description that drifts from it.
-// The README draws it its own way, the owner's: a one-column table per group with the group's name as its header, each
-// name a heading with its stage above it, a small badge that says the stage in one word (README_STAGE below), above its
-// description. Under each description the README shows what that part reads, runs, writes and follows, a line of badges
-// each, after an empty paragraph, and an empty heading closes the cell to even its spacing; the whole of it sits in a
-// definition list's block for its side padding. None of it is part of the description (the owner's, 17 November 2026).
-// The line of check counts under a description (check-counts.mjs) is not part of it either.
-// So both are read down to group, name, description and stage.
-const bare = (line) => line
-  .replace(/^\| <dl><dd>(.*)<\/dd><\/dl> \|$/, '| $1 |')
-  .replace(/^\| <h3>(\S+?)&nbsp; <a href="([^"]+)">(.+?)<\/a><\/h3>(.*) \|$/u, '| **[$3]($2)**<br>$4 | $1 |')
-  .replace(/^\| <h3><img [^>]*alt="([^"]+)" \/><br><a href="([^"]+)">(.+?)<\/a><\/h3>(.*) \|$/, '| **[$3]($2)**<br>$4 | $1 |')
-  .replace(/^\| <h3><a href="([^"]+)">(.+?)<\/a><\/h3>/, '| **[$2]($1)**<br>')
-  .replace(/<br><a href="[^"]*"><picture>.*?<\/picture><\/a>/, '')
-  .replace(/<p><\/p>.*?(?= \| [^|]+ \|$)/, '')
-  .replace(/<p><\/p>|<sub><\/sub>/g, '').replace(/(?:\s*<img [^>]*\/>)+(?= \|)/, '');
-const listed = (text, stageOf) => {
-  const groups = [];
-  for (const line of text.split('\n').map(bare)) {
-    const group = line.match(/^### (.+)$/)?.[1] ?? line.match(/^\| ([^[|<]+?) \|(?: *\|)*$/)?.[1];
-    if (group) { groups.push({ group, rows: [] }); continue; }
-    const row = line.match(/^\| (?:\*\*)?\[(.+?)\]\([^)]*\)(?:\*\*)?(?: \| |<br>)(.+?) \| ([^|]+?) \|$/);
-    if (row && groups.length) groups.at(-1).rows.push([row[1], row[2], stageOf(row[3])]);
-  }
-  return groups;
-};
+// The addresses this page and its technical page had for the parts that became one are linked from outside: published
+// control centers, issues. They still land on it.
+test('the old addresses of the decisions still land on the part they are in now', () => {
+  for (const f of ['features', 'documentation']) assert.match(read(`docs/${f}.md`), /<a id="record-design-decisions"><\/a>.*\n\n## Follow your team's activity\n/, f);
+});
 
-// The README says each stage in one word, the owner's (17 November 2026): the page's stage, as the README's badge says it.
+// The README's feature list is this page's overview, word for word: the same names, descriptions and stages, in the same
+// order, each name linking here. It is the short index of this page, never a second description that drifts from it.
+// The README draws it its own way, the owner's: one table with no header and one cell a part, each name a heading with
+// its stage above it, a small badge that says the stage in one word (README_STAGE below), above its description. Under
+// each description come the line of its check counts (check-counts.mjs) and its badges, none of them part of the
+// description (the owner's, 17 November 2026).
 const README_STAGE = { Stable: 'Ready to use', Beta: 'Early development', Soon: 'Coming soon' };
+const PART = /^<tr><td><dl><dd><h3><img [^>]*alt="([^"]+)" \/><br><a href="[^"]*\/docs\/features\.md#([^"]+)">(.+?)<\/a><\/h3>(.*?)(?=<br>|<p>).*<\/dd><\/dl><\/td><\/tr>$/;
 
 test('the README lists the features exactly as this page does', () => {
   const readme = read('README.md');
   const at = readme.search(/^#{1,2} Features$/m), end = readme.indexOf("\n# ", at + 1), own = readme.slice(at, end < 0 ? undefined : end);
-  const page = listed(OVERVIEW, (s) => s);
-  const mine = listed(own, (s) => README_STAGE[s] ?? s);
+  const page = [...OVERVIEW.matchAll(/^\| \[(.+?)\]\(#(.+?)\) \| (.+?) \| ([^|]+?) \|$/gm)].map((m) => m.slice(1));
+  const mine = own.split('\n').filter((l) => l.startsWith('<tr>')).map((l) => {
+    const m = l.match(PART);
+    assert.ok(m, `a part's row: ${l.slice(0, 80)}`);
+    return [m[3], m[2], m[4], README_STAGE[m[1]] ?? m[1]];
+  });
   assert.ok(page.length > 0, 'the page has its overview');
-  for (const stage of new Set(page.flatMap((g) => g.rows.map((r) => r[2])))) assert.ok(Object.values(README_STAGE).includes(stage), `the README has a word for ${stage}`);
+  for (const [, , , stage] of page) assert.ok(Object.values(README_STAGE).includes(stage), `the README has a word for ${stage}`);
   assert.deepEqual(mine, page);
+  assert.doesNotMatch(own, /^#{2,} |^\| /m, 'one list, with no groups');
 });
