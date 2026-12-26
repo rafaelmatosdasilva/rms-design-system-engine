@@ -71,6 +71,10 @@ test('the Themes page lists every theme, says what each changes, and renames, de
     assert.equal(await run(`document.querySelector('dialog.cc-dialog[open] .cc-add-say').textContent`), 'Give the theme a name.');
     await type('Quay');
     await until(`!document.querySelector('dialog.cc-dialog') && ${names}.includes('Quay')`);
+    // Where its file goes is asked, as for every theme saved: closed here, so no file is written.
+    assert.equal(await until(`(document.querySelector('dialog.cc-dialog[open] h2') || {}).textContent`), 'Where are themes kept?');
+    await run(`document.querySelector('dialog.cc-dialog[open]').dispatchEvent(new Event('cancel', { cancelable: true }))`);
+    await until(`!document.querySelector('dialog.cc-dialog')`);
     // Deleted at once, and put back where it was.
     await pick('Quay', '-remove');
     assert.equal(await until(`(document.querySelector('dialog.cc-dialog[open] h2') || {}).textContent`), 'Delete Quay?');
