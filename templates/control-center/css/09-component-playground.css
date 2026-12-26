@@ -1488,7 +1488,7 @@ table.cc-fit-cut > tbody > tr:focus-visible { outline: 2px solid var(--cc-accent
 /* A component the team's Storybook draws: its story live in one frame on the stage, the copy of its markup kept under
    it, unseen, for what reads markup (its tokens, its code, its variants). The frame is as tall as its story. */
 .pg-preview-col > .pg-preview.pg-preview--model { position: absolute; inset: 0 auto auto 0; width: 100%; visibility: hidden; pointer-events: none; z-index: -1; }
-.pg-preview-col > .pg-story { min-width: 0; min-height: 140px; overflow: auto; flex-shrink: 1; display: flex; align-items: safe center; justify-content: safe center; padding: var(--cc-space-m);
+.pg-preview-col > .pg-story { min-width: 0; min-height: 140px; overflow: auto; flex: 1 1 auto; display: flex; align-items: safe center; justify-content: safe center; padding: var(--cc-space-m);   /* the whole stage its own, so a small component stands in its middle and not under the stage's tools */
 }   /* its stage: the common one above */
 .pg-story-frame { display: block; flex: none; width: 100%; height: 120px; border: 0; padding: 0; margin: 0; background: transparent; color-scheme: normal; visibility: hidden; }
 .pg-story-frame.is-drawn { visibility: visible; }

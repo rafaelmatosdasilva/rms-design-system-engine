@@ -31,6 +31,15 @@ test('the icon folder is found in the code: named icon or icons, five SVG files 
   assert.equal(syms[0].file, 'src/assets/icons/m/alert-m.svg');
 });
 
+test('a sheet the build made of the same icons is no icon, and only what it alone holds is added', () => {
+  const names = ['add', 'bell', 'clock', 'home', 'star'];
+  const files = Object.fromEntries(names.map((n) => [`packages/icons/svg/${n}.svg`, svg('<path d="M1 1"/>')]));
+  files['packages/icons/svg/acme-icons.svg'] = `<svg xmlns="http://www.w3.org/2000/svg">${[...names, 'flag'].map((n) => `<symbol id="${n}" viewBox="0 0 24 24"><path d="M1 1"/></symbol>`).join('')}</svg>`;
+  const syms = folderSymbols(project(files), 'packages/icons');
+  assert.deepEqual(syms.map((x) => x.id), [...names, 'flag'].map((n) => `svg-${n}`).sort());
+  assert.equal(syms.find((x) => x.id === 'svg-flag').symbol, '<symbol id="svg-flag" viewBox="0 0 24 24"><path d="M1 1"/></symbol>');
+});
+
 test('each file a symbol: its own viewBox, else its size; the ids it uses inside kept apart from every other file\'s', () => {
   assert.equal(symbolId('m/alert-m.svg'), 'm-alert-m');
   assert.equal(symbolId('flags/EUR (old).svg'), 'flags-EUR-old');

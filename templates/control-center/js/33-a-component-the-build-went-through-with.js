@@ -599,7 +599,7 @@ var pgSelN = 0;
         // A part: placed only inside its root, documented in the root's page.
         (parentOf(c.name) && COMPONENTS.some(function (x) { return x.name === parentOf(c.name); }) ? '<p class="pg-status"><span class="cc-status">Part</span><span>Of <a class="cc-uses-link" href="#' + esc(cid(parentOf(c.name))) + '/parts">' + esc(parentOf(c.name)) + '</a>, placed only inside it. Its documentation is in ' + esc(parentOf(c.name)) + '\'s page.</span></p>' : '') +
         // A component only the code has: said at its top, so nothing on its page reads as agreed with Figma.
-        (c.codeOnly ? '<p class="pg-status pg-code-only"><span class="cc-status cc-status--code-only">Only in the code</span><span>' + (c.codeOnly.figma ? 'Figma has no component for it, so nothing on this page is compared with Figma.' : 'Figma has not been read yet, so nothing on this page is compared with Figma.') + '</span></p>' : '') +
+        (c.codeOnly && !DATA.noFigma ? '<p class="pg-status pg-code-only"><span class="cc-status cc-status--code-only">Only in the code</span><span>' + (c.codeOnly.figma ? 'Figma has no component for it, so nothing on this page is compared with Figma.' : 'Figma has not been read yet, so nothing on this page is compared with Figma.') + '</span></p>' : '') +
         // One the code has only as a CSS class: said at its top, so its preview and its missing props read for what they are.
         (cssOnly(c) ? '<p class="pg-status pg-code-only"><span class="cc-status cc-status--code-only">Missing in the code</span><span>' + esc('The code has only its CSS class' + (c.cls ? ' (.' + c.cls + ')' : '') + ', no component file: it is not a component of the code yet, so it has no props to read or try, and its preview is drawn from Figma.') + '</span></p>' : '') +
         // One whose own code could not be drawn here: said at its top, so its preview is not taken for the component.
@@ -732,7 +732,7 @@ var pgSelN = 0;
     // A copy of its markup runs nothing, so a component that needs its script never answered a click. One frame, loaded
     // once: each control sets the story's args through Storybook's own channel, so nothing reloads and nothing flickers.
     // The copy stays underneath, unseen, for what reads markup (its tokens, its code, the variants, the checks).
-    var STORY = !ALL && DATA.storybook && (c.stories || []).length ? { base: DATA.storybook.base, id: c.stories[0].id } : null;
+    var STORY = !ALL && storyCanRun(DATA.storybook && DATA.storybook.base, location.href) && (c.stories || []).length ? { base: DATA.storybook.base, id: c.stories[0].id } : null;
     var storyBox = null, storyIfr = null, storySent = null, storyH = 0, storyGrew = 0, storyReady = false;
     // A Storybook the team hosts at another address (storybook.url): its page cannot be read from here, so the story is
     // reached through Storybook's own channel, the messages its manager and its preview send each other, which a built
@@ -839,6 +839,8 @@ var pgSelN = 0;
           if (p.type === 'VARIANT') (p.options || []).forEach(function (o) { var a = named(o.label); if (a && isFlag(a)) out[a] = o.label === v; });
           return;
         }
+        // Not set: the story draws it without the option, as the code beside writes it.
+        if (v === '' && (p.type === 'VARIANT' || p.sample)) { out[arg] = undefined; return; }
         if (p.type === 'BOOLEAN' || isFlag(arg)) out[arg] = p.type === 'BOOLEAN' ? !!v : /^(true|yes|on)$/i.test(String(v));
         else if (p.type === 'VARIANT') { var t = types[arg] || {}, opts = t.options || (t.control && t.control.options) || []; var hit = opts.filter(function (o) { return squashKey(o) === squashKey(v); })[0]; out[arg] = hit !== undefined ? hit : v; }
         else if (p.type === 'TEXT') out[arg] = v == null ? '' : String(v);
@@ -1551,7 +1553,7 @@ var pgSelN = 0;
           if (inMix.indexOf(p.label) >= 0) return;
           var items = [];
           (p.options || []).forEach(function (o) {
-            var val = 'value' in o ? o.value : o.label, name = val === true ? 'On' : val === false ? 'Off' : o.label, sets = {}; sets[p.label] = val;
+            var val = 'value' in o ? o.value : o.label, name = val === true ? 'On' : val === false ? 'Off' : o.label === '' ? 'Not set' : o.label, sets = {}; sets[p.label] = val;
             if (o.unbuilt) { items.push({ name: name, sets: sets, unbuilt: true }); return; }
             items.push({ name: name, sets: sets });
           });
@@ -1696,7 +1698,9 @@ var pgSelN = 0;
       // The button says the variant in the Playground, as the page's other dropdowns say their choice (the owner's,
       // 8 December 2026): each group's checked one, or Custom when the properties set match none.
       var val = vBtn && vBtn.querySelector('.cc-dd-value');
-      if (val) val.textContent = Array.prototype.filter.call(items, function (el) { return el.getAttribute('aria-checked') === 'true'; }).map(function (el) { return el.textContent; }).join(' · ') || 'Custom';
+      // An option left as the component has it says nothing of its own: Not set is said once, when nothing is set.
+      var said = Array.prototype.filter.call(items, function (el) { return el.getAttribute('aria-checked') === 'true'; }).map(function (el) { return el.textContent; });
+      if (val) val.textContent = said.filter(function (s) { return s !== 'Not set'; }).join(' · ') || said[0] || 'Custom';
     }
     if (vList) {
       var vPick = function (el) { if (el.getAttribute('aria-disabled') === 'true') return; var at = el.getAttribute('data-vi').split(':'); applySets(vGroups[+at[0]].items[+at[1]].sets); vOpen(false); if (vBtn) vBtn.focus({ preventScroll: true }); };
@@ -2019,7 +2023,7 @@ var pgSelN = 0;
     // Every combination when there are 32 or fewer, else each option on its own beside the defaults. The Playground is
     // drawn again as it was set.
     function a11yCombos() {
-      var axes = variantRows(c).map(function (p) { return { label: p.label, opts: (p.options || []).filter(function (o) { return !o.unbuilt; }).map(function (o) { return { label: o.label, val: 'value' in o ? o.value : o.label }; }) }; }).filter(function (a) { return a.opts.length; });
+      var axes = variantRows(c).map(function (p) { return { label: p.label, opts: (p.options || []).filter(function (o) { return !o.unbuilt; }).map(function (o) { return { label: o.label === '' ? 'Not set' : o.label, val: 'value' in o ? o.value : o.label }; }) }; }).filter(function (a) { return a.opts.length; });
       var total = axes.reduce(function (n, a) { return n * a.opts.length; }, 1), combos = [];
       if (total <= 32) (function rec(i, set, names) {
         if (i === axes.length) { combos.push({ set: set, name: names.join(', ') || 'as it is' }); return; }
@@ -2419,8 +2423,9 @@ var pgSelN = 0;
           }
         } else if (p.type === 'TEXT' && p.fromCode) {
           // A text only its build draws (no part in the contract): written where the build drew its default words.
-          var drawn = leaves[p.label] && e.contains(leaves[p.label]) ? leaves[p.label] : wordsAt(e, String(p.default));
+          var was = String(p.default || (v && p.sample) || ''), drawn = leaves[p.label] && deepHolds(e, leaves[p.label]) ? leaves[p.label] : wordsAt(e, was);
           if (drawn) { setText(drawn, v); written.push(drawn); leaves[p.label] = drawn; }
+          else saidAt(e, was).forEach(function (x) { x[0].setAttribute(x[1], v); });
         } else if (p.type === 'TEXT' && v) {
           if (lastCompound(p.part).some(function (x) { return hidden.indexOf(x) >= 0; })) return;   // its show prop is off
           var shown = leaves[p.label] && e.contains(leaves[p.label]) ? leaves[p.label] : drawnText(c, e, p);
@@ -2598,9 +2603,18 @@ var pgSelN = 0;
       bareEl.hidden = !on;
     }
     if (window.ResizeObserver) new ResizeObserver(sayBare).observe(preview);   // once its page is opened, the first time it is laid out
+    // A component that draws in its shadow root wears its look on the element inside it, never on its own tag, which is
+    // drawn with nothing of its own: that element is the one read, unless the tag has a look of its own.
+    function drawnIn(e) {
+      attachShadows(preview);
+      if (!e.shadowRoot) return e;
+      var cs = getComputedStyle(e); if (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || cs.borderTopWidth !== '0px' || cs.paddingTop !== '0px' || cs.paddingLeft !== '0px') return e;
+      var inside = deepAll(e).slice(1).filter(function (k) { return k.getRootNode() === e.shadowRoot && !/^(STYLE|SCRIPT|TEMPLATE|LINK|SLOT)$/.test(k.tagName); });
+      return (c.cls && inside.find(function (k) { return k.classList.contains(clsName(c)); })) || inside[0] || e;
+    }
     function inspect(e) {
       if (inspecting && !anatQueued) { anatQueued = true; requestAnimationFrame(function () { anatQueued = false; drawAnatomy(); }); }
-      var el = (c.cls && (e.classList.contains(clsName(c)) ? e : e.querySelector(clsSel(clsName(c))))) || e;
+      var el = (c.cls && (e.classList.contains(clsName(c)) ? e : e.querySelector(clsSel(clsName(c))))) || drawnIn(e);
       wholeTokens = '<thead><tr><th scope="col">Property</th><th scope="col">Value</th></tr></thead><tbody>' + rowsHTML(lookRows(el, true).concat(partRows(el, c.name))) + '</tbody>';
       lastShown = e;
       if (!(inspecting && anatPicked)) tTokens.innerHTML = wholeTokens;   // a part picked in Inspect keeps its own   // a table with its columns named, its head in view as it scrolls (the owner's, 1 December 2026)
@@ -2622,11 +2636,11 @@ var pgSelN = 0;
       return [].concat(
         padRows(el, cs),
         [['gap', hasGap ? tok(el, cs.gap, 'gap') : '-']],
-        [['background', (cs.backgroundColor === 'rgba(0, 0, 0, 0)') ? 'transparent' : tok(el, cs.backgroundColor, 'color', c.name)]],
-        [['border', bw === '0px' ? 'none' : (tok(el, cs.borderTopColor, 'color', c.name) + '  ·  ' + bw + ' ' + cs.borderTopStyle)]],
+        [['background', (cs.backgroundColor === 'rgba(0, 0, 0, 0)') ? 'transparent' : tok(el, cs.backgroundColor, 'color', c.name, 'background-color')]],
+        [['border', bw === '0px' ? 'none' : (tok(el, cs.borderTopColor, 'color', c.name, 'border-top-color') + '  ·  ' + bw + ' ' + cs.borderTopStyle)]],
         radiusRows(el, cs),
         cs.boxShadow && cs.boxShadow !== 'none' ? [['shadow', (shadow.length === 1 ? (shadow[0].figma || shadow[0].var) + '  ·  ' : '') + cs.boxShadow]] : [],
-        texted ? [['color', tok(el, cs.color, 'color', c.name)]] : [],
+        texted ? [['color', tok(el, cs.color, 'color', c.name, 'color')]] : [],
         whole ? extraColorRows(el, preview, c.name) : [],
         texted ? fontFields(el, cs) : [],
         cs.opacity !== '1' ? [['opacity', cs.opacity]] : []
@@ -2674,12 +2688,16 @@ var pgSelN = 0;
     }
     function textLands(p) {
       var keep = {}, probe = 'cc' + Math.random().toString(36).slice(2, 8);
-      props.forEach(function (k) { keep[k.label] = state[k.label]; if (k.type === 'BOOLEAN') state[k.label] = true; });
-      var at = false;
+      props.forEach(function (k) { keep[k.label] = state[k.label]; });
+      var at = false, look = function () {
+        refresh();
+        return preview.innerHTML.indexOf(probe) >= 0 || deepAll(preview).some(function (k) { return k.shadowRoot && k.shadowRoot.innerHTML.indexOf(probe) >= 0; }) || Array.prototype.some.call(preview.querySelectorAll('input'), function (i) { return i.value === probe || i.placeholder === probe; });
+      };
       probing = true;
       try {
-        state[p.label] = probe; refresh();
-        at = preview.innerHTML.indexOf(probe) >= 0 || Array.prototype.some.call(preview.querySelectorAll('input'), function (i) { return i.value === probe || i.placeholder === probe; });
+        // As it opens first, then with every show prop on: one that hides the text (icon only) is on with them.
+        state[p.label] = probe; at = look();
+        if (!at) { props.forEach(function (k) { if (k.type === 'BOOLEAN') state[k.label] = true; }); at = look(); }
       } finally { probing = false; props.forEach(function (k) { state[k.label] = keep[k.label]; }); refresh(); }
       return at;
     }
@@ -3009,7 +3027,7 @@ var pgSelN = 0;
         field.addEventListener('input', function () {
           state[p.label] = field.value;
           var leaf = leaves[p.label];
-          if (!field.value || !leaf || !cur || !cur.isConnected || !cur.contains(leaf)) { refresh(); return; }
+          if (!field.value || !leaf || !cur || !cur.isConnected || !deepHolds(cur, leaf)) { refresh(); return; }
           if (leaf.tagName === 'INPUT') { if (/value/i.test(p.label)) { leaf.value = field.value; leaf.setAttribute('value', field.value); } else leaf.placeholder = field.value; }
           else setText(leaf, field.value);
           inspect(cur);
@@ -3032,7 +3050,7 @@ var pgSelN = 0;
           sync = function () { sw.setAttribute('aria-checked', String(state[p.label]) === 'true' ? 'true' : 'false'); };
           sw.addEventListener('click', function () { if (sw.disabled) return; choose(String(state[p.label]) === 'true' ? 'false' : 'true'); });
         } else {
-          sync = selectRow(ctl, label, opts.map(function (o) { return { v: o.v, name: o.v, off: o.off ? titleOf(o) : '' }; }), function () { return String(state[p.label]); }, choose);
+          sync = selectRow(ctl, label, opts.map(function (o) { return { v: o.v, name: o.v === '' ? 'Not set' : o.v, off: o.off ? titleOf(o) : '' }; }), function () { return String(state[p.label]); }, choose);
         }
         syncs[p.label] = sync;
         sync();

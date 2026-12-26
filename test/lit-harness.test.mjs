@@ -4,7 +4,7 @@
 //   npm ci --prefix test/.lit-tools
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, symlinkSync } from 'node:fs';
+import { cpSync, existsSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startLitHarness, renderedLit, litBuild, harnessModule, registeredTag, kebab } from '../lib/lit-harness.mjs';
@@ -39,7 +39,7 @@ test('a project with no Lit of its own is said so, and nothing is drawn by the e
 test('the page carries the markers every check already reads, and sets each value as a property', () => {
   const mod = harnessModule([{ name: 'chip', slug: 'chip', file: '/src/chip.ts', exportName: 'Chip', tag: 'acme-chip', cases: [{ label: 'default', props: { selected: true } }] }], ['/src/styles/tokens.css']);
   assert.doesNotThrow(() => new Function(mod.replace(/^import .*$/gm, '').replace(/\bawait\b/g, '')), 'the page module parses');
-  for (const m of [/data-dse-component/, /data-dse-case/, /window\.__dseHarnessReady = true/, /window\.__dseHarnessFailed/, /import "\/src\/styles\/tokens\.css"/, /el\[k\] = v/]) assert.match(mod, m);
+  for (const m of [/data-dse-component/, /data-dse-case/, /window\.__dseHarnessReady = true/, /window\.__dseHarnessFailed/, /import "\/src\/styles\/tokens\.css"/, /el\[k\] = v/, /asWritten\(el, k, v\)/]) assert.match(mod, m);
   assert.equal(kebab('IconButton'), 'icon-button');
 });
 
@@ -71,6 +71,27 @@ test('every way a Lit library writes a component is drawn by its own Lit: decora
     assert.equal(await inPage(`document.querySelector('acme-button').textContent.trim()`), 'Acme Button');
     // The switch's tag was defined in another file, and the component behaves: a click switches it.
     assert.equal(await inPage(`(async () => { const s = document.querySelector('acme-switch'); const b = s.shadowRoot.querySelector('button'); b.click(); await s.updateComplete; return b.getAttribute('aria-checked'); })()`), 'true');
+  } finally { browser.kill(); await h.close(); }
+});
+
+test('a control whose words come through a named slot is drawn with words in it, and a slot for a picture is left empty', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = acme('lit-slots-');
+  writeFileSync(join(dir, 'src', 'components', 'acme-fold.js'), `import { LitElement, html } from 'lit';
+export class AcmeFold extends LitElement {
+  static properties = { open: { type: Boolean } };
+  render() { return html\`<button aria-expanded=\${this.open ? 'true' : 'false'}><slot name="icon"></slot><slot name="header"></slot></button><div><slot name="note"></slot></div>\`; }
+}
+customElements.define('acme-fold', AcmeFold);
+`);
+  const h = await startLitHarness(dir, CFG, ['acme-fold'], { locate: () => join(dir, 'src', 'components', 'acme-fold.js') });
+  assert.ok(h.url, h.why);
+  const browser = await launchChrome(CHROME, { tmpPrefix: 'dse-lit-' });
+  try {
+    const { send } = await connectCDP(browser.wsUrl);
+    const { sessionId } = await openPage(send, h.url);
+    assert.ok(await waitForTrue(send, sessionId, 'window.__dseHarnessReady === true', { attempts: 1200, intervalMs: 50, tolerateErrors: true }), 'the page settled');
+    const got = (await send('Runtime.evaluate', { expression: `JSON.stringify([...document.querySelector('acme-fold').children].map((e) => [e.slot, e.textContent]))`, returnByValue: true }, sessionId)).result.value;
+    assert.deepEqual(JSON.parse(got), [['header', 'Acme Fold']]);
   } finally { browser.kill(); await h.close(); }
 });
 
@@ -146,6 +167,32 @@ customElements.define('acme-tag', AcmeTag);`);
     assert.deepEqual(JSON.parse(await inPage('JSON.stringify(window.__dseHarnessFailed)')), [], 'it drew');
     assert.equal(await inPage(`document.querySelector('acme-tag').shadowRoot.querySelector('.tag') ? 'drawn' : 'empty'`), 'drawn');
   } finally { browser.kill(); await h.close(); }
+});
+
+test('a native popover that is open is kept as an open one, and its styles with it', { skip: READY, timeout: budget(300000) }, async () => {
+  const { mkdirSync, readFileSync, writeFileSync } = await import('node:fs');
+  const dir = tempDir('wc-popover-');
+  mkdirSync(join(dir, 'src', 'components'), { recursive: true });
+  symlinkSync(TOOLS, join(dir, 'node_modules'), 'dir');
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'acme-wc', private: true, type: 'module' }));
+  writeFileSync(join(dir, 'src', 'components', 'acme-hint.js'), `class AcmeHint extends HTMLElement {
+  static get observedAttributes() { return ['open']; }
+  constructor() { super(); this.attachShadow({ mode: 'open' }); this.shadowRoot.innerHTML = '<style>.hint:popover-open { padding: 4px }</style><div class="hint" popover="auto"><slot>Words</slot></div>'; }
+  get open() { return this.hasAttribute('open'); }
+  set open(v) { this.toggleAttribute('open', v); }
+  connectedCallback() { this.shadowRoot.querySelector('.hint').ontoggle = (e) => { if (e.newState === 'closed') this.open = false; }; this.sync(); }
+  attributeChangedCallback() { this.sync(); }
+  sync() { const p = this.shadowRoot.querySelector('.hint'); if (this.isConnected && p.matches(':popover-open') !== this.open) p.togglePopover(this.open); }
+}
+customElements.define('acme-hint', AcmeHint);`);
+  // Another beside it: a popover of this kind closes the one open before it, on a page with both.
+  writeFileSync(join(dir, 'src', 'components', 'acme-note.js'), readFileSync(join(dir, 'src', 'components', 'acme-hint.js'), 'utf8').replaceAll('AcmeHint', 'AcmeNote').replaceAll('acme-hint', 'acme-note'));
+  const r = await renderedLit(dir, {}, ['acme-hint', 'acme-note'], { locate: (n) => join(dir, 'src', 'components', `${n}.js`), max: 4 });
+  const panel = (label) => r.cases['acme-hint'].find((c) => c.label === label).markup.match(/<div class="hint"[^>]*>/)[0];
+  assert.match(panel('default'), / popover="auto"/, 'a closed one stays closed');
+  assert.match(panel('open=true'), /data-dse-popover-open/);
+  assert.doesNotMatch(panel('open=true'), / popover="/, 'an open one shows where the markup is put');
+  assert.match(r.markup['acme-hint'], /\.hint\[data-dse-popover-open\]/);
 });
 
 // A page for one component draws it and what it nests, followed in turn. The scope was worked out for Vue and React

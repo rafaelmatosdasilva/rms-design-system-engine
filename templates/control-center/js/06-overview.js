@@ -83,7 +83,7 @@
     return '<svg class="cc-motion-curve" viewBox="0 0 40 40" aria-hidden="true"><path class="cc-motion-axis" d="M2 2V38H38"/><path d="M' + x(0) + ' ' + y(0) + 'C' + x(b[0]) + ' ' + y(b[1]) + ' ' + x(b[2]) + ' ' + y(b[3]) + ' ' + x(1) + ' ' + y(1) + '"/></svg>';
   }
   var MOT = DATA.motion || null, motN = MOT ? (MOT.durations || []).length + (MOT.easings || []).length : 0;
-  var motTimings = MOT ? (MOT.overview || []).filter(function (r) { return !r.unused; }).length : 0;
+  var motTimings = MOT ? (MOT.overview || []).filter(function (r) { return !r.unused && !r.elsewhere; }).length : 0;
   // A text style's sample: a line in small letters and capitals with figures and signs, told with the system's own
   // counts (never a project's name), then its capitals and figures.
   var SPECIMEN = (function () {
@@ -103,7 +103,7 @@
   function motionThumb() {
     // The curve the components move with most (else the system's first easing), large, and a dot travelling along it:
     // time across, progress up. Nothing to read: the picture is the motion. Still when less motion is asked for.
-    var top = (MOT.overview || []).filter(function (r) { return !r.unused && r.ms && r.ms <= 10000; }).slice().sort(function (a, b) { return (b.uses || []).length - (a.uses || []).length; })[0];
+    var top = (MOT.overview || []).filter(function (r) { return !r.unused && !r.elsewhere && r.ms && r.ms <= 10000; }).slice().sort(function (a, b) { return (b.uses || []).length - (a.uses || []).length; })[0];
     var b = top ? bezierOf(top.easing) : ((MOT.easings || [])[0] || {}).bezier;
     b = b || [0.25, 0.1, 0.25, 1];
     var X = function (v) { return (12 + v * 176).toFixed(1); }, Y = function (v) { return (108 - v * 96).toFixed(1); };

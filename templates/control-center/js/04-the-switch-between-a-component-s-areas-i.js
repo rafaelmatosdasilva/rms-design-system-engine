@@ -73,7 +73,10 @@
     var items = Array.prototype.slice.call(m.querySelectorAll('[data-pick]')), at = 0;
     var mark = function (i) { at = (i + items.length) % items.length; items.forEach(function (x, k) { x.classList.toggle('is-active', k === at); }); };
     var outside = function (e) { if (!m.contains(e.target) && !tab.contains(e.target)) shut(false); };
-    var scrolled = function () { shut(false); };
+    // The page tells its own scripts of a resize when nothing changed size (nudge): only a tab that moved, or a window
+    // of another size, leaves the list where its tab is not.
+    var winW = window.innerWidth, winH = window.innerHeight;
+    var scrolled = function () { var now = tab.getBoundingClientRect(); if (window.innerWidth !== winW || window.innerHeight !== winH || Math.abs(now.top - r.top) > 1 || Math.abs(now.left - r.left) > 1) shut(false); };
     var shut = function (back) { m.remove(); TAB_MENU = null; tab.setAttribute('aria-expanded', 'false'); document.removeEventListener('mousedown', outside, true); window.removeEventListener('scroll', scrolled, true); window.removeEventListener('resize', scrolled); if (back) tab.focus(); };
     var pick = function (i) { var v = items[i].getAttribute('data-pick'); shut(true); onPick(v); };
     m.addEventListener('click', function (e) { var x = e.target.closest('[data-pick]'); if (x) pick(items.indexOf(x)); });
@@ -199,7 +202,20 @@
         if (axis.values.length < 2) { var none = document.createElement('div'); none.className = 'cc-mode-ctl'; none.hidden = true; none._sync = function () {}; return none; }
         return flyControl(axis, scope, onChange);
       }
+      // Many themes on the page's own bar: the Theme dropdown a system's brands have, since a switch of eight runs over the
+      // page's title on a small screen. A few stay a switch.
+      if (scope === html && axis.values.length > 4) return dropControl(axis, onChange);
       return segControl(axis, scope, onChange);
+    }
+    function dropControl(axis, onChange) {
+      var wrap = document.createElement('div'), id = 'cc-mode-select-' + AXES.indexOf(axis); wrap.className = 'cc-mode-ctl cc-brand-ctl';
+      wrap.innerHTML = '<label class="cc-mode-label cc-dd-named" id="' + id + '-label" for="' + id + '">' + (axis.colour ? 'Theme' : esc(axis.label)) + '</label><span class="cc-dd"><select id="' + id + '" class="cc-input cc-select-native" tabindex="-1" aria-hidden="true">' +
+        axis.values.map(function (v) { return '<option value="' + esc(v.value) + '"' + (v.notInCode ? ' disabled' : '') + '>' + esc(v.label) + '</option>'; }).join('') + '</select></span>';
+      var sel = wrap.querySelector('select'), drop = customSelect(sel, id + '-label');
+      sel.addEventListener('change', function () { AUTO[axis.attr] = false; apply(html, axis, sel.value); if (onChange) onChange(axis); });
+      wrap._sync = function () { sel.value = effective(axis, html); drop.sync(); nudge(); };
+      wrap._sync();
+      return wrap;
     }
     var DEVICE = [[/desktop|monitor|wide/i, 'desktop'], [/laptop|notebook/i, 'laptop'], [/tablet|ipad/i, 'tablet'], [/phone|mobile|handset/i, 'phone'], [/watch/i, 'watch']];
     function deviceOf(v) { var hit = DEVICE.find(function (d) { return d[0].test(v.label); }); return hit ? hit[1] : ''; }

@@ -22,6 +22,8 @@ A contract's `description` comes from the first source that says what the compon
 3. Its code: the comment on the component in its own file. That is a Vue file's opening `<!-- … -->` or the doc comment above its `export default`, Svelte's `<!-- @component … -->`, or the doc comment right above a React or TypeScript component.
 4. Its description in Figma.
 
+That comment also says how to use the component when the team writes it in tags: `@useWhen` (or `@use`, `@when`), `@dontUse` (or `@notWhen`, `@avoid`), `@mistake`, `@limitation` and `@a11y`. The contract keeps them in `codeGuidance`, and the control center shows them as When to use and When not to use, from the code.
+
 `descriptionFrom` says which one it was: `authored`, `intent`, `code` or `figma`.
 
 - **Nothing says?** The description is a placeholder ("captured from Figma") and there is no `descriptionFrom`. The audit counts it as a component with no description and lists it.

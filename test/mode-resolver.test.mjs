@@ -117,6 +117,14 @@ test('the base holding the colours is the first theme, by its own name when a bl
   assert.deepEqual(detectModes(css, ['light', 'dark'], { guessed: true }).modes.map((m) => [m.name, m.cssSelector]), [['Sand', 'root'], ['Fog', 'class:acme--fog'], ['Ink', 'class:acme--ink']]);
 });
 
+test('themes that share one palette and point their names at different steps of it are each a theme', () => {
+  const palette = '--acme-ink-1: #111111; --acme-ink-2: #222222; --acme-sky-1: #ddeeff; --acme-sky-2: #0044cc; --acme-sand-1: #fffdf5; --acme-sand-2: #eee0c0;';
+  const points = (sel, [text, page, line, link]) => `${sel} { ${palette} --acme-text: var(--acme-${text}); --acme-page: var(--acme-${page}); --acme-line: var(--acme-${line}); --acme-link: var(--acme-${link}); }`;
+  const DAY = ['ink-1', 'sand-1', 'sand-2', 'sky-2'], NIGHT = ['sand-1', 'ink-1', 'ink-2', 'sky-1'], SEA = ['ink-1', 'sky-1', 'sky-2', 'ink-2'];
+  const css = [points(':root', DAY), points(':root.day, .day', DAY), points(':root.night, .night', NIGHT), points(':root.sea, .sea', SEA)].join('\n');
+  assert.deepEqual(detectModes(css, ['light', 'dark'], { guessed: true }).modes.map((m) => [m.name, m.cssSelector]), [['Day', 'root'], ['Night', 'class:night'], ['Sea', 'class:sea']]);
+});
+
 test('a component always drawn in one theme is no theme of its own', () => {
   const css = [themed('.acme--sand', SAND), themed('.acme--ink', INK), themed('.acme--banner', INK), '.acme--banner { --banner-gap: 8px; --banner-size: 40px; }'].join('\n');
   assert.deepEqual(themeBlocks(css).themes.map((t) => t.name), ['sand', 'ink']);

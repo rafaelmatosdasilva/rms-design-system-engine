@@ -1568,13 +1568,25 @@
           var on = sw ? /^true$/i.test(bkNow(sw)) : !!((n('blur') || n('x') || n('y') || n('spread')) && (get('color') || get('colour')));
           shD.push({ figma: m[1], on: on });
         });
+        // A shadow kept whole in one token (0 4px 0 -2px rgb(…)) is a shadow too, read as the browser draws it.
+        var whole = [], shProbe = document.createElement('i'); shProbe.hidden = true; bkOut.appendChild(shProbe);
+        BK_ALL.forEach(function (t) {
+          if (!/shadow/i.test(t.figma) || shSeen[t.figma.toLowerCase()] || /\/shadow\/[^/]+$/i.test(t.figma) && shSeen[t.figma.replace(/\/[^/]+$/, '').toLowerCase()]) return;
+          var v = String(bkNow(t)).trim(); if (!/\d\S*\s+-?[\d.]/.test(v)) return;
+          shProbe.style.boxShadow = ''; shProbe.style.boxShadow = v; if (!shProbe.style.boxShadow) return;
+          var drawn = getComputedStyle(shProbe).boxShadow, l = drawn.replace(/(rgba?|color|oklch|oklab|lab|lch)\([^)]*\)/g, '').match(/-?[\d.]+px/g) || [], ink = /rgba?\([^)]*\)/.exec(drawn), q = ink ? ink[0].match(/[\d.]+/g) : [];
+          var a = q.length > 3 ? parseFloat(q[3]) : 1;
+          shSeen[t.figma.toLowerCase()] = 1; whole.push({ blur: Math.abs(parseFloat(l[2]) || 0), alpha: a });
+          shD.push({ figma: t.figma, on: a > 0 && l.slice(0, 4).some(function (x) { return parseFloat(x); }) });
+        });
+        shProbe.remove();
         var shOn = shD.filter(function (t) { return t.on; }).length;
         // Prevalence: a shadow counts as much as its component is used across the interface (the screens that hold it),
         // so a card shadow seen everywhere weighs more than a pop-over's.
         var shW = function (t) { var p = t.figma.split('/'), i = p.map(function (x) { return x.toLowerCase(); }).indexOf('shadow'); return compUse[norm(i > 0 ? p[i - 1] : p[0])] || 1; };
         var shAll = shD.reduce(function (n, t) { return n + shW(t); }, 0), shOnW = shD.filter(function (t) { return t.on; }).reduce(function (n, t) { return n + shW(t); }, 0);
-        var share = shAll ? shOnW / shAll : 0, blur = med(BK_ALL.filter(function (t) { return /shadow\/blur$/i.test(t.figma); }).map(px).filter(function (n) { return n != null; })) || 0;
-        var alpha = med(BK_ALL.filter(function (t) { return /shadow\/colou?r$/i.test(t.figma); }).map(function (t) { var v = String(bkNow(t)).trim(), m = v.match(/rgba?\(([^)]+)\)/); if (m) { var q = m[1].split(/[\s,\/]+/).filter(Boolean); return q.length > 3 ? parseFloat(q[3]) * (/%/.test(q[3]) ? 0.01 : 1) : 1; } m = v.match(/^#?([0-9a-f]{8})$/i); return m ? parseInt(m[1].slice(6), 16) / 255 : /^#?[0-9a-f]{6}$/i.test(v) ? 1 : null; }).filter(function (n) { return n != null && isFinite(n); }));
+        var share = shAll ? shOnW / shAll : 0, blur = med(BK_ALL.filter(function (t) { return /shadow\/blur$/i.test(t.figma); }).map(px).concat(whole.map(function (w) { return w.blur; })).filter(function (n) { return n != null; })) || 0;
+        var alpha = med(whole.map(function (w) { return w.alpha; }).concat(BK_ALL.filter(function (t) { return /shadow\/colou?r$/i.test(t.figma); }).map(function (t) { var v = String(bkNow(t)).trim(), m = v.match(/rgba?\(([^)]+)\)/); if (m) { var q = m[1].split(/[\s,\/]+/).filter(Boolean); return q.length > 3 ? parseFloat(q[3]) * (/%/.test(q[3]) ? 0.01 : 1) : 1; } m = v.match(/^#?([0-9a-f]{8})$/i); return m ? parseInt(m[1].slice(6), 16) / 255 : /^#?[0-9a-f]{6}$/i.test(v) ? 1 : null; }).filter(function (n) { return n != null && isFinite(n); })));
         if (alpha == null) alpha = 0.15;
         var marked = share ? (1 - Math.min(1, blur / 16)) * 0.6 + Math.min(1, alpha / 0.35) * 0.4 : 0, faded = share ? 1 - marked : 0;
         // Flat colours: a fill with no gradient reads flat, a gradient gives depth (the owner's, 6 December 2026).
@@ -1894,7 +1906,7 @@
     var STYLES = (TOKENS.typography || []).filter(function (st) { return st.size; });
     hr(); foundationLink('typography'); if (STYLES.length) navCount('typography', STYLES.length);
     var sec = section('typography', 'Foundations', 'Typography', null);
-    if (!STYLES.length) { sec.insertAdjacentHTML('beforeend', soonPage('typography', 'Every text style of your system in one place', ['Styles read|From design and code', 'Styles matched|Each one to its tokens', 'Styles checked|Size, line and contrast'], 'Each text style your system offers, drawn in its own font, with the tokens it is made of and where Figma and the code differ.')); return; }
+    if (!STYLES.length) { sec.insertAdjacentHTML('beforeend', soonPage('typography', 'Every text style of your system in one place', ['Styles read|From design and code', 'Styles matched|Each one to its tokens', 'Styles checked|Size, line and contrast'], 'Each text style your system offers, drawn in its own font, with the tokens it is made of' + (DATA.noFigma ? '.' : ' and where Figma and the code differ.'))); return; }
     var TF = TOKENS.typeFamily || {}, f0 = STYLES[0].family || {}, famVar = TF.var || f0.var || '', famName = TF.value || f0.value || '';
     var famOf = function (st) { var v = (st.family && st.family.var) || famVar; return (v ? 'var(' + v + '), ' : '') + 'system-ui, sans-serif'; };
     var px = function (o) { return parseFloat(o && o.value) || 0; };

@@ -601,11 +601,12 @@
   var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); };
   // The size an icon's name gives it (m-close-m, close-s, s-arrow): the system's own name for that size, or ''.
   var iconSizeName = function (id) { var m = String(id).match(/^(xxs|xs|s|m|l|xl|xxl)[-_]/i) || String(id).match(/[-_](xxs|xs|s|m|l|xl|xxl)$/i); return m ? m[1].toLowerCase() : ''; };
-  // An asset in the icon sprite is not an icon: a logo, a wordmark, a map pin, an illustration. Named so, or drawn
-  // well off square (an icon may be a little wider, 26 × 24; a logo is 109 × 28, a pin 32 × 40). Assets stay off the
+  // An asset in the icon sprite is not an icon: a logo, a wordmark, an illustration, a map's own pin. Named so, or drawn
+  // well off square (an icon may be a little wider, 26 × 24; a logo is 109 × 28, a map's pin 32 × 40, while a pin in an
+  // icon's square is an icon as the others are). Assets stay off the
   // icons page and out of the icon counts.
   var isAsset = function (id) {
-    if (/(^|[-_\s])(logos?|wordmark|lockup|brandmark|illustrations?|pins?|markers?)([-_\s]|$)/i.test(id) && !iconSizeName(id)) return true;
+    if (/(^|[-_\s])(logos?|wordmark|lockup|brandmark|illustrations?)([-_\s]|$)/i.test(id) && !iconSizeName(id)) return true;
     if (/(^|[-_\s])(logos?|wordmark|lockup|brandmark)([-_\s]|$)/i.test(id)) return true;
     var el = document.getElementById(id), p = ((el && el.getAttribute('viewBox')) || '').split(/[\s,]+/).map(Number), r = p[2] > 0 && p[3] > 0 ? p[2] / p[3] : 1;
     return r > 1.2 || r < 0.85;

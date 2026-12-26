@@ -51,6 +51,9 @@
   // it was put together from each option's own drawing (added), so the page can say which it shows.
   function drawFor(c, state) {
     if (!c.renders || !c.renders.length || !state) return { markup: null };
+    // A text drawn only in a case of its own (it opens empty): any words are that case, written over its sample after.
+    state = Object.assign({}, state);
+    (c.controls || []).forEach(function (k) { if (k.sample && state[k.label]) state[k.label] = k.sample; });
     var base = c.renders[0], baseRoot = rootOf(base.markup);
     if (!baseRoot) return { markup: base.markup };
     // A value is the same value however it is capitalised: Figma's Loud is the code's loud, and a case its build drew
@@ -302,9 +305,23 @@
   // Writes a text prop without wiping what else the element holds (an icon beside the words), and never adds loose
   // text to an element that has none: its part, when a show prop draws it, carries the text.
   // The innermost element whose own words are these (the label its build drew), or null.
+  // Every element under a root, those in the shadow roots its components draw into too, attached yet or still a template.
+  function deepAll(root) {
+    var out = [];
+    (function walk(n) { Array.prototype.forEach.call(n.children || [], function (k) { out.push(k); if (k.shadowRoot) walk(k.shadowRoot); if (k.tagName === 'TEMPLATE' && k.hasAttribute('shadowrootmode')) walk(k.content); walk(k); }); })({ children: [root] });
+    return out;
+  }
+  function deepHolds(root, k) { while (k && k !== root) k = k.parentNode || k.host; return !!k; }
+  // Words that are a name or a hint and never text on the screen (aria-label, placeholder): the attributes that hold them.
+  var SAID_ATTRS = ['aria-label', 'placeholder', 'title', 'alt'];
+  function saidAt(root, words) {
+    var out = [];
+    if (words) deepAll(root).forEach(function (k) { SAID_ATTRS.forEach(function (a) { if (k.getAttribute(a) === words) out.push([k, a]); }); });
+    return out;
+  }
   function wordsAt(root, words) {
     var hit = null;
-    Array.prototype.forEach.call([root].concat(Array.prototype.slice.call(root.querySelectorAll('*'))), function (k) { if (!hit || hit.contains(k)) { if ((k.textContent || '').trim() === words.trim() && words.trim()) hit = k; } });
+    deepAll(root).filter(function (k) { return !/^(STYLE|SCRIPT|TEMPLATE)$/.test(k.tagName); }).forEach(function (k) { if (!hit || hit.contains(k)) { if ((k.textContent || '').trim() === words.trim() && words.trim()) hit = k; } });
     return hit;
   }
   // Where a component its own build drew shows a text prop's default words: the element they are in, or the field whose
@@ -312,13 +329,19 @@
   // drawing shows none of it (a value while the field is empty), so nothing of it is written on another part's words.
   function drawnText(c, e, p) {
     if (!c.built || !p.prop || p.default == null || p.default === '') return null;
-    var words = String(p.default), field = Array.prototype.find.call(e.querySelectorAll('input, textarea'), function (k) { return k.getAttribute('placeholder') === words || k.getAttribute('value') === words; });
+    var words = String(p.default), field = deepAll(e).filter(function (k) { return /^(INPUT|TEXTAREA)$/.test(k.tagName); }).find(function (k) { return k.getAttribute('placeholder') === words || k.getAttribute('value') === words; });
     return (/placeholder|value/i.test(p.prop) && field) || wordsAt(e, words) || field || (p.prop === p.label ? null : false);
   }
   function setText(el, v) {
     if (!el.children.length) { el.textContent = v; return; }
     var node = Array.prototype.find.call(el.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); });
     if (node) node.textContent = v;
+  }
+  // Whether the team's Storybook can draw here: a page opened straight from its file has a browser that runs none of a
+  // Storybook kept beside it (its scripts are modules, which no file may load), so the page's own drawing shows instead.
+  function storyCanRun(base, page) {
+    if (!base) return false;
+    try { return new URL(base, page).protocol !== 'file:'; } catch (e) { return true; }
   }
   function hasPart(c, sel) { var e = baseElement(c); return partsOf(e, sel).some(function (k) { return k !== e; }); }
   // A button or link on the page is the system's own text button (DATA.ui.button, read from its markup), its label in the
