@@ -315,9 +315,10 @@
     // 300 to 700, so 100..900 was refused and the theme drew in the fallback), and serves what a list names that it has.
     var asked = {};
     var fontNote = document.createElement('p'); fontNote.className = 'cc-mode-diff'; fontNote.setAttribute('aria-live', 'polite'); fontNote.hidden = true;
-    var checkFonts = function (k) {
+    // quiet: its families asked for and nothing said, for a page that draws a brand without choosing it (Themes)
+    var checkFonts = function (k, quiet) {
       var fams = (brandOf(k) || {}).fonts || [];
-      fontNote.hidden = true;
+      if (!quiet) fontNote.hidden = true;
       if (!fams.length || !document.fonts) return;
       var has = function (f) { var t = document.createElement('span'); t.textContent = 'mmmmmmmmmmlli'; t.style.cssText = 'position:absolute;visibility:hidden;font-size:40px;font-family:monospace'; document.body.appendChild(t); var a = t.offsetWidth; t.style.fontFamily = '"' + f + '",monospace'; var b = t.offsetWidth; t.remove(); return a !== b; };
       fams.forEach(function (f) {
@@ -325,7 +326,7 @@
         asked[f] = true;
         var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(f).replace(/%20/g, '+') + ':wght@100;200;300;400;500;600;700;800;900&display=swap'; document.head.appendChild(l);
       });
-      setTimeout(function () {
+      if (!quiet) setTimeout(function () {
         var missing = fams.filter(function (f) { return !has(f) && (BRANDS.embedded || []).indexOf(f) < 0; });
         if (html.getAttribute('data-brand') !== k || !missing.length) return;
         fontNote.textContent = missing.join(' and ') + (missing.length === 1 ? ' is' : ' are') + ' not on this computer or on Google Fonts: its components are drawn in the fallback font.';
@@ -354,7 +355,7 @@
     var bSel = bWrap.querySelector('select');
     bSel.addEventListener('change', function () { setBrand(bSel.value); });
     var bDrop = customSelect(bSel, bId + '-label');
-    BRAND_CTL = { select: bSel, set: setBrand, refresh: bDrop.refresh, sync: bDrop.sync };
+    BRAND_CTL = { fonts: function (k) { brandFonts(); checkFonts(k, true); }, select: bSel, set: setBrand, refresh: bDrop.refresh, sync: bDrop.sync };
     var kept = null; try { kept = localStorage.getItem('cc-brand'); } catch (e) {}
     if (URLQ.get('brand') != null) kept = URLQ.get('brand');   // the address's brand first: a shared link opens in it
     bWrap.appendChild(fontNote);
@@ -713,7 +714,7 @@
     pages: MENU_PAGES, areas: MENU_AREAS,   // the control center's pages and areas (00-start.js), which the menu is laid out from
     rowDetail: function (i) { return ROW_DETAIL[i] || null; },   // a findings row as its table drew it: { r, area } (22-one-table-for-every-issue.js)
     engine: ENGINE,   // what every request starts with
-    esc: esc, releaseTag: releaseTag, whenShort: whenShort, dayShort: dayShort, dayKey: dayKey, atOf: atOf, linkGo: LINK_GO, sysButton: sysButton, menuButton: menuButton, customSelect: customSelect, sidePanelPage: sidePanelPage, themesSoon: themesSoon,
+    esc: esc, releaseTag: releaseTag, whenShort: whenShort, dayShort: dayShort, dayKey: dayKey, atOf: atOf, linkGo: LINK_GO, sysButton: sysButton, menuButton: menuButton, customSelect: customSelect, sidePanelPage: sidePanelPage, rowMark: rowMark, ask: askDialog, panelCard: panelCard, cgridItemHTML: cgridItemHTML, cgridHTML: cgridHTML, gridOrTable: gridOrTable, themesSoon: themesSoon,
     tokens: TOKENS, allVars: DATA.allVars || [], mixedAway: DATA.mixedAway || [], brands: BRANDS, title: DATA.title || '', components: COMPONENTS,
     // A component's markup as the page draws it: its first rendering (the code's own), else the markup read from it.
     markupOf: function (c) { return (c && c.renders && c.renders[0] && c.renders[0].markup) || (c && c.markup) || ''; },
@@ -724,6 +725,7 @@
     underTitle: underTitle,   // what sticks under a page's title measured again (00-start.js): every frame while the title eases (38)
     redraw: function () { redrawAll(); },   // every page drawn again: a module's theme applied over the brand   // the page's own marks, so a module draws them alike
     brandChoice: BRAND_CTL,   // the Theme choice: { select, set(brand), refresh(), sync() }, when the system has brands
+    products: DATA.productList || [], noFigma: !!DATA.noFigma,
     screens: DATA.showroom || [],
     drawScreen: function (s, box) {
       if (!s || !s.markup || typeof drawAt !== 'function') return null;

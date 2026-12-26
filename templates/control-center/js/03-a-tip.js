@@ -118,6 +118,24 @@
   // name: what the switch chooses. The group says it (WCAG 1.3.1, 4.1.2): the page's own row is a named group, and the
   // system's control carries the name itself, so the role its script gives it (a radio group) has its name.
   // A number beside a name (how many a filter holds), in its own small badge so it never reads as part of the name.
+  // A question of the page's, every one in this one dialog: a picture of what it is about (top), a title, a text, what it
+  // needs to know (body), then its two buttons under them. ready(dialog) says whether it can go on (a field left empty
+  // says so and keeps it open). Its answer is given once it has closed as it opened, the other way round.
+  function askDialog(o, from) {
+    var d = document.createElement('dialog'), id = 'cc-ask-' + Date.now().toString(36); d.className = 'cc-dialog'; d.setAttribute('aria-labelledby', id); if (o.text) d.setAttribute('aria-describedby', id + '-text');
+    d.innerHTML = (o.top ? '<div class="cc-dialog-top" aria-hidden="true">' + o.top + '</div>' : '') + '<div class="cc-dialog-body"><h2 class="cc-dialog-title" id="' + id + '">' + esc(o.title) + '</h2>' + (o.text ? '<p class="cc-dialog-text" id="' + id + '-text">' + esc(o.text) + '</p>' : '') + (o.body || '') +
+      '<div class="cc-dialog-acts">' + sysButton('button', 'Cancel', ' data-no') + sysButton('button', o.yes, ' data-yes data-tone="' + (o.danger ? 'danger' : 'primary') + '"', null, null, o.icon || null) + '</div></div>';
+    (document.querySelector('.cc-layout') || document.body).appendChild(d);
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var shut = function (then) { if (d.classList.contains('is-closing')) return; d.classList.add('is-closing'); setTimeout(function () { d.close(); d.remove(); document.documentElement.classList.remove('cc-asking'); if (then) then(); else if (from && from.isConnected) from.focus(); }, still ? 0 : 380); };
+    var yes = function () { if (!o.ready || o.ready(d)) shut(function () { o.then(d); }); };
+    d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-no]')) shut(); else if (e.target.closest('[data-yes]')) yes(); });
+    d.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); yes(); } });
+    d.addEventListener('cancel', function (e) { e.preventDefault(); shut(); });
+    document.documentElement.classList.add('cc-asking');   // the page behind it does not scroll
+    d.showModal(); var f = d.querySelector('input'); if (f) { f.focus(); f.select(); } else d.querySelector('[data-no]').focus();
+    return d;
+  }
   function countHTML(n) { return '<span class="cc-count"><span class="cc-hidden-text"> (</span>' + esc(String(n)) + '<span class="cc-hidden-text">)</span></span>'; }
   // A page's view switch (the owner's, 6 December 2026): icons alone in the page's own switch, never the system's, one for
   // every page that shows the same things more than one way (Tokens' table and map, Components' list and bento). Each

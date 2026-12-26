@@ -1,0 +1,88 @@
+// The Themes page (templates/control-center/js/36-b-themes-page.js): every theme of the system on one page, each drawn from
+// its own tokens, with what it changes, and what can be done with it: started from, renamed, deleted and put back, and its
+// tokens downloaded. With one theme and the editor off, the page stays Coming soon.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { systemSlug } from '../lib/theme-editor.mjs';
+import { fixtureProject, budget, tempDir } from './helpers.mjs';
+
+const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
+
+test('the Themes page lists every theme, says what each changes, and renames, deletes and puts back one made there', { timeout: budget(300000) }, async (t) => {
+  const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
+  const chromePath = findChrome({ playwright: true });
+  if (!chromePath || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }
+  const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'tidepool-figma'), 'tp-themes-');
+  const ref = join(ENGINE, 'test', 'skill-evals', 'build-reference');
+  for (const p of ['src/styles/tokens.css', 'src/components/chip.css', 'src/components/Chip.jsx']) { mkdirSync(dirname(join(dir, p)), { recursive: true }); writeFileSync(join(dir, p), readFileSync(join(ref, p), 'utf8')); }
+  const token = /(--[a-z0-9-]+)\s*:\s*#[0-9a-f]{6}/i.exec(readFileSync(join(ref, 'src/styles/tokens.css'), 'utf8'))[1];
+  const cfg = JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8')), themes = tempDir('themes-page-'), sys = systemSlug(cfg);
+  mkdirSync(join(themes, sys), { recursive: true });
+  writeFileSync(join(themes, sys, 'harbour.theme.json'), JSON.stringify({ id: 'tsharbour', v: 6, name: 'Harbour', from: 'Standard', base: '', brief: { primary: '#0f766e' }, css: `:is(html[data-ts-theme="tsharbour"][data-ts-theme], html[data-ts-theme="tsharbour"][data-ts-theme] [data-theme]) { ${token}: #123456; }`, changed: '2026-11-02' }));
+  writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ ...cfg, controlCenter: { ...(cfg.controlCenter ?? {}), themes } }));
+  const built = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  assert.equal(built.status, 0, built.stdout + built.stderr);
+  const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
+  const off = 'id="cc-theme-editor-data">{"enabled":false,', html = readFileSync(page, 'utf8'), on = join(dirname(page), 'on.html');
+  assert.ok(html.includes(off));
+  // This project reads no Figma variable: the one Harbour changes is given to the page, before its themes are read.
+  const mark = '<script type="application/json" ' + off, vars = [{ figma: 'brand/primary', var: token, collection: 'Colours', type: 'colour', modes: ['Light', 'Dark'], values: ['#000000', '#ffffff'] }];
+  assert.ok(html.includes(mark));
+  writeFileSync(on, html.replace(mark, () => `<script>window.CC.allVars = ${JSON.stringify(vars)};</script>` + mark.replace('false', 'true')));
+  const c = await launchChrome(chromePath);
+  try {
+    const { send, on: when, close } = await connectCDP(c.wsUrl);
+    const errors = []; when('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
+    const visit = async (file) => {
+      const { sessionId } = await openPage(send, `file://${file}#themes`);
+      await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
+      const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId)).result.value;
+      const until = async (expr) => { const end = Date.now() + budget(30000); let v; while (Date.now() < end) { v = await run(expr); if (v) return v; await new Promise((r) => setTimeout(r, 100)); } assert.fail(`never ready: ${expr}`); };
+      return { run, until };
+    };
+    const plain = await visit(page);
+    assert.equal(await plain.run(`document.querySelectorAll('#themes [data-th-card]').length`), 0, 'one theme and no editor: nothing to list');
+    const { run, until } = await visit(on);
+    const names = `[...document.querySelectorAll('#themes [data-th-card] .cc-cgrid-name a')].map((x) => x.textContent.trim()).join('|')`;
+    await until(`${names}.includes('Harbour')`);
+    const first = await run(names);
+    assert.match(first, /\|Harbour$/, 'the system\'s own theme first, then the one made: ' + first);
+    assert.equal(await run(`document.querySelectorAll('#themes [data-th-card] .cc-th-pic').length`), 2, 'each with its picture');
+    assert.equal(await run(`document.documentElement.getAttribute('data-ts-theme')`), null, 'reading a theme leaves the page as it was');
+    // What Harbour changes: the one token, and whatever follows it.
+    assert.equal(await run(`document.querySelectorAll('#themes [data-th-changes]').length`), 1, 'only Harbour changes something');
+    await run(`document.querySelector('#themes [data-th-changes]').click()`);
+    assert.match(await until(`(() => { const p = document.getElementById('cc-th-panel'); return p && !p.hidden && p.textContent; })()`), /#123456/i, 'the panel says the value it gives');
+    await run(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+    const pick = (name, key) => run(`(() => { const card = [...document.querySelectorAll('#themes [data-th-card]')].find((x) => x.querySelector('.cc-cgrid-name a').textContent.trim() === ${JSON.stringify(name)}); card.querySelector('[data-menu-open]').click(); const m = [...document.querySelectorAll('[role="menu"]')].find((x) => !x.hidden && x.querySelector('[data-key="-like"]')); const all = [...m.querySelectorAll('[data-key]')].map((x) => x.dataset.key); const k = ${JSON.stringify(key)}; if (k) m.querySelector('[data-key="' + k + '"]').click(); else document.querySelector('[data-menu-open][aria-expanded="true"]').click(); return { all, head: m.querySelector('.cc-menu-head').textContent }; })()`);
+    const own = await pick(first.split('|')[0], null);
+    assert.ok(!own.all.includes('-edit') && !own.all.includes('-remove'), 'the system\'s own theme is not edited nor deleted here');
+    // Renamed: an empty name is refused, a good one kept.
+    const menu = await pick('Harbour', '-rename');
+    assert.equal(menu.head, 'ThemeHarbour', 'the menu says what it acts on');
+    assert.ok(['-edit', '-rename', '-like', '-remove'].every((k) => menu.all.includes(k)) && menu.all.length > 4, 'and its tokens to download: ' + menu.all);
+    const type = (v) => run(`(() => { const i = document.querySelector('dialog.cc-dialog[open] input'); i.value = ${JSON.stringify(v)}; document.querySelector('dialog.cc-dialog[open] [data-yes]').click(); })()`);
+    await until(`!!document.querySelector('dialog.cc-dialog[open] input')`);
+    await type(' ');
+    assert.equal(await run(`document.querySelector('dialog.cc-dialog[open] .cc-add-say').textContent`), 'Give the theme a name.');
+    await type('Quay');
+    await until(`!document.querySelector('dialog.cc-dialog') && ${names}.includes('Quay')`);
+    // Deleted at once, and put back where it was.
+    await pick('Quay', '-remove');
+    assert.equal(await until(`(document.querySelector('dialog.cc-dialog[open] h2') || {}).textContent`), 'Delete Quay?');
+    await run(`document.querySelector('dialog.cc-dialog[open] [data-yes]').click()`);
+    await until(`!${names}.includes('Quay') && !!document.querySelector('.cc-undo [data-undo]')`);
+    await run(`document.querySelector('.cc-undo [data-undo]').click()`);
+    await until(`${names}.includes('Quay')`);
+    assert.equal(await run(`document.querySelector('.cc-undo')`), null);
+    // A new theme from this one: the form with what it sets, its name left to give.
+    await pick('Quay', '-like');
+    assert.deepEqual(await until(`(() => { const n = document.getElementById('ts-name'); return n && [n.value, document.getElementById('ts-primary-hex').value]; })()`), ['', '#0f766e']);
+    assert.deepEqual(errors, [], 'the page threw nothing');
+    close();
+  } finally { c.kill(); }
+});

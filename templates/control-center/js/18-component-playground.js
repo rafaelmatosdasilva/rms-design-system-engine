@@ -365,7 +365,8 @@
   // A button that opens a menu of actions (New theme's starts, the Tokens page's downloads): the page's button, a list
   // of the page's options under it, each with its icon, and the keys a menu takes (arrows, Home, End, Enter, Escape).
   // o: { id, label, aria, lead (a mark before the words), cls (the wrapper's), btnCls, menuCls, itemCls,
-  //      items: [{ key, label, sub (a quieter line under it, as a table's status cell has), icon, title, fold (the group it is in: { name, icon, now }), its items under one row that opens and closes them, one group open at a time }],
+  //      head: [what it is about, its name] over the options, so each menu says what it acts on,
+  //      items: [{ key, tone (danger: what removes), label, sub (a quieter line under it, as a table's status cell has), icon, title, fold (the group it is in: { name, icon, now }), its items under one row that opens and closes them, one group open at a time }],
   //      or a function that gives them, read each time it opens, current() → key, onChoose(key, button) } → the wrapper
   function menuButton(o) {
     var wrap = document.createElement('div'); wrap.className = 'cc-dd cc-menu-dd' + (o.cls ? ' ' + o.cls : '');
@@ -374,7 +375,8 @@
       '<div class="cc-select-list cc-menu' + (o.menuCls ? ' ' + o.menuCls : '') + '" id="' + esc(o.id) + '" role="menu" aria-label="' + esc(aria) + '" tabindex="-1" hidden>' +
       '</div>';
     var its0 = function () { return typeof o.items === 'function' ? o.items() : o.items; };
-    var rows = function () { var was = ''; return its0().map(function (x, i) { var f = x.fold, head = f && f.name !== was; was = f ? f.name : ''; return (head ? '<div class="cc-dd-option cc-menu-item cc-menu-fold" role="menuitem" tabindex="-1" id="' + esc(o.id) + '-f' + i + '" aria-expanded="false" data-fold="' + esc(f.name) + '">' + (f.icon || '') + '<span>' + esc(f.name) + '</span>' + (f.now ? '<span class="cc-menu-now">' + esc(f.now) + '</span>' : '') + DD_MARK + '</div>' : '') + '<div class="cc-dd-option cc-menu-item' + (o.itemCls ? ' ' + o.itemCls : '') + '" role="menuitem" tabindex="-1" id="' + esc(o.id) + '-' + i + '" data-key="' + esc(x.key) + '"' + (f ? ' data-in="' + esc(f.name) + '" hidden' : '') + (x.title ? ' title="' + esc(x.title) + '"' : '') + '>' + (x.icon || '') + (x.sub ? '<span class="cc-menu-text"><span class="pg-par-status">' + esc(x.label) + '</span><span class="pg-par-val">' + esc(x.sub) + '</span></span>' : '<span>' + esc(x.label) + '</span>') + '</div>'; }).join(''); };
+    var head0 = o.head ? '<div class="cc-menu-head" role="presentation"><small>' + esc(o.head[0]) + '</small>' + (o.head[1] ? '<b>' + esc(o.head[1]) + '</b>' : '') + '</div>' : '';
+    var rows = function () { var was = ''; return head0 + its0().map(function (x, i) { var f = x.fold, head = f && f.name !== was; was = f ? f.name : ''; return (head ? '<div class="cc-dd-option cc-menu-item cc-menu-fold" role="menuitem" tabindex="-1" id="' + esc(o.id) + '-f' + i + '" aria-expanded="false" data-fold="' + esc(f.name) + '">' + (f.icon || '') + '<span>' + esc(f.name) + '</span>' + (f.now ? '<span class="cc-menu-now">' + esc(f.now) + '</span>' : '') + DD_MARK + '</div>' : '') + '<div class="cc-dd-option cc-menu-item' + (o.itemCls ? ' ' + o.itemCls : '') + (x.tone ? ' is-' + x.tone : '') + '" role="menuitem" tabindex="-1" id="' + esc(o.id) + '-' + i + '" data-key="' + esc(x.key) + '"' + (f ? ' data-in="' + esc(f.name) + '" hidden' : '') + (x.title ? ' title="' + esc(x.title) + '"' : '') + '>' + (x.icon || '') + (x.sub ? '<span class="cc-menu-text"><span class="pg-par-status">' + esc(x.label) + '</span><span class="pg-par-val">' + esc(x.sub) + '</span></span>' : '<span>' + esc(x.label) + '</span>') + '</div>'; }).join(''); };
     var btn = wrap.querySelector('[data-menu-open]'), menu = wrap.querySelector('[role="menu"]'), at = 0;
     menu.innerHTML = rows();
     if (!o.label && !o.btnCls) btn.classList.add('cc-icon-only');   // no words: the shared square button, its icon alone, its name said on pointing (Export: the owner's, 9 December 2026)
@@ -388,10 +390,22 @@
     };
     var mark = function (i) { var its = items(); at = (i + its.length) % its.length; its.forEach(function (x, k) { x.classList.toggle('is-active', k === at); }); menu.setAttribute('aria-activedescendant', its[at].id); };
     var outside = function (e) { if (!wrap.contains(e.target)) shut(false); };
-    var shut = function (back) { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('mousedown', outside, true); if (back) btn.focus(); };
+    // over: shown over everything (the top layer) and placed by its button, for a menu in a tile or a table that cuts what
+    // comes out of it. It closes when the page scrolls under it.
+    var moved = function (e) { if (!menu.contains(e.target)) shut(false); };
+    var place = function () {
+      if (!menu.popover && menu.showPopover) menu.popover = 'manual'; if (menu.showPopover && !menu.matches(':popover-open')) menu.showPopover();
+      menu.style.maxHeight = ''; var r = btn.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight, gap = 4, under = innerHeight - r.bottom - 2 * gap, over = r.top - 2 * gap, below = h <= under || under >= over;
+      menu.style.left = Math.max(gap, Math.min(r.right - w, innerWidth - w - gap)) + 'px';
+      menu.style.top = below ? r.bottom + gap + 'px' : 'auto'; menu.style.bottom = below ? 'auto' : innerHeight - r.top + gap + 'px';
+      menu.style.maxHeight = (below ? under : over) + 'px';   // a group unfolded grows into the room there is, the menu staying where it is
+    };
+    if (o.over) menu.classList.add('cc-menu--over');
+    var shut = function (back) { if (o.over && !menu.hidden) { if (menu.popover) menu.hidePopover(); removeEventListener('scroll', moved, true); removeEventListener('resize', place); } menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('mousedown', outside, true); if (back) btn.focus(); };
     var show = function () {
       if (typeof o.items === 'function') menu.innerHTML = rows();
       menu.hidden = false; btn.setAttribute('aria-expanded', 'true');
+      if (o.over) { place(); addEventListener('scroll', moved, true); addEventListener('resize', place); }
       var now = o.current ? o.current() : null, cur = o.current ? items().map(function (x) { return x.getAttribute('data-key'); }).indexOf(now) : 0;
       Array.prototype.forEach.call(menu.querySelectorAll('[data-key]'), function (x) { if (o.current && x.getAttribute('data-key') === now) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); });   // the chosen one checked (04-modes css)
       mark(cur < 0 ? 0 : cur); menu.focus({ preventScroll: true }); document.addEventListener('mousedown', outside, true);
