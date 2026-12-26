@@ -216,10 +216,17 @@
   function textStyleOf(el, cs) {
     return (TOKENS.typography || []).find(function (t) { return t.size && resolvedVar(el, t.size.var) === cs.fontSize && (!t.weight || String(resolvedVar(el, t.weight.var)) === String(cs.fontWeight)); }) || null;
   }
+  // The variable a field of a text is drawn from: the one its own rule names, else its style's, each only where the text
+  // reads it (a table's head in the browser's own bold reads none).
+  var FONT_PROP = { size: 'font-size', lh: 'line-height', weight: 'font-weight', ls: 'letter-spacing' };
+  function fontVar(el, st, k) {
+    var prop = FONT_PROP[k], own = declaredVar(el, prop), its = st && st[k] && st[k].var;
+    return own && movesIn(el, own, prop) ? own : its && movesIn(el, its, prop) ? its : null;
+  }
   // Every field of a text as drawn, each with the variable it comes from: its style's own (size, line height, weight,
   // letter spacing) and the system's family. [[field, value]]; a field the browser leaves at normal is left out.
   function fontFields(el, cs) {
-    var st = textStyleOf(el, cs), v = function (k) { return st && st[k] && st[k].var && (k !== 'lh' || movesIn(el, st[k].var, 'line-height')) ? st[k].var : null; };   // a style's line height is named only where the text reads it
+    var st = textStyleOf(el, cs), v = function (k) { return fontVar(el, st, k); };
     var withVar = function (name, value) { return name ? name + '  ·  ' + value : value; };
     var lh = cs.lineHeight === 'normal' ? null : cs.lineHeight, ls = cs.letterSpacing === 'normal' || cs.letterSpacing === '0px' ? null : cs.letterSpacing;
     var fam = String(cs.fontFamily || '').split(',')[0].replace(/["']/g, '').trim();
@@ -230,7 +237,7 @@
   // The same on one line, for a part of the component: its style, size / line height / weight, then each variable.
   function fontTok(el, cs) {
     var st = textStyleOf(el, cs), lh = cs.lineHeight === 'normal' ? 'normal' : cs.lineHeight;
-    var vars = st ? ['size', 'lh', 'weight', 'ls'].map(function (k) { return st[k] && (k !== 'lh' || !st[k].var || movesIn(el, st[k].var, 'line-height')) && st[k].var; }).filter(Boolean) : [];
+    var vars = ['size', 'lh', 'weight', 'ls'].map(function (k) { return fontVar(el, st, k); }).filter(Boolean);
     return (st ? st.scale + '  ·  ' : '') + cs.fontSize + ' / ' + lh + ' / ' + cs.fontWeight + (vars.length ? '  ·  ' + vars.join('  ·  ') : '');
   }
   // Each part drawn inside the component, as it is now (a prop that shows, hides or restyles a part changes these rows):
@@ -255,7 +262,7 @@
       if (k.tagName.toLowerCase() === 'svg') {
         // Its colour as its shapes are drawn (a path's own fill="var(--icon-color)"), else the one the icon carries.
         var shape = Array.prototype.find.call(k.querySelectorAll('path, circle, rect, polygon, ellipse, line, polyline'), function (x) { var xs = getComputedStyle(x); return (xs.fill && xs.fill !== 'none') || (xs.stroke && xs.stroke !== 'none'); });
-        var scs = shape ? getComputedStyle(shape) : null, src = shape && scs.fill && scs.fill !== 'none' ? shape : k;
+        var scs = shape ? getComputedStyle(shape) : null, src = shape || k;   // a ring drawn by its line alone too
         var col = (scs ? [scs.fill, scs.stroke] : []).concat([kcs.color, kcs.stroke, kcs.fill]).filter(function (x) { return x && x !== 'none' && x !== 'rgba(0, 0, 0, 0)'; })[0];
         v = Math.round(b.width) + '×' + Math.round(b.height) + 'px' + (col ? '  ·  ' + tok(src, col, 'color', compName) : '');
         name = name === 'svg' ? 'icon' : name;

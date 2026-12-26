@@ -74,7 +74,7 @@ export default {
   assert.deepEqual(m.props.map(say), [
     'revealCaption→label if', 'revealCaption→icon if not',
     'captionWords→label',
-    'tone→tone', 'tone→shout if =loud',
+    'tone→tone', 'tone→shout if =Loud',
     'outlined→outlined',
     'showLink→href if', 'showLink→opened if event',
     'iconContent→icon',

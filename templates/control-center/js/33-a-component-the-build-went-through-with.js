@@ -2468,17 +2468,17 @@ var pgSelN = 0;
           var ctls = [e].concat(Array.prototype.slice.call(e.querySelectorAll('input, button, select, textarea'))).filter(function (k) { return /^(INPUT|BUTTON|SELECT|TEXTAREA)$/.test(k.tagName); });
           if (off || ctls.every(function (k) { return k.disabled; })) ctls.forEach(function (k) { k.disabled = off; });
         }
-        if (p.type === 'VARIANT') (p.options || []).forEach(function (o) { applyEffect(e, o, o.label === v); });
+        if (p.type === 'VARIANT') (p.options || []).forEach(function (o) { applyEffect(e, o, o.label === v, c.built); });
         else if (p.type === 'BOOLEAN') {
           if (p.on || p.off) {
-            applyEffect(e, p.on, !!v); applyEffect(e, p.off, !v);
+            applyEffect(e, p.on, !!v, c.built); applyEffect(e, p.off, !v, c.built);
             if (v && p.part && !partsOf(e, p.part).some(function (k) { return k !== e; })) addPart(e, p);   // an off modifier's part no instance holds
           }
           else if (p.part && !(drawn && drawn.added) && renderedWith(c, p, !!v)) { /* its build drew it so: with its part, or without */ }
           else if (p.part) {
             var have = v ? partsOf(e, p.part).filter(function (k) { return k !== e; }) : wordsOff(e, p, props) || partsOf(e, p.part).filter(function (k) { return k !== e; });
             if (!v) { have.forEach(function (k) { if (/^hide[A-Z]/.test(p.prop || '')) unseen(k); else k.remove(); }); hidden = hidden.concat(lastCompound(p.part)); }
-            else if (!have.length) addPart(e, p);   // no instance in the products has it: drawn from the code's own CSS
+            else if (!have.length && !(c.built && !!v === !!p.default)) addPart(e, p);   // no instance in the products has it: drawn from the code's own CSS
           }
         } else if (p.type === 'TEXT' && p.fromCode) {
           // A text only its build draws (no part in the contract): written where the build drew its default words.
@@ -2491,6 +2491,8 @@ var pgSelN = 0;
           var shown = leaves[p.label] && e.contains(leaves[p.label]) ? leaves[p.label] : drawnText(c, e, p);
           if (shown === false) return;
           if (shown) { if (/^(INPUT|TEXTAREA)$/.test(shown.tagName)) { if (shown.getAttribute('value') === String(p.default)) { shown.value = v; shown.setAttribute('value', v); } else if (shown.placeholder !== String(p.default)) { if (shown.value === String(p.default)) shown.value = v; } else shown.placeholder = v; } else setText(shown, v); written.push(shown); return; }
+          // Its default words, given to its build, are nowhere in what it drew: the component says none of them here.
+          if (c.built && String(v) === String(p.default)) return;
           // Its own part missing from the instance (a class the code styles): drawn, never written into another part.
           if (/^\.[\w-]+$/.test(lastCompound(p.part)[0]) && !partsInOrder(e, p.part).some(function (k) { return k !== e && written.indexOf(k) < 0; })) { addPart(e, p); return; }
           var leaf = textLeaf(e, p.part, written);   // a part another text prop already wrote is not this one's

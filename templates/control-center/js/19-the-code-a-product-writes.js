@@ -20,6 +20,17 @@
   var indent = function (t) { return String(t).split('\n').map(function (l) { return '  ' + l; }).join('\n'); };
   // HTML as JSX writes it: class as className, for as htmlFor, every empty element closed.
   var jsxText = function (t) { return String(t).replace(/(\s)class=/g, '$1className=').replace(/(\s)for=/g, '$1htmlFor=').replace(/<(use|img|input|br|hr|path)\b([^>]*?)\/?>(?:<\/\1>)?/g, '<$1$2 />'); };
+  // The case drawn for one choice, by its own name (type=bar): what else Figma's variant or the code's file changed with it
+  // (a counter shown, a title) came with that choice, so it is that choice's drawing and that choice's code.
+  function ownCase(c, k, v) {
+    var is = [k.label, k.prop].filter(Boolean).map(function (n) { return (n + '=' + v).toLowerCase(); });
+    return (c.renders || []).filter(function (r) { return is.indexOf(String(r.label).toLowerCase()) >= 0; })[0] || null;
+  }
+  // The mix its build drew of two choices, by their two cases' names (note=false + kind=dense), in either order.
+  function ownMix(c, a, b, state) {
+    var x = ownCase(c, a, state[a.label]), y = ownCase(c, b, state[b.label]); if (!x || !y) return null;
+    return (c.pairs || []).filter(function (r) { return r.label === x.label + ' + ' + y.label || r.label === y.label + ' + ' + x.label; })[0] || null;
+  }
   // What the code gives the component for the choices made: of each set away from the first drawing, what its own case was
   // given (caseCode in playground-controls.mjs). own: the props other controls hold, which say their own value.
   function givenFor(c, state) {
@@ -27,10 +38,15 @@
     var eq = function (x, y) { return String(x).toLowerCase() === String(y).toLowerCase(); };
     var at = function (r, k) { return k.label in r.props ? r.props[k.label] : (k.type === 'BOOLEAN' ? !!k.default : (k.default == null ? '' : k.default)); };
     var away = (c.controls || []).filter(function (k) { return /^(BOOLEAN|VARIANT)$/.test(k.type) && !eq(at(base, k), state[k.label]); });
+    var was = (base.code || {}).props || {}, same = function (x, y) { return JSON.stringify(x) === JSON.stringify(y); };
+    // The mix drawn exactly as set, when one choice's own case moved another control as well.
+    var exact = function (r) { return (c.controls || []).every(function (k) { return eq(at(r, k), state[k.label]); }); };
+    var one = away.length === 1 ? ownCase(c, away[0], state[away[0].label]) : null, mix = one && !exact(one) ? (c.pairs || []).filter(function (r) { return r.code && exact(r); })[0] : away.length === 2 ? ownMix(c, away[0], away[1], state) : null;
+    if (mix && mix.code) { Object.keys(mix.code.props || {}).forEach(function (n) { out.props[n] = mix.code.props[n]; }); out.left = (mix.code.left || []).slice(); return out; }
     away.forEach(function (k) {
-      var r = c.renders.filter(function (x) { return x.code && eq(at(x, k), state[k.label]) && Object.keys(base.props).concat(Object.keys(x.props)).every(function (n) { return n === k.label || low(n) === low(k.label) || eq(x.props[n], base.props[n]); }); })[0];
-      if (!r) return;
-      Object.keys(r.code.props || {}).forEach(function (n) { if (!away.some(function (o) { return o !== k && low(o.prop || o.label) === low(n); })) out.props[n] = r.code.props[n]; });
+      var r = ownCase(c, k, state[k.label]) || c.renders.filter(function (x) { return x.code && eq(at(x, k), state[k.label]) && Object.keys(base.props).concat(Object.keys(x.props)).every(function (n) { return n === k.label || low(n) === low(k.label) || eq(x.props[n], base.props[n]); }); })[0];
+      if (!r || !r.code) return;
+      Object.keys(r.code.props || {}).forEach(function (n) { if (!away.some(function (o) { return o !== k && low(o.prop || o.label) === low(n); }) && !(n in out.props && same(r.code.props[n], was[n]))) out.props[n] = r.code.props[n]; });
       (r.code.left || []).forEach(function (n) { if (out.left.indexOf(n) < 0) out.left.push(n); });
     });
     return out;
@@ -84,6 +100,10 @@
       if (syn === 'jsx' && name === 'children' && p.type === 'TEXT') { if (v) words = String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;'); return; }   // what goes between its tags, as people write it
       // As the code spells it. A name only Figma has, that no tag could hold (Show icon), is left out.
       if (q) name = q.name; else if (!/^[A-Za-z_][\w:.-]*$/.test(name)) return;
+      // A switch only Figma has for a part (Show note): the code shows the part by giving it, which its own case says.
+      if (!q && !p.fromCode && p.type === 'BOOLEAN' && syn !== 'html' && (api.props || []).length && /^(show|has|with)[A-Z _-]/.test(p.label) && ownCase(c, p, !p.default)) return;
+      // One that would give a yes or a no to a list or an object sets nothing.
+      if (q && p.type === 'BOOLEAN' && /^(array|object|function)$/i.test(q.type || '')) return;
       // One the project's Code Connect file only reads to say when another prop is written (withPlank, for title).
       if (!q && !p.fromCode && all.some(function (x) { return x.role === 'condition' && low(x.figma) === low(p.label); }) && !all.some(function (x) { return x.role === 'value' && low(x.figma) === low(p.label); })) return;
       if (!q && !p.fromCode && /^[A-Z]/.test(name) && (api.props || []).length) return;   // Figma's alone: the code declares no such prop

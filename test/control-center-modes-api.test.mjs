@@ -128,6 +128,6 @@ test('a drawing that stops with an error is said as broken, never left silent', 
 
 test('an object only another case is given is never in the code of the drawing without it', () => {
   const given = { default: { props: { tabs: [1] } }, 'withRibbon=true': { props: { tabs: [1], ribbon: { label: 'New' } } } };
-  assert.deepEqual(listsAtRest({ tabs: [1], ribbon: { label: 'New' }, rows: [2] }, given), { tabs: [1], rows: [2] }, 'rows is in no case: nothing says it was left out');
+  assert.deepEqual(listsAtRest({ tabs: [1], ribbon: { label: 'New' }, rows: [2] }, given), { tabs: [1] }, 'rows was never given: the code never says it');
   assert.deepEqual(listsAtRest({ ribbon: 1 }, null), { ribbon: 1 });
 });
