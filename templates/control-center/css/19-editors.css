@@ -11,8 +11,6 @@
 #cc-theme-panel .cc-panel-head:not(#cc-none#cc-none) .cc-panel-crumbs span { color: var(--cc-muted); }
 #cc-theme-panel .cc-panel-head:not(#cc-none#cc-none) > h2 { margin: 0; padding: 0; font-family: var(--cc-font-mono,monospace); font-size: var(--cc-xs); line-height: var(--cc-lh); font-weight: var(--cc-control-weight); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cc-text); }
 #cc-theme-panel .cc-panel-head:not(#cc-none#cc-none) > .cc-ts-actions { position: static; margin-left: auto; align-items: center; }
-#cc-prod-panel .cc-te-prod-top.cc-te-prod-top:not(#cc-none#cc-none#cc-none) { --cc-cgrid-stage-h: 360px; padding: var(--cc-space-xl); box-sizing: border-box; width: 100%; border: var(--cc-line); border-radius: var(--cc-radius); overflow: hidden; margin: 0 0 var(--cc-space-xl) !important; }
-#cc-prod-panel .cc-te-prod-top img:not(#cc-none#cc-none) { max-width: 100%; max-height: 100%; }
 @media (min-width: 721px) {
   #cc-theme-panel.cc-comp-panel .cc-comp-panel-box:not(#cc-none#cc-none) { width: 96vw; max-width: none; }
 }
