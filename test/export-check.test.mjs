@@ -162,6 +162,8 @@ test('the control center\'s downloads: a value lost, changed or that is none is 
   }
   assert.deepEqual(kindsOf(VARS, (o) => { o.css = o.css.replace('--blue-500: #2b5cff', '--blue-500: #2b5cfe'); }).kinds, ['export-changed']);
   assert.deepEqual(kindsOf(VARS, (o) => { delete o.styleDictionary.spacing; }).kinds, ['export-lost']);
+  const odd = kindsOf([row('space/s', ['0 NaNpx'], { type: 'spacing' })]);
+  assert.equal(new Set(odd.faults.map((f) => f.file)).size, 6, 'one no reader of values knows is named in every file, quoted or not');
   // The list the page shows says one value, and the files were made from another.
   const other = structuredClone(VARS); other[0].values = ['#2b5cfe'];
   const stale = exportFaults(other, exportFiles(VARS), {});
