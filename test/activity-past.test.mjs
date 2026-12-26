@@ -23,6 +23,7 @@ test('a commit says each token it moved, and a line only moved is no change', ()
   assert.deepEqual(cssMoves([{ path: 'src/theme.css', diff }]), { total: 4, items: [
     { name: '--fresh', change: 'added', to: '1px' }, { name: '--gone', change: 'removed', from: '2px' },
     { name: '--ink', change: 'changed', from: '#111', to: '#222' }, { name: '--ink', change: 'changed', from: '#eee', to: '#fff' }] });
+  assert.equal(cssMoves([{ path: 'src/_theme.scss', diff }]).total, 4, 'a Sass stylesheet the same');
   assert.equal(cssMoves([{ path: 'src/chip.css', diff }], (p) => /theme/.test(p)), null, 'not a token stylesheet');
   assert.equal(cssMoves([{ path: 'src/theme.css', diff: '-  color: red;\n+  color: blue;' }]), null);
 });

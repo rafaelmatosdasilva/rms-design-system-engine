@@ -4,38 +4,22 @@ What the engine does for design and product teams. Every part reads the same kno
 
 **On this page**
 
-### Audit
-
 | Feature | What it does | Status |
 |---|---|---|
+| [Publish a living control center](#publish-a-living-control-center) | Everything your system holds in one place, its status, accessibility, docs, activity and the products using it, with who acts on each. | Ready to use |
 | [Check your Figma library rules](#check-your-figma-library-rules) | The patterns, architecture and rules your Figma library is built on, each break listed, with a score for how well you follow them. | Ready to use |
 | [Lint your codebase rules](#lint-your-codebase-rules) | The patterns, architecture and rules your codebase is built on, each break listed, with a score for how well you follow them. | Ready to use |
-| [Measure Figma-code parity](#measure-figma-code-parity) | Every difference between Figma and the code in colours, sizes, states and spacing, in every mode, with the fix for each. | Ready to use |
+| [Measure Figma-code parity](#measure-figma-code-parity) | Every difference between Figma and the code in colours, sizes, states and spacing, in every mode, with who fixes it. | Ready to use |
 | [Test accessibility](#test-accessibility) | Contrast, keyboard focus, touch targets and zoom on every component and state, each failure tied to its WCAG criterion. | Ready to use |
-
-### Documentation
-
-| Feature | What it does | Status |
-|---|---|---|
 | [Write component specs](#write-component-specs) | One contract per component, its props, states, tokens and decisions, that developers and AI agents build from without guessing. | Ready to use |
 | [Maintain usage guidelines](#maintain-usage-guidelines) | The intent layer, why each component exists and when to use it, kept current where your docs live, with drafts for the gaps. | Ready to use |
-| [Record design decisions](#record-design-decisions) | Every choice, exception and ruled-out option, with who decided and why, checked for being still true, followed and without contradiction, and shown where people and agents look. | Ready to use |
-
-### Collaboration
-
-| Feature | What it does | Status |
-|---|---|---|
-| [Publish a living control center](#publish-a-living-control-center) | Everything your system holds in one place, its status, accessibility, docs, decisions, history and the products using it, with who acts on each. | Ready to use |
+| [Follow your team's activity](#follow-your-teams-activity) | Every change to Figma, code, docs and products, with its author, date and release, and every decision with its reason, checked for being still true, followed and without contradiction. | Ready to use |
 | [Try components in a playground](#try-components-in-a-playground) | A component's props changed live, in every state and theme, as the code draws it, for design review and visual and functional QA. | Ready to use |
-| [Ask your system in plain language](#ask-your-system-in-plain-language) | Questions about your components, tokens, status and the engine, typed in the control center's search and answered there, with nothing sent. | Ready to use |
-
-### Creation
-
-| Feature | What it does | Status |
-|---|---|---|
+| [Ask your system in plain language](#ask-your-system-in-plain-language) | Questions about your components, tokens, status and the engine, asked in the control center or your terminal and answered on the spot, with nothing sent. | Ready to use |
+| [Track adoption across your products](#track-adoption-across-your-products) | Which components and tokens your products use, change or rebuild, day by day, with the version each product is on and what it asks of your system. | Early development |
 | [Design themes over your system](#design-themes-over-your-system) | A new theme over your system's tokens, its colours, type, corners and spacing, set live in light and dark and kept readable. | Coming soon |
 | [Turn Figma into code](#turn-figma-into-code) | A Figma-only system turned into code, piece by piece, from Figma's exact names and values, with each piece checked once built. | Coming soon |
-| [Turn code into Figma](#turn-code-into-figma) | Anything that exists only in your code, drawn in Figma with its props as properties and its tokens as variables, for review. | Coming soon |
+| [Turn code into Figma](#turn-code-into-figma) | A component, pattern or template that exists only in your code, drawn in Figma from your own variables and components, for review. | Coming soon |
 | [Build from your documentation](#build-from-your-documentation) | Your variables, text styles and components with their variants, built in Figma and in code from your docs, the same every time. | Coming soon |
 | [Generate in Figma from a prompt](#generate-in-figma-from-a-prompt) | Anything your system holds, a component, pattern, template or foundation, described by you and drawn in Figma from its rules. | Coming soon |
 | [Generate in code from a prompt](#generate-in-code-from-a-prompt) | Anything your system holds, a component, pattern, template or foundation, described by you and written in code from its rules. | Coming soon |
@@ -57,11 +41,50 @@ Name a component the way your system does (button primary, Button Primary and pr
 | `/rms-design-system-engine take the hosted token stylesheets again` | The stylesheets your product loads its token values from, downloaded again into one local file, every mode of them, with the address kept so a later run does it by itself |
 | `/rms-design-system-engine scan from this Figma branch <Figma link>` | The branch read instead of the main file, so edits on main do not restart a scan |
 
+## Publish a living control center
+
+**Ready to use** · **Why it matters:** Design, engineering and product see the same status, with no doc going stale.
+
+[15 deterministic checks](collaboration.md#what-the-page-is-checked-for)
+
+[How it works](collaboration.md#publish-a-living-control-center)
+
+*Today: it shows only what Figma and the code agree on. Anything still different is a task, not drawn.*
+
+- One site with every token and component of your system.
+- For each component: its specs, every variant, parity, accessibility and history. Its playground is [a part of its own](#try-components-in-a-playground).
+- A status page: how far each component is in Figma, code, accessibility and documentation.
+- An Accessibility page: every WCAG A and AA criterion of every component in one table, filtered by status, level and who acts, with the share of WCAG criteria met at level A and at level AA ([how it is counted](test-accessibility.md#the-accessibility-page)).
+- A task list that says who acts and which team owns each component or token layer.
+- An Activity page: every change and every decision, with who made it, [a part of its own](#follow-your-teams-activity).
+- Foundations: colours, type, spacing, corners, motion and icons, every mode side by side.
+- A Templates page: each page template, the components it is made of in Figma's order, whether its code uses each one, and its frame from Figma. A link to the frames your pages are built from fills it (`--templates-from`).
+- Products, Usage and Requests pages: who uses your system, how much of it and what they ask for, [a part of its own](#track-adoption-across-your-products).
+- One look of its own on every system, with every component, token and preview drawn in your own font and look.
+- Read by machines too: the same page as text beside it, an index and one file per component, so an agent given only its address gets the system's own answers.
+- Its search answers questions too, in plain words, from the page's own data ([a part of its own](#ask-your-system-in-plain-language)).
+- Publishes to GitHub Pages or GitLab Pages on every push, and works on a phone.
+- Updates on its own when the intent layer changes: a fix you copy from it into Claude Code is on the published page minutes later, and so is a change made by hand, even in another repository.
+- The copy on your computer keeps up with your git, the engine and the code. Once you have built it there, it is built again after each commit and each change you pull in, and after a Claude Code turn once the engine updated or the code it reads moved. It is the quick build, for you to look at, and is never published.
+- A team with no CI runner asks for a round when it wants one. It runs only what the change feeds, and publishes to your team's store only a page that changed.
+- The page is checked like a product. Every file it links to must be there, its size is shown, and each build compares pictures of its own pages with the last build's.
+
+### What to ask
+
+| Ask in Claude Code | What you get |
+|---|---|
+| `/rms-design-system-engine build the control center` | The living control center |
+| `/rms-design-system-engine check the modal and show it in the control center` | One component's page |
+| `/rms-design-system-engine publish the control center for the team` | The job that publishes it on every push |
+| `/rms-design-system-engine rebuild my control center` | Your own copy built again, only the parts the change reached |
+
 ## Check your Figma library rules
 
 **Ready to use** · **Why it matters:** Every other result is only as good as the file it compares against.
 
 [136 deterministic checks](audit.md#what-the-library-is-checked-for)
+
+[How it works](audit.md#check-your-figma-library-rules)
 
 *Today: it only reads Figma. Renames are applied after you say yes. Every other fix is for your design team to make.*
 
@@ -85,6 +108,8 @@ Name a component the way your system does (button primary, Button Primary and pr
 **Ready to use** · **Why it matters:** The token layer is where a system ages badly, and shortcuts in products pile up. Both are cheapest to put right early.
 
 [51 deterministic checks](audit.md#what-it-finds)
+
+[How it works](audit.md#lint-your-codebase-rules)
 
 *Today: everything here is advice and fails no run, except values written by hand, whose count may only go down, a push whose change uses something with a finding, a story that sets a value its component no longer takes, a rule every component once followed, and a deprecation past its one release of grace.*
 
@@ -176,6 +201,8 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 [25 deterministic checks](audit.md#the-gates)
 
+[How it works](audit.md#measure-figma-code-parity)
+
 *Today: each component is measured in a real browser. Components with no page to open are drawn straight from their own code, which works for most React and Vue components, not yet for all. One that cannot be drawn says why.*
 
 - Compares every colour, size, font, shadow and duration with Figma, in every mode (light and dark, phone and desktop).
@@ -216,7 +243,9 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** Problems are fixed once, in the component, not in every screen later.
 
-[46 deterministic checks · 1 AI-assisted, on request](test-accessibility.md#each-check-it-runs)
+[46 deterministic checks](test-accessibility.md#each-check-it-runs)
+
+[How it works](test-accessibility.md#test-accessibility)
 
 *Today: automated checks against WCAG 2.2 A and AA. They find many failures, but they cannot prove a product meets WCAG or judge whether its words make sense. What a screen reader says is read from the browser, and from VoiceOver or NVDA themselves only when you ask.*
 
@@ -258,6 +287,8 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 [20 deterministic checks](documentation.md#what-the-specs-are-checked-for)
 
+[How it works](documentation.md#write-component-specs)
+
 *Today: contracts are rewritten on every run. A component with no description is listed, since a description is what an agent reads first.*
 
 - Writes a contract for each component: its props, variants, states, tokens and the components it nests, from Figma and the code.
@@ -291,6 +322,8 @@ Name a component the way your system does (button primary, Button Primary and pr
 **Ready to use** · **Why it matters:** What designers know becomes something teammates and agents can read.
 
 [39 deterministic checks](documentation.md#what-the-guidelines-are-checked-for)
+
+[How it works](documentation.md#maintain-usage-guidelines)
 
 *Today: it reads DSDS or Markdown and MDX pages from GitLab, GitHub (Enterprise too) or a folder in your project, pages kept in Notion or Confluence, and the guideline files a Figma library keeps. Its own fixes go back where the layer lives, in its own format: a commit or a merge request on GitLab, a commit or a pull request on GitHub, or the pages in your folder rewritten for you to commit. Notion, Confluence and Figma are only read: each fix is listed for a person to make there. The engine writes only what it is sure of. Everything else is a draft for a person to approve.*
 
@@ -328,12 +361,20 @@ Name a component the way your system does (button primary, Button Primary and pr
 | `/rms-design-system-engine rate our guidelines for agents` | How much an agent can take from your guidance: ready, partial or thin, for each component, with what to add |
 | `/rms-design-system-engine rate our guidelines and test extraction with a model` | The same, plus a test where a model answers questions from your guidance alone (uses your model tokens) |
 
-## Record design decisions
+<a id="record-design-decisions"></a>
 
-**Ready to use** · **Why it matters:** Nobody rebuilds what the team already ruled out, because the reason is where people look.
+## Follow your team's activity
+
+**Ready to use** · **Why it matters:** Anyone can see what changed, who changed it and why, and nobody rebuilds what the team already ruled out.
 
 [22 deterministic checks](documentation.md#what-it-checks)
 
+[How it works](documentation.md#follow-your-teams-activity)
+
+- Every change in one place: a commit to the code, a read of Figma, a page of your docs, a contract, a theme, and a product that moved to another version.
+- Who made each one, when, and the release it shipped in. A change no release holds yet says so by having none.
+- What it changed: each token's value before and after, and the components it touched.
+- As a table or on a timeline, for the whole system or on one component's page, filtered by source, by person and by what it affects.
 - Every decision in four kinds: a choice, an option ruled out, an exception kept on purpose or for now, and a decision confirmed after a change.
 - Made where you already work: answered in the control center, said to Claude Code, or written in your docs and decision records.
 - Saved in your own docs as decision records, one file each, replaced by a newer one and never edited.
@@ -356,47 +397,13 @@ Name a component the way your system does (button primary, Button Primary and pr
 | `/rms-design-system-engine record that the tile has no large size, we ruled out a size per page because no screen needs it` | One decision on the tile's page in the intent layer, with what was ruled out and why, in Activity, and given to agents |
 | `/rms-design-system-engine find the reasons we never wrote down, in the history` | Every reason somebody wrote in a commit, a pull request, a Figma comment or a named Figma version, with what it is about and who wrote it, each for you to accept as a decision |
 
-## Publish a living control center
-
-**Ready to use** · **Why it matters:** Design, engineering and product see the same status, with no doc going stale.
-
-[15 deterministic checks](collaboration.md#what-the-page-is-checked-for)
-
-*Today: it shows only what Figma and the code agree on. Anything still different is a task, not drawn.*
-
-- One site with every token and component of your system.
-- For each component: its specs, every variant, parity, accessibility and history. Its playground is [a part of its own](#try-components-in-a-playground).
-- A status page: how far each component is in Figma, code, accessibility and documentation.
-- An Accessibility page: every WCAG A and AA criterion of every component in one table, filtered by status, level and who acts, with the share of WCAG criteria met at level A and at level AA ([how it is counted](test-accessibility.md#the-accessibility-page)).
-- A task list that says who acts and which team owns each component or token layer.
-- An Activity page where every row names who did it: who answered a decision, and who made a change to the code, a read of Figma or a change to the intent layer, with whoever brought it in when that was somebody else.
-- Foundations: colours, type, spacing, corners, motion and icons, every mode side by side.
-- A Templates page: each page template, the components it is made of in Figma's order, whether its code uses each one, and its frame from Figma. A link to the frames your pages are built from fills it (`--templates-from`).
-- A Products page: each product that uses your system, its version and the components it uses, whether it installs the system or carries a copy of its component files, and under them the components the products go around most, ranked, with what they change. Add one with its repository's link from the page: the engine fetches its code, read-only, with your token when it is private, and keeps it up to date.
-- One look of its own on every system, with every component, token and preview drawn in your own font and look.
-- Read by machines too: the same page as text beside it, an index and one file per component, so an agent given only its address gets the system's own answers.
-- Its search answers questions too, in plain words, from the page's own data ([still in early development](#ask-your-system-in-plain-language)).
-- Publishes to GitHub Pages or GitLab Pages on every push, and works on a phone.
-- Updates on its own when the intent layer changes: a fix you copy from it into Claude Code is on the published page minutes later, and so is a change made by hand, even in another repository.
-- The copy on your computer keeps up with your git, the engine and the code. Once you have built it there, it is built again after each commit and each change you pull in, and after a Claude Code turn once the engine updated or the code it reads moved. It is the quick build, for you to look at, and is never published.
-- A team with no CI runner asks for a round when it wants one. It runs only what the change feeds, and publishes to your team's store only a page that changed.
-- The page is checked like a product. Every file it links to must be there, its size is shown, and each build compares pictures of its own pages with the last build's.
-
-### What to ask
-
-| Ask in Claude Code | What you get |
-|---|---|
-| `/rms-design-system-engine build the control center` | The living control center |
-| `/rms-design-system-engine check the modal and show it in the control center` | One component's page |
-| `/rms-design-system-engine publish the control center for the team` | The job that publishes it on every push |
-| `/rms-design-system-engine rebuild my control center` | Your own copy built again, only the parts the change reached |
-| `/rms-design-system-engine add a product from its repository: github.com/acme/shop` | The product on the Products page, its code fetched and kept up to date |
-
 ## Try components in a playground
 
 **Ready to use** · **Why it matters:** Anyone can try a component in each of its options and themes before using it, with no code to write.
 
 [8 deterministic checks](collaboration.md#what-the-playground-is-checked-for)
+
+[How it works](collaboration.md#try-components-in-a-playground)
 
 *Today: a component your project's own build cannot run is drawn from the markup its source holds, so an icon or a slot there may say it has no place to go.*
 
@@ -413,6 +420,8 @@ Name a component the way your system does (button primary, Button Primary and pr
 ## Ask your system in plain language
 
 **Ready to use** · **Why it matters:** Anyone on the team gets an answer about the system in seconds, without knowing which page holds it or waiting for the design system team.
+
+[How it works](collaboration.md#ask-your-system-in-plain-language)
 
 *Today: it answers from what the control center holds and from the engine's own docs. Its answers are as good as what your system documents, and a question worded in an unusual way can still be misread. When it is not certain, it says so.*
 
@@ -440,9 +449,39 @@ Name a component the way your system does (button primary, Button Primary and pr
 - In English and in Portuguese, as you type it.
 - Runs in the page, with no model and no account: nothing you ask leaves your computer. The questions it could not answer stay in your browser, for you to clear.
 
+## Track adoption across your products
+
+**Early development** · **Why it matters:** The team works on what products use most, and hears what is missing before a product builds its own.
+
+[6 deterministic checks](collaboration.md#what-adoption-is-checked-for)
+
+[How it works](collaboration.md#track-adoption-across-your-products)
+
+*Today: it counts what a product's code shows. A product whose code is not named in the project, or not on this computer, is not counted.*
+
+- How many components and tokens your products use, change, rebuild or never use, day by day, from each product's own git history.
+- The version of the system each product is on, how far behind it is, and what an upgrade changes in its code, with the file and line.
+- A Products page: each product that uses your system, its version and the components it uses, whether it installs the system or carries a copy of its component files, and under them the components the products go around most, ranked, with what they change. Add one with its repository's link from the page: the engine fetches its code, read-only, with your token when it is private, and keeps it up to date.
+- What the products make without your system: values typed by hand, pieces of their own, and components taken apart in Figma.
+- What they ask of it: each need once, with every product that has it, the most shared first, for your team to answer.
+- A plan to bring one product onto the system, in steps, each with who acts and how it is known to be done.
+- What a running product shows, read from its pages in Chrome, when its code is out of reach.
+- Saved as CSV files, for one product or all of them, over the dates you choose.
+
+### What to ask
+
+| Ask in Claude Code | What you get |
+|---|---|
+| `/rms-design-system-engine make an adoption plan for shop` | The steps that bring that product onto the system, each with its places, its size and who acts |
+| `/rms-design-system-engine what do the products ask of the system?` | Every need the products share, the most shared first, each waiting for your team's answer |
+| `/rms-design-system-engine how is shop doing?` | That product's own health report, each answer with its evidence |
+| `/rms-design-system-engine add a product from its repository: github.com/acme/shop` | The product on the Products page, its code fetched and kept up to date |
+
 ## Design themes over your system
 
 **Coming soon** · **Why it matters:** A team can see its system as a new brand, or a product's own theme, before anyone writes a token.
+
+[How it works](creation.md#design-themes-over-your-system)
 
 *Today: a theme starts from scratch. Starting from a Figma file, a file of tokens or pictures is on its menu, and comes next.*
 
@@ -464,6 +503,8 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Coming soon** · **Why it matters:** Engineering starts from the designed system, not an interpretation of it.
 
+[How it works](creation.md#turn-figma-into-code)
+
 - With no code yet, lists what to build, in order, instead of failing.
 - Gives Claude Figma's exact names and values before it writes the code.
 - Writes each component's starting file from what is exact in Figma, as a patch you apply, with what Figma does not say listed in the file.
@@ -472,6 +513,8 @@ Name a component the way your system does (button primary, Button Primary and pr
 ## Turn code into Figma
 
 **Coming soon** · **Why it matters:** A component that exists only in code gets a Figma home, so designers can fine-tune it and Figma and the code can be compared.
+
+[How it works](creation.md#turn-code-into-figma)
 
 - Draws a component that exists only in code as a Figma component: its props as properties and variants, its tokens as variables, its parts as layers.
 - Starts from the components the control center marks Only in the code.
@@ -482,6 +525,8 @@ Name a component the way your system does (button primary, Button Primary and pr
 ## Build from your documentation
 
 **Coming soon** · **Why it matters:** The system lives on as long as it is written down: Figma today, another tool tomorrow, built from the same files.
+
+[How it works](creation.md#build-from-your-documentation)
 
 - Builds your whole library in Figma from your written docs: collections, modes and variables, text styles, and every component with its variants, properties and bound variables.
 - Gives each component its own page, with its documentation drawn beside it.
@@ -494,6 +539,8 @@ Name a component the way your system does (button primary, Button Primary and pr
 ## Generate in Figma from a prompt
 
 **Coming soon** · **Why it matters:** A new piece of the system follows its rules from the start, drawn in Figma rather than described in a ticket.
+
+[How it works](creation.md#generate-in-figma-from-a-prompt)
 
 - The AI builds a new component from your description ("a tag like the chip"), starting from the one it is most like.
 - Reads the rest of the same sentence ("with a size XL like L", "without the icon"), and asks about any part it could not read instead of dropping it.
@@ -513,6 +560,8 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Coming soon** · **Why it matters:** The same prompt reaches the code, written the way your own components already are.
 
+[How it works](creation.md#generate-in-code-from-a-prompt)
+
 - Written the way your components already are: your framework, file layout, props, tokens and names, with nothing the system does not have.
 - Follows the construction rules read from your own code, not a general idea of how components are written.
 - Built in both from the same prompt, the two are checked against each other before anyone signs off, so they start out matching.
@@ -522,6 +571,8 @@ Name a component the way your system does (button primary, Button Primary and pr
 ## Prototype with your real components
 
 **Coming soon** · **Why it matters:** AI builds fast but invents components. This keeps it on your real system, in your product's code and in prototypes.
+
+[How it works](creation.md#prototype-with-your-real-components)
 
 *Today: the live checks run in Claude Code. Other tools get the same rules, and a check you run by hand. Prototypes are coming soon.*
 

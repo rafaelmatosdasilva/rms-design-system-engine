@@ -1,4 +1,4 @@
-// Record design decisions (decision-records.mjs chainFindings): the chain of which record overruled which, each break
+// Follow your team's activity (decision-records.mjs chainFindings): the chain of which record overruled which, each break
 // planted in a folder of records and the same folder with it mended. Read from the records alone, with no git.
 import { parseRecord, chainFindings } from '../../lib/decision-records.mjs';
 
