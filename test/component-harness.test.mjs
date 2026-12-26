@@ -158,3 +158,18 @@ test('a number is drawn with a few of different lengths, after every other optio
   assert.deepEqual(out.map((c) => c.label), ['open=true', 'step=4', 'step=8', 'count=0', 'count=10', 'count=100']);
   assert.equal(out.at(-1).give.count, 100, 'as a number');
 });
+
+test('stories refused for a moment are read again, and one that never loads is named', async () => {
+  const { drawnWithStories } = await import('../lib/component-harness.mjs');
+  const page = (answers) => { let n = 0, reloads = 0; return { get reloads() { return reloads; }, send: async (_, { expression }) => { if (/reload/.test(expression)) { reloads++; n++; return { result: { value: 1 } }; } return { result: { value: JSON.stringify(answers[Math.min(n, answers.length - 1)]) } }; } }; };
+  const refused = { '/src/Tile.stories.js': 'Failed to fetch dynamically imported module: http://127.0.0.1/src/Tile.stories.js' };
+  const once = page([refused, {}]);
+  assert.deepEqual(await drawnWithStories(once.send, 's', async () => true), { ok: true, unread: {} });
+  assert.equal(once.reloads, 1);
+  const never = page([refused]);
+  assert.deepEqual(await drawnWithStories(never.send, 's', async () => true), { ok: true, unread: refused });
+  assert.equal(never.reloads, 2, 'twice at most');
+  const own = page([{ '/src/Tile.stories.js': 'shelf is not defined' }]);
+  await drawnWithStories(own.send, 's', async () => true);
+  assert.equal(own.reloads, 0, 'a story whose own code stops is not tried again');
+});
