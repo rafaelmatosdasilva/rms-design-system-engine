@@ -218,11 +218,12 @@ test('an item drawn without its set, and a set given only words, are not blamed 
 });
 
 test('an item handed on to a method is filled with what that method reads, its lists and its kinds too', () => {
-  const src = `
-    renderRow(g, r) { switch (r.kind) { case "slide": return html\`\${r.low}\`; case "pick": return this.renderPick(g, r); } }
-    renderPick(g, r) { const o = r.choices.map((e) => ({ label: e.label })); return html\`\${r.hint}\`; }
-    renderGroup(g) { return html\`<h3>\${g.title}</h3>\${g.rows.map((e) => this.renderRow(g.id, e))}\`; }
-    render() { return html\`\${this.groups.map((e) => this.renderGroup(e))}\`; }`;
+  const src = [
+    'renderRow(g, r) { switch (r.kind) { case "slide": return html`${r.low}`; case "pick": return this.renderPick(g, r); } }',
+    'renderPick(g, r) { const o = r.choices.map((e) => ({ label: e.label })); return html`${r.hint}`; }',
+    'renderGroup(g) { return html`<h3>${g.title}</h3>${g.rows.map((e) => this.renderRow(g.id, e))}`; }',
+    'render() { return html`${this.groups.map((e) => this.renderGroup(e))}`; }',
+  ].join('\n');
   const { groups } = listSamples(src, ['groups']);
   assert.equal(groups.length, 3);
   assert.deepEqual(Object.keys(groups[0]).sort(), ['id', 'rows', 'title']);
@@ -370,7 +371,7 @@ test('an example that opens a modal leaves the others within reach, and is a mod
     const { send } = await connectCDP(browser.wsUrl), { sessionId } = await openPage(send, 'about:blank');
     const ev = async (expression) => { const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId); assert.ok(!r.exceptionDetails, r.exceptionDetails?.exception?.description); return r.result.value; };
     await ev(DEEP_QUERIES);
-    await ev(`(() => { document.body.innerHTML = ${JSON.stringify(example('acme-key', ['default', '<button id="k">Key</button>']) + example('acme-sheet', ['open=true', '<acme-sheet></acme-sheet>']))};
+    await ev(`(() => { document.body.innerHTML = atob('${Buffer.from(example('acme-key', ['default', '<button id="k">Key</button>']) + example('acme-sheet', ['open=true', '<acme-sheet></acme-sheet>'])).toString('base64')}');
       const r = document.querySelector('acme-sheet').attachShadow({ mode: 'open' }); r.innerHTML = '<dialog><button>In</button></dialog>';
       window.shutTimes = 0; const d = r.firstChild; d.addEventListener('close', () => { window.shutTimes++; }); d.showModal(); return 1; })()`);
     const reach = `(() => { const k = document.querySelector('#k'); k.focus(); const d = document.querySelector('dialog'); return [document.activeElement === k, d.open, d.matches(':modal'), window.shutTimes]; })()`;
