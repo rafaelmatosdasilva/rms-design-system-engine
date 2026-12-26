@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { playgroundFills, openAsDrawn, drawnValues, caseCode, neverGiven, propsAnswered, slotFor, iconNamed, stillControls, onElement, handedOn, unsetChoices, reachablePairs } from '../lib/playground-controls.mjs';
 import { codeControls } from '../lib/control-center-data.mjs';
-import { asCode, asideOut, pairCases, pairLimit, playgroundCases, slotMark, slotChanges, SLOT_CASE } from '../lib/component-harness.mjs';
+import { asCode, asideOut, pairCases, pairLimit, playgroundCases, slotMark, slotChanges, wordsChange, SLOT_CASE } from '../lib/component-harness.mjs';
 import { playgroundRead, playgroundLines } from '../lib/playground-check.mjs';
 
 const ICONS = ['icon-spark', 'icon-shut'];
@@ -68,8 +68,9 @@ test('what the Playground asks for beside the component\'s own cases never count
   assert.deepEqual([asked.cases[0].label, Object.keys(asked.cases[0].slots)], [SLOT_CASE, ['default', 'icon']]);
   assert.deepEqual(asked.cases.slice(1).map((c) => [c.label, Object.keys(c.slots), c.aside]), [['slot default marked', ['default'], true], ['slot icon marked', ['icon'], true], ['slot default worded', ['default'], true], ['slot icon worded', ['icon'], true]], 'each alone too');
   assert.equal(playgroundCases(cases, { slots: { default: true } }).cases.length, 2, 'one slot is already alone');
-  assert.ok(slotChanges('<li><b data-dse-slot="default"></b></li>', '<li><a>Sample text</a></li>'), 'words wrapped in a link');
-  assert.ok(!slotChanges('<li><b data-dse-slot="default"></b></li>', '<li>Sample text</li>'));
+  assert.ok(wordsChange('<li><b data-dse-slot="default" class="link"></b></li>', '<li><span class="link">Sample text</span></li>'), 'words in an element of its own');
+  assert.ok(wordsChange('<button aria-label="Shelf"><b data-dse-slot="default"></b></button>', '<button aria-label="Shelf">Sample text</button>'), 'a button that keeps its name');
+  assert.ok(!wordsChange('<li><b data-dse-slot="default"></b></li>', '<li>Sample text</li>'));
   assert.ok(!slotChanges('<b id="a">Chip</b>', '<b id="b"><span data-dse-slot="default"></span></b>'), 'only where the content goes');
   assert.ok(slotChanges('<b>Chip</b>', '<b class="with-icon"><span data-dse-slot="icon"></span>Chip</b>'), 'the component made room for it');
   const r = asideOut({ cases: { chip: [{ label: 'default', markup: '<i></i>' }] }, failed: [{ component: 'chip', case: SLOT_CASE, of: 2, why: 'x' }] }, [{ name: 'chip', cases: [...cases, ...asked.cases] }]);
