@@ -217,5 +217,7 @@ test('a word of Figma\'s that is none of the code\'s own sets nothing, and one t
   const api = { props: { align: { options: ['top-start', 'bottom-start', 'end'] }, name: { type: 'string', options: ['a', 'b'] } } };
   assert.deepEqual(asCode({ Align: 'Start', Name: 'Other' }, api), { name: 'Other' });
   assert.deepEqual(asCode({ Align: 'End' }, api), { align: 'end' });
+  assert.deepEqual(asCode({ Align: 'Start' }, api, [{ figma: 'Align', code: 'align', role: 'value', kind: 'enum', values: { Start: 'start', End: 'end' } }]), {}, 'nor one its file writes');
+  assert.deepEqual(asCode({ Align: 'End' }, api, [{ figma: 'Align', code: 'align', role: 'value', kind: 'enum', values: { Start: 'start', End: 'end' } }]), { align: 'end' });
   assert.deepEqual(asCode({ align: 'odd' }, api), { align: 'odd' }, 'a case in the code\'s own words is left as asked');
 });

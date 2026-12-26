@@ -16,7 +16,11 @@
     TKS.forEach(function (t) {
       var me = BY['t:' + (t.figma || t.var)];
       (t.aliases || []).forEach(function (a, i) {
-        if (!a) return; var to = BY['t:' + a] || BY_VAR[a]; if (!to) { me.broken = a; return; } if (to === me) return;   // an alias to a token that is not there leads nowhere
+        if (!a) return; var to = BY['t:' + a] || BY_VAR[a], val = (t.values || [])[i];
+        // A token of another Figma file (a library of raw colours): Figma still gave its value, so it is there. A node of
+        // its own, named as Figma names it, with no row in the Tokens table to open. Only one with no value leads nowhere.
+        if (!to && val != null && val !== '' && String(val) !== String(a)) to = BY['t:' + a] = { id: 't:' + a, kind: 'token', name: a, sub: '', v: '', outside: true, reads: {}, readBy: {}, how: {} };
+        if (!to) { me.broken = a; return; } if (to === me) return;
         (me.reads[to.id] = me.reads[to.id] || []).push((t.modes || [])[i] || '');
         to.readBy[me.id] = me.reads[to.id];
       });
@@ -107,6 +111,7 @@
     // when long, so its own last words stay; the Figma path is in its title (the owner's, 6 December 2026).
     var codeName = function (n) {
       if (n.kind !== 'token') return n.name;
+      if (n.outside) return n.name;   // Figma's name: this system's code has none for it
       if (n.v && window.CC_TK && CC_TK.name) { var c = CC_TK.name(n.v); if (c && c !== n.v) return c; }
       return n.name.indexOf('/') < 0 ? n.name : '--' + n.name.split('/').map(function (p) { return String(p).replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }).filter(Boolean).join('-');
     };
@@ -122,6 +127,7 @@
     var unused = function (n) { if (n.kind === 'product') return false; return n.kind === 'component' ? !(USE[n.name] || []).length : !Object.keys(n.readBy).length; };
     var tagHTML = function (n) {
       if (n.kind === 'token' && (n.broken || n.loop)) return '<span class="cc-dep-tag is-bad" title="' + esc(n.broken ? 'Points at ' + n.broken + ', which is not there' : 'Comes back to ' + n.loop) + '">Leads nowhere</span>';
+      if (n.outside) return '<span class="cc-dep-tag" title="In another Figma file, which this one reads its value from">From a library</span>';
       if (n.kind === 'product') return '<span class="cc-dep-places" title="Places these components are used in it">' + placesHTML(n.name, NOW, NOW_FIGMA) + '</span>';
       return '';
     };
@@ -134,7 +140,7 @@
     // does; a product, or a component only in Figma, has nothing to open and no arrow.
     var nodeHTML = function (n, at, pick) {
       var title = esc((n.kind === 'token' ? codeName(n) + ' · ' + n.name : n.name) + (n.kind === 'component' && !n.page ? ' · only in Figma' : ''));
-      var opens = n.kind === 'token' || (n.kind === 'component' && n.page);
+      var opens = (n.kind === 'token' && !n.outside) || (n.kind === 'component' && n.page);
       var act = at ? 'data-dep-off' : pick ? 'data-dep' : 'data-dep-lit';
       // Its actions, the page's cell actions, shown only once it is chosen or lit (the owner's, 8 December 2026: pressing a
       // node selects it, and what it can do comes with the selection, never before): a token's editor, a pencil, when it

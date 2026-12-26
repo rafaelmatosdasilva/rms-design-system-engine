@@ -243,12 +243,31 @@
   var thumbsShown = function () { return !ov.hidden || !!(CSEC && !CSEC.hidden); };
   // A component's thumbnail is its own preview, drawn small and inert, once its section has drawn it. Never with ?all:
   // the engine measures that page, and a shrunken copy would be read as the component.
+  // A row or a cell alone is no table: drawn in one, with the class the system's own table has, so its cells stand apart.
+  var TABLE_CLASS = null;
+  function inTable(e) {
+    if (!/^(TR|TD|TH|THEAD|TBODY)$/.test(e.tagName)) return e;
+    if (TABLE_CLASS === null) { TABLE_CLASS = ''; (DATA.components || []).some(function (x) { var m = /<table\b[^>]*\bclass="([^"]+)"/.exec((x.renders && x.renders[0] && x.renders[0].markup) || x.markup || ''); if (m) TABLE_CLASS = m[1]; return !!m; }); }
+    var t = document.createElement('table'), at = t; if (TABLE_CLASS) t.className = TABLE_CLASS; t.style.width = 'auto';
+    var into = function (tag) { var n = document.createElement(tag); at.appendChild(n); at = n; };
+    if (!/^(THEAD|TBODY)$/.test(e.tagName)) into(e.tagName === 'TH' || (e.tagName === 'TR' && !e.querySelector('td')) ? 'thead' : 'tbody');
+    if (/^T[DH]$/.test(e.tagName)) into('tr');
+    at.appendChild(e); return t;
+  }
   function thumbOf(c, src) {
     var at = THUMBS[cid(c.name)]; if (!at || !src || ALL) return;
     // Its ids made its own: a copy sharing the preview's ids takes the preview's labels (a checkbox's label ticks the
     // thumbnail's box, the one that comes first on the page).
-    at.innerHTML = ''; var k = src.cloneNode(true); uniqueIds(k); k.classList.add('cc-thumb-live'); k.setAttribute('inert', ''); at.appendChild(k);
+    at.innerHTML = ''; var k = inTable(src.cloneNode(true)); uniqueIds(k); k.classList.add('cc-thumb-live'); k.setAttribute('inert', ''); at.appendChild(k);
     rowThumb(cid(c.name), k);
+    // Nothing to see as it opens (a bar shown once rows are picked): the first of its cases that paints is its picture,
+    // and one that never paints says so rather than leaving its tile empty.
+    var cases = (c.renders || []).slice(1).map(function (r) { return r.markup; }).concat(Object.keys(c.slotWords || {}).map(function (n) { return c.slotWords[n]; })).filter(function (m, i, l) { return m && m !== (c.renders[0] || {}).markup && l.indexOf(m) === i; }).slice(0, 12);
+    at.__cgridNext = function () {
+      var m = cases.shift(), e = null; if (m) { try { e = inTable(baseElement(c, m)); } catch (x) {} if (!e) return at.__cgridNext(); }
+      at.innerHTML = ''; if (!e) { at.__cgridNext = null; at.innerHTML = '<span class="cc-thumb-none">Nothing to see on its own</span>'; rowThumb(cid(c.name), at.firstChild); return; }
+      e.classList.add('cc-thumb-live'); e.setAttribute('inert', ''); at.appendChild(e); rowThumb(cid(c.name), e); fitThumb(at);
+    };
     if (thumbsShown()) fitThumb(at);   // the cards hidden: fitted when their page opens (route), nothing to measure before
   }
   // Scaled to fit its card once the overview is on screen (a hidden card has no size to fit). What it draws is measured,

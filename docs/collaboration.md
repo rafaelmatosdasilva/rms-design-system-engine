@@ -189,6 +189,12 @@ Accessibility is tried while the page is built and kept in it, so the page opens
 
 The build also reads the page's own pages the way a product's are read: each one in the menu, at a phone's, a tablet's and a desktop's width, in light and dark. Three pages are read at a time, each in a window of its own, and what they find is the same as reading one after another (`DESIGN_SYSTEM_ENGINE_PAGE_TABS=1` reads them that way). A page that takes more than five seconds to open, a very large library's or on a busy computer, is read in one window. It gives that ten minutes by the clock: the page's own pages come first, then each component's, and any component page left over is named as not read. The time holds inside a page too: once it is up no further width is read, and a page read at some widths only counts as not read. The next build starts with those, the pages read longest ago first, so on a library of hundreds of components every page is read over a few builds, each of which still ends on time. The line says since when every component page has been read.
 
+Each of the page's own pages is also held to one structure, the same for every system:
+
+- **Its parts are all there, in one order.** A part is left out only when your system has nothing to show in it. If your system has motion tokens and Visuals shows no motion, the build says so.
+- **A token never says two things at once.** The token map says a token leads nowhere only when Figma gives no value for it. A token of a library, in a Figma file of its own, is drawn as one and marked From a library.
+- **Every picture on the Components page can be seen.** Each one is measured by what it draws: something to see, nothing cut, room all round, in the middle of its tile, and no button left empty. A component that shows nothing on its own says so in its tile, and the build names it apart, as no fault.
+
 ### Requests
 
 What teams ask your system for, and what your team decided. Status is what the system owes itself. Requests is what others ask it for.
@@ -640,8 +646,17 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - A scrolling box on one of the control center's own pages that keeps the wheel at its end, so the page below cannot be reached.
 - The end of one of the control center's own pages left under a bar fixed to the bottom, however far it is scrolled.
 - An error one of the control center's own pages reports as it opens.
+- A part of one of the control center's pages that is not there, though the system has something to show in it.
+- Two parts of one of the control center's pages out of the order they have on every system.
+- A part of one of the control center's pages drawn with nothing in it.
+- A token the map says leads nowhere though Figma gives its value, or one nothing uses sorted before those in use.
+- A component's picture on the Components page that shows nothing.
+- A component's picture on the Components page cut by the edge of its tile.
+- A component's picture on the Components page with too little room round it.
+- A component's picture on the Components page that sits off the middle of its tile.
+- A component's picture on the Components page with a button holding nothing, or without the words or the picture nearly all its other cases have.
 
-The last nine are read from the pages themselves. A full build (`--control-center`) opens each page its menu links to, as a person does, at a phone's, a tablet's and a desktop's width, in light and dark. Each check is first tried on a page planted with its own fault, and one that misses it is said as not proved on that run rather than read. It needs Chrome, and turning off the browser's checks of the control center (`"a11y": { "controlCenter": false }`) turns these off too.
+The last eighteen are read from the pages themselves. A full build (`--control-center`) opens each page its menu links to, as a person does, at a phone's, a tablet's and a desktop's width, in light and dark. Each check is first tried on a page planted with its own fault, and one that misses it is said as not proved on that run rather than read. It needs Chrome, and turning off the browser's checks of the control center (`"a11y": { "controlCenter": false }`) turns these off too.
 
 ## Try components in a playground
 

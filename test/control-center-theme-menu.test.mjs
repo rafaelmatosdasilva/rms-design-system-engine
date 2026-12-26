@@ -87,3 +87,17 @@ test('a system with a light and a dark has them in a menu of its own, apart from
     assert.deepEqual([await run(SYSTEM), await run(stage), (await run(CHROME_LOOK))[0]], [['Light', 'light'], ['light', '#ffffff'], 'dark']);
   });
 });
+
+test('a page written long after it was asked for has its i beside its title, never under the theme', { skip, timeout: budget(300000) }, async () => {
+  const url = themed([['Paper', 'class:t-paper', '#ffffff', '.t-paper'], ['Ink', 'class:t-ink', '#111111', '.t-ink']], 'Paper stock');
+  await withPage(url, 'light', async ({ run, until }) => {
+    // Every wait the page set is over, then its i is made again, as on a page that took longer to draw than those waits.
+    const id = await run(`(() => { const s = [...document.querySelectorAll('#cc-main > section')].find((e) => e.id !== 'status' && e.querySelector('.cc-about-btn')); return s && s.id; })()`);
+    await run(`location.hash = ${JSON.stringify(id)}`);
+    await until(`!document.getElementById(${JSON.stringify(id)}).hidden`);
+    await run(`new Promise((r) => setTimeout(r, 1600))`);
+    await run(`document.querySelector('#' + CSS.escape(${JSON.stringify(id)}) + ' .cc-about-btn').remove(); window.dispatchEvent(new Event('cc-drawn')); document.getElementById('cc-main').appendChild(document.createElement('i')).remove()`);
+    await until(`!!document.querySelector('#' + CSS.escape(${JSON.stringify(id)}) + ' .cc-about-btn')`);
+    assert.ok(await run(`document.querySelector('#' + CSS.escape(${JSON.stringify(id)}) + ' .cc-about-btn').classList.contains('cc-top-i')`), 'put beside the title as it is made');
+  });
+});
