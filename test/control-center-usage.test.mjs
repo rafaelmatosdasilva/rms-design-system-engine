@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 // many prototypes, and which components nobody uses; by product, what each one takes from the system.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { saysAt } from '../lib/usage-history.mjs';
 import { templateText } from '../lib/control-center-template.mjs';
 import { tempDir } from './helpers.mjs';
 
@@ -332,4 +333,11 @@ test('the chart has a strip for each card, only what the filters pick, in one se
   assert.deepEqual(of('components', 'own'), [['Outside', 'rebuilt']]);
   assert.deepEqual(of('all', 'rare'), [], 'not counted day by day, so no chart');
   assert.deepEqual(of('components', 'used', 'B'), [['Components', 'unchanged changed'], ['Uses', 'Shop B']]);
+});
+
+test('a style is named past any comments before it, and a long run of them never holds the build', () => {
+  const css = '.card { /* one */ /* two */ color: var(--ink); }', long = `.card { /*${'*//*'.repeat(4000)} --ink`, from = Date.now();
+  assert.equal(saysAt(css, css.indexOf('--ink')), 'Card, color');
+  saysAt(long, long.length - 5);
+  assert.ok(Date.now() - from < 2000);
 });
