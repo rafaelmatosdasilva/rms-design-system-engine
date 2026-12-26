@@ -466,6 +466,22 @@ export default { example: figma.code\`<Shelf\${figma.helpers.react.renderProp('l
   ]);
 });
 
+test('a comment after a value ends it, so its options are read whole', () => {
+  const [m] = parseConnectFile(`// url=https://www.figma.com/design/KEY/?node-id=9-3
+// component=shelf
+import figma from 'figma'
+const edge = figma.selectedInstance.getEnum('Side', {
+  Up: 'top',
+  Down: 'bottom',
+})
+
+/* A note about what follows, with (words) in it. */
+const other = 1
+export default { example: figma.html\`<acme-shelf \${edge !== 'top' ? \`edge="\${edge}"\` : ''} />\` }
+`, 'Shelf.figma.js');
+  assert.deepEqual(m.props, [{ figma: 'Side', kind: 'enum', values: { Up: 'top', Down: 'bottom' }, code: 'edge', role: 'value' }]);
+});
+
 test('a bound attribute names a variable of whoever writes it, never words to give the component', () => {
   const [m] = parseConnectFile(`// url=https://www.figma.com/design/KEY/?node-id=9-2
 // component=shelf

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { attrModeCSS, colourAttrMode, modeAxes, modeScopes, codeControls, apiView } from '../lib/control-center-data.mjs';
 import { textComponentApi, extractTypes, extractDocumented } from '../lib/component-source.mjs';
-import { codeCases, optionCases, figmaPropFor, drawnOr } from '../lib/component-harness.mjs';
+import { codeCases, optionCases, figmaPropFor, drawnOr, listsAtRest } from '../lib/component-harness.mjs';
 
 const cfg = { figma: { modes: [{ name: 'Light', cssSelector: 'root' }, { name: 'Dark', cssSelector: 'data:theme=dark' }] } };
 const THEME = ':root { --bg: #fff; --gap: 16px; }\n:root[data-theme="dark"] { --bg: #000; }\n:root[data-size="phone"] { --gap: 8px; }\n:root[data-theme="dark"][data-size="phone"] { --bg: #111; }';
@@ -105,15 +105,29 @@ test('an option only the code has is drawn under the name its control has, whate
   assert.deepEqual(codeCases({}, { props: { edge: { options: ['left', 'right'], default: 'left' } } }).map((c) => c.label), ['edge=right']);
 });
 
+test('a size Figma has for one prop is never the size of another whose name ends the same', () => {
+  const sizes = { options: ['s', 'm'], default: 'm' }, figma = { properties: { size: { type: 'VARIANT', variantOptions: ['s', 'm'] } } };
+  const cases = codeCases({ size: 'm' }, { props: { shelfSize: sizes, buttonSize: sizes } }, 9, figma, [{ role: 'value', figma: 'size', code: 'shelfSize', values: { s: 's', m: 'm' } }]);
+  assert.deepEqual(cases.map((c) => c.label), ['buttonSize=s']);
+});
+
 test('a place a slot goes is no switch, however the prop is named', () => {
   const slot = { guid: { sessionID: -1, localID: -1 } }, api = { props: { hugContent: { type: 'boolean' } } };
   assert.deepEqual(codeCases({ Content: slot }, api).map((c) => c.label), ['hugContent=true']);
   const [k] = codeControls([], apiView({ file: 'Shelf.vue', props: api.props }), { 'Content#1:2': { type: 'SLOT', defaultValue: slot } });
   assert.deepEqual([k.label, k.prop, k.default], ['hugContent', 'hugContent', false]);
+  const [z] = codeControls([], apiView({ file: 'Shelf.vue', props: { stripedBackground: { type: 'boolean' } } }), { 'Background#1:3': { type: 'INSTANCE_SWAP', defaultValue: '1:9' } });
+  assert.equal(z.label, 'stripedBackground', 'nor the component swapped in there');
 });
 
 test('a drawing that stops with an error is said as broken, never left silent', async () => {
   const r = await drawnOr(async () => { throw new TypeError('options is not iterable\nat draw'); });
   assert.deepEqual([r.broke, r.why, r.markup], [true, 'options is not iterable', {}]);
   assert.equal(await drawnOr(async () => 7), 7);
+});
+
+test('an object only another case is given is never in the code of the drawing without it', () => {
+  const given = { default: { props: { tabs: [1] } }, 'withRibbon=true': { props: { tabs: [1], ribbon: { label: 'New' } } } };
+  assert.deepEqual(listsAtRest({ tabs: [1], ribbon: { label: 'New' }, rows: [2] }, given), { tabs: [1], rows: [2] }, 'rows is in no case: nothing says it was left out');
+  assert.deepEqual(listsAtRest({ ribbon: 1 }, null), { ribbon: 1 });
 });

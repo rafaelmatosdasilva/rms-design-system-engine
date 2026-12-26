@@ -734,3 +734,23 @@ test('a Vue component that draws nothing by itself is drawn as its own story sho
   assert.match(r.markup.toast, /stays/, 'a toast is read as it opens, however long the page takes');
   assert.doesNotMatch(r.markup.hush ?? '', /Tools/, 'a bar of the project\'s own tools is no drawing');
 });
+
+test('a part that goes elsewhere late stays with its own drawing, and a switch asked for is on whatever Figma\'s state says', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = harbor('vue-late-'), C = join(dir, 'components');
+  mkdirSync(join(dir, 'src'), { recursive: true });
+  writeFileSync(join(dir, 'src', 'HbNote.vue'), '<script setup>defineProps({ word: String })</script><template><i class="anchor">at</i><teleport to="#notes"><em class="note">{{ word }}</em></teleport></template>');
+  writeFileSync(join(C, 'HbDeck.vue'), "<script setup>\nimport { defineAsyncComponent } from 'vue';\ndefineProps({ word: { type: String, default: 'one' }, open: Boolean, disabledTeleport: Boolean });\nconst Note = defineAsyncComponent(() => import('../src/HbNote.vue'));\n</script><template><teleport to=\"#notes\" :disabled=\"disabledTeleport\"><div :class=\"['deck', { open, over: !disabledTeleport }]\"><Note :word=\"word\" /></div></teleport></template>");
+  const files = { deck: 'HbDeck.vue' }, propsSnap = { deck: { nodeId: '4:2', properties: { State: { type: 'VARIANT', defaultValue: 'Rest', variantOptions: ['Rest', 'Unfolded'] } } } };
+  mkdirSync(join(dir, 'figma'), { recursive: true });
+  writeFileSync(join(dir, 'figma', 'Deck.figma.js'), "// url=https://www.figma.com/design/KEY/?node-id=4-2\n// component=hb-deck\nimport figma from 'figma'\nconst state = figma.selectedInstance.getEnum('State', { Rest: 'rest', Unfolded: 'unfolded' })\nexport default { example: figma.html`<hb-deck ${state === 'unfolded' ? 'open' : ''} />` }\n");
+  const opts = { propsSnap, locate: (n) => join(C, files[n]), chromePath: CHROME, max: 8 };
+  const r = await renderedVue(dir, {}, ['deck'], { ...opts, cases: { deck: [{ label: 'word=two', props: { word: 'two' } }] } });
+  assert.equal(r.why, undefined, r.why);
+  const of = (l) => r.cases.deck.find((c) => c.label === l)?.markup ?? '';
+  assert.match(of('default'), /note">one</, 'the note that came late is its own drawing\'s');
+  assert.doesNotMatch(of('default'), /two/);
+  assert.match(of('word=two'), /note">two</);
+  assert.match(of('open=true'), /class="deck open"/, 'asked for by the code\'s own name');
+  const bare = await renderedVue(dir, {}, ['deck'], { ...opts, onlyCases: true, cases: { deck: [{ label: 'code', bare: true, props: {} }] } });
+  assert.match(bare.cases.deck[0].markup, /class="deck"/, 'its code is drawn in place as its preview is, never over the page');
+});

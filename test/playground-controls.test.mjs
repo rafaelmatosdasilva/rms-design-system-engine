@@ -2,7 +2,7 @@
 // an icon chosen from the system's, a slot filled where the component itself puts it, and a reason for each prop left.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { playgroundFills, openAsDrawn, drawnValues, caseCode, neverGiven, propsAnswered, slotFor, iconNamed, stillControls, onElement, handedOn, unsetChoices, reachablePairs, pairsAsGiven } from '../lib/playground-controls.mjs';
+import { playgroundFills, openAsDrawn, drawnValues, caseCode, neverGiven, unsetCases, propsAnswered, slotFor, iconNamed, stillControls, onElement, handedOn, unsetChoices, reachablePairs, pairsAsGiven } from '../lib/playground-controls.mjs';
 import { codeControls } from '../lib/control-center-data.mjs';
 import { asCode, optionCases, offCases, asideOut, pairCases, pairLimit, playgroundCases, slotMark, slotChanges, wordsChange, SLOT_CASE } from '../lib/component-harness.mjs';
 import { playgroundRead, playgroundLines } from '../lib/playground-check.mjs';
@@ -364,6 +364,16 @@ test('what a choice gives beyond the props the code lists is said, and words a t
   const drawn = '<b data-dse-whole=""><span data-dse-slot="default"></span></b>';
   assert.deepEqual(playgroundFills(c, { drawn, given: { props: { children: 'Tile' } } }).fills, []);
   assert.equal(playgroundFills(c, { drawn, given: { props: { children: 'Other' } } }).fills.length, 1);
+});
+
+test('a choice Figma rests at a word the code has none for opens on nothing set, in the control and in each case', () => {
+  const k = { label: 'Mood', prop: 'tone', type: 'VARIANT', fromCode: true, inFigma: true, default: 'loud', options: [{ label: 'loud' }] }, api = { props: [{ name: 'tone', values: ['loud'] }] };
+  assert.deepEqual(neverGiven([k], api, { props: { tone: '' } }), ['Mood']);
+  assert.deepEqual(neverGiven([k], api, { props: {} }), ['Mood']);
+  assert.deepEqual(neverGiven([k], api, { props: { tone: 'loud' } }), []);
+  assert.deepEqual(neverGiven([k], { props: [{ name: 'tone', default: 'loud' }] }, { props: {} }), [], 'the code has a default of its own');
+  const renders = [{ label: 'default', props: { Mood: 'Plain' } }, { label: 'Mood=loud', props: { Mood: 'loud' } }];
+  assert.deepEqual(unsetCases(renders, [k], ['Mood'], { default: { props: { tone: '' } }, 'Mood=loud': { props: { tone: 'loud' } } }).map((r) => r.props.Mood), ['', 'loud']);
 });
 
 test('a switch only the story turns on is drawn off too', () => {
