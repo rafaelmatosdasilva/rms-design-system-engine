@@ -72,6 +72,8 @@
     });
     // Words its build put inside it so it says something (an element that holds text), as the preview has them.
     if (c.codeText && !(put || []).some(function (x) { return x.f.slot === 'default'; })) inside.push(c.codeText);
+    // The words its build put in a slot of its own (a panel's header), as the preview has them.
+    Object.keys(c.codeSlots || {}).forEach(function (n) { if (!(put || []).some(function (x) { return x.f.slot === n; })) inside.push('<span slot="' + n + '">' + attrText(c.codeSlots[n]).replace(/</g, '&lt;') + '</span>'); });
     attrs = attrs.filter(Boolean);
     var one = attrs.length ? ' ' + attrs.join(' ') : '';
     var open = '<' + api.tag + (one.length > 60 ? '\n  ' + attrs.join('\n  ') + '\n' : one);

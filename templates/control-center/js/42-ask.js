@@ -130,7 +130,7 @@
       if (!c || ((c.api || {}).props || []).length || !(c.controls || []).length) return c;
       var own = Object.create(c), api = {}; Object.keys(c.api || {}).forEach(function (k) { api[k] = c.api[k]; });
       api.props = c.controls.filter(function (x) { return x && (x.prop || x.label); }).map(function (x) {
-        var vals = (x.options || []).map(function (o) { return o && typeof o === 'object' ? o.label : o; }).filter(function (v) { return v != null; });
+        var vals = (x.options || []).map(function (o) { return o && typeof o === 'object' ? o.label : o; }).filter(function (v) { return v != null && v !== ''; });
         return { name: x.prop || x.label, type: /^bool/i.test(x.type || '') ? 'boolean' : vals.length ? vals.map(function (v) { return "'" + v + "'"; }).join(' | ') : /^text$/i.test(x.type || '') ? 'string' : String(x.type || ''), default: x.default, values: vals.length ? vals : undefined };
       });
       own.api = api; return own;

@@ -243,3 +243,11 @@ test('a swap pointed per mode keeps its token and names the colour each mode tak
   assert.equal(row.ticked, true);
   assert.match(row.words, /^no one colour passes in every mode\. Point `tag\/label`/);
 });
+
+test('a colour two tokens hold is said by the one the component\'s own styles use', async () => {
+  const { nameRecords } = await import('../lib/contrast-swaps.mjs');
+  const palette = { day: { '--chart-label': '#111111', '--color-content-default': '#111111', '--tag-content-ink': '#111111', '--color-background-default': '#111111' } };
+  const row = () => ({ issue: 'contrast', theme: 'day', component: 'tag', fg: 'rgb(17, 17, 17)', bg: 'rgb(17, 17, 17)' });
+  assert.equal(nameRecords([row()], palette, () => '.tag{color:var(--tag-content-ink)}')[0].fgToken, '--tag-content-ink');
+  assert.equal(nameRecords([row()], palette)[0].fgToken, nameRecords([row()], palette, () => '')[0].fgToken);
+});

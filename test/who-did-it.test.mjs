@@ -23,15 +23,15 @@ test('an account is never said as if it were a person', () => {
   // The host's own merge button, an app, and a project access token's bot.
   assert.equal(doneBy({ author: 'Quokka', committer: 'GitHub' }), 'Done by Quokka');
   assert.equal(doneBy({ author: 'Quokka', committer: 'web-flow' }), 'Done by Quokka');
-  assert.equal(doneBy({ author: 'renovate[bot]', committer: 'GitHub' }), 'Done by a pipeline');
-  assert.equal(doneBy({ author: 'project_412_bot_9f2c1e', committer: 'project_412_bot_9f2c1e' }), 'Done by a pipeline');
-  assert.equal(doneBy({ author: 'project_412_bot_9f2c1e', committer: 'Wombat' }), 'Done by a pipeline · pushed by Wombat');
+  assert.equal(doneBy({ author: 'renovate[bot]', committer: 'GitHub' }), 'Done by Automation');
+  assert.equal(doneBy({ author: 'project_412_bot_9f2c1e', committer: 'project_412_bot_9f2c1e' }), 'Done by Automation');
+  assert.equal(doneBy({ author: 'project_412_bot_9f2c1e', committer: 'Wombat' }), 'Done by Automation · pushed by Wombat');
 });
 
 test('a run with nobody behind it is said as what started it, never as the schedule\'s owner', () => {
-  assert.equal(doneBy({ author: 'Schedule Owner', run: { how: 'schedule' } }), 'Done by the schedule');
-  assert.equal(doneBy({ run: { how: 'trigger' } }), 'Done by a pipeline trigger');
-  assert.equal(doneBy({ run: { how: 'pipeline' } }), 'Done by a pipeline');
+  assert.equal(doneBy({ author: 'Schedule Owner', run: { how: 'schedule' } }), 'Done by Scheduled automation');
+  assert.equal(doneBy({ run: { how: 'trigger' } }), 'Done by Automation');
+  assert.equal(doneBy({ run: { how: 'pipeline' } }), 'Done by Automation');
   assert.deepEqual(runFromTrailer('schedule'), { how: 'schedule' });
   assert.deepEqual(runFromTrailer(' Schedule '), { how: 'schedule' });
   assert.equal(runFromTrailer('Quokka'), null, 'a trailer naming a person is not a run with nobody behind it');
@@ -89,7 +89,7 @@ test('History says who did each change: the author, who brought it in, or the sc
   assert.deepEqual(ranged.map((r) => r.by), ['Done by Quokka · pushed by Wombat', 'Done by Quokka']);
   // A read of Figma a schedule saved is the schedule's, never the token's bot nor whoever owns the schedule.
   const fig = figmaChangelogs(dir, { props: 'props.json' }, ['chip'], { cache: false }).chip;
-  assert.deepEqual(fig.map((r) => r.by), ['Done by the schedule', 'Done by Quokka']);
+  assert.deepEqual(fig.map((r) => r.by), ['Done by Scheduled automation', 'Done by Quokka']);
 });
 
 test('several commits, one line: every person once, in the order they worked; nobody known is null', () => {

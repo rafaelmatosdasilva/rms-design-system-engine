@@ -415,7 +415,7 @@
     var RULE_STATE = { rule: 'done', decide: 'check', fix: 'fix' };   // a check Not run counts nowhere: it has said nothing yet
     // What a side's card counts, said in its tip.
     var RULES_HOW = function (name) { return 'The rules read from ' + (name === 'Code' ? 'the code' : name) + ' that every component already follows, out of all of them.'; };
-    var sideCard = function (side, name) { return doneCard(name, RULES.filter(function (r) { return (r.side || 'figma') === side && r.status !== 'notrun'; }).map(function (r) { return { state: RULE_STATE[r.status] || 'fix' }; }), RULES_HOW(name), ['Done', 'Decide', 'Fix']); };
+    var sideCard = function (side, name) { return doneCard(name, RULES.filter(function (r) { return (r.side || 'figma') === side && r.status !== 'notrun'; }).map(function (r) { return { state: RULE_STATE[r.status] || 'fix' }; }), RULES_HOW(name), ['Done', 'Decide', 'Fix'], { rules: true }); };
     var cards = sideCard('figma', 'Figma') + sideCard('code', 'Code');
     // The table, for this page and for a component's Rules area alike: the rows given, each keeping its number in the
     // page's own list (data-cx-row), so it opens the same panel wherever it is.
@@ -615,8 +615,8 @@
   }
   // Products: every product that uses the system (product-list.mjs), the first page of Adoption (the owner's,
   // 9 December 2026: there was no place to see them, and Usage is kept for what the numbers say across the system).
-  // A row a product: the components it uses, the release it builds with and the findings in its files. A row opens its
-  // panel: what to do, then a card for each column, then its page as it opens and its folder. A prototype is never a
+  // A row a product: its theme and the release it builds with. A row opens its panel: what to do, then a card for each
+  // column, the components it uses and what stands in its files, then its page as it opens and its folder. A prototype is never a
   // product here: it has its own page.
   (function () {
     hr();   // its group's rule: Products, Prototypes, then the Requests they lead to
@@ -723,7 +723,6 @@
     var line = function (t) { return '<p class="cc-il-line">' + t + '</p>'; };
     var used = function (x) { return x.components.filter(function (c) { return !c.figmaOnly; }); };
     var releaseHTML = function (x) { var st = stateOf(x); return parDot(RELEASE[st][0], RELEASE[st][1]); };
-    var dotOnly = function (x) { var r = RELEASE[stateOf(x)]; return '<span class="pg-par-status pg-par--' + r[0] + '" title="' + esc(r[1]) + '"><span class="pg-par-sign" aria-hidden="true"></span><span class="cc-hidden-text">' + esc(r[1]) + '</span></span>'; };
     // Its files the usage counts could not read (files-read.mjs), beside every count of what it uses: a product with some
     // of them unread may use more than the page says.
     var unreadOf = function (x) { return x.reading && x.reading.unread ? plural(x.reading.unread, 'file', 'files') + ' not read' : ''; };
@@ -751,7 +750,6 @@
     // Open it, as an icon beside the arrow, on a row and on a card alike (the owner's, 9 December 2026).
     // The open icon and the arrow, one set for a row and a card alike: the row's own actions, lit as a row's are.
     var actsHTML = function (x, i) { return '<span class="cc-cell-acts">' + previewHTML(x, i) + '<span class="cc-btn cc-btn--icon" aria-hidden="true">' + USERS_ARROW + '</span></span>'; };
-    var PLAY_SVG = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M5 3.5v9l7-4.5z"/></svg>';   // play, in the page\'s outline icons
     // Its thumbnail: the picture kept of its hosted page, in the page's own mode when it was pictured in both (light and dark,
     // the page showing the one it is in) (product-hosted.mjs). A product with no hosted link: its own web page as it opens,
     // built from its source, the same way. Never a picture the product keeps of itself (a cover in its docs): those are old
@@ -767,21 +765,50 @@
       var img = function (src, k) { return '<img' + (lazy ? ' loading="lazy"' : '') + (k ? ' class="cc-prod-shot cc-prod-shot--' + k + '"' : '') + ' src="' + esc(src) + '" alt="' + esc(alt) + '">'; };
       return s.light && s.dark ? img(s.light, 'light') + img(s.dark, 'dark') : img(s.light || s.dark);
     };
-    // Open: the product itself opened in a window over the control center, the page's shared button with a play mark before its
-    // words, on a row, a card and its panel alike. Open, never Preview, since it is the product and not a picture of it (the owner's,
+    // Its picture on its stage, the same in its card and at the top of its panel.
+    var thumbCls = function (shot) { return 'cc-prod-thumb' + (shot && shot.framed ? ' cc-prod-stage' : ''); };
+    // Open: the product itself in a tab of its own, at the address it is hosted at, else at its own address on this page
+    // (?product=, 00-start.js), so it reloads, is kept and is sent like any other (the owner's, 26 December 2026). The same button as every
+    // other link on this page (linkBtn), on a row, a card and its panel alike. Open, never Preview, since it is the product and not a picture of it (the owner's,
     // 10 December 2026).
+    // One button for all that opens something here, a theme, a link, the product (the owner's, 26 December 2026): the small
+    // button, its words then its mark (the arrow, or a play mark on Open), one height and one padding wherever it is.
+    var linkBtn = function (words, href, attrs, mark) { return '<a class="cc-btn cc-btn--s cc-btn--table" href="' + esc(href) + '"' + attrs + '><span class="cc-link-words">' + esc(words) + '</span>' + (mark || LINK_GO) + '</a>'; };
     var previewHTML = function (x, i) {
-      return x.page != null ? sysButton('button', 'Open', ' data-prod-open="' + i + '" aria-label="' + esc('Open ' + x.name) + '" title="Open the app in a window"', '', null, PLAY_SVG) : '';
+      return x.url || x.page != null ? linkBtn('Open', x.url || '?product=' + encodeURIComponent(x.key), ' target="_blank" rel="noopener" data-prod-open="' + i + '" aria-label="' + esc('Open ' + x.name + ' in a new tab') + '" title="Open the app in a new tab"', PLAY_SVG.replace('cc-link-mark', 'cc-link-go')) : '';
     };
     // When its own code last changed, said as every date on the page is (the owner's, 10 December 2026: the table's last column).
     var updatedHTML = function (x) { return x.updated ? esc(dayShort(x.updated)) : '<span class="pg-dim">Not known</span>'; };
+    var THEMED = LIST.some(function (x) { return x.usesTheme; });   // a system with one theme has none to name
+    // A theme by its name, a link to the system drawn in it (Visuals, with that theme chosen). One the system does not have
+    // (a name only products.json says) is its name alone.
+    var themeKeyOf = function (n) {
+      if (n === 'Standard') return 'default';
+      var all = (DATA.brands && DATA.brands.list) || [], hit = all.filter(function (b) { var up = b.parent && all.filter(function (p) { return p.key === b.parent || p.name === b.parent; })[0]; return (up ? up.name + ' · ' + b.name : b.name) === n; })[0];
+      return hit ? hit.key : null;
+    };
+    var themesHTML = function (x) {
+      return '<span class="cc-il-codes">' + x.usesTheme.names.map(function (n) {
+        var k = themeKeyOf(n);
+        return k ? linkBtn(n, '?brand=' + encodeURIComponent(k) + '#identity', ' data-prod-theme="' + esc(k) + '" aria-label="' + esc('See the ' + n + ' theme') + '"') : esc(n);
+      }).join('') + '</span>';
+    };
+    var openTheme = function (e) {
+      var a = e.target.closest('[data-prod-theme]'), c = window.CC && window.CC.brandChoice; if (!a || !c || e.metaKey || e.ctrlKey || e.shiftKey) return;   // the link itself, in a tab of its own when asked
+      e.preventDefault();
+      c.select.value = a.getAttribute('data-prod-theme') === 'default' ? '' : a.getAttribute('data-prod-theme');
+      c.select.dispatchEvent(new Event('change'));
+      var m = document.getElementById('cc-prod-panel'); if (m && !m.hidden) m._shut();
+      location.hash = '#identity';
+    };
+    document.addEventListener('click', openTheme);   // the page's and its panel's
     var rowHTML = function (x, i) {
-      var n = used(x).length;
       return '<tr class="cc-row-open" tabindex="0" data-prod-row="' + i + '" data-chip="' + stateOf(x) + '"><td><strong>' + esc(x.name) + '</strong></td>' +
-        '<td>' + (n ? esc(plural(n, 'component', 'components')) : '<span class="pg-dim">None found</span>') + (unreadOf(x) ? '<br><span class="pg-dim">' + esc(unreadOf(x)) + '</span>' : '') + (ownOf(x) ? '<br><span class="pg-dim">' + esc(ownOf(x)) + '</span>' : '') + '</td>' +
+        (THEMED ? '<td>' + (x.usesTheme ? themesHTML(x) : '<span class="pg-dim">Not known</span>') + '</td>' : '') +
         '<td>' + releaseHTML(x) + '</td>' +
-        '<td>' + (x.findings ? esc(plural(x.findings, 'finding', 'findings')) : '<span class="pg-dim">None</span>') + '</td>' +
         '<td>' + versionHTML(x) + '</td>' +
+        // What stands in its files (findings, its own versions, files not read) and how many components it uses are its
+        // panel's to say: the list is no audit (the owner's, 26 December 2026).
         '<td>' + updatedHTML(x) + '</td>' +
         '<td class="cc-row-go">' + actsHTML(x, i) + '</td></tr>';
     };
@@ -800,6 +827,10 @@
     };
     // Whether the theme a product carries is behind the system's (product-theme.mjs), in the page's own words: counts and the first
     // names, and what it means for a person. Said only for a product that has a copy and a theme of its own.
+    var usesThemeLine = function (x) {
+      var t = x.usesTheme; if (!t) return THEMED ? line(esc('Which of the system\'s themes it uses is not known. Write it as theme beside its repository in products.json.')) : '';
+      return themesHTML(x) + line(esc(t.from === 'values' ? 'Told by the values it was built with.' : t.from === 'code' ? 'Named in its code.' : 'Written in products.json.'));
+    };
     var themeLines = function (x) {
       var t = x.theme; if (!t) return '';
       var out = [], behind = t.behind.count + t.renamed.count;
@@ -843,52 +874,40 @@
       if (h.state === 'unpictured') return line(esc('The page answered but could not be pictured.' + (kept || ' There is no picture of it yet.')));
       return line(esc('Its hosted page has not been pictured yet. The next full build of the control center takes it.'));
     };
+    // Everywhere else it lives (product-links.mjs): its repository, a store, its documentation, each a link to it by name.
+    var linksHTML = function (x) {
+      var l = x.links || (x.href ? [{ name: 'Repository', url: x.href }] : []);
+      return l.length ? '<span class="cc-il-codes">' + l.map(function (k) { return linkBtn(k.name, k.url, ' target="_blank" rel="noopener" title="' + esc(k.url) + '" data-prod-link'); }).join('') + '</span>' : '';
+    };
     var panel = function (i, from) {
       var x = LIST[i]; if (!x) return;
       var m = panelShell('cc-prod-panel', 'Products'); m._key = 'prod:' + x.key;
       var card = panelCard, comps = used(x), byHand = x.components.filter(function (c) { return c.figmaOnly; });
       var todo = (x.behind ? line(esc('Move it from ' + x.uses + ' to ' + x.latest + '.' + upgradeSays(x))) : '') + readFixes(x);
-      // The product itself, by the same Open button as its card and row, first under its name and no picture of it (the
-      // owner's, 10 December 2026).
+      // Its picture first, right under its name, the one its card shows (the owner's, 26 December 2026), then the product
+      // itself, by the same Open button as its card and row (the owner's, 10 December 2026). With no picture, Open leads.
       // What it is in its own words (its README's tagline and opening, product-list.mjs), under Open (the owner's, 10 December 2026).
-      var body = (x.page != null ? '<p class="cc-prod-panel-open">' + previewHTML(x, i) + '</p>' : '') + (x.url ? '<p class="cc-prod-panel-open">' + sysButton('a', 'Open prototype', ' href="' + esc(x.url) + '" target="_blank" rel="noopener" data-prod-prototype', '', null, PLAY_SVG) + '</p>' : '') + (x.about ? card('About', (x.about.line ? '<p class="cc-il-line"><strong>' + esc(x.about.line) + '</strong></p>' : '') + (x.about.text ? line(esc(x.about.text)) : '')) : '') + card('What to do', todo)
+      var shot = shotOf(x);
+      var body = (shot ? '<div class="cc-cgrid-stage cc-prod-panel-thumb ' + thumbCls(shot) + '" aria-hidden="true">' + shotHTML(shot, '') + '</div>' : '') + (previewHTML(x, i) ? '<p class="cc-prod-panel-open">' + previewHTML(x, i) + '</p>' : '') + (x.about ? card('About', (x.about.line ? '<p class="cc-il-line"><strong>' + esc(x.about.line) + '</strong></p>' : '') + (x.about.text ? line(esc(x.about.text)) : '')) : '')
+        + card('Links', linksHTML(x)) + card('What to do', todo)
         + card('What the upgrade changes', upgradeLines(x))
         + card('Components', (comps.length ? namePills(comps.map(function (c) { return c.name; }), 'data-prod-comp') + line(esc(comps.some(function (c) { return c.copied; }) ? 'Most used first. Those copied from the system\'s files are in the list too.' : 'Most used first, by the places its code puts each.')) : x.upgrade && (x.upgrade.touched || x.upgrade.unsure) ? '' : line(esc(unreadOf(x) ? 'None found in the files that were read.' : 'Its code uses none of the system\'s components.'))) + readLine(x))
         + card('Files not read' + (unreadOf(x) ? ' (' + x.reading.unread + ')' : ''), readCard(x))
         + ownVersionsCard(ownVersions(x))
         + card('Copy of the system', copyLines(x))
-        + card('Theme', themeLines(x))
+        + card('Theme', usesThemeLine(x) + themeLines(x))
         + card('Built by hand', byHand.length ? namePills(byHand.map(function (c) { return c.name; }), 'data-prod-comp') + line(esc('Its screens use these in Figma, but its code draws its own.')) : '')
         + card('Thumbnail', hostedLines(x))
         + card('Release', line(releaseHTML(x)))
         + card('Findings', x.findings ? line(esc(plural(x.findings, 'finding stands', 'findings stand') + ' in its files, from the edits checked there.')) : '')
         + card('Version', line(versionHTML(x)) + (x.uses || x.copy ? '' : line(esc('Its package.json names no release of the system.'))))
-        + card('Last updated', line(updatedHTML(x)))
-        + (x.href ? card('Link', line('<a href="' + esc(x.href) + '" target="_blank" rel="noopener">' + esc(x.href) + '</a>')) : '');
+        + card('Last updated', line(updatedHTML(x)));
       m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: ['Products'], title: x.name, body: body });
       m.querySelector('.cc-row-detail').addEventListener('click', function (e) {
-        var o = e.target.closest('[data-prod-open]'); if (o) { e.preventDefault(); openWindow(x); return; }
         // A component's chip opens that component's page in the side panel, as a name does on Decisions.
         var c = e.target.closest('[data-prod-comp]'); if (c) { e.preventDefault(); openComponentPanel(c.getAttribute('data-prod-comp'), '#' + cid(c.getAttribute('data-prod-comp')), '', '', c); }
       });
       panelShow(m, from);
-    };
-    // A product opened in a window over the control center (the owner's, 9 December 2026): nothing around it but one
-    // close button, from its card, its row and its panel alike. Never a tab or another window, whose bars show the
-    // address. Its page runs in a frame of its own, sandboxed: its scripts run, nothing of this page is theirs. Esc closes.
-    var openWindow = function (x) {
-      if (x.page == null) return;
-      var d = document.createElement('dialog'); d.className = 'cc-dialog cc-dialog--app'; d.setAttribute('aria-label', x.name);
-      d.innerHTML = '<button type="button" class="cc-btn cc-btn--icon cc-app-close" aria-label="' + esc('Close ' + x.name) + '" title="Close">' + CLOSE_X_SVG + '</button>';
-      d.addEventListener('close', function () { d.remove(); });
-      d.querySelector('.cc-app-close').addEventListener('click', function () { d.close(); });
-      document.body.appendChild(d); d.showModal();
-      var go = function () {
-        if (!x.page) { d.close(); return; }
-        var f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-scripts allow-forms allow-popups allow-downloads'); f.title = x.name; f.srcdoc = x.page;
-        d.insertBefore(f, d.firstChild);
-      };
-      if (!needLater('productPages', go)) go();
     };
     // A card a product: its page as it opens, then its name, its release and its version, and its Open button.
     // A tile of the component grid (cgridItemHTML), as Components' are: its web app framed on a plain, neutral ground (the
@@ -896,18 +915,19 @@
     var cardHTML = function (x, i) {
       var shot = shotOf(x);
       return cgridItemHTML({ box: true, href: '#products?panel=' + esc(encodeURIComponent('prod:' + x.key)), cls: 'cc-prod-card', attrs: ' data-prod-card="' + i + '" data-name="' + esc(x.name.toLowerCase()) + '"',
-        stageCls: 'cc-prod-thumb' + (shot && shot.framed ? ' cc-prod-stage' : ''), stageAttrs: ' aria-hidden="true"', stage: shot ? shotHTML(shot, '') : '',
+        stageCls: thumbCls(shot), stageAttrs: ' aria-hidden="true"', stage: shot ? shotHTML(shot, '') : '',
         name: esc(x.name),
-        // One quiet line (the owner's, 9 December 2026): its release's dot, its words kept for the ear and the pointer, then its version.
-        after: '<p class="cc-prod-meta">' + dotOnly(x) + ' ' + releaseTag(x.uses, true) + ' <span class="pg-dim">' + esc([/\d/.test(x.uses || '') ? null : x.uses || (ownOf(x) ? 'Release not known' : null), x.findings ? plural(x.findings, 'finding', 'findings') : null, unreadOf(x) || null, ownOf(x) || null].filter(Boolean).join(' · ')) + '</span></p>'
+        // One quiet line (the owner's, 9 December 2026): its version. Whether it is up to date is the table's and the panel's to say (26 December 2026).
+        // On a component's own page, which versions of that component it has of its own is what the card is there for.
+        after: '<p class="cc-prod-meta">' + releaseTag(x.uses, true) + ' <span class="pg-dim">' + esc([x.usesTheme ? x.usesTheme.names.join(' · ') + (x.usesTheme.names.length > 1 ? ' themes' : ' theme') : null, /\d/.test(x.uses || '') ? null : x.uses || (ownOf(x) ? 'Release not known' : null), comp ? ownOf(x) || null : null].filter(Boolean).join(' · ')) + '</span></p>'
           // Open over its picture's lower right corner, apart from the name's arrow (the owner's, 10 December 2026).
-          + (x.page != null ? '<p class="cc-prod-preview">' + previewHTML(x, i) + '</p>' : '') });
+          + (previewHTML(x, i) ? '<p class="cc-prod-preview">' + previewHTML(x, i) + '</p>' : '') });
     };
-    sec.insertAdjacentHTML('beforeend', '<div class="pg-par-card cc-prod-tablecard"><div class="pg-par-scroll"><table class="pg-par-table cc-issues cc-prod-table"><thead><tr><th>Product</th><th>Components</th><th>Release</th><th>Findings</th><th>Version</th><th>Last updated</th><th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>' + LIST.map(rowHTML).join('') + '</tbody></table></div></div>'
+    sec.insertAdjacentHTML('beforeend', '<div class="pg-par-card cc-prod-tablecard"><div class="pg-par-scroll"><table class="pg-par-table cc-issues cc-prod-table"><thead><tr><th>Product</th>' + (THEMED ? '<th>Theme</th>' : '') + '<th>Release</th><th>Version</th><th>Last updated</th><th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>' + LIST.map(rowHTML).join('') + '</tbody></table></div></div>'
       + '<div class="cc-card-grid cc-cgrid cc-prod-grid">' + LIST.map(cardHTML).join('') + '</div>');   // the component grid, as Components'
     var open = function (tr) { if (tr) panel(+tr.getAttribute('data-prod-row'), tr); };
     sec.addEventListener('click', function (e) {
-      var opener = e.target.closest('[data-prod-open]'); if (opener) { e.preventDefault(); openWindow(LIST[+opener.getAttribute('data-prod-open')]); return; }
+      if (e.target.closest('[data-prod-open]')) return;   // a link, to the product's own address
       var card = e.target.closest('[data-prod-card]'); if (card) { e.preventDefault(); panel(+card.getAttribute('data-prod-card'), card); return; }
       if (e.target.closest('a, button')) return; open(e.target.closest('tr[data-prod-row]'));
     });
@@ -1224,7 +1244,7 @@
   // day by day, then every component, product and token in one table, what nobody uses, and each value left to fix
   // (the owner's, 23 December 2026).
   (function () {
-    hr(); foundationLink('voice'); section('voice', 'Brand', 'Voice', null).insertAdjacentHTML('beforeend', soonPage('voice', 'How your brand speaks', ['Copy read|Every text in Figma and the code', 'Voice drawn|How it sounds, on the same scale', 'Drift shown|Where a text sounds like someone else'], 'The words your products use, read as your colours and type are, so your team sees if they all sound like one brand.')); hr(); navLink('usage');
+    hr(); foundationLink('voice'); section('voice', 'Brand', 'Voice', null).insertAdjacentHTML('beforeend', soonPage('voice', 'How your brand speaks', ['Copy read|Every text in ' + (DATA.noFigma ? 'the code' : 'Figma and the code'), 'Voice drawn|How it sounds, on the same scale', 'Drift shown|Where a text sounds like someone else'], 'The words your products use, read as your colours and type are, so your team sees if they all sound like one brand.')); hr(); navLink('usage');
     var sec = section('usage', 'Adoption', 'Usage', '');
     var T = usageTables(COMPONENTS, DATA.showroom), COMP = T.comps;
     var NOW = DATA.usageNow || null, OVER = DATA.usageOverTime && (DATA.usageOverTime.days || []).length > 1 ? DATA.usageOverTime : null;
@@ -2186,7 +2206,9 @@
     // under two names on the page (an account's qa.lead, the QA Lead it signs with) is said by the name they sign
     // with. A row nobody is known for leaves it empty.
     var nameKey = function (n) { return String(n).toLowerCase().replace(/[._-]+/g, ' ').replace(/\s+/g, ' ').trim(); };
-    var namesOf = function (b) { return String(b || '').replace(/^Done by /, '').split(', ').map(function (n) { return n.trim(); }).filter(Boolean); };
+    // What no person did is said in words anyone knows, one a page kept from before ("a pipeline", "the schedule") too.
+    var AUTO = { 'a pipeline': 'Automation', 'a pipeline trigger': 'Automation', 'the pipeline': 'Automation', 'the trigger': 'Automation', 'the schedule': 'Scheduled automation' };
+    var namesOf = function (b) { return String(b || '').replace(/^Done by /, '').split(', ').map(function (n) { return n.replace(/^[^·]+?(?= · |$)/, function (w) { return Object.hasOwn(AUTO, w) ? AUTO[w] : w; }); }).map(function (n) { return n.trim(); }).filter(Boolean); };
     var signed = {};
     var learn = function (b) { namesOf(b).forEach(function (n) { n.split(' · pushed by ').forEach(function (p) { var k = nameKey(p); if (!signed[k] || (!/\s/.test(signed[k]) && /\s/.test(p))) signed[k] = p; }); }); };
     var whoList = function (bys) {
@@ -3505,7 +3527,7 @@
     doneCards(ilSec, srcWords.map(function (w) { return doneCard(w, rows.filter(function (p) { return (!p._part || p._part === p._parts[0]) && ilSourceWords(p).indexOf(w) >= 0; }).map(function (p) { return { state: srcState(p, w) }; }), 'The pages documented in ' + (w === 'Figma' ? w : 'the ' + w.toLowerCase()) + ' with nothing left to write there, out of all of them.', ['Done', 'Review', 'Missing']); }).join(''));
     };
   }
-  if (!document.getElementById('documentation')) emptyPage('documentation', null, 'System', 'Documentation', 'No documentation yet', 'How to use each component, read from Figma and the code, shows here once a component is in both.', null);
+  if (!document.getElementById('documentation')) emptyPage('documentation', null, 'System', 'Documentation', 'No documentation yet', DATA.noFigma ? 'How to use each component shows here once your intent layer says it.' : 'How to use each component, read from Figma and the code, shows here once a component is in both.', null);
   // Decisions: what the team decided, read as answers rather than as dated rows of Activity (DATA.decisions, decisions.mjs).
   // Each one is one of four kinds a person reads: a Choice (we do it this way), Ruled out (we don't do this), an
   // Exception (it differs on purpose, or for now) or Confirmed (checked, still holds). A rule or a proposal found from

@@ -63,3 +63,16 @@ test('no look of the whole page goes by a state deep inside it', () => {
     .filter((l) => /(^|[\s,}])(html|body|:root|\.cc-main|\.cc-layout|#cc-main)[^\s{,]*:has\([^{]*(\[aria-|\.is-open)/.test(l.text)));
   assert.deepEqual(found.map((l) => l.at), [], 'set a class as the state changes (38-b-the-top-line.js)');
 });
+
+// The page's script is one scope across most of its files: a second function of a name silently takes the first one's
+// place. A file wrapped in a scope of its own (the Ask panel's) counts apart.
+test('no two functions of one scope of the page\'s script share a name, whichever file each is in', () => {
+  const twice = []; let seen = new Map();
+  for (const f of readdirSync(DIR).filter((x) => x.endsWith('.js')).sort()) for (const line of readFileSync(join(DIR, f), 'utf8').split('\n')) {
+    if (/^\(function\b/.test(line)) seen = new Map();
+    const name = /^ {2}function ([\w$]+)\(/.exec(line)?.[1]; if (!name) continue;
+    if (seen.has(name)) twice.push(`${name}: ${seen.get(name)} and ${f}`);
+    seen.set(name, f);
+  }
+  assert.deepEqual(twice, []);
+});

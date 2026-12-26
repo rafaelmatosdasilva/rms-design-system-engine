@@ -172,7 +172,8 @@
   var pressed = function () { document.documentElement.classList.toggle('cc-about-on', !!(dock && dock.classList.contains('is-open'))); Array.prototype.forEach.call(document.querySelectorAll('.cc-about-btn'), function (x) { x.setAttribute('aria-expanded', String(!!(dock && dock.classList.contains('is-open')))); }); };
   var closeDock = function () { if (!dock || !dock.classList.contains('is-open')) return; var had = dock.contains(document.activeElement), from = dockSec; dock.classList.remove('is-open'); dock.setAttribute('aria-hidden', 'true'); dockSec = null; pressed();
     // The Info button was gone while the panel was open: focus goes back to it, the page left where it was
-    if (had && from) { var ib = (from.closest('.cc-section') || from).querySelector('.cc-about-btn') || document.querySelector('.cc-main .cc-about-btn'); if (ib) ib.focus({ preventScroll: true }); } };
+    if (had && from) { var ib = (from.closest('.cc-section') || from).querySelector('.cc-about-btn') || document.querySelector('.cc-main .cc-about-btn'); if (!ib || !ib.offsetParent) ib = document.querySelector('.cc-more-ctl [data-menu-open]') || ib;   // on a phone it is in the More menu
+      if (ib) ib.focus({ preventScroll: true }); } };
   var showDock = function (page, sec) {
     if (!dock) {
       dock = document.createElement('aside'); dock.className = 'cc-about-dock'; dock.setAttribute('aria-label', 'About this page'); dock.setAttribute('aria-hidden', 'true');
@@ -274,7 +275,7 @@
     var sec = shownSec(); if (!sec) return;
     if (!tt || tt.sec !== sec || !tt.h.isConnected || !tt.words.isConnected) { tt = scalingOf(sec); if (tt && window.CC && window.CC.underTitle) window.CC.underTitle(sec); }
     if (!tt) return;
-    var p = Math.min(1, Math.max(0, window.scrollY / SPAN)); if (still()) p = window.scrollY > 40 ? 1 : 0;
+    var p = Math.min(1, Math.max(0, window.scrollY / SPAN)); if (still()) p = window.scrollY > 40 ? 1 : 0; if (window.innerWidth <= 1100) p = 0;   // a smaller screen's title is small from the start, beside the menu button (16-the-top-line.css)
     var k = 1 + (tt.small.fs / tt.big.fs - 1) * p;
     tt.words.style.transform = k === 1 ? '' : 'scale(' + k.toFixed(4) + ')';
     tt.acts.forEach(function (a) { a.style.transition = 'none'; a.style.opacity = String(1 - p); a.style.visibility = p >= 1 ? 'hidden' : 'visible'; a.style.pointerEvents = p > 0.5 ? 'none' : ''; });

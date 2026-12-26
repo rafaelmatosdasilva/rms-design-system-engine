@@ -25,11 +25,9 @@ html:not(.cc-top-theme) .cc-controlbar .cc-brand-ctl { display: none; }
 /* The note of a check that runs: at the foot, never in the line */
 .cc-controlbar > .cc-running:not([hidden]):not(#cc-none):not(#cc-none-2) { position: fixed; left: calc(var(--cc-top-l, 0px) + 16px); right: 16px; bottom: 16px; width: fit-content; max-width: 560px; padding: var(--cc-space-m) var(--cc-space-l); margin: 0; background: var(--cc-bg); border: var(--cc-line); border-radius: var(--cc-radius); box-sizing: border-box; }
 @media (max-width: 1100px) {
-  .cc-controlbar.cc-controlbar:not(#cc-none):not(#cc-none-2) { margin: calc(var(--cc-space-xl) + var(--cc-space-xs)) 0 calc(var(--cc-space-xxl) + var(--cc-space-m) + var(--cc-space-xxs) + .4px); top: 28px; }
+  .cc-controlbar.cc-controlbar:not(#cc-none):not(#cc-none-2) { margin: calc(var(--cc-space-xl) + var(--cc-space-xs)) 0 calc(-1 * (var(--cc-space-xl) + var(--cc-space-xs))); top: 28px; flex-wrap: nowrap !important; }   /* one line whatever shows: the note of a check that runs is at the foot, and never lowers the bar */
   .cc-main:not(#cc-none) { padding-top: 0; }
   .cc-controlbar #cc-menu { order: 0; margin-right: auto; }
-  .cc-title-words { translate: var(--cc-top-x, 0px) 0; }
-  .cc-top-in .cc-title-words { max-width: var(--cc-top-m); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 @media (max-width: 720px) {
   .cc-brand-ctl .cc-dd-label { display: none; }
@@ -41,7 +39,7 @@ html:not(.cc-top-theme) .cc-controlbar .cc-brand-ctl { display: none; }
   #cc-search { transition: none !important; }
 }
 @media (min-width: 1101px) {
-  .cc-section > h2 > .cc-section-actions:not(#cc-none) { translate: 0 9px; }
+  .cc-section > h2 > .cc-section-actions:not(#cc-none) { translate: 0 var(--cc-space-s); }
 }
 /* The page's line on the menu head's line: 85px both */
 @media (min-width: 1101px) {
@@ -90,12 +88,66 @@ tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-cell-acts > .cc-btn--icon
   .cc-main:not(#cc-none):not(#cc-none-2) { padding-top: calc(var(--cc-gap) - (var(--cc-space-xs) + 1.6px)); }
   .cc-main .pg-header > .pg-head:not(#cc-none):not(#cc-none-2) { margin-top: calc(-1 * var(--cc-space-m)); }
 }
+/* On a phone, one More button holds the theme, About and what the page downloads or creates (js/38-b-the-top-line.js) */
+.cc-more-ctl { display: none; }
+.cc-more-ctl .cc-select-list:not(#cc-none):not(#cc-none-2) { left: auto; right: 0; min-width: 240px; max-height: 80vh; }
+/* A group of the menu under one row that opens it: what is chosen in it said at the row's end, its items in from it */
+.cc-menu-fold > .cc-menu-now { margin-left: auto; color: var(--cc-muted); }
+.cc-menu-fold > .cc-dd-mark { margin-left: auto; flex: none; transition: transform var(--cc-fast); }
+.cc-menu-fold > .cc-menu-now + .cc-dd-mark { margin-left: 0; }
+.cc-menu-fold[aria-expanded="true"] > .cc-dd-mark { transform: rotate(180deg); }
+.cc-menu-item[data-in]:not(#cc-none) { margin-left: var(--cc-space-xl); }
+@media (prefers-reduced-motion: reduce) { .cc-menu-fold > .cc-dd-mark { transition: none; } }
+@media (max-width: 720px) {
+  .cc-top-more .cc-more-ctl { display: block; order: 3; flex: none; }
+  .cc-top-more .cc-controlbar .cc-brand-ctl, .cc-top-more .cc-in-more, .cc-top-more .cc-main .cc-top-i.cc-about-btn:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { display: none; }
+}
 @media (max-width: 1100px) {
-  .cc-main .cc-section > h2:not(#cc-none):not(#cc-none-2) { box-sizing: border-box; height: 72px !important; padding-bottom: var(--cc-space-xl) !important; margin-bottom: calc(var(--cc-space-xxs) + .5px) !important; line-height: var(--cc-space-xxl) !important; }
-  .cc-main .pg-header > .pg-head:not(#cc-none):not(#cc-none-2) { margin-top: calc(-1 * (var(--cc-space-m) + var(--cc-space-xxs) + .4px)); }
+  /* The page's label and its title start where they stay, beside the menu button and as tall as it, and nothing of them
+     moves, shrinks or leaves as the page scrolls (the owner's, 26 December 2026: gliding there read as a glitch) */
+  .cc-main { --cc-top-at: calc(var(--cc-control-h) + var(--cc-space-m)); }
+  .cc-main .cc-section > .cc-section-badge:not(#cc-none), .cc-main .pg-header > .cc-section-badge:not(#cc-none) { position: sticky; top: var(--cc-space-s); display: block; width: fit-content; height: var(--cc-space-l); margin: 0 0 0 var(--cc-top-at); white-space: nowrap; }
+  .cc-main .cc-section > h2:not(#cc-none):not(#cc-none-2) { box-sizing: border-box; display: flex; align-items: center; gap: var(--cc-space-s); height: 72px !important; margin: calc(-1 * var(--cc-space-l)) 0 var(--cc-space-xxs) !important; padding: var(--cc-space-xl) calc(var(--cc-top-w, 0px) + var(--cc-space-s)) var(--cc-space-xl) var(--cc-top-at) !important; font-size: var(--cc-xl) !important; line-height: var(--cc-space-xl) !important; }
+  .cc-main .cc-section > h2 > .cc-title-words:not(#cc-none) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cc-main .cc-section > h2 > .cc-section-actions:not(#cc-none):not(#cc-none-2) { position: static; transform: none; translate: 0 -8px; flex: none; margin-left: auto; }
+  .cc-main .pg-header > .pg-head:not(#cc-none):not(#cc-none-2) { margin-top: calc(-1 * var(--cc-space-l)); padding-top: var(--cc-space-xl); }
+  /* A component's name whole, on a second line when one is not enough */
+  .cc-main .pg-header > .pg-head > h2:not(#cc-none):not(#cc-none-2) { box-sizing: border-box; flex: 1 0 100%; padding: 0 calc(var(--cc-top-w, 0px) + var(--cc-space-s)) 0 var(--cc-top-at); font-size: var(--cc-xl); line-height: var(--cc-space-xl); transition: none; }
+  .cc-scrolled .cc-main :is(.cc-section > h2 > .cc-section-actions, .cc-about-btn:not([aria-expanded="true"]), .pg-head > .cc-btn):not(#cc-none):not(#cc-none-2) { opacity: 1; visibility: visible; pointer-events: auto; }
+  .cc-brand-ctl .cc-dd-label { display: none; }
 }
 /* Every search clears the same way: a cross in a circle, on a 32px outlined button 4px inside the field's end */
 .cc-search-field > .cc-search-clear:not([hidden]):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { display: inline-flex; align-items: center; justify-content: center; right: 4px; width: 32px; min-width: 0; height: 32px; min-height: 0; margin: 0; padding: 0; border: var(--cc-line); border-radius: var(--cc-radius-s); background: none; color: var(--cc-text); }
 .cc-search-field > .cc-search-clear:not(#cc-none):not(#cc-none-2):not(#cc-none-3):is(:hover, :focus-visible) { background: var(--cc-hover-fill); }
 .cc-search-field > .cc-search-clear:not(#cc-none):not(#cc-none-2) > svg { display: block; flex: none; width: 16px; height: 16px; margin: 0; color: inherit; opacity: 1; }
 .cc-search-field > input.cc-input:not(#cc-none):not(#cc-none-2) { padding-inline-end: calc(var(--cc-space-xxl) + var(--cc-space-m)); }
+
+/* A component's areas, more than the row has room for: an arrow where more of them are, the tabs faded out under it */
+.pg-areas > .pg-areas-more:not(#cc-none) { display: none; position: absolute; top: var(--cc-space-l); right: calc(-1 * var(--cc-space-s)); }
+.pg-areas > .pg-areas-more--back:not(#cc-none) { right: auto; left: calc(-1 * var(--cc-space-s)); }
+.pg-areas-scroll.cc-more-end ~ .pg-areas-more--on:not(#cc-none), .pg-areas-scroll.cc-more-start ~ .pg-areas-more--back:not(#cc-none) { display: inline-flex; }
+.pg-areas-scroll.cc-more-end:not(#cc-none) { mask-image: linear-gradient(to right, var(--cc-text) calc(100% - 4rem), transparent calc(100% - 1.5rem)); }
+.pg-areas-scroll.cc-more-start:not(#cc-none) { mask-image: linear-gradient(to right, transparent 1.5rem, var(--cc-text) 4rem); }
+.pg-areas-scroll.cc-more-start.cc-more-end:not(#cc-none) { mask-image: linear-gradient(to right, transparent 1.5rem, var(--cc-text) 4rem, var(--cc-text) calc(100% - 4rem), transparent calc(100% - 1.5rem)); }
+@media (max-width: 720px) {
+  .pg-areas .cc-tabs > .cc-tab:not(#cc-none):not(#cc-none-2) { padding-inline: var(--cc-space-m); }   /* closer, so the next one shows at the edge */
+}
+
+/* On a phone the view switch and the filters are one line that scrolls as one: the switch goes with it, never held back (the owner's, 26 December 2026) */
+@media (max-width: 720px) {
+  .cc-todo-head > :is(.cc-tk-filter, .cc-todo-sum):has(> .cc-view-switch):not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--cc-space-s); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; max-width: none; margin-inline: calc(-1 * var(--cc-main-pad, var(--cc-space-l))); padding: var(--cc-space-xs) var(--cc-main-pad, var(--cc-space-l)); }
+  /* It fades where more of it is, the lines over and under it whole. A menu open in it is drawn over the page, so nothing is faded then: a fade would cut it to the line's height */
+  .cc-todo-head > :is(.cc-tk-filter, .cc-todo-sum):has(> .cc-view-switch) { mask-size: 100% 100%, 100% 1px, 100% 1px; mask-position: 0 0, 0 0, 0 100%; mask-repeat: no-repeat; mask-origin: border-box; }
+  .cc-todo-head > :is(.cc-tk-filter, .cc-todo-sum):has(> .cc-view-switch).cc-more-end { mask-image: linear-gradient(to right, var(--cc-text) calc(100% - 2.5rem), transparent), linear-gradient(var(--cc-text), var(--cc-text)), linear-gradient(var(--cc-text), var(--cc-text)); }
+  .cc-todo-head > :is(.cc-tk-filter, .cc-todo-sum):has(> .cc-view-switch).cc-more-start { mask-image: linear-gradient(to right, transparent, var(--cc-text) 2.5rem), linear-gradient(var(--cc-text), var(--cc-text)), linear-gradient(var(--cc-text), var(--cc-text)); }
+  .cc-todo-head > :is(.cc-tk-filter, .cc-todo-sum):has(> .cc-view-switch).cc-more-start.cc-more-end { mask-image: linear-gradient(to right, transparent, var(--cc-text) 2.5rem, var(--cc-text) calc(100% - 2.5rem), transparent), linear-gradient(var(--cc-text), var(--cc-text)), linear-gradient(var(--cc-text), var(--cc-text)); }
+  .cc-todo-head > :is(.cc-tk-filter, .cc-todo-sum):has(> .cc-view-switch):has(.cc-chip--menu[aria-expanded="true"]):not(#cc-none) { mask-image: none; }
+  .cc-todo-head > :is(.cc-tk-filter, .cc-todo-sum):has(> .cc-view-switch)::-webkit-scrollbar { display: none; }
+  .cc-todo-head > :is(.cc-tk-filter, .cc-todo-sum):has(> .cc-view-switch) > * { flex: none; }
+  .cc-todo-head > .cc-tk-filter:has(> .cc-view-switch):not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5) { margin-inline: 0; }   /* Tokens' line is edge to edge already */
+  .cc-todo-head > :is(.cc-tk-filter, .cc-todo-sum) > .cc-view-switch ~ .cc-chips:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { flex: none; overflow: visible; max-width: none; margin: 0; padding: 0; mask-image: none; }
+}
+/* A phone's label over the title, a step smaller (the owner's, 26 December 2026) */
+@media (max-width: 720px) {
+  .cc-main :is(.cc-section, .pg-header) > .cc-section-badge:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { font-size: var(--cc-xxs); }
+}

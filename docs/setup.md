@@ -288,6 +288,8 @@ rms-design-system-engine --code-connect-draft   # a draft Code Connect file for 
 - `--baseline` needs the whole run.
 - Every option is in `reference/usage.md` (`rms-design-system-engine --reference usage`).
 
+`rms-design-system-engine --help` lists every command, each with what it does, and checks nothing.
+
 ### Figma quota
 
 A Figma seat has a limited number of API calls a day or a month.

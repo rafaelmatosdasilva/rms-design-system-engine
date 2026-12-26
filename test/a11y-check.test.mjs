@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {
   parseColor, over, effectiveBg, relLuminance, contrastRatio,
   isLargeText, aaThreshold, contrastFindings, INTERACTIVE_ROLES,
-  controlCenterTarget, A11Y_GUIDE, a11yItemLine, a11yFindingRecord, summarizeAxe,
+  controlCenterTarget, guideBeforeCode, ofTheGuide, A11Y_GUIDE, a11yItemLine, a11yFindingRecord, summarizeAxe,
   iconContrastFindings, namedByTitleOnly, SETTLE_TRANSITIONS, STATE_CLASSES, stateHeard, partSweepExpression, accountFor,
   readGradients, measureText, settlePictures,
 } from '../lib/a11y-check.mjs';
@@ -439,4 +439,17 @@ test('[axe] the pinned copy is kept under the home cache and fetched by --fetch-
   assert.equal(axeCached(home), null, 'a file that is not the pinned one does not count');
   assert.match(readFileSync(join(ENGINE, 'install.sh'), 'utf8'), /node "\$CLONE_DIR\/lib\/a11y-check\.mjs" --fetch-axe \|\| true/);
   assert.match(readFileSync(join(ENGINE, 'lib', 'audit.mjs'), 'utf8'), /'a11y-check\.mjs'\), '--fetch-axe'\]/);
+});
+
+test('building the control center of a system with no Figma file does not change what the next audit opens', () => {
+  const built = '/proj/.design-system-engine-out/control-center/index.html', here = (p) => at(p, built);
+  const page = () => `<script type="application/json" id="cc-data">${JSON.stringify({ components: [{ name: 'chip' }] })}</script>`;
+  assert.equal(guideBeforeCode({ figmaFileKey: '' }, '/proj', here, page), false, 'its components are drawn from their code, page or no page');
+  assert.equal(guideBeforeCode({ figmaFileKey: 'abc' }, '/proj', here, page), true);
+  assert.equal(guideBeforeCode({}, '/proj', () => false), false);
+});
+
+test("what is said of the control center's own page is never a finding of the system on it", () => {
+  for (const f of [{ kind: 'pagetitle', desc: 'the same title' }, { kind: 'bypass', desc: 'no skip link' }, { kind: 'tabtrap', desc: 'iframe.cc-comp-panel-frame.is-ready' }, { kind: 'zoomhidden', desc: 'zoomed to 400%: button.acme-button (hidden under div.pg-areas)' }]) assert.equal(ofTheGuide(f), true, f.desc);
+  for (const f of [{ kind: 'tabtrap', desc: 'dialog.acme-modal' }, { kind: 'contrast', desc: '.pg-preview' }, { kind: 'focushidden', desc: 'a.acme-skip' }]) assert.equal(ofTheGuide(f), false, f.desc);
 });

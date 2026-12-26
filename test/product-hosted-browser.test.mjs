@@ -1,4 +1,4 @@
-// A product's panel with a hosted link (Open prototype, the thumbnail from that page), without one but with a web page of its own
+// A product's panel with a hosted link (Open goes to it, the thumbnail from that page), without one but with a web page of its own
 // (pictured from that page as it opens, built from its source), and with neither, opened in Chrome from the
 // Products page alone refreshed onto a built page (--control-center --only products). It fails on any script or console
 // error. The hosted pages are a local server, the pictures kept by takeHosted. Invented names only (Acme).
@@ -78,22 +78,22 @@ test('in the browser: a product panel opens with no console error, with a hosted
       await until(`(function () { var p = document.querySelector('#cc-prod-panel .cc-row-detail'); return p && !document.getElementById('cc-prod-panel').hidden ? p.textContent : ''; })()`, (v) => v.includes(name) || errors.length > 0, `the panel of ${name}`);
       assert.deepEqual(errors, [], `no console error opening the panel of ${name}`);
       const text = await run(`document.querySelector('#cc-prod-panel .cc-row-detail').textContent`);
-      const link = await run(`(function () { var a = document.querySelector('#cc-prod-panel [data-prod-prototype]'); return a ? [a.getAttribute('href'), a.getAttribute('target'), a.getAttribute('rel'), a.textContent.trim()] : null; })()`);
+      const link = await run(`(function () { var a = document.querySelector('#cc-prod-panel [data-prod-open]'); return a ? [a.getAttribute('href'), a.getAttribute('target'), a.getAttribute('rel'), a.textContent.trim()] : null; })()`);
       await run(`(function () { var x = document.querySelector('#cc-prod-panel [data-panel-close]'); if (x) x.click(); })()`);
       await until(`document.getElementById('cc-prod-panel').hidden`, (v) => v === true, 'the panel closed');
       return { text, link };
     };
     const a = await panelOf('Acme Live');
-    assert.deepEqual(a.link, [live, '_blank', 'noopener', 'Open prototype'], 'Open prototype links to the hosted page');
+    assert.deepEqual(a.link, [live, '_blank', 'noopener', 'Open'], 'Open goes to the address it is hosted at');
     assert.match(a.text, /Taken from its hosted page on 5 Dec/, 'the thumbnail says where it is from');
     const d = await panelOf('Acme Down');
     assert.match(d.text, /The page did not answer: it answered 503\./, 'a page that did not answer says so');
     assert.match(d.text, /The picture kept is from 1 Dec\./, 'and the last picture stays, with its date');
     const n = await panelOf('Acme Nolink');
-    assert.equal(n.link, null, 'no link, no Open prototype');
+    assert.match(n.link[0], /^\?product=/, 'hosted nowhere, Open goes to its own address on the control center');
     assert.match(n.text, /no hosted link and no web page of its own to picture, so it has no thumbnail/, 'and the panel says why it has no thumbnail');
     const w = await panelOf('Acme Web');
-    assert.equal(w.link, null, 'no link, no Open prototype');
+    assert.match(w.link[0], /^\?product=/, 'hosted nowhere, Open goes to its own address on the control center');
     assert.match(w.text, /Taken from its own web page, built from its source\./, 'a product with no link is pictured from its own web page, and says so');
     for (const x of [a, d, n, w]) assert.doesNotMatch(x.text, /;/, 'no ";" in the page\'s own words');
     assert.deepEqual(errors, [], 'no console error opening any panel');

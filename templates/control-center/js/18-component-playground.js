@@ -51,6 +51,9 @@
   // it was put together from each option's own drawing (added), so the page can say which it shows.
   function drawFor(c, state) {
     if (!c.renders || !c.renders.length || !state) return { markup: null };
+    // A text drawn only in a case of its own (it opens empty): any words are that case, written over its sample after.
+    state = Object.assign({}, state);
+    (c.controls || []).forEach(function (k) { if (k.sample && state[k.label]) state[k.label] = k.sample; });
     var base = c.renders[0], baseRoot = rootOf(base.markup);
     if (!baseRoot) return { markup: base.markup };
     // A value is the same value however it is capitalised: Figma's Loud is the code's loud, and a case its build drew
@@ -302,9 +305,23 @@
   // Writes a text prop without wiping what else the element holds (an icon beside the words), and never adds loose
   // text to an element that has none: its part, when a show prop draws it, carries the text.
   // The innermost element whose own words are these (the label its build drew), or null.
+  // Every element under a root, those in the shadow roots its components draw into too, attached yet or still a template.
+  function deepAll(root) {
+    var out = [];
+    (function walk(n) { Array.prototype.forEach.call(n.children || [], function (k) { out.push(k); if (k.shadowRoot) walk(k.shadowRoot); if (k.tagName === 'TEMPLATE' && k.hasAttribute('shadowrootmode')) walk(k.content); walk(k); }); })({ children: [root] });
+    return out;
+  }
+  function deepHolds(root, k) { while (k && k !== root) k = k.parentNode || k.host; return !!k; }
+  // Words that are a name or a hint and never text on the screen (aria-label, placeholder): the attributes that hold them.
+  var SAID_ATTRS = ['aria-label', 'placeholder', 'title', 'alt'];
+  function saidAt(root, words) {
+    var out = [];
+    if (words) deepAll(root).forEach(function (k) { SAID_ATTRS.forEach(function (a) { if (k.getAttribute(a) === words) out.push([k, a]); }); });
+    return out;
+  }
   function wordsAt(root, words) {
     var hit = null;
-    Array.prototype.forEach.call([root].concat(Array.prototype.slice.call(root.querySelectorAll('*'))), function (k) { if (!hit || hit.contains(k)) { if ((k.textContent || '').trim() === words.trim() && words.trim()) hit = k; } });
+    deepAll(root).filter(function (k) { return !/^(STYLE|SCRIPT|TEMPLATE)$/.test(k.tagName); }).forEach(function (k) { if (!hit || hit.contains(k)) { if ((k.textContent || '').trim() === words.trim() && words.trim()) hit = k; } });
     return hit;
   }
   // Where a component its own build drew shows a text prop's default words: the element they are in, or the field whose
@@ -312,13 +329,19 @@
   // drawing shows none of it (a value while the field is empty), so nothing of it is written on another part's words.
   function drawnText(c, e, p) {
     if (!c.built || !p.prop || p.default == null || p.default === '') return null;
-    var words = String(p.default), field = Array.prototype.find.call(e.querySelectorAll('input, textarea'), function (k) { return k.getAttribute('placeholder') === words || k.getAttribute('value') === words; });
+    var words = String(p.default), field = deepAll(e).filter(function (k) { return /^(INPUT|TEXTAREA)$/.test(k.tagName); }).find(function (k) { return k.getAttribute('placeholder') === words || k.getAttribute('value') === words; });
     return (/placeholder|value/i.test(p.prop) && field) || wordsAt(e, words) || field || (p.prop === p.label ? null : false);
   }
   function setText(el, v) {
     if (!el.children.length) { el.textContent = v; return; }
     var node = Array.prototype.find.call(el.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); });
     if (node) node.textContent = v;
+  }
+  // Whether the team's Storybook can draw here: a page opened straight from its file has a browser that runs none of a
+  // Storybook kept beside it (its scripts are modules, which no file may load), so the page's own drawing shows instead.
+  function storyCanRun(base, page) {
+    if (!base) return false;
+    try { return new URL(base, page).protocol !== 'file:'; } catch (e) { return true; }
   }
   function hasPart(c, sel) { var e = baseElement(c); return partsOf(e, sel).some(function (k) { return k !== e; }); }
   // A button or link on the page is the system's own text button (DATA.ui.button, read from its markup), its label in the
@@ -342,26 +365,38 @@
   // A button that opens a menu of actions (New theme's starts, the Tokens page's downloads): the page's button, a list
   // of the page's options under it, each with its icon, and the keys a menu takes (arrows, Home, End, Enter, Escape).
   // o: { id, label, aria, lead (a mark before the words), cls (the wrapper's), btnCls, menuCls, itemCls,
-  //      items: [{ key, label, sub (a quieter line under it, as a table's status cell has), icon, title }], current() → key, onChoose(key, button) } → the wrapper
+  //      items: [{ key, label, sub (a quieter line under it, as a table's status cell has), icon, title, fold (the group it is in: { name, icon, now }), its items under one row that opens and closes them, one group open at a time }],
+  //      or a function that gives them, read each time it opens, current() → key, onChoose(key, button) } → the wrapper
   function menuButton(o) {
     var wrap = document.createElement('div'); wrap.className = 'cc-dd cc-menu-dd' + (o.cls ? ' ' + o.cls : '');
     var aria = o.aria || o.label || '';
     wrap.innerHTML = sysButton('button', o.label || '', ' data-menu-open aria-label="' + esc(aria) + '" title="' + esc(aria) + '" aria-haspopup="menu" aria-expanded="false" aria-controls="' + esc(o.id) + '"', o.btnCls || null, null, o.lead || null) +
       '<div class="cc-select-list cc-menu' + (o.menuCls ? ' ' + o.menuCls : '') + '" id="' + esc(o.id) + '" role="menu" aria-label="' + esc(aria) + '" tabindex="-1" hidden>' +
-      o.items.map(function (x, i) { return '<div class="cc-dd-option cc-menu-item' + (o.itemCls ? ' ' + o.itemCls : '') + '" role="menuitem" tabindex="-1" id="' + esc(o.id) + '-' + i + '" data-key="' + esc(x.key) + '"' + (x.title ? ' title="' + esc(x.title) + '"' : '') + '>' + (x.icon || '') + (x.sub ? '<span class="cc-menu-text"><span class="pg-par-status">' + esc(x.label) + '</span><span class="pg-par-val">' + esc(x.sub) + '</span></span>' : '<span>' + esc(x.label) + '</span>') + '</div>'; }).join('') + '</div>';
+      '</div>';
+    var its0 = function () { return typeof o.items === 'function' ? o.items() : o.items; };
+    var rows = function () { var was = ''; return its0().map(function (x, i) { var f = x.fold, head = f && f.name !== was; was = f ? f.name : ''; return (head ? '<div class="cc-dd-option cc-menu-item cc-menu-fold" role="menuitem" tabindex="-1" id="' + esc(o.id) + '-f' + i + '" aria-expanded="false" data-fold="' + esc(f.name) + '">' + (f.icon || '') + '<span>' + esc(f.name) + '</span>' + (f.now ? '<span class="cc-menu-now">' + esc(f.now) + '</span>' : '') + DD_MARK + '</div>' : '') + '<div class="cc-dd-option cc-menu-item' + (o.itemCls ? ' ' + o.itemCls : '') + '" role="menuitem" tabindex="-1" id="' + esc(o.id) + '-' + i + '" data-key="' + esc(x.key) + '"' + (f ? ' data-in="' + esc(f.name) + '" hidden' : '') + (x.title ? ' title="' + esc(x.title) + '"' : '') + '>' + (x.icon || '') + (x.sub ? '<span class="cc-menu-text"><span class="pg-par-status">' + esc(x.label) + '</span><span class="pg-par-val">' + esc(x.sub) + '</span></span>' : '<span>' + esc(x.label) + '</span>') + '</div>'; }).join(''); };
     var btn = wrap.querySelector('[data-menu-open]'), menu = wrap.querySelector('[role="menu"]'), at = 0;
+    menu.innerHTML = rows();
     if (!o.label && !o.btnCls) btn.classList.add('cc-icon-only');   // no words: the shared square button, its icon alone, its name said on pointing (Export: the owner's, 9 December 2026)
-    var items = function () { return Array.prototype.slice.call(menu.querySelectorAll('[role="menuitem"]')); };
+    var items = function () { return Array.prototype.slice.call(menu.querySelectorAll('[role="menuitem"]:not([hidden])')); };
+    // A group's row pressed: its items shown under it, any other group's put away.
+    var fold = function (h) {
+      var open = h.getAttribute('aria-expanded') !== 'true';
+      Array.prototype.forEach.call(menu.querySelectorAll('[data-fold]'), function (x) { x.setAttribute('aria-expanded', open && x === h ? 'true' : 'false'); });
+      Array.prototype.forEach.call(menu.querySelectorAll('[data-in]'), function (x) { x.hidden = !(open && x.getAttribute('data-in') === h.getAttribute('data-fold')); });
+      mark(items().indexOf(h));
+    };
     var mark = function (i) { var its = items(); at = (i + its.length) % its.length; its.forEach(function (x, k) { x.classList.toggle('is-active', k === at); }); menu.setAttribute('aria-activedescendant', its[at].id); };
     var outside = function (e) { if (!wrap.contains(e.target)) shut(false); };
     var shut = function (back) { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('mousedown', outside, true); if (back) btn.focus(); };
     var show = function () {
+      if (typeof o.items === 'function') menu.innerHTML = rows();
       menu.hidden = false; btn.setAttribute('aria-expanded', 'true');
-      var cur = o.current ? o.items.map(function (x) { return x.key; }).indexOf(o.current()) : 0;
-      items().forEach(function (x, k) { if (o.current && k === cur) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); });   // the chosen one checked (04-modes css)
+      var now = o.current ? o.current() : null, cur = o.current ? items().map(function (x) { return x.getAttribute('data-key'); }).indexOf(now) : 0;
+      Array.prototype.forEach.call(menu.querySelectorAll('[data-key]'), function (x) { if (o.current && x.getAttribute('data-key') === now) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); });   // the chosen one checked (04-modes css)
       mark(cur < 0 ? 0 : cur); menu.focus({ preventScroll: true }); document.addEventListener('mousedown', outside, true);
     };
-    var choose = function (i) { var k = items()[i].getAttribute('data-key'); shut(false); o.onChoose(k, btn); };
+    var choose = function (i) { var x = items()[i], k = x.getAttribute('data-key'); if (x.hasAttribute('data-fold')) { fold(x); return; } shut(false); o.onChoose(k, btn); };
     btn.addEventListener('click', function () { if (menu.hidden) show(); else shut(true); });
     menu.addEventListener('click', function (e) { var x = e.target.closest('[role="menuitem"]'); if (x) choose(items().indexOf(x)); });
     menu.addEventListener('mousemove', function (e) { var x = e.target.closest('[role="menuitem"]'); if (x) mark(items().indexOf(x)); });

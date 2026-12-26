@@ -357,6 +357,21 @@
   // A page opens at its top (route), a reload too: the browser puts back where the person had scrolled only once the
   // page has loaded, after the page has opened at its top, so the page keeps its own place instead.
   try { history.scrollRestoration = 'manual'; } catch (e) { /* an older browser: it keeps its own */ }
+  // A product at its own address (?product=<key>): its built page alone over the whole window, nothing of this page drawn.
+  // It runs in a frame, sandboxed: its scripts run, nothing of this page is theirs. Once hosted somewhere, it is there.
+  var prodKey = /[?&]product=([^&]*)/.exec(location.search);
+  var prodAt = prodKey && (DATA.productList || []).find(function (x) { try { return x.key === decodeURIComponent(prodKey[1]); } catch (err) { return false; } });
+  if (prodAt && prodAt.url) { location.replace(prodAt.url); return; }
+  if (prodAt && prodAt.page != null) {
+    window.stop();   // the rest of this page is never read: it is the product's window now
+    var prodShow = function () {
+      var f = document.createElement('iframe'); f.className = 'cc-product-frame'; f.title = prodAt.name;
+      f.setAttribute('sandbox', 'allow-scripts allow-forms allow-popups allow-downloads'); f.srcdoc = prodAt.page;
+      document.title = prodAt.name; html.classList.add('cc-product', 'cc-ready'); document.body.appendChild(f);
+    };
+    if (!needLater('productPages', prodShow)) prodShow();
+    return;
+  }
   // Opened in the Status page's panel (?embed): the component's page alone, no menu and no bar.
   if (/[?&]embed\b/.test(location.search)) html.classList.add('cc-embed');
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -390,28 +405,30 @@
   // with a dashed edge and faint hatching, and its top right says Out of date in a neutral tag (never a status's colour)
   // beside the page's small bordered button that reads it again, so a number from an old read never looks current and
   // never leaves the person without the way to fix it (the owner's, 22 December 2026: no bell, the cards alone say it).
-  function sourceOf(title) {
-    var S = (DATA.scanStatus && DATA.scanStatus.sources) || [], k = String(title).toLowerCase().replace(/s$/, '');
-    return S.filter(function (x) { return String(x.name).toLowerCase().replace(/s$/, '') === k; })[0] || null;
+  // reads: the source the card is counted from, its own title when none is given. A source old only for the checks that
+  // wait on a fresh scan (rulesOnly) is old on the Rules page alone.
+  function staleSource(title, reads) {
+    var S = (DATA.scanStatus && DATA.scanStatus.sources) || [], one = function (n) { return String(n).toLowerCase().replace(/s$/, ''); }, k = one((reads && reads.from) || title);
+    return S.filter(function (x) { return one(x.name) === k && x.old && (!x.rulesOnly || (reads && reads.rules)); })[0] || null;
   }
   // The tag and the button are one height and one corner (the small control's), the button the rescan mark alone, its
   // full words in its title, sending its request as every Send to your agent does. Without a request, the tag alone.
   var RESCAN_MARK = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8A5.5 5.5 0 1 1 11.9 4.1M13.5 2.5v3h-3"/></svg>';
   function outdatedFlag(src) {
-    return '<span class="cc-health-flag"><span class="cc-outdated-tag">' + esc(src.status) + '</span>'
+    return '<span class="cc-health-flag"><span class="cc-outdated-tag" title="' + esc(src.says) + '">' + esc(src.status) + '</span>'
       + (src.ask ? '<button type="button" class="cc-btn cc-btn--s cc-outdated-act" data-copy="' + esc(src.ask) + '" title="' + esc(src.act) + '" aria-label="' + esc(src.act) + '">' + RESCAN_MARK + '</button>' : '')
       + '</span>';
   }
-  function doneCard(title, items, how, words) {
+  function doneCard(title, items, how, words, reads) {
     if (!items.length) return '';
-    var src = sourceOf(title), stale = src && src.old;
+    var stale = staleSource(title, reads);
     words = words || ['Done', 'Review', 'Fix'];
     var all = { done: 0, check: 0, fix: 0 };
     items.forEach(function (x) { all[x.state]++; });
     var t = all.done + all.check + all.fix, pct = Math.floor(all.done / t * 100);   // rounded down, as the Status page's cards are: 100% is all done
     var parts = DONE_STATES.map(function (k, i) { return { cls: k, n: all[k], line: all[k] + ' ' + words[i].toLowerCase() }; });
     return '<div class="cc-health-tile cc-cx-score' + (stale ? ' is-outdated' : '') + '"><div class="cc-health-top"><p class="cc-health-label">' + esc(title) + '</p>'
-      + (stale ? outdatedFlag(src) : '')
+      + (stale ? outdatedFlag(stale) : '')
       + (how ? tipHTML(how, 'How ' + title + ' is counted') : '') + '</div>'
       + '<div class="cc-health-count"><p class="cc-health-num">' + (all.done ? '<span class="cc-health-dot" aria-hidden="true"></span>' : '') + '<span class="cc-health-pct">' + pct + '<span class="cc-health-side"><span class="cc-health-unit">%</span><span class="cc-health-out">' + esc(words[0]) + '</span></span></span></p></div>'   // beside the number its word only, as Status's Match is (the owner's, 1 December 2026)
       + boldBar(parts) + boldWords(parts.slice(1))
@@ -602,11 +619,12 @@
   var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); };
   // The size an icon's name gives it (m-close-m, close-s, s-arrow): the system's own name for that size, or ''.
   var iconSizeName = function (id) { var m = String(id).match(/^(xxs|xs|s|m|l|xl|xxl)[-_]/i) || String(id).match(/[-_](xxs|xs|s|m|l|xl|xxl)$/i); return m ? m[1].toLowerCase() : ''; };
-  // An asset in the icon sprite is not an icon: a logo, a wordmark, a map pin, an illustration. Named so, or drawn
-  // well off square (an icon may be a little wider, 26 × 24; a logo is 109 × 28, a pin 32 × 40). Assets stay off the
+  // An asset in the icon sprite is not an icon: a logo, a wordmark, an illustration, a map's own pin. Named so, or drawn
+  // well off square (an icon may be a little wider, 26 × 24; a logo is 109 × 28, a map's pin 32 × 40, while a pin in an
+  // icon's square is an icon as the others are). Assets stay off the
   // icons page and out of the icon counts.
   var isAsset = function (id) {
-    if (/(^|[-_\s])(logos?|wordmark|lockup|brandmark|illustrations?|pins?|markers?)([-_\s]|$)/i.test(id) && !iconSizeName(id)) return true;
+    if (/(^|[-_\s])(logos?|wordmark|lockup|brandmark|illustrations?)([-_\s]|$)/i.test(id) && !iconSizeName(id)) return true;
     if (/(^|[-_\s])(logos?|wordmark|lockup|brandmark)([-_\s]|$)/i.test(id)) return true;
     var el = document.getElementById(id), p = ((el && el.getAttribute('viewBox')) || '').split(/[\s,]+/).map(Number), r = p[2] > 0 && p[3] > 0 ? p[2] / p[3] : 1;
     return r > 1.2 || r < 0.85;

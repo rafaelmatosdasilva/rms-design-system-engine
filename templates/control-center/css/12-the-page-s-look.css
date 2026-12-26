@@ -1476,7 +1476,7 @@ table.cc-issues.is-picking input.cc-pick { margin: 0 var(--cc-space-s) 0 0; vert
 /* No bars behind the stage's controls: the stage's checker runs under them, top to bottom, and its buttons sit on it
    (the owner's, 8 December 2026). The column draws the checker once, so it never breaks where a bar meets the stage. */
 .pg-preview-card > .pg-preview-col:not(#cc-none):not(#cc-none-2) { --cc-checker: light-dark(color-mix(in srgb, var(--cc-stage-dark) 3.5%, transparent), color-mix(in srgb, var(--cc-stage-light) 3.5%, transparent)); background-color: light-dark(var(--cc-stage-light), var(--cc-stage-dark)); background-image: linear-gradient(45deg, var(--cc-checker) 25%, transparent 25%, transparent 75%, var(--cc-checker) 75%), linear-gradient(45deg, var(--cc-checker) 25%, transparent 25%, transparent 75%, var(--cc-checker) 75%); background-size: 16px 16px; background-position: 0 0, 8px 8px; }
-.pg-preview-card > .pg-preview-col > :is(.pg-preview, .pg-frame):not(#cc-none):not(#cc-none-2) { background: none; }
+.pg-preview-card > .pg-preview-col > :is(.pg-preview, .pg-frame, .pg-story):not(#cc-none):not(#cc-none-2) { background: none; }   /* a story's stage too: a system drawn light on a dark page has one ground, never the page's behind its story */
 .pg-preview-card .pg-stage-bar:not(#cc-none):not(#cc-none-2) { background: var(--cc-bg); box-shadow: none; border: 0; }
 /* Width on the component: a handle on each side of what is drawn, and its width in a chip under it. The box follows
    what is drawn and lets every click through to it; only the handles and the chip take the pointer. */

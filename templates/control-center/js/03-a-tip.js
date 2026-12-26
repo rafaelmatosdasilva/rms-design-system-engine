@@ -41,7 +41,6 @@
   // Slots: a dashed place with a plus, the mark of a placeholder for content (the owner's, 8 December 2026); pressed, shown.
   var SLOT_SVG = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="1.5" width="12" height="13" rx="1.5" stroke-dasharray="2.2 2"/><path d="M8 6v4M6 8h4"/></svg>';
   // Close as an X alone (the owner's, 8 December 2026): the page's icon-only button, as the Info panel's.
-  var CLOSE_X_SVG = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
   // Zoom as the theme editor's: − the value + and its reset arrow (the owner's, 8 December 2026).
   var ZOOM_IN_SVG = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>';
   var ZOOM_OUT_SVG = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 8h8"/></svg>';
