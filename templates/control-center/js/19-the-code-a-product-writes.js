@@ -63,8 +63,8 @@
     var unsaid = function (p, name) { return unsaidIn(c, state, p, name); }, governed = false;
     var inCode = function (p, name, v) {
       var cc = all.filter(function (x) { return x.role === 'value' && x.code === name && !x.event && !x.slot && low(x.figma) === low(p.label); })[0];
+      if (cc && unsaid(p, name)) return { out: true };
       if (!cc || p.fromCode) return { v: v };
-      if (unsaid(p, name)) return { out: true };
       if (cc.kind === 'enum' && !cc.values) return { none: true };
       if (p.type === 'BOOLEAN') return { v: cc.values ? (cc.values[v] == null ? v : String(cc.values[v]) === 'true') !== !!cc.negated : !!v !== !!cc.negated };
       if (!cc.values) return { v: v };

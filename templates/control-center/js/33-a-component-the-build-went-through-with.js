@@ -2417,7 +2417,7 @@ var pgSelN = 0;
       var used = !drawingVariants && !probing && !checking && cur && preview.contains(cur) ? usedState(cur) : null;
       preview.innerHTML = '';
       var inIt = fills.filter(function (f) { return put[f.label]; });
-      var drawn = drawFor(c, state, inIt.length === 1 && put[inIt[0].label] !== 'empty' && inIt[0].slot), e = baseElement(c, drawn.markup);
+      var drawn = drawFor(c, state, inIt.length === 1 && put[inIt[0].label] !== 'empty' && inIt[0].slot, inIt.length === 1 && put[inIt[0].label] === 'text'), e = baseElement(c, drawn.markup);
       preview.appendChild(e);
       attachShadows(preview);   // its own styles now, not a moment later: what follows reads where it sits (a dialog fixed to the window)
       sayMix(!!(drawn && drawn.added));
@@ -2497,10 +2497,10 @@ var pgSelN = 0;
           written.push(leaf); leaves[p.label] = leaf;
         }
       });
-      applyFills(e);
+      if (!drawn.filled) applyFills(e);
       // A control the instance named by aria-label (an icon-only button in a product) that the props now give visible
       // words: its words name it, as voice control expects (WCAG 2.5.3), so the old name goes.
-      [e].concat(Array.prototype.slice.call(e.querySelectorAll('[aria-label]'))).forEach(function (k) {
+      if (!drawn.filled) [e].concat(Array.prototype.slice.call(e.querySelectorAll('[aria-label]'))).forEach(function (k) {
         var given = k.getAttribute('aria-label'), shown = (k.textContent || '').replace(/\s+/g, ' ').trim();
         if (given && shown && /^(BUTTON|A)$/.test(k.tagName) && given.toLowerCase().indexOf(shown.toLowerCase()) < 0) k.removeAttribute('aria-label');
       });

@@ -51,8 +51,10 @@
   // it was put together from each option's own drawing (added), so the page can say which it shows.
   // slot: the one slot a person fills, when it is the only one: at rest, the component is drawn as it draws itself with
   // something there (a dialog given a footer), its own mark standing where the content goes.
-  function drawFor(c, state, slot) {
-    if (!c.renders || !c.renders.length || !state) return { markup: null };
+  // words: that content is the page's sample words, which its build drew too when it takes words its own way (filled).
+  function drawFor(c, state, slot, words) {
+    var filled = slot && words && c.slotWords && c.slotWords[slot] ? { markup: c.slotWords[slot], filled: true } : slot && c.slotAlone && c.slotAlone[slot] ? { markup: c.slotAlone[slot] } : null;
+    if (!c.renders || !c.renders.length || !state) return filled && state && (c.controls || []).every(function (k) { return String(state[k.label]) === String(k.type === 'BOOLEAN' ? !!k.default : (k.default == null ? '' : k.default)); }) ? filled : { markup: null };
     var base = c.renders[0], baseRoot = rootOf(base.markup);
     if (!baseRoot) return { markup: base.markup };
     // A value is the same value however it is capitalised: Figma's Loud is the code's loud, and a case its build drew
@@ -67,7 +69,7 @@
       })[0] || null;
     };
     var away = (c.controls || []).filter(function (k) { return !eq(at(base, k), state[k.label]); });
-    if (!away.length && slot && c.slotAlone && c.slotAlone[slot]) return { markup: c.slotAlone[slot] };
+    if (!away.length && filled) return filled;
     // The case its build drew with the most of the chosen values together (alignment centred with full width on), and
     // nothing else changed: drawn as it is, the props it does not cover added one by one as below.
     var best = null, covered = [];
