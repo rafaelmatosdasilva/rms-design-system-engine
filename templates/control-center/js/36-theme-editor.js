@@ -155,9 +155,8 @@
   // The themes the file has (its extended collections: the brands the guide's Theme choice lists), each named with the
   // theme it extends; a theme others are built on is listed too, as one can start from it.
   var THEMES = (function () {
-    var list = (CC.brands && CC.brands.list) || [], byKey = {};
-    list.forEach(function (b) { byKey[b.key] = b; });
-    return [['', 'Standard']].concat(list.map(function (b) { var up = b.parent && byKey[b.parent]; return [b.key, up ? up.name + ' · ' + b.name : b.name]; }));
+    var list = (CC.brands && CC.brands.list) || [];
+    return [''].concat(list.map(function (b) { return b.key; })).map(function (k) { return [k, CC.brands && CC.brands.nameOf ? CC.brands.nameOf(k) : 'Standard']; });
   })();
   // The main colour is the main button's fill where the system names one, as the Themes page's pictures read it: a text called
   // primary is the colour of words. Else the best token named for it.

@@ -594,6 +594,16 @@
   // view it was sent in, the grid first. Called once the page's filter line is made. The grid follows
   // the table: the cards in the rows' order, a card hidden with its row, so its filters and sorting hold for both.
   // o: { table, tableCard, grid, row: the rows' attribute, card: the cards' attribute (the same number), onGrid }
+  // A system's brands and themes, by key ('' the system's own), said the same wherever they stand: the choice beside the
+  // title, the Themes page, a product's theme. brand-tree.mjs says which theme is whose.
+  function brandGroups() { return (DATA.brands && DATA.brands.tree && DATA.brands.tree.brands) || []; }
+  function brandGroupOf(k) { return brandGroups().filter(function (g) { return (g.pick && g.key === k) || g.themes.some(function (t) { return t.key === k; }); })[0] || null; }
+  // What a theme is called where it stands alone: its brand first (Acme · Summer), and the system's own by what it is.
+  function themeName(k) {
+    if (!k) return brandGroups().length ? 'Base system' : 'Standard';
+    var g = brandGroupOf(k), b = ((DATA.brands && DATA.brands.list) || []).filter(function (x) { return x.key === k; })[0];
+    return !g ? (b ? b.name : k) : g.name + ' · ' + (g.key === k ? 'Standard' : g.themes.filter(function (t) { return t.key === k; })[0].name);
+  }
   function gridOrTable(sec, o) {
     var h2 = sec.querySelector(':scope > h2'), line = sec.querySelector(':scope > .cc-todo-head .pg-par-sum');
     var sw = viewSwitchHTML([{ v: 'grid', label: 'Grid', mark: 'bento' }, { v: 'table', label: 'Table', mark: 'table' }], 'View'), bar;
@@ -782,14 +792,10 @@
     var THEMED = LIST.some(function (x) { return x.usesTheme; });   // a system with one theme has none to name
     // A theme by its name, a link to the system drawn in it (Visuals, with that theme chosen). One the system does not have
     // (a name only products.json says) is its name alone.
-    var themeKeyOf = function (n) {
-      if (n === 'Standard') return 'default';
-      var all = (DATA.brands && DATA.brands.list) || [], hit = all.filter(function (b) { var up = b.parent && all.filter(function (p) { return p.key === b.parent || p.name === b.parent; })[0]; return (up ? up.name + ' · ' + b.name : b.name) === n; })[0];
-      return hit ? hit.key : null;
-    };
+    var themesOf = function (x) { return x.usesTheme.names.map(function (n, i) { var k = (x.usesTheme.keys || [])[i]; return { key: k, name: k == null ? n : themeName(k) }; }); };
     var themesHTML = function (x) {
-      return '<span class="cc-il-codes">' + x.usesTheme.names.map(function (n) {
-        var k = themeKeyOf(n);
+      return '<span class="cc-il-codes">' + themesOf(x).map(function (t) {
+        var n = t.name, k = t.key === '' ? 'default' : t.key;
         return k ? linkBtn(n, '?brand=' + encodeURIComponent(k) + '#identity', ' data-prod-theme="' + esc(k) + '" aria-label="' + esc('See the ' + n + ' theme') + '"') : esc(n);
       }).join('') + '</span>';
     };
@@ -921,7 +927,7 @@
         name: esc(x.name),
         // One quiet line (the owner's, 9 December 2026): its version. Whether it is up to date is the table's and the panel's to say (26 December 2026).
         // On a component's own page, which versions of that component it has of its own is what the card is there for.
-        after: '<p class="cc-prod-meta">' + releaseTag(x.uses, true) + ' <span class="pg-dim">' + esc([x.usesTheme ? x.usesTheme.names.join(' · ') + (x.usesTheme.names.length > 1 ? ' themes' : ' theme') : null, /\d/.test(x.uses || '') ? null : x.uses || (ownOf(x) ? 'Release not known' : null), comp ? ownOf(x) || null : null].filter(Boolean).join(' · ')) + '</span></p>'
+        after: '<p class="cc-prod-meta">' + releaseTag(x.uses, true) + ' <span class="pg-dim">' + esc([x.usesTheme ? themesOf(x).map(function (t) { return t.name; }).join(', ') + (x.usesTheme.names.length > 1 ? ' themes' : ' theme') : null, /\d/.test(x.uses || '') ? null : x.uses || (ownOf(x) ? 'Release not known' : null), comp ? ownOf(x) || null : null].filter(Boolean).join(' · ')) + '</span></p>'
           // Open over its picture's lower right corner, apart from the name's arrow (the owner's, 10 December 2026).
           + (previewHTML(x, i) ? '<p class="cc-prod-preview">' + previewHTML(x, i) + '</p>' : '') });
     };
