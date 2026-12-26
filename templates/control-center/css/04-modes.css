@@ -192,12 +192,16 @@
 .cc-dialog--app > .cc-app-close { position: absolute; top: 0; left: calc(100% + var(--cc-space-s)); }   /* outside the window, beside its top right corner, never over the app (the owner's, 9 December 2026) */
 .cc-decide-said .cc-agent-note { flex-basis: 100%; font-size: var(--cc-s); color: var(--cc-muted); }   /* under the agent's line, its own: what the agent will ask */
 /* A card read from an out-of-date source (00-start.js doneCard, the owner's of 22 December 2026): its colours kept, it
-   sinks into the page (the page's own background, no shadow) with a dashed edge and faint hatching, and at its top right
-   a neutral Out of date tag beside the small bordered rescan button, one height and one corner, under the card's name
-   when the card is too narrow for both on one line. */
+   sinks into the page (the page's own background, no shadow) with a dashed edge and faint hatching. Its neutral Out of
+   date tag and the small bordered rescan button, one height and one corner, are laid over the card and take no room in
+   it, so its title, number and bar stay where they are on the cards beside it (the owner's, 26 December 2026): on the
+   title's line at the right, or across the card's bottom edge when it is too narrow for both on one line. */
 .cc-health-tile.cc-cx-score.is-outdated:not(#cc-none) { border-style: dashed; box-shadow: none; background-color: var(--cc-bg); background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--cc-text) 5%, transparent) 0 1px, transparent 1px 9px); }
-.cc-cx-score.is-outdated > .cc-health-top { flex-wrap: wrap; row-gap: var(--cc-space-xs); }
-.cc-health-flag { display: inline-flex; align-items: center; gap: var(--cc-space-s); margin-left: auto; }
+.cc-cx-score.is-outdated { position: relative; container-type: inline-size; }
+.cc-health-flag { display: inline-flex; align-items: center; gap: var(--cc-space-s); margin-left: auto; margin-block: calc(var(--cc-control-h-s) / -2); }
+@container (max-width: 16.5rem) {
+  .cc-health-flag { position: absolute; bottom: 0; right: var(--cc-space-l); background: var(--cc-bg); border-radius: var(--cc-control-radius); }
+}
 .cc-outdated-tag { display: inline-flex; align-items: center; box-sizing: border-box; height: var(--cc-control-h-s); padding: 0 var(--cc-space-m); border-radius: var(--cc-control-radius); background: color-mix(in srgb, var(--cc-text) 8%, transparent); color: var(--cc-text); font-family: var(--cc-font-mono); font-size: var(--cc-xs); text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; }
 .cc-btn.cc-outdated-act:not(#cc-none) { min-width: var(--cc-control-h-s); padding: 0 calc((var(--cc-control-h-s) - var(--cc-mark) - 2px) / 2); gap: var(--cc-space-xs); justify-content: center; white-space: nowrap; }   /* square with its mark, wider while it says Copied */
 .cc-outdated-act > svg { width: var(--cc-mark); height: var(--cc-mark); margin: 0; }

@@ -97,3 +97,38 @@ test('what the cards say of each: Out of date or Up to date, the day it was read
   assert.equal(one({ figma: { scanned: '2026-11-01T00:00:00Z' } }, 'figma').act, 'Check with your agent', 'asked first whether it changed');
   assert.ok(s.sources.every((x) => ['Out of date', 'Up to date'].includes(x.status)), 'one word for a source a new read would change, whatever the reason');
 });
+
+test('a scan that kept only its day: an edit made that same day is never called a change, the file\'s version answers where it is known', () => {
+  const day = { scanned: '2026-12-20', modified: '2026-12-20T08:00:00Z' };
+  const unsure = one({ figma: day }, 'figma');
+  assert.equal(unsure.old, false, 'before the scan or after it, nobody knows');
+  assert.equal(unsure.says, 'Figma scanned 20 Dec', 'and never said to be unchanged');
+  assert.equal(one({ figma: { ...day, version: '7', versionNow: '7' } }, 'figma').says, 'Figma scanned 20 Dec, unchanged since');
+  assert.equal(one({ figma: { ...day, version: '7', versionNow: '8' } }, 'figma').old, true);
+  assert.equal(one({ figma: { ...day, modified: '2026-12-21T08:00:00Z' } }, 'figma').old, true, 'an edit on a later day is a change');
+  assert.equal(one({ figma: { scanned: '2026-12-20T07:00:00Z', modified: '2026-12-20T08:00:00Z' } }, 'figma').old, true, 'a scan with its time is compared by it');
+});
+
+test('a comparison that found nothing holds for as long as a scan does, then asks again', () => {
+  const s = (at) => one({ figma: { scanned: '2026-09-01T00:00:00Z', compared: { scanned: '2026-09-01T00:00:00Z', at, changed: false, comparable: true } } }, 'figma');
+  assert.equal(s('2026-12-20T00:00:00Z').old, false);
+  const old = s('2026-10-01T00:00:00Z');
+  assert.equal(old.old, true);
+  assert.equal(old.says, `Figma was last compared 1 Oct, more than ${STALE_DAYS} days ago (last scanned 1 Sept)`);
+  assert.equal(old.act, 'Check with your agent');
+});
+
+test('a comparison that could not match the names says nothing: the scan\'s day decides, and only a scan can tell', () => {
+  const s = (scanned) => one({ figma: { scanned, compared: { scanned, at: '2026-12-21T00:00:00Z', changed: false, comparable: false } } }, 'figma');
+  assert.equal(s('2026-12-20T00:00:00Z').says, 'Figma scanned 20 Dec');
+  const old = s('2026-09-01T00:00:00Z');
+  assert.equal(old.old, true);
+  assert.equal(old.ask, REFRESH);
+});
+
+test('checks that wait on a fresh scan make Figma old for the rules alone', () => {
+  const waits = [{ what: 'notes', rules: ['c'] }];
+  assert.equal(one({ figma: { scanned: '2026-12-20T00:00:00Z', waits } }, 'figma').rulesOnly, true);
+  assert.equal(one({ figma: { scanned: '2026-12-20T00:00:00Z', modified: '2026-12-21T00:00:00Z', waits } }, 'figma').rulesOnly, undefined, 'a real change is every card\'s');
+  assert.equal(one({ figma: { scanned: '2026-11-01T00:00:00Z', waits } }, 'figma').rulesOnly, undefined, 'and so is its age');
+});

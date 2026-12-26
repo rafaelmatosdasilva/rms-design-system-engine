@@ -45,7 +45,7 @@
 /* How many a row is measured by the page (fitTiles): the cards' size is the system's own, so no window width can say it. */
 @media (max-width: 600px) { .cc-health-tiles { grid-template-columns: minmax(0, 1fr); } }
 .cc-health-tile { border: var(--cc-line); border-radius: var(--cc-radius); box-shadow: var(--cc-shadow); background: var(--cc-a1); display: flex; flex-direction: column; gap: var(--cc-space-l); min-width: 0; }
-:root[data-cc-scheme="light"] :is(.cc-health-tile) { background: var(--cc-bg); }   /* in light mode a raised card is lighter than the page, never a shade darker */
+:root[data-cc-scheme="light"] :is(.cc-health-tile) { background: var(--cc-menu-fill); }   /* the menu's own background, a shade darker than the page, so a card stands off it (the owner's, 26 December 2026) */
 
 .cc-health-num { font-size: var(--cc-display-l); font-weight: var(--cc-heading-weight); color: var(--cc-text); font-variant-numeric: tabular-nums; }
 .cc-health-num small { font-size: var(--cc-s); font-weight: var(--cc-text-weight); color: var(--cc-muted); }
