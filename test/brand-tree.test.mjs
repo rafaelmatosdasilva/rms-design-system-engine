@@ -37,3 +37,10 @@ test('a stylesheet that imports another brand\'s is a theme of it, and the syste
 test('a theme Figma and the code put under different brands is said with both', () => {
   assert.deepEqual(parentsApart([b('Acme'), b('Summer', 'acme'), b('Mint')], [b('Acme'), b('Summer'), b('Mint')]), [{ key: 'summer', name: 'Summer', figma: 'Acme', code: null }]);
 });
+
+test('a product\'s theme is said by its key too, so a page can name it with its brand, and one the system lacks has none', async () => {
+  const { productThemes } = await import('../lib/product-brand.mjs');
+  const brands = [{ key: 'acme', name: 'Acme', parent: null }, { key: 'summer', name: 'Summer', parent: 'acme' }];
+  const of = (said) => { const t = productThemes('.', {}, '.', { brands, css: '', said }); return [t.names, t.keys]; };
+  assert.deepEqual(of(['Summer', 'standard', 'Midnight']), [['Acme · Summer', 'Standard', 'Midnight'], ['summer', '', null]]);
+});

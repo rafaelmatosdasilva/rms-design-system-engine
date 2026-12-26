@@ -336,14 +336,7 @@
       cst.textContent = '[data-brand] .cc-layout { ' + body + ' background: var(--cc-bg); min-height: 100vh; }' + (darkBody ? '\n[data-cc-scheme="dark"][data-brand] .cc-layout { ' + darkBody + ' }' : '');
       document.head.appendChild(cst);
     })();
-    var GROUPS = (BRANDS.tree && BRANDS.tree.brands) || [], groupOf = function (k) { return GROUPS.filter(function (g) { return (g.pick && g.key === k) || g.themes.some(function (t) { return t.key === k; }); })[0] || null; };
-    // What a theme is called wherever it stands alone: its brand first (Acme · Summer), and the system's own by what it is.
-    var themeName = BRANDS.nameOf = function (k) {
-      if (!k) return GROUPS.length ? 'Base system' : 'Standard';
-      var g = groupOf(k), b = brandOf(k); if (!g) return b ? b.name : k;
-      return g.name + ' · ' + (g.key === k ? 'Standard' : g.themes.filter(function (t) { return t.key === k; })[0].name);
-    };
-    BRANDS.groupOf = groupOf;
+    var GROUPS = brandGroups(); BRANDS.nameOf = themeName;
     var brandOf = function (k) { return BRANDS.list.filter(function (b) { return b.key === k; })[0] || null; };
     // A brand's own family is drawn when this computer has it, or Google Fonts serves it (asked for once); when neither
     // does, the switch says so: its components are then drawn in the fallback, not the brand's font.
@@ -386,7 +379,7 @@
       // theme is whose). A theme of no brand stands beside them.
       GROUPS.map(function (g) {
         return '<optgroup label="' + esc(g.name) + '" data-key="' + esc(g.key) + '">' + (g.pick ? [{ key: g.key }] : []).concat(g.themes).map(function (t) { return '<option value="' + esc(t.key) + '" data-full="' + esc(themeName(t.key)) + '">' + esc(t.name || 'Standard') + '</option>'; }).join('') + '</optgroup>';
-      }).join('') + BRANDS.list.filter(function (b) { return !groupOf(b.key); }).map(function (b) { return '<option value="' + esc(b.key) + '">' + esc(b.name) + '</option>'; }).join('') + '</select></span>';
+      }).join('') + BRANDS.list.filter(function (b) { return !brandGroupOf(b.key); }).map(function (b) { return '<option value="' + esc(b.key) + '">' + esc(b.name) + '</option>'; }).join('') + '</select></span>';
     var bSel = bWrap.querySelector('select');
     // Each theme's main colour before its name, once the page can say it (36-b-themes-page.js).
     bSel._swatch = function (v) { return window.CC && CC.themeColour && v !== '__ts-new' ? CC.themeColour(v) : null; };

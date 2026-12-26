@@ -88,7 +88,7 @@
   };
 
   var MORE = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><circle cx="3.5" cy="8" r="1.25"/><circle cx="8" cy="8" r="1.25"/><circle cx="12.5" cy="8" r="1.25"/></svg>';
-  var PRODUCTS = CC.products || [], usedIn = function (t) { return t.made ? [] : PRODUCTS.filter(function (p) { return p.usesTheme && p.usesTheme.names.indexOf(t.name) >= 0; }); }, KNOWN = PRODUCTS.some(function (p) { return p.usesTheme; });
+  var PRODUCTS = CC.products || [], usedIn = function (t) { return t.made ? [] : PRODUCTS.filter(function (p) { return p.usesTheme && (p.usesTheme.keys || []).indexOf(t.k) >= 0; }); }, KNOWN = PRODUCTS.some(function (p) { return p.usesTheme; });
   var pill = function (words, attrs) { return '<button type="button" class="cc-btn cc-btn--s cc-btn--table"' + attrs + '><span class="cc-link-words">' + esc(words) + '</span>' + CC.linkGo + '</button>'; };
   var changed = function (t, i) { var n = changes(t).length; return t.own ? '<span class="pg-dim">Every theme starts here</span>' : !n ? '<span class="pg-dim">None</span>' : pill(n + ' of ' + VARS.length, ' data-th-changes="' + i + '" aria-haspopup="dialog" aria-label="' + esc('See the ' + n + ' tokens ' + t.name + ' changes') + '"'); };
   var home = function (t) { return t.made ? 'Control center' : t.own ? (CC.noFigma ? 'Code' : 'Figma · Code') : CC.brands && CC.brands.file ? 'Figma' : 'Code'; };
