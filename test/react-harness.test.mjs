@@ -469,3 +469,13 @@ test('a code that leaves its content to the product is drawn with what the examp
   const got = Object.fromEntries((r.cases?.Span ?? []).map((c) => [c.label, c.markup]));
   assert.deepEqual(got, { 'as it opens': '<fieldset class="bc-span--one"><input name="from"></fieldset>', 'kind both': '<fieldset class="bc-span--both"><input name="from"><input name="to"></fieldset>' }, JSON.stringify(r.failed ?? r.why));
 });
+
+test('a dialog its story opens by its own hand is drawn closed too, by the component itself', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-closes-'), put = (n, t) => writeFileSync(join(dir, 'src', 'components', n), t);
+  put('Sheet.jsx', '/** @param {{ open?: boolean, children?: any }} props */\nexport function Sheet({ open = false, children }) { return <div className="bc-sheet" aria-hidden={!open}>{children}</div>; }');
+  put('Sheet.stories.jsx', "import { useState } from 'react';\nimport { Sheet } from './Sheet.jsx';\nexport default { component: Sheet };\nexport const Default = (args) => { const [open] = useState(true); return <Sheet {...args} open={open}><b>Atlas</b></Sheet>; };\n");
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Sheet'], { locate: locate(dir), chromePath: CHROME, max: 6, playground: { max: 0 } });
+  const of = (l) => r.cases.Sheet.find((c) => c.label === l)?.markup;
+  assert.match(r.markup.Sheet, /aria-hidden="false"/, JSON.stringify(r.failed ?? r.why));
+  assert.equal(of('open=false'), '<div class="bc-sheet" aria-hidden="true"><b>Atlas</b></div>');
+});
