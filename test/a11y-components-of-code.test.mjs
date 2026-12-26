@@ -317,6 +317,8 @@ test('words and icons in a component are read against what lies under them, and 
     part('acme-date', '.f{position:relative;width:200px;height:48px}input{width:200px;height:48px;box-sizing:border-box;background:#111;border:0}span{position:absolute;right:4px;top:12px}', `<div class="f"><input aria-label="Date"><span>${svg}</span></div>`, ''),
     part('acme-lost', 'span{display:block}', `<span>${svg}</span>`, ''),
     part('acme-shut', '.d{display:block;width:0;height:0;overflow:hidden;color:#fff}p{width:200px;margin:0}', '<div class="d"><p><slot></slot></p></div>'),
+    // Clear of the example above, whose icon it would cover where a line is less tall (another system's fonts).
+    '<div style="height:120px"></div>',
     `<div data-dse-case="knockout=true" style="background:#111"><acme-up style="display:block;margin-top:-40px;height:30px;color:#fff">Words past it</acme-up></div>`,
     `<div data-dse-case="y"><acme-mark></acme-mark></div><script>customElements.define('acme-pin',class extends HTMLElement{connectedCallback(){this.attachShadow({mode:'open'}).innerHTML='<style>.m{position:absolute;z-index:2;inset:0;background:#111}.b{position:relative;z-index:1}.c{position:relative}</style><div class="c"><i class="m"></i><div class="b"><slot></slot></div></div>'}});customElements.define('acme-mark',class extends HTMLElement{connectedCallback(){this.attachShadow({mode:'open'}).innerHTML='<acme-pin><b style="color:#111">Under a mark</b></acme-pin>'}})</script>`,
   ].join('')) });
@@ -412,7 +414,7 @@ test('an option that takes one value is drawn with it', async () => {
 test('a line set closer than its font is tall is not said to spill over, and text that does is', async () => {
   const { deepSweepExpression } = await import('../lib/a11y-check.mjs');
   const { launchChrome, connectCDP, openPage } = await import('../lib/cdp.mjs');
-  const b = await launchChrome(process.env.CHROME_PATH, { tmpPrefix: 'dse-test-' });
+  const b = await launchChrome(CHROME, { tmpPrefix: 'dse-test-' });
   try {
     const { send } = await connectCDP(b.wsUrl), { sessionId } = await openPage(send, 'about:blank');
     const ev = async (e) => (await send('Runtime.evaluate', { expression: e, returnByValue: true }, sessionId)).result.value;
@@ -426,7 +428,7 @@ test('a line set closer than its font is tall is not said to spill over, and tex
 test('a placeholder that fades to a new theme is read once it is there', async () => {
   const { SETTLE_TRANSITIONS } = await import('../lib/a11y-check.mjs');
   const { launchChrome, connectCDP, openPage } = await import('../lib/cdp.mjs');
-  const b = await launchChrome(process.env.CHROME_PATH, { tmpPrefix: 'dse-test-' });
+  const b = await launchChrome(CHROME, { tmpPrefix: 'dse-test-' });
   try {
     const { send } = await connectCDP(b.wsUrl), { sessionId } = await openPage(send, 'about:blank');
     const ev = async (e) => (await send('Runtime.evaluate', { expression: e, returnByValue: true }, sessionId)).result.value;

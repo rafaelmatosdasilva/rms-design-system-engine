@@ -73,15 +73,25 @@
     if (sel[i] === '(') { var depth = 0, from = i + 1; for (; i < sel.length; i++) { if (sel[i] === '(') depth++; if (sel[i] === ')' && !--depth) break; } asks = sel.slice(from, i); i++; }
     return { asks: asks, rest: sel.slice(i).replace(/^\s*[>\s]\s*/, '').trim() };
   }
-  function rulesOn(el) {
+  // A rule's selectors, each with its :host part and its weight, worked out once: a large library has thousands of rules.
+  var PARTS_OF = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function partsOf(r) {
+    var was = PARTS_OF && PARTS_OF.get(r); if (was && was.text === r.selectorText) return was.parts;
+    var parts = selectorsOf(r.selectorText).map(function (sel) { return { sel: sel, host: hostPart(sel), sp: specificity(sel) }; });
+    if (PARTS_OF) PARTS_OF.set(r, { text: r.selectorText, parts: parts });
+    return parts;
+  }
+  // value(rule): what the rule sets for the property asked about. Asked first, since most rules set nothing for it and
+  // matching each of them against the element is what takes the time. → [{ rule, value, sp }]
+  function rulesOn(el, value) {
     var out = [], root = el.getRootNode ? el.getRootNode() : document, host = root.host;
     var fits = function (e, sel) { try { return e.matches(sel); } catch (x) { return false; } };
-    rootRules(root).forEach(function (r) { selectorsOf(r.selectorText).forEach(function (sel) {
-      var h = host && hostPart(sel);
-      if (h ? h.rest && (!h.asks || fits(host, h.asks)) && fits(el, h.rest) : fits(el, sel)) out.push({ rule: r, sel: sel, over: 0 });
+    rootRules(root).forEach(function (r) { var v = value(r); if (!v) return; partsOf(r).forEach(function (p) {
+      var h = host && p.host;
+      if (h ? h.rest && (!h.asks || fits(host, h.asks)) && fits(el, h.rest) : fits(el, p.sel)) out.push({ rule: r, value: v, sp: p.sp });
     }); });
-    if (el.shadowRoot) rootRules(el.shadowRoot).forEach(function (r) { selectorsOf(r.selectorText).forEach(function (sel) {
-      var h = hostPart(sel); if (h && !h.rest && (!h.asks || fits(el, h.asks))) out.push({ rule: r, sel: sel, over: -5e5 });
+    if (el.shadowRoot) rootRules(el.shadowRoot).forEach(function (r) { var v = value(r); if (!v) return; partsOf(r).forEach(function (p) {
+      var h = p.host; if (h && !h.rest && (!h.asks || fits(el, h.asks))) out.push({ rule: r, value: v, sp: p.sp - 5e5 });
     }); });
     return out;
   }
@@ -129,11 +139,11 @@
       var own = (at.style && at.style.getPropertyValue(prop)) || '';
       if (/var\(/.test(own)) return /var\(\s*(--[\w-]+)/.exec(own)[1];
       var best = null, bestSp = -Infinity;
-      rulesOn(at).forEach(function (hit) {
-        var r = hit.rule;
+      rulesOn(at, function (r) {
         var v = r.style.getPropertyValue(prop); (SHORT[prop] || []).forEach(function (sp) { if (!v) { v = r.style.getPropertyValue(sp); if (v) v = sidePart(v, prop, sp); } });
-        if (!v) return;
-        var sp = specificity(hit.sel) + hit.over + (r.style.getPropertyPriority(prop) ? 1e6 : 0); if (sp >= bestSp) { bestSp = sp; best = v; }
+        return v;
+      }).forEach(function (hit) {
+        var sp = hit.sp + (hit.rule.style.getPropertyPriority(prop) ? 1e6 : 0); if (sp >= bestSp) { bestSp = sp; best = hit.value; }
       });
       if (!best && at.getAttribute && at.getAttribute(prop)) best = at.getAttribute(prop);
       // The page's own variable (--cc-text) is none of the component's: a colour it takes from the page around it is set by nothing of its own.
