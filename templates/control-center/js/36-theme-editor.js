@@ -1119,7 +1119,7 @@
       };
       var dress = function () { pack(); airy(); }; fdoc._dress = dress;
       // One ground: what lies round the preview is the theme's own background, followed as it changes.
-      var ground = function () { var sg = root.querySelector('.cc-ts-stage'), c = fdoc.defaultView.getComputedStyle(fdoc.documentElement).backgroundColor; if (sg && c && !/, 0\)$|transparent/.test(c)) sg.style.setProperty('--te-ground', c); }, gt = 0, soon = function () { cancelAnimationFrame(gt); gt = requestAnimationFrame(ground); };
+      var ground = function () { if (!fdoc.defaultView) return; /* the panel closed before the frame came round */ var sg = root.querySelector('.cc-ts-stage'), c = fdoc.defaultView.getComputedStyle(fdoc.documentElement).backgroundColor; if (sg && c && !/, 0\)$|transparent/.test(c)) sg.style.setProperty('--te-ground', c); }, gt = 0, soon = function () { cancelAnimationFrame(gt); gt = requestAnimationFrame(ground); };
       new fdoc.defaultView.MutationObserver(soon).observe(fdoc.documentElement, { attributes: true, childList: true, subtree: true, characterData: true, attributeFilter: ['class', 'style', 'data-theme', 'data-cc-scheme', 'data-brand'] }); soon();
       if (window.MutationObserver) { var see = new MutationObserver(prodSoon); see.observe(tstyle, { childList: true, characterData: true, subtree: true }); see.observe(fdoc.documentElement, { attributes: true }); see.observe(screenEl, { attributes: true }); }
       dress(); setTimeout(dress, 900); var settle = 0; new fdoc.defaultView.ResizeObserver(function () { clearTimeout(settle); settle = setTimeout(dress, 350); }).observe(html0); if (fdoc.fonts && fdoc.fonts.ready) fdoc.fonts.ready.then(dress);

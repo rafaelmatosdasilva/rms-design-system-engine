@@ -108,7 +108,7 @@ test('the theme editor in the page: New theme opens its starts, From scratch its
     assert.equal(+(await radius()), +r0 + 1, 'the + adds one');
     await run(`(() => { const i = document.getElementById('ts-btn-r-num'); i.value = '11.6'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
     assert.ok(await run(`!!document.querySelector('#cc-theme-panel .cc-ts-actions [data-ts="reset"]')`), 'Reset changes in the top bar');
-    assert.equal(await run(`document.querySelector('#cc-theme-panel .cc-ts-actions [data-ts="reset"]').disabled`), false, 'a change wakes Reset changes');
+    await until(`!document.querySelector('#cc-theme-panel .cc-ts-actions [data-ts="reset"]').disabled`);   // a change wakes Reset
     await run(`document.querySelector('#cc-theme-panel .cc-ts-actions [data-ts="reset"]').click()`);
     assert.equal(await until(`(() => { const d = document.querySelector('dialog.cc-dialog[open]'); return d ? d.querySelector('h2').textContent : null; })()`), 'Reset changes?', 'it asks first');
     await run(`document.querySelector('dialog.cc-dialog[open] [data-yes]').click()`);
@@ -186,7 +186,9 @@ test('light and dark are read by name: sizes listed first, and colours Dark befo
     await until(`!document.getElementById('cc-theme-panel').classList.contains('is-open')`);
     await run(`CC.themes.edit('tsmint', document.body)`);
     await until(`document.getElementById('ts-name')?.value === 'Mint' && document.getElementById('cc-theme-panel').classList.contains('is-open')`);
-    await run(`(() => { const n = document.getElementById('ts-name'); n.value = 'Mint tea'; n.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#cc-theme-panel [data-ts="create"]').click(); })()`);
+    await run(`(() => { const n = document.getElementById('ts-name'); n.value = 'Mint tea'; n.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    await until(`!document.querySelector('#cc-theme-panel [data-ts="create"]').disabled`);
+    await run(`document.querySelector('#cc-theme-panel [data-ts="create"]').click()`);
     const kept = JSON.parse(await until(`(() => { const k = Object.keys(localStorage).find((x) => x.startsWith('cc-ts-themes:') && localStorage.getItem(x).includes('Mint tea')); return k ? localStorage.getItem(k) : null; })()`));
     // A theme's CSS says light first, then dark.
     const [light, dark] = [...kept.find((x) => x.name === 'Mint tea').css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\{([^{}]*)\}/g)].map((m) => m[1]);
