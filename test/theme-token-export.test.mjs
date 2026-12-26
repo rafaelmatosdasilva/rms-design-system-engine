@@ -20,7 +20,9 @@ test('the page makes a theme\'s files with the engine\'s own code: carried there
   const vars = JSON.parse(readFileSync(new URL('./fixtures/demo-ds/src/figma-vars.snapshot.json', import.meta.url), 'utf8')), all = allVariables(vars, '', null);
   assert.ok(all.length > 5);
   const opts = { name: 'Acme Reef', from: 'figma', source: { fileKey: 'AbC123', version: '7' } };
-  assert.deepEqual(make(all, opts), exportFiles(all, opts));
+  assert.deepEqual(make(all, opts), { ...exportFiles(all, opts), faults: [] }, 'and finds nothing wrong in them');
+  const odd = structuredClone(all), size = odd.find((v) => v.type === 'spacing'); size.values = size.values.map(() => '0 NaNpx');
+  assert.deepEqual([...new Set(make(odd, opts).faults.map((f) => f.kind))], ['export-unread'], 'the check goes with it');
 });
 
 // Every file the menu saves, taken as it is handed to the browser: { name: text }.
@@ -34,7 +36,9 @@ test('Export saves the theme chosen, in every format, each file named for it: a 
   // The theme editor is on only where the page's data says so, and starts with the themes that data holds.
   const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   const own = { id: 'mine', v: 6, name: 'Maré Alta', base: '', brief: {}, css: `html[data-ts-theme="mine"][data-ts-theme] :is(.cc-layout, .cc-layout *) { ${changed}: #7c3aed80; }` };
-  writeFileSync(page, readFileSync(page, 'utf8').replace(/(id="cc-theme-editor-data">)([\s\S]*?)(<\/script>)/, (all, open, data, end) => open + JSON.stringify({ ...JSON.parse(data), enabled: true, files: [own] }) + end));
+  // One whose spacing is no value at all, of a kind no reader of values knows.
+  const broken = { ...own, id: 'broken', name: 'Broken', css: 'html[data-ts-theme="broken"][data-ts-theme] :is(.cc-layout, .cc-layout *) { --padding-s: 0 NaNpx; }' };
+  writeFileSync(page, readFileSync(page, 'utf8').replace(/(id="cc-theme-editor-data">)([\s\S]*?)(<\/script>)/, (all, open, data, end) => open + JSON.stringify({ ...JSON.parse(data), enabled: true, files: [own, broken] }) + end));
   const server = await serveStatic(join(dir, '.design-system-engine-out', 'control-center')), browser = await launchChrome(CHROME, { tmpPrefix: 'cc-theme-export-' });
   const { send, close } = await connectCDP(browser.wsUrl);
   try {
@@ -76,6 +80,21 @@ test('Export saves the theme chosen, in every format, each file named for it: a 
     assert.match(mine['tokens-mare-alta.css'], /#7c3aed80/, 'its value, its opacity with it');
     assert.equal(valueIn(mine, 'tokens-mare-alta.json'), '#7c3aed');
 
+    // A file with a value wrong in it is never saved: the page says which token, and what it holds.
+    await send('Page.navigate', { url: `${server.url}/?theme=broken&at=own#tokens` }, sessionId);
+    await until(`document.readyState === "complete" && ${names}.includes("tokens-broken.css")`, 'the menu names the broken theme\'s files');
+    await evalv(CATCH);
+    for (const i of [0, 1]) {
+      await evalv('(document.querySelector(".cc-save-note") || document.createElement("i")).remove(), true');
+      await evalv(press(i));
+      await until('!!document.querySelector(".cc-save-note")', 'the note is shown');
+      assert.match(await evalv('document.querySelector(".cc-save-note").textContent'), /^(tokens-broken\.json|tokens-broken\.css) was not saved: .*NaNpx/s);
+    }
+    assert.equal(await evalv('window.saved.length'), 0, 'nothing was saved');
+
+    await send('Page.navigate', { url: `${server.url}/?theme=mare-alta&at=own#tokens` }, sessionId);
+    await until(`document.readyState === "complete" && ${names}.includes("tokens-mare-alta.css")`, 'back on the saved theme');
+    await evalv(CATCH);
     await evalv('(() => { const s = CC.brandChoice.select; s.value = ""; s.dispatchEvent(new Event("change")); return true; })()');
     await until(`${names}.includes("tokens.css")`, 'back to the system\'s own files');
     assert.deepEqual(await saveAll(), base, 'the system\'s own, as they were');

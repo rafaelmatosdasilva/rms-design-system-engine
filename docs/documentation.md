@@ -185,6 +185,8 @@ The contracts' tokens are one dictionary, `contracts/tokens.json`, in the W3C De
 
 - **The theme you are looking at.** With a theme chosen in the page's Theme choice, Export gives that theme's values, in every format and every mode. Each file has the theme's name in its own (`tokens-classic.css`), so two themes' files sit side by side. Only what the theme changes differs from the system's own files.
 - **Opacity is kept.** A translucent colour is written with its opacity (`#2b2b2be0`), and never as a value that is none. A token with no value that could be read is left out, and each format's hint names it.
+- **Each file is checked before you get it.** Every file is read back and compared with the values the Tokens page shows. A build stops when a value is lost, changed or is none (`NaN`, `undefined`), and names the token and the file. For a theme you choose, the page checks the file as it makes it, and says what is wrong instead of saving it. What a format has no place for (a size in `em`, a name with a dot in it) is only a warning.
+- **A group named `value`.** Style Dictionary and Tokens Studio read `value` as the word for a token's own value, and lose what is under a group of that name (`input/value/filled`). Those two files write it `Value`, and each one's hint says so.
 - **Two tokens at one name.** A token where another one's group already is (or the same name in two collections) cannot be in one file. It is left out of the files, and each format's hint in the menu names it. A token that pointed at it holds the value itself, in each mode, and is named too.
 - **Two names that come out as one.** `Text Default` and `text-default` are two tokens in the other files and one name in CSS and SCSS. The second is left out of those two, and [a token that points at it](#the-tokens-straight-from-figma-with-no-project) still gets its value. The CSS and SCSS hints name both.
 - **Watched like the other standards.** Its version is pinned in `lib/dtcg.mjs`. A newer one moves the writer through a pull request.
@@ -217,7 +219,8 @@ rms-design-system-engine --export-tokens "<Figma link>" --as css
 - **Each file checked before it is handed over.** Every file is held to its own format's rules and read back into the dictionary it was written from:
   - a file that breaks its format: a DTCG token with no type it can be read as, or a colour in a shape DTCG 2025.10 has no place for; a Style Dictionary leaf with no `value`; a `theme.json` preset with no slug, or a custom value that is neither text nor a number;
   - a reference to something the file does not hold: `var(--x)` no rule declares, an SCSS variable used before it is set, `{a.b}` that names no token, or a stylesheet holding those words as text;
-  - a token the file does not carry, carries with another value, or carries without its value in another mode the format can hold.
+  - a token the file does not carry, carries with another value, or carries without its value in another mode the format can hold;
+  - a value that is none: `NaN`, `undefined`, or an object put into words.
 
   Each is said under the files written, with its file and its token. The files are still written. What a format has no place for (Style Dictionary's second mode) is said as it always was, never as a fault.
 - **`theme.json` as WordPress reads it.** It names the schema of WordPress's latest release, never the one still being written, and the engine's tests check every `theme.json` it writes against that schema.
@@ -596,6 +599,7 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - A token of the system that a token export does not carry.
 - A token a token export carries with another value than the system has.
 - A value in another mode that a token export able to hold modes does not carry.
+- A value in a token export that is none, such as a colour written as #NaNNaNNaN.
 - A written spec whose component the system does not have any more.
 - A prop a written spec names that its component does not take any more.
 - An option a written spec says a prop takes that the prop does not take any more.

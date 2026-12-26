@@ -258,6 +258,16 @@
     document.body.appendChild(n);
     n.addEventListener('click', function (e) { if (e.target.closest('[data-save-close]')) n.remove(); var b = e.target.closest('[data-save-copy]'); if (b) copyText(text, b); });
   }
+  // A file of tokens that was not saved, a value of it being wrong: which tokens, and what each holds, in the same note.
+  function notSaved(name, format, faults) {
+    var had = document.querySelector('.cc-save-note'); if (had) had.remove();
+    var n = document.createElement('div'), few = faults.slice(0, 3); n.className = 'cc-info cc-save-note'; n.setAttribute('role', 'status');
+    n.innerHTML = '<p class="cc-save-line"><b>' + esc(name) + '</b> was not saved: ' + (faults.length === 1 ? 'one value' : faults.length + ' values') + ' would be wrong in the ' + esc(format) + ' file.</p>'
+      + few.map(function (f) { return '<p class="cc-save-line">' + (f.token ? '<code>' + esc(f.token) + '</code> ' : '') + esc(f.says) + '.</p>'; }).join('') + (faults.length > few.length ? '<p class="cc-save-line">And ' + (faults.length - few.length) + ' more.</p>' : '')
+      + '<p class="cc-save-line cc-save-acts">' + sysButton('button', 'Close', ' data-save-close') + '</p>';
+    document.body.appendChild(n);
+    n.addEventListener('click', function (e) { if (e.target.closest('[data-save-close]')) n.remove(); });
+  }
   // A component's own file, saved as it is in the code.
   function download(name) {
     var o = COMPONENTS.find(function (k) { return k.name === name; }); if (!o || !o.source) return;

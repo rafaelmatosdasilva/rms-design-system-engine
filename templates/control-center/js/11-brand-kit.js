@@ -2622,7 +2622,7 @@
       if ((TF.valued || []).length) tkLeft += '. Written with the value itself, the token pointed at being left out: ' + TF.valued.map(function (v) { return v.token; }).join(' · ');
       // One with no value the engine could read is in no file, said the same way.
       if ((TF.unread || []).length) tkLeft += '. ' + TF.unread.length + ' left out, with no value that could be read: ' + TF.unread.join(' · ');
-      var tkNotes = function (key) { return key === 'css' || key === 'scss' ? (TF.sheetNotes || []).map(function (n) { return '. ' + n; }).join('') : ''; };
+      var tkNotes = function (key) { return key === 'css' || key === 'scss' ? (TF.sheetNotes || []).map(function (n) { return '. ' + n; }).join('') : TF.valueNote && (key === 'sd' || key === 'studio') ? '. ' + TF.valueNote : ''; };
       var tkActs = document.createElement('div'); tkActs.className = 'cc-section-actions';
       // The menu names the files of the theme chosen, and is drawn again when another is.
       var tkMenuOf = null, tkMenu = function () {
@@ -2632,7 +2632,13 @@
           onChoose: function (k) {
             var now = tkTheme(), save = function (files) { var f = files.filter(function (x) { return x[0] === k; })[0]; if (f) saveFile(tkNamed(f[3], now), f[5], f[4]); };
             if (!now) return save(TK_FILES);
-            var made = function () { var t = tkThemeFiles(now); if (t) save(tkFiles(t)); };
+            // Each file of a theme is checked as it is made (export-check.mjs), and one with a value wrong in it is not saved:
+            // the tokens are named instead, as a build stops for the system's own files.
+            var made = function () {
+              var t = tkThemeFiles(now); if (!t) return;
+              var f = tkFiles(t).filter(function (x) { return x[0] === k; })[0], bad = f && (t.faults || []).filter(function (x) { return x.every || x.file.split('/').pop() === f[3]; });
+              if (bad && bad.length) return notSaved(tkNamed(f[3], now), f[1], bad); save(tkFiles(t));
+            };
             if (!needLater('tokenMaker', made)) made();
           } }));
       };

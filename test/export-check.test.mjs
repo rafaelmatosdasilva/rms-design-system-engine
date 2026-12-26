@@ -6,9 +6,9 @@ import assert from 'node:assert/strict';
 import { cpSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fromVariables, wordpressFiles, WP_SCHEMA, WP_VERSION } from '../lib/token-exports.mjs';
+import { fromVariables, wordpressFiles, exportFiles, valueNames, WP_SCHEMA, WP_VERSION } from '../lib/token-exports.mjs';
 import { filesFor, ALL } from '../lib/token-export-run.mjs';
-import { exportFindings, dtcgFindings, findingLines, KINDS } from '../lib/export-check.mjs';
+import { exportFindings, dtcgFindings, findingLines, exportFaults, KINDS } from '../lib/export-check.mjs';
 import { readSchema, FETCH_COMMAND } from '../lib/wp-schema.mjs';
 import { validate } from '../lib/json-schema.mjs';
 import { tempDir } from './helpers.mjs';
@@ -121,4 +121,64 @@ test('a Figma boolean, which DTCG 2025.10 has no type for, is kept under $extens
   assert.equal(tokens.card.shadow.display.$value, true, 'the dictionary itself is not changed');
   assert.ok(made.files.find((f) => f.file === 'tokens.css').text.includes('--card-shadow-display: true;'));
   assert.deepEqual(dtcgFile({ a: { $type: 'number', $value: 1 } }).kept, [], 'a typed token stays where it is');
+});
+
+const row = (figma, values, o = {}) => ({ figma, var: null, type: 'colour', collection: 'Look', modes: values.length > 1 ? ['Light', 'Dark'] : ['Value'], values, ...o });
+const kindsOf = (vars, spoil = () => {}) => { const out = exportFiles(vars, { name: 'Acme' }); spoil(out); const { faults, notes } = exportFaults(vars, out, { name: 'Acme' }); return { faults, notes, kinds: [...new Set(faults.map((f) => f.kind))] }; };
+
+test('a group named value keeps its tokens in Style Dictionary and Tokens Studio, which read that word as a token\'s own value', () => {
+  const vars = [row('input/value/filled', ['#2b5cff', '#88a9ff']), row('input/edge', ['#2b5cff', '#88a9ff'], { aliases: ['input/value/filled', 'input/value/filled'] }), row('input/label', ['#111111'])];
+  const out = exportFiles(vars);
+  assert.equal(out.styleDictionary.input.value, undefined);
+  assert.equal(out.styleDictionary.input.Value.filled.value, '#2b5cff');
+  assert.equal(out.styleDictionary.input.edge.value, '{input.Value.filled}', 'a reference to it follows');
+  assert.equal(out.tokensStudio['Look/Dark'].input.Value.filled.value, '#88a9ff');
+  assert.match(out.valueNote, /named value is written Value here/);
+  assert.ok(out.dtcg.input.value.filled.$value, 'the other files keep the name');
+  assert.match(out.css, /--input-value-filled: #2b5cff;/);
+  assert.deepEqual(kindsOf(vars), { faults: [], notes: [], kinds: [] });
+  assert.equal(valueNames(fromVariables(VARS).tokens), null, 'nothing is said where no name needs it');
+  assert.equal(exportFiles(VARS).valueNote, undefined);
+  const both = [...vars, row('input/Value/filled', ['#ff0000'])];
+  assert.equal(valueNames(fromVariables(both).tokens).to, 'VALUE', 'never over a group of that name already there');
+  assert.deepEqual(kindsOf(both).faults, []);
+});
+
+test('the control center\'s downloads: a value lost, changed or that is none is a fault, whatever the format', () => {
+  assert.deepEqual(kindsOf(VARS), { faults: [], notes: [], kinds: [] });
+  const first = (o) => Object.entries(o).find(([k]) => !k.startsWith('$'))[1];
+  const planted = {
+    css: (o) => { o.css = o.css.replace('--blue-500: #2b5cff', '--blue-500: #NaNNaNNaN'); },
+    scss: (o) => { o.scss = o.scss.replace('$blue-500: #2b5cff', '$blue-500: undefinedpx'); },
+    dtcg: (o) => { o.dtcg.spacing.gap.s.$value.value = NaN; },
+    styleDictionary: (o) => { o.styleDictionary.spacing.gap.s.value = String({}); },
+    tokensStudio: (o) => { first(o.tokensStudio).blue[500].value = 'rgb(NaN, 0, 0)'; },
+    wordpress: (o) => { o.wordpress.settings.color.palette[0].color = '#NaNNaNNaN'; },
+  };
+  for (const [format, spoil] of Object.entries(planted)) {
+    const r = kindsOf(VARS, spoil);
+    assert.ok(r.kinds.includes('export-unread'), `${format}: ${JSON.stringify(r.faults)}`);
+    assert.equal(new Set(r.faults.map((f) => f.file)).size, 1, `${format}: named for its own file only`);
+  }
+  assert.deepEqual(kindsOf(VARS, (o) => { o.css = o.css.replace('--blue-500: #2b5cff', '--blue-500: #2b5cfe'); }).kinds, ['export-changed']);
+  assert.deepEqual(kindsOf(VARS, (o) => { delete o.styleDictionary.spacing; }).kinds, ['export-lost']);
+  // The list the page shows says one value, and the files were made from another.
+  const other = structuredClone(VARS); other[0].values = ['#2b5cfe'];
+  const stale = exportFaults(other, exportFiles(VARS), {});
+  assert.ok(stale.faults.some((f) => f.kind === 'export-changed'), JSON.stringify(stale));
+});
+
+test('what a system\'s own names and values have no place for is a note, never a fault', () => {
+  const cases = { 'a dot in a name': [row('space/1.5', ['6px'], { type: 'spacing' }), row('gap/s', ['6px'], { type: 'spacing', aliases: ['space/1.5'] })],
+    'a unit DTCG has not': [row('space/em', ['1.5em'], { type: 'spacing' })], 'references in a loop': [row('a/x', ['#fff'], { aliases: ['a/y'] }), row('a/y', ['#fff'], { aliases: ['a/x'] })],
+    'a colour in another space': [row('c/ok', ['oklch(0.7 0.1 200)'])], 'a code variable no file holds': [row('c/far', ['var(--elsewhere)'])] };
+  for (const [name, vars] of Object.entries(cases)) { const r = kindsOf(vars); assert.deepEqual(r.faults, [], name); assert.ok(r.notes.length, name); }
+  // Two names that come out as one, a token no value was read for, and a text that only says the word: said elsewhere, or nothing to say.
+  assert.deepEqual(kindsOf([row('Text Default', ['#ffffff']), row('text-default', ['#000000'])]).faults, []);
+  assert.deepEqual(kindsOf([row('a/x', ['#NaNNaNNaN', '#ffffff']), row('a/y', ['undefined'])]).faults, []);
+  assert.deepEqual(kindsOf([row('label/none', ['Nothing undefined here'], { type: 'text' })]).faults, []);
+  // A value read as another writing of the same: a number with no unit, a percentage, an easing, a colour in capitals.
+  assert.deepEqual(kindsOf([row('space/s', [8], { type: 'spacing' }), row('veil/opacity', ['88%'], { type: 'opacity' }), row('move/ease', ['cubic-bezier(0.2, 0, 0, 1)'], { type: 'motion' }), row('c/up', ['#FFF']), row('c/clear', ['transparent']), row('c/fn', ['rgba(0, 0, 0, 0.5)']), row('on', ['true'], { type: 'boolean' })]).faults, []);
+  // A reference to a token whose modes are another collection's: which one applies is the page's choice, so nothing is held against it.
+  assert.deepEqual(kindsOf([row('screen/gap', ['8px', '16px'], { type: 'spacing', modes: ['Phone', 'Desktop'], collection: 'Screen' }), row('card/gap', ['16px'], { type: 'spacing', aliases: ['screen/gap'] })]).faults, []);
 });

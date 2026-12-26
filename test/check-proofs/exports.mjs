@@ -35,4 +35,8 @@ export const proofs = {
     planted: () => spoil('tokens.css', (t) => t.replace(/\n\[data-theme="dark"\] \{[^}]*\}\n/, '\n')),
     clean,
   },
+  'export-check.mjs:export-unread': {
+    planted: () => spoil('_tokens.scss', (t) => t.replace('$blue-500: #2b5cff;', '$blue-500: #NaNNaNNaN;')),
+    clean,
+  },
 };
