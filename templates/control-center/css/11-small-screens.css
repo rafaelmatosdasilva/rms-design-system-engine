@@ -26,6 +26,7 @@
   /* The cards at the top of a page side by side, swiped one at a time, the next one showing at the edge. */
   .cc-health-tiles.cc-swipe { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 85%; gap: var(--cc-space-m); overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: calc(-1 * var(--cc-main-pad, var(--cc-space-l))); padding-inline: var(--cc-main-pad, var(--cc-space-l)); scroll-padding-inline: var(--cc-main-pad, var(--cc-space-l)); margin-bottom: var(--cc-space-s); }
   .cc-health-tiles.cc-swipe::-webkit-scrollbar { display: none; }
+  .cc-health-tiles.cc-swipe:has(> .is-outdated) { --cc-flag-room: calc(var(--cc-control-h-s) / 2 + 2px + var(--cc-focus-offset)); padding-bottom: var(--cc-flag-room); margin-bottom: calc(-1 * var(--cc-flag-room)); }   /* room for what lies across a narrow card's bottom edge (04-modes.css) and its button's focus ring, which this row would cut: what follows stays where it was */
   .cc-health-tiles.cc-swipe > .cc-health-tile { scroll-snap-align: start; min-width: 0; }
   .cc-swipe-dots { display: flex; justify-content: center; gap: calc(var(--cc-space-s) + var(--cc-space-xs)); margin-top: var(--cc-space-m); margin-bottom: calc(var(--cc-space-xl) + var(--cc-space-s)); }
   .cc-swipe-dot { width: var(--cc-space-s); height: var(--cc-space-s); border-radius: var(--cc-radius); background: var(--cc-muted); opacity: 0.35; transition: opacity var(--cc-fast); }

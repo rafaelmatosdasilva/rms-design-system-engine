@@ -389,28 +389,30 @@
   // with a dashed edge and faint hatching, and its top right says Out of date in a neutral tag (never a status's colour)
   // beside the page's small bordered button that reads it again, so a number from an old read never looks current and
   // never leaves the person without the way to fix it (the owner's, 22 December 2026: no bell, the cards alone say it).
-  function sourceOf(title) {
-    var S = (DATA.scanStatus && DATA.scanStatus.sources) || [], k = String(title).toLowerCase().replace(/s$/, '');
-    return S.filter(function (x) { return String(x.name).toLowerCase().replace(/s$/, '') === k; })[0] || null;
+  // reads: the source the card is counted from, its own title when none is given. A source old only for the checks that
+  // wait on a fresh scan (rulesOnly) is old on the Rules page alone.
+  function staleSource(title, reads) {
+    var S = (DATA.scanStatus && DATA.scanStatus.sources) || [], one = function (n) { return String(n).toLowerCase().replace(/s$/, ''); }, k = one((reads && reads.from) || title);
+    return S.filter(function (x) { return one(x.name) === k && x.old && (!x.rulesOnly || (reads && reads.rules)); })[0] || null;
   }
   // The tag and the button are one height and one corner (the small control's), the button the rescan mark alone, its
   // full words in its title, sending its request as every Send to your agent does. Without a request, the tag alone.
   var RESCAN_MARK = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8A5.5 5.5 0 1 1 11.9 4.1M13.5 2.5v3h-3"/></svg>';
   function outdatedFlag(src) {
-    return '<span class="cc-health-flag"><span class="cc-outdated-tag">' + esc(src.status) + '</span>'
+    return '<span class="cc-health-flag"><span class="cc-outdated-tag" title="' + esc(src.says) + '">' + esc(src.status) + '</span>'
       + (src.ask ? '<button type="button" class="cc-btn cc-btn--s cc-outdated-act" data-copy="' + esc(src.ask) + '" title="' + esc(src.act) + '" aria-label="' + esc(src.act) + '">' + RESCAN_MARK + '</button>' : '')
       + '</span>';
   }
-  function doneCard(title, items, how, words) {
+  function doneCard(title, items, how, words, reads) {
     if (!items.length) return '';
-    var src = sourceOf(title), stale = src && src.old;
+    var stale = staleSource(title, reads);
     words = words || ['Done', 'Review', 'Fix'];
     var all = { done: 0, check: 0, fix: 0 };
     items.forEach(function (x) { all[x.state]++; });
     var t = all.done + all.check + all.fix, pct = Math.floor(all.done / t * 100);   // rounded down, as the Status page's cards are: 100% is all done
     var parts = DONE_STATES.map(function (k, i) { return { cls: k, n: all[k], line: all[k] + ' ' + words[i].toLowerCase() }; });
     return '<div class="cc-health-tile cc-cx-score' + (stale ? ' is-outdated' : '') + '"><div class="cc-health-top"><p class="cc-health-label">' + esc(title) + '</p>'
-      + (stale ? outdatedFlag(src) : '')
+      + (stale ? outdatedFlag(stale) : '')
       + (how ? tipHTML(how, 'How ' + title + ' is counted') : '') + '</div>'
       + '<div class="cc-health-count"><p class="cc-health-num">' + (all.done ? '<span class="cc-health-dot" aria-hidden="true"></span>' : '') + '<span class="cc-health-pct">' + pct + '<span class="cc-health-side"><span class="cc-health-unit">%</span><span class="cc-health-out">' + esc(words[0]) + '</span></span></span></p></div>'   // beside the number its word only, as Status's Match is (the owner's, 1 December 2026)
       + boldBar(parts) + boldWords(parts.slice(1))

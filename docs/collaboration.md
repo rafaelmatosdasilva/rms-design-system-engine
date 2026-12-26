@@ -124,22 +124,25 @@ A full build tries every component's accessibility in a browser, so it takes min
 
 The page is built from what the engine last read: Figma, the intent layer, the contracts and the code. When one of them has moved on since, the cards counted from it say so.
 
-- **Out of date, on the card.** A card on Rules, Documentation or Accessibility counted from an out-of-date source keeps its colours but sinks into the page, with a dashed edge and faint hatching. Its top right says **Out of date**.
+- **Out of date, on the card.** A card on Rules, Documentation or Accessibility counted from an out-of-date source keeps its colours but sinks into the page, with a dashed edge and faint hatching. Its top right says **Out of date**, or its bottom edge when the card is narrow. The rest of the card stays where it was, in line with the cards beside it.
+- **The reason, on the tag.** Point at the tag to read why: what changed, and when the source was last read.
+- **Accessibility reads Figma too.** Both its levels hold criteria checked in the Figma file, so its two cards go out of date with Figma.
 - **One button to fix it.** Beside the tag, a small button sends the request that reads the source again: **Rescan with your agent** for Figma, **Read again with your agent** for the intent layer, **Update with your agent** for the contracts.
 - **Measured by real change, not by age.** Each source says it the surest way it can:
 
   | Source | How the card knows |
   |---|---|
   | Figma, with a token | The file's own last edit, asked when the page is built |
-  | Figma, without one | A quick look through your agent's Figma connection: the names of its components and variables, against the last scan |
+  | Figma, without one | A quick look through your agent's Figma connection: the names of its components and variables, against the last scan. An answer of no change holds for 14 days. When the names can't be matched, the scan's day decides |
   | Figma, neither yet | Only the scan's day. After 14 days the card asks your agent whether Figma changed, which takes seconds |
   | Intent layer | Its latest commit against the one it was read at |
-  | Contracts | Whether they were written before the latest Figma scan or code |
+  | Contracts | Whether they were written before the latest Figma scan, or before a change to a component's or a token's file. Any other commit leaves them current |
   | Code | Read on every build, so always current |
 
 - **No token is needed.** A `FIGMA_TOKEN` only makes Figma's answer exact to the day. Without one, ask "check whether Figma changed since the last scan" and your agent compares in seconds (`--figma-changed`, [all options](../reference/usage.md)).
 - **A token Figma no longer accepts is said.** When your `FIGMA_TOKEN` has expired, or was revoked, the Status page says so above its cards, with the day Figma was last read and where the new token goes. The terminal says it too. The notice goes on the first build with a token Figma accepts.
-- **A check that cannot run yet says so too.** When a Rules check needs something the last Figma scan did not keep, its row on Rules says Not run, and the Figma card says Out of date.
+- **A check that cannot run yet says so too.** When a Rules check needs something the last Figma scan did not keep, its row on Rules says Not run, and the Figma card on Rules says Out of date. The other pages don't use those checks, so their cards stay as they are.
+- **A scan that kept only its day.** When Figma was edited that same day, nobody can tell which came first, so the card never calls it a change. The file's version settles it when the scan kept it.
 
 ### What's in it
 

@@ -415,7 +415,7 @@
     var RULE_STATE = { rule: 'done', decide: 'check', fix: 'fix' };   // a check Not run counts nowhere: it has said nothing yet
     // What a side's card counts, said in its tip.
     var RULES_HOW = function (name) { return 'The rules read from ' + (name === 'Code' ? 'the code' : name) + ' that every component already follows, out of all of them.'; };
-    var sideCard = function (side, name) { return doneCard(name, RULES.filter(function (r) { return (r.side || 'figma') === side && r.status !== 'notrun'; }).map(function (r) { return { state: RULE_STATE[r.status] || 'fix' }; }), RULES_HOW(name), ['Done', 'Decide', 'Fix']); };
+    var sideCard = function (side, name) { return doneCard(name, RULES.filter(function (r) { return (r.side || 'figma') === side && r.status !== 'notrun'; }).map(function (r) { return { state: RULE_STATE[r.status] || 'fix' }; }), RULES_HOW(name), ['Done', 'Decide', 'Fix'], { rules: true }); };
     var cards = sideCard('figma', 'Figma') + sideCard('code', 'Code');
     // The table, for this page and for a component's Rules area alike: the rows given, each keeping its number in the
     // page's own list (data-cx-row), so it opens the same panel wherever it is.
