@@ -2,11 +2,11 @@
 // brand a row that opens onto its themes, by pointer and by keys, and every theme named with its brand wherever it stands.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { fixtureProject, budget } from './helpers.mjs';
+import { fixtureProject, budget, tempDir } from './helpers.mjs';
 import { themesOf } from '../lib/control-center-bake.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -20,7 +20,10 @@ test('a brand opens onto its themes, a theme is named with its brand, and a them
   const sheet = (file, colour, up = '') => writeFileSync(join(dir, file), `${up}:root { ${name}: ${colour}; }\n`);
   sheet('Harbor.css', '#5b3df5'); sheet('Summer.css', '#c2410c', '/* extends: harbor */\n'); sheet('Winter.css', '#1f3a8a', '@import "./Harbor.css";\n'); sheet('Reef.css', '#0f766e');
   const cfg = JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8'));
-  writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ ...cfg, brands: { css: ['Harbor.css', 'Summer.css', 'Winter.css', 'Reef.css'] } }));
+  // Two products, each named in its code as drawn in a theme.
+  const shop = tempDir('brands-shop-'), desk = tempDir('brands-desk-');
+  for (const [at, theme] of [[shop, 'summer'], [desk, 'reef']]) { mkdirSync(join(at, 'src')); writeFileSync(join(at, 'package.json'), '{"name":"x"}'); writeFileSync(join(at, 'src', 'App.vue'), `<template><main data-theme="${theme}"/></template>\n`); }
+  writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ ...cfg, pluginDirs: { shop, desk }, brands: { css: ['Harbor.css', 'Summer.css', 'Winter.css', 'Reef.css'] } }));
   for (const args of [['--brands-css'], ['--control-center', '--no-a11y-bake']]) {
     const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
     assert.equal(r.status, 0, r.stdout + r.stderr);
@@ -60,6 +63,27 @@ test('a brand opens onto its themes, a theme is named with its brand, and a them
     await run(`location.hash = '#themes'`);
     const cards = await until(`(() => { const l = [...document.querySelectorAll('#themes [data-th-card] .cc-cgrid-name a')].map((x) => x.textContent.trim()); return l.length && l; })()`);
     assert.deepEqual(cards, ['Base system', 'Harbor · Standard', 'Harbor · Summer', 'Harbor · Winter', 'Reef']);
+    // The Brand filter: each brand with how many it has, in the same order, on the themes and on the products alike.
+    const filter = (page) => run(`[...document.querySelectorAll('#${page} [data-pb-in]')].map((x) => x.textContent.trim())`);
+    const pick = (page, k) => run(`document.querySelector('#${page} [data-pb-in="${k}"]').click()`);
+    const shown = (page, card) => run(`[...document.querySelectorAll('#${page} [${card}]')].filter((x) => !x.hidden).map((x) => x.querySelector('.cc-cgrid-name a').textContent.trim())`);
+    assert.deepEqual(await filter('themes'), ['All (5)', 'Base system (1)', 'Harbor (3)', 'Reef (1)']);
+    await pick('themes', 'harbor');
+    await until(`[...document.querySelectorAll('#themes [data-th-card]')].filter((x) => !x.hidden).length === 3`);
+    assert.deepEqual(await shown('themes', 'data-th-card'), ['Harbor · Standard', 'Harbor · Summer', 'Harbor · Winter']);
+    await run(`document.querySelector('#themes [data-pb-clear]').click()`);
+    await until(`[...document.querySelectorAll('#themes [data-th-card]')].filter((x) => !x.hidden).length === 5`);
+    assert.deepEqual(await filter('products'), ['All (2)', 'Harbor (1)', 'Reef (1)']);
+    // A link opens the page with its brand chosen, the page already open or not.
+    await run(`location.hash = '#products?in=reef'`);
+    await until(`(document.querySelector('#products [data-pb-in="reef"]') || document.body).getAttribute('aria-selected') === 'true'`);
+    assert.deepEqual(await run(`[...document.querySelectorAll('#products tr[data-prod-row]')].filter((x) => !x.hidden).length`), 1);
+    // With a state chosen too, a product shows only when both let it.
+    await pick('products', 'harbor'); await run(`document.querySelector('#products .cc-chip[data-chip]').click()`);
+    assert.equal(await run(`[...document.querySelectorAll('#products tr[data-prod-row]')].filter((x) => !x.hidden).length`), 1);
+    await run(`document.querySelector('#products .cc-chip[data-chip]').click()`);
+    assert.equal(await run(`[...document.querySelectorAll('#products tr[data-prod-row]')].filter((x) => !x.hidden).length`), 1, 'the brand stays chosen when the state is let go');
+    assert.match(await run(`[...document.querySelectorAll('#products tr[data-prod-row]')].find((x) => !x.hidden).textContent`), /Harbor · Summer/);
     assert.deepEqual(errors, []);
     close();
   } finally { c.kill(); }

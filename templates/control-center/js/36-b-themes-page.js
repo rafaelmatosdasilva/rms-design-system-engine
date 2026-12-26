@@ -102,10 +102,10 @@
     if (THEMES.length < 2 && !CC.themes) { sec.hidden = sec.hidden; return; }   // the system's own alone, and none can be made: the page says what is coming
     if (soon) { soon.remove(); soon = null; }
     if (!box) { box = document.createElement('div'); box.className = 'cc-th'; sec.appendChild(box); }
-    var bar = sec.querySelector(':scope > .cc-proto-view'); if (bar) bar.remove();
+    Array.prototype.forEach.call(sec.querySelectorAll(':scope > .cc-proto-view, :scope > .cc-todo-head'), function (x) { x.remove(); });
     var acts = function (i) { return '<span class="cc-th-more" data-th-more="' + i + '"></span>'; };
     box.innerHTML = '<div class="pg-par-card cc-th-tablecard"><div class="pg-par-scroll"><table class="pg-par-table cc-issues cc-th-table"><thead><tr><th data-sort-default>Theme</th><th>Changed tokens</th><th>Exists in</th>' + (KNOWN ? '<th>Products</th>' : '') + '<th class="cc-row-go"><span class="cc-hidden-text">Actions</span></th></tr></thead><tbody>' +
-      THEMES.map(function (t, i) { return '<tr class="cc-row-open" tabindex="0" data-th-row="' + i + '"><td data-sort-value="' + (t.own ? '0 ' : '1 ') + esc(t.name) + '"><strong>' + swatch(t) + esc(t.name) + '</strong>' + (t.from ? ' <span class="pg-dim">from ' + esc(t.from) + '</span>' : '') + '</td><td>' + changed(t, i) + '</td><td>' + esc(home(t)) + '</td>' +
+      THEMES.map(function (t, i) { return '<tr class="cc-row-open" tabindex="0" data-th-row="' + i + '" data-in="' + esc(CC.brandKey(t.brand)) + '"><td data-sort-value="' + (t.own ? '0 ' : '1 ') + esc(t.name) + '"><strong>' + swatch(t) + esc(t.name) + '</strong>' + (t.from ? ' <span class="pg-dim">from ' + esc(t.from) + '</span>' : '') + '</td><td>' + changed(t, i) + '</td><td>' + esc(home(t)) + '</td>' +
         (KNOWN ? '<td>' + (usedIn(t).length ? '<span class="cc-il-codes">' + usedIn(t).map(function (p) { return pill(p.name, ' data-th-product="' + esc(p.key) + '" aria-haspopup="dialog"'); }).join('') + '</span>' : '<span class="pg-dim">None</span>') + '</td>' : '') + '<td class="cc-row-go"><span class="cc-cell-acts">' + acts(i) + CC.rowMark() + '</span></td></tr>'; }).join('') + '</tbody></table></div></div>' +
       CC.cgridHTML(THEMES.map(function (t, i) { return CC.cgridItemHTML({ box: true, href: '#identity', cls: 'cc-th-tile', attrs: ' data-th-card="' + i + '" data-name="' + esc(t.name.toLowerCase()) + '"', stageCls: 'cc-th-stage', stageAttrs: ' aria-hidden="true"', stage: picture(t), name: esc(t.name), after: acts(i) }); }), 'cc-card-grid cc-th-grid');
     Array.prototype.forEach.call(box.querySelectorAll('[data-th-more]'), function (at) {
@@ -113,6 +113,7 @@
       var end = where === 'card' && at.closest('.cc-cgrid-item').querySelector('.cc-cgrid-name .cc-cell-acts'); if (end) end.prepend(at);   // beside the arrow, at the name's end
       at.replaceWith(CC.menuButton({ id: 'cc-th-' + where + '-' + at.getAttribute('data-th-more'), over: true, aria: 'More for ' + t.name, head: ['Theme', t.name], lead: MORE, cls: 'cc-th-more', menuCls: 'cc-th-menu', items: function () { return items(t); }, onChoose: function (k, btn) { act(t, k, btn); } }));
     });
+    CC.pageBar(sec, { said: 'themes', list: CC.brandFilter(THEMES.map(function (t) { return [t.brand || '']; }), 'data-in') });
     CC.gridOrTable(sec, { table: box.querySelector('.cc-th-table'), tableCard: box.querySelector('.cc-th-tablecard'), grid: box.querySelector('.cc-th-grid'), row: 'data-th-row', card: 'data-th-card' });
     addNew();
     if (CC.brandChoice && CC.brandChoice.fonts) THEMES.forEach(function (t) { if (t.brand) CC.brandChoice.fonts(t.brand); });   // each picture in its theme's own letters

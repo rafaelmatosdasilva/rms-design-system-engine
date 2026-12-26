@@ -604,6 +604,16 @@
     var g = brandGroupOf(k), b = ((DATA.brands && DATA.brands.list) || []).filter(function (x) { return x.key === k; })[0];
     return !g ? (b ? b.name : k) : g.name + ' · ' + (g.key === k ? 'Standard' : g.themes.filter(function (t) { return t.key === k; })[0].name);
   }
+  // The brand a theme counts under in a filter: its brand, else itself (one of no brand, or the system's own, 'base').
+  function brandKey(k) { var g = k && brandGroupOf(k); return g ? g.key : k || 'base'; }
+  // The Brand filter of a page's list (pageBar's o.list), in a system with several: every brand something is listed for,
+  // in the order the choice beside the title has them. rows: each row's themes, by key.
+  function brandFilter(rows, attr) {
+    if (!brandGroups().length) return null;
+    var n = {}; rows.forEach(function (ks) { var seen = {}; ks.forEach(function (k) { var b = brandKey(k); if (!seen[b]) { seen[b] = 1; n[b] = (n[b] || 0) + 1; } }); });
+    var order = ['base'].concat(brandGroups().map(function (g) { return g.key; }), ((DATA.brands && DATA.brands.list) || []).filter(function (b) { return !brandGroupOf(b.key); }).map(function (b) { return b.key; }));
+    return { label: 'Brand', attr: attr, named: 'in', total: rows.length, options: order.filter(function (k) { return n[k]; }).map(function (k) { var g = brandGroups().filter(function (x) { return x.key === k; })[0]; return { key: k, label: g ? g.name : themeName(k === 'base' ? '' : k), n: n[k] }; }) };
+  }
   function gridOrTable(sec, o) {
     var h2 = sec.querySelector(':scope > h2'), line = sec.querySelector(':scope > .cc-todo-head .pg-par-sum');
     var sw = viewSwitchHTML([{ v: 'grid', label: 'Grid', mark: 'bento' }, { v: 'table', label: 'Table', mark: 'table' }], 'View'), bar;
@@ -809,7 +819,7 @@
     };
     document.addEventListener('click', openTheme);   // the page's and its panel's
     var rowHTML = function (x, i) {
-      return '<tr class="cc-row-open" tabindex="0" data-prod-row="' + i + '" data-chip="' + stateOf(x) + '"><td><strong>' + esc(x.name) + '</strong></td>' +
+      return '<tr class="cc-row-open" tabindex="0" data-prod-row="' + i + '" data-in="' + esc(prodThemes(x).map(brandKey).join(' ')) + '" data-chip="' + stateOf(x) + '"><td><strong>' + esc(x.name) + '</strong></td>' +
         (THEMED ? '<td>' + (x.usesTheme ? themesHTML(x) : '<span class="pg-dim">Not known</span>') + '</td>' : '') +
         '<td>' + releaseHTML(x) + '</td>' +
         '<td>' + versionHTML(x) + '</td>' +
@@ -918,8 +928,8 @@
     // A card a product: its page as it opens, then its name, its release and its version, and its Open button.
     // A tile of the component grid (cgridItemHTML), as Components' are: its web app framed on a plain, neutral ground (the
     // owner's, 10 December 2026), else the picture it keeps of itself; its name, its release and version, and its Open button. A box, not a link, since it holds a button: its name is the link, a click elsewhere opens it too.
-    // The brands a product's themes belong to, in a system with several (a product may be drawn in themes of two).
-    var prodBrands = function (x) { return x.usesTheme ? brandsNamed(x.usesTheme.names) : []; };
+    // The themes a product uses that the system has, for the Brand filter (a product may be drawn in themes of two brands).
+    var prodThemes = function (x) { return x.usesTheme ? (x.usesTheme.keys || []).filter(function (k) { return k != null; }) : []; };
     var cardHTML = function (x, i) {
       var shot = shotOf(x);
       return cgridItemHTML({ box: true, href: '#products?panel=' + esc(encodeURIComponent('prod:' + x.key)), cls: 'cc-prod-card', attrs: ' data-prod-card="' + i + '" data-name="' + esc(x.name.toLowerCase()) + '"',
@@ -941,7 +951,7 @@
     });
     sec.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr[data-prod-row]'); if (tr && e.target === tr && e.key === 'Enter') { e.preventDefault(); open(tr); } });
     var nOf = function (st) { return LIST.filter(function (x) { return stateOf(x) === st; }).length; };
-    pageBar(sec, { said: 'products', chips: [{ key: 'behind', label: 'Behind', n: nOf('behind'), dot: 'differs' }, { key: 'current', label: 'Up to date', n: nOf('current') }, { key: 'unknown', label: 'Not known', n: nOf('unknown'), dot: 'figma' }].filter(function (c) { return c.n; }), list: brandList(LIST.map(prodBrands)) });
+    pageBar(sec, { said: 'products', chips: [{ key: 'behind', label: 'Behind', n: nOf('behind'), dot: 'differs' }, { key: 'current', label: 'Up to date', n: nOf('current') }, { key: 'unknown', label: 'Not known', n: nOf('unknown'), dot: 'figma' }].filter(function (c) { return c.n; }), list: brandFilter(LIST.map(prodThemes), 'data-in') });
     var prodGrid = sec.querySelector('.cc-prod-grid');
     gridOrTable(sec, { table: sec.querySelector('.cc-prod-table'), tableCard: sec.querySelector('.cc-prod-tablecard'), grid: prodGrid, row: 'data-prod-row', card: 'data-prod-card' });
     sec._openKey = function (key, from) { var i = LIST.findIndex(function (x) { return 'prod:' + x.key === key; }); if (i >= 0) panel(i, from || null); return i >= 0; };
@@ -2830,10 +2840,6 @@
       var k = K, chipped = [], out = function (tr) { return L && IN !== 'all' && (' ' + (tr.getAttribute(L.attr) || '') + ' ').indexOf(' ' + IN + ' ') < 0; };
       Array.prototype.forEach.call(sec.querySelectorAll(L ? 'tr[data-chip], tr[' + L.attr + ']' : 'tr[data-chip]'), function (tr) { tr.hidden = out(tr) || k !== 'all' && tr.getAttribute('data-chip') !== k && (' ' + (tr.getAttribute('data-chip-group') || '') + ' ').indexOf(' ' + k + ' ') < 0; var t = tr.closest('table'); if (t && chipped.indexOf(t) < 0) chipped.push(t); });   // a chip shows its own rows, or a group of them (data-chip-group, one or several)
       chipped.forEach(function (t) { tableNone(t, o.said); });
-    }
-    if (L) {   // a link opens with the choice it was sent with
-      var asked = null; try { asked = location.hash.slice(1).split(/[/?]/)[0] === sec.id ? new URLSearchParams(location.hash.split('?')[1] || '').get(L.named || 'in') : null; } catch (e) {}
-      if (asked && L.options.some(function (x) { return x.key === asked; })) { IN = asked; bar._show(K); sift(); }
     }
     return bar;
   }
