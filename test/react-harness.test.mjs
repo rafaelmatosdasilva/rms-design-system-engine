@@ -479,3 +479,13 @@ test('a dialog its story opens by its own hand is drawn closed too, by the compo
   assert.match(r.markup.Sheet, /aria-hidden="false"/, JSON.stringify(r.failed ?? r.why));
   assert.equal(of('open=false'), '<div class="bc-sheet" aria-hidden="true"><b>Atlas</b></div>');
 });
+
+test('a component its own story shows by its parts alone is drawn from a story that uses it', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-absent-'), put = (n, t) => writeFileSync(join(dir, 'src', 'components', n), t);
+  for (const n of ['Grid', 'Lone']) put(`${n}.jsx`, `export function ${n}({ rows, children }) { return <section className="bc-${n.toLowerCase()}">{children(rows.map((r) => r.name))}</section>; }`);
+  put('Grid.stories.jsx', "import { Grid } from './Grid.jsx';\nexport default { component: Grid };\nexport const Default = () => <p>Parts</p>;\nexport const Sorted = () => <Grid rows={[{ name: 'Atlas' }]}>{(l) => <b>{l.join()}</b>}</Grid>;\n");
+  put('Lone.stories.jsx', "import { Lone } from './Lone.jsx';\nexport default { component: Lone };\nexport const Default = () => <p>Parts</p>;\n");
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Grid', 'Lone'], { locate: locate(dir), chromePath: CHROME });
+  assert.equal(r.markup?.Grid, '<section class="bc-grid"><b>Atlas</b></section>', JSON.stringify(r.failed ?? r.why));
+  assert.equal(r.markup?.Lone, '<p>Parts</p>', 'where no story draws it, its own is kept');
+});
