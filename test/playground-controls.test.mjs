@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { playgroundFills, openAsDrawn, drawnValues, caseCode, neverGiven, propsAnswered, slotFor, iconNamed, stillControls, onElement, handedOn, unsetChoices, reachablePairs } from '../lib/playground-controls.mjs';
 import { codeControls } from '../lib/control-center-data.mjs';
-import { asCode, optionCases, asideOut, pairCases, pairLimit, playgroundCases, slotMark, slotChanges, wordsChange, SLOT_CASE } from '../lib/component-harness.mjs';
+import { asCode, optionCases, offCases, asideOut, pairCases, pairLimit, playgroundCases, slotMark, slotChanges, wordsChange, SLOT_CASE } from '../lib/component-harness.mjs';
 import { playgroundRead, playgroundLines } from '../lib/playground-check.mjs';
 
 const ICONS = ['icon-spark', 'icon-shut'];
@@ -348,4 +348,25 @@ test('a choice between two that a switch of Figma\'s sets has no control of its 
   const api = { props: [{ name: 'layout', values: ['row', 'column'] }] }, wide = [{ label: 'Wide', type: 'BOOLEAN', default: false }];
   assert.deepEqual(codeControls(wide, api, { Wide: { type: 'BOOLEAN', defaultValue: false } }, [{ figma: 'Wide', kind: 'boolean', code: 'layout', role: 'condition', fixed: 'row' }]), []);
   assert.equal(codeControls(wide, api, { Wide: { type: 'BOOLEAN', defaultValue: false } }, []).length, 1);
+});
+
+test('two props of one name are two controls, and a switch the file turns round is the code\'s own', () => {
+  const api = { props: [{ name: 'defaultOpened', type: 'boolean' }, { name: 'opened', type: 'boolean' }, { name: 'hideField', type: 'boolean' }] };
+  const connect = [{ figma: 'Opened', code: 'defaultOpened', role: 'value', kind: 'boolean' }, { figma: 'Opened', code: 'opened', role: 'value', kind: 'boolean' }, { figma: 'Field', code: 'hideField', role: 'value', kind: 'boolean', negated: true }];
+  const out = codeControls([], api, { Opened: { type: 'BOOLEAN', defaultValue: 'true' }, Field: { type: 'BOOLEAN', defaultValue: 'true' } }, connect);
+  assert.deepEqual(out.filter((k) => k.prop !== 'hideField').map((k) => k.label), ['Opened', 'opened']);
+  assert.deepEqual(out.filter((k) => k.prop === 'hideField').map((k) => [k.label, k.default]), [['hideField', false]], 'Figma shows the field, so the code does not hide it');
+});
+
+test('what a choice gives beyond the props the code lists is said, and words a text of Figma\'s holds are one control', () => {
+  const c = { api: { props: [{ name: 'label' }], slots: ['default'] }, controls: [{ label: 'Tile text', type: 'TEXT', default: 'Tile' }] };
+  assert.deepEqual(caseCode(c, { props: { label: 'A' } }, { props: { label: 'A', checked: true } }), { props: { checked: true } });
+  const drawn = '<b data-dse-whole=""><span data-dse-slot="default"></span></b>';
+  assert.deepEqual(playgroundFills(c, { drawn, given: { props: { children: 'Tile' } } }).fills, []);
+  assert.equal(playgroundFills(c, { drawn, given: { props: { children: 'Other' } } }).fills.length, 1);
+});
+
+test('a switch only the story turns on is drawn off too', () => {
+  const api = { props: { opens: { type: 'boolean' }, wide: { type: 'boolean' }, tall: { type: 'boolean', default: 'true' } } };
+  assert.deepEqual(offCases([{ label: 'default', props: { a: 1 } }], api, (p) => p !== 'wide'), [{ label: 'opens=false', props: { a: 1, opens: false } }]);
 });

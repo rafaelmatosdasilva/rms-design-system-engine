@@ -56,6 +56,8 @@
     var filled = slot && words && c.slotWords && c.slotWords[slot] ? { markup: c.slotWords[slot], filled: true } : slot && c.slotAlone && c.slotAlone[slot] ? { markup: c.slotAlone[slot] } : null;
     if (!c.renders || !c.renders.length || !state) return filled && state && (c.controls || []).every(function (k) { return String(state[k.label]) === String(k.type === 'BOOLEAN' ? !!k.default : (k.default == null ? '' : k.default)); }) ? filled : { markup: null };
     var base = c.renders[0], baseRoot = rootOf(base.markup);
+    // Every control where it opens: what its build drew with this put in it, whatever word a text opens on.
+    if (filled && (c.controls || []).every(function (k) { return String(state[k.label]) === String(k.type === 'BOOLEAN' ? !!k.default : (k.default == null ? '' : k.default)); })) return filled;
     if (!baseRoot) return { markup: base.markup };
     // A value is the same value however it is capitalised: Figma's Loud is the code's loud, and a case its build drew
     // with one spelling is the case the other names.
