@@ -293,3 +293,11 @@ test('a fixed box inside a contained one is cut by what cuts that one, so its wo
   assert.equal(await over('layout'), 0);
   assert.equal(await over('none'), 1);
 });
+
+test('a menu short only in the window the browser was left with is no fault: the scroll is read at the width asked for', { skip, timeout: 120000 }, async () => {
+  const page = '<!doctype html><html><head><style>body{margin:0;font:16px sans-serif}.menu{height:max(20px, calc(100vh - 500px));overflow-y:auto}.menu p{margin:0;height:300px}</style></head><body><div class="menu"><p>Shelf</p></div></body></html>';
+  await withPage(page, async (send, sessionId) => {
+    const r = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'] });
+    assert.deepEqual(r.findings.map(faultLine), []);
+  });
+});
