@@ -2363,8 +2363,7 @@
       tkRows.forEach(function (r) { if (!matches(r, 'group')) return; if (at.length && tkGroupOf(r, at.length) !== tkLevel) return; if (r.path.length > at.length + 1) { var k = tkGroupOf(r, at.length + 1); kids[k] = (kids[k] || 0) + 1; } });
       // The page's own search field (its icon, its field, its clear button), as the menu reuses it (the owner's,
       // 1 December 2026: never a field of its own).
-      var ps = document.getElementById('cc-search'), smark = (ps && ps.querySelector('.cc-search-mark') || {}).outerHTML || '', cmark = (ps && ps.querySelector('.cc-search-clear') || {}).innerHTML || '';
-      var groupList = '<span class="cc-tk-find"><span class="cc-search-field" role="search">' + smark + '<input type="search" class="cc-input" placeholder="Find a group" aria-label="Find a group" data-tk-find><button type="button" class="cc-btn cc-search-clear" aria-label="Clear the search" data-tk-find-clear hidden>' + cmark + '</button></span></span>'
+      var groupList = '<span class="cc-tk-find">' + searchField({ say: 'Find a group', input: 'data-tk-find', clear: 'data-tk-find-clear' }) + '</span>'
         + (tkLevel ? '<span class="cc-dd-option cc-tk-up" role="option" data-tko="up" data-v="" aria-selected="false"><span>\u2039 ' + esc(at.slice(0, -1).join(' \u203a ') || 'All groups') + '</span></span>' : '')
         + tkOpt('group', tkLevel, tkLevel ? 'All in ' + at[at.length - 1] : 'All', nIn('group', function (r) { return !tkLevel || tkGroupOf(r, at.length) === tkLevel; }), state.group === tkLevel)
         + Object.keys(kids).map(function (k) { var deeper = tkRows.some(function (r) { return r.path.length > k.split('/').length + 1 && tkGroupOf(r, k.split('/').length) === k; }); return tkOpt('group', k, k.split('/').pop(), kids[k], state.group === k, deeper); }).join('');

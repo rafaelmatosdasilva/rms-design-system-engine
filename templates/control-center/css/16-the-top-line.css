@@ -130,7 +130,7 @@ tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-cell-acts > .cc-btn--icon
 .pg-areas-scroll.cc-more-start:not(#cc-none) { mask-image: linear-gradient(to right, transparent 1.5rem, var(--cc-text) 4rem); }
 .pg-areas-scroll.cc-more-start.cc-more-end:not(#cc-none) { mask-image: linear-gradient(to right, transparent 1.5rem, var(--cc-text) 4rem, var(--cc-text) calc(100% - 4rem), transparent calc(100% - 1.5rem)); }
 @media (max-width: 720px) {
-  .pg-areas .cc-tabs > .cc-tab:not(#cc-none):not(#cc-none-2) { padding-inline: var(--cc-space-m); }   /* closer, so the next one shows at the edge */
+  .cc-tabs > .cc-tab:not(#cc-none):not(#cc-none-2) { padding-inline: var(--cc-space-m); }   /* closer, so the next one shows at the edge */
 }
 
 /* On a phone the view switch and the filters are one line that scrolls as one: the switch goes with it, never held back (the owner's, 26 December 2026) */

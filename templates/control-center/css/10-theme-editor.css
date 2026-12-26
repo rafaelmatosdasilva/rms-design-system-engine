@@ -240,6 +240,7 @@
    and its name; one chosen links the token to it. */
 .cc-select-list.cc-ts-lib { position: fixed; inset: auto; margin: 0; display: none; flex-direction: column; gap: var(--cc-space-xs); overflow: hidden; color: var(--cc-text); }   /* the guide's dropdown list, on the top layer: placed by the script under (or over) its field */
 .cc-select-list.cc-ts-lib:popover-open { display: flex; }
+.cc-ts-lib > .cc-search-field { display: block; flex: none; }
 .cc-ts-lib-list { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; overflow: hidden auto; }
 .cc-ts-lib-item > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* a long name cut, never a sideways scroll */   /* only the list scrolls, the search stays */
 .cc-ts-lib.is-up { flex-direction: column-reverse; }   /* opened upward: the search next to its field */

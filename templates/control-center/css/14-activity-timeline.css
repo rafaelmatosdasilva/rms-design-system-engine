@@ -269,7 +269,7 @@
 #cc-tl-panel .tl-fact .cc-il-line { margin: 0; }
 #cc-tl-panel .cc-lead-card h4:where(:not(.pg-preview *, .pg-frame *)).tl-lab:not(#cc-none) { margin: 0 0 var(--cc-space-xs); padding: 0; background: none; border: 0; color: var(--cc-muted); font-family: var(--cc-font-mono); font-weight: var(--cc-heading-weight); font-size: var(--cc-xs); line-height: var(--cc-line-m); letter-spacing: .08em; text-transform: uppercase; }
 /* One line under the areas' tabs, the same all along: the tabs no longer draw their own over it */
-.pg-areas .cc-tabs:not(#cc-none) > .cc-tab, .pg-areas .cc-tabs:not(#cc-none)::after { box-shadow: none; }
+.cc-tabs:not(#cc-none) > .cc-tab, .cc-tabs:not(#cc-none)::after { box-shadow: none; }
 /* Nothing to draw: the dates stay, the lanes go, and the message stands in the middle of what is left */
 .tl-chart.is-empty { display: flex; flex-direction: column; }
 .tl-chart.is-empty .tl-grid { display: none; }

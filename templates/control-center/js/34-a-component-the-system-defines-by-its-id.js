@@ -96,13 +96,8 @@
   // sections). While it has words, a flyout under it shows what matches, in what it is set to look in. Escape clears it.
   var sMount = document.getElementById('cc-search');
   if (sMount) {
-    sMount.innerHTML = DATA.ui && DATA.ui.field ? DATA.ui.field.markup : '<input type="text" class="cc-input">';
-    sMount.insertAdjacentHTML('afterbegin', SEARCH_MARK);
-    var q = sMount.querySelector('input'); q.type = 'search'; q.placeholder = 'Search'; q.setAttribute('aria-label', 'Search the control center'); q.removeAttribute('value');
-    // Its clear button: the page's own (the browser's is hidden), 32px square inside the field, shown while it has words.
-    var qClear = document.createElement('button'); qClear.type = 'button'; qClear.className = 'cc-btn cc-search-clear'; qClear.setAttribute('aria-label', 'Clear the search'); qClear.hidden = true;
-    qClear.innerHTML = CLEAR_MARK;
-    q.insertAdjacentElement('afterend', qClear);
+    sMount.innerHTML = searchParts({ say: 'Search', name: 'Search the control center' });
+    var q = sMount.querySelector('input'), qClear = sMount.querySelector('.cc-search-clear');   // the clear button shown while it has words
     var qClearShow = function () { qClear.hidden = !q.value; };
     q.addEventListener('input', qClearShow);
     qClear.addEventListener('mousedown', function (e) { e.preventDefault(); });
@@ -714,7 +709,7 @@
     pages: MENU_PAGES, areas: MENU_AREAS,   // the control center's pages and areas (00-start.js), which the menu is laid out from
     rowDetail: function (i) { return ROW_DETAIL[i] || null; },   // a findings row as its table drew it: { r, area } (22-one-table-for-every-issue.js)
     engine: ENGINE,   // what every request starts with
-    esc: esc, releaseTag: releaseTag, whenShort: whenShort, dayShort: dayShort, dayKey: dayKey, atOf: atOf, linkGo: LINK_GO, sysButton: sysButton, menuButton: menuButton, customSelect: customSelect, sidePanelPage: sidePanelPage, rowMark: rowMark, ask: askDialog, panelCard: panelCard, cgridItemHTML: cgridItemHTML, cgridHTML: cgridHTML, gridOrTable: gridOrTable, themesSoon: themesSoon,
+    esc: esc, releaseTag: releaseTag, whenShort: whenShort, dayShort: dayShort, dayKey: dayKey, atOf: atOf, linkGo: LINK_GO, sysButton: sysButton, menuButton: menuButton, customSelect: customSelect, searchField: searchField, sidePanelPage: sidePanelPage, rowMark: rowMark, ask: askDialog, panelCard: panelCard, cgridItemHTML: cgridItemHTML, cgridHTML: cgridHTML, gridOrTable: gridOrTable, themesSoon: themesSoon,
     tokens: TOKENS, allVars: DATA.allVars || [], mixedAway: DATA.mixedAway || [], brands: BRANDS, title: DATA.title || '', components: COMPONENTS,
     // A component's markup as the page draws it: its first rendering (the code's own), else the markup read from it.
     markupOf: function (c) { return (c && c.renders && c.renders[0] && c.renders[0].markup) || (c && c.markup) || ''; },
