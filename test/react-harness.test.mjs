@@ -316,6 +316,8 @@ test('a part is found in the stories that write it, an id by the story that give
   assert.match(using[0].file, /Shelf-basic/, 'the plainest file first');
   assert.deepEqual(using.map((s) => s.story), ['Default', 'Default'], 'a loading look is not how it is shown, nor a tag that only starts the same');
   assert.equal(near.length, 2);
+  const part = at('Rack/RackPeg/index.jsx'); at('Rack/Rack.stories.js', 'export const Default = () => <Rack><RackPeg /></Rack>;');
+  assert.match(storiesUsing(part, ['RackPeg']).using[0]?.file ?? '', /Rack\/Rack\.stories/, 'a part in a folder of its own, by the stories of the folder it is in');
   const away = at('Knob/Knob.jsx'); at('Drawer/Drawer.stories.js', 'export const Default = () => <Drawer><Knob /></Drawer>;');
   assert.match(storiesUsing(away, ['Knob']).using[0].file, /Drawer\.stories/, 'then the folders beside its own');
   assert.deepEqual(storiesUsing(slat, ['li']).using, [], 'never an element of the page');
@@ -488,6 +490,13 @@ test('a component its own story shows by its parts alone is drawn from a story t
   const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Grid', 'Lone'], { locate: locate(dir), chromePath: CHROME });
   assert.equal(r.markup?.Grid, '<section class="bc-grid"><b>Atlas</b></section>', JSON.stringify(r.failed ?? r.why));
   assert.equal(r.markup?.Lone, '<p>Parts</p>', 'where no story draws it, its own is kept');
+});
+
+test('a button that holds nothing is drawn with what its story puts in it, though a tooltip names it', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-blank-'), put = (n, t) => writeFileSync(join(dir, 'src', 'components', n), t);
+  put('Knob.jsx', 'export function Knob({ size = "m", ...rest }) { return <span><button aria-labelledby="t" className={"bc-knob bc-" + size} {...rest} /><span id="t" role="tooltip" aria-hidden="true">Turn</span></span>; }'); put('Knob.stories.jsx', "import { Knob } from './Knob.jsx';\nexport default { component: Knob };\nexport const Default = () => <div><Knob><svg width=\"16\" height=\"16\" /></Knob></div>;\n");
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Knob'], { locate: locate(dir), chromePath: CHROME, max: 4 });
+  assert.match(r.markup?.Knob ?? '', /<button[^>]*bc-knob bc-m[^>]*><svg/, JSON.stringify(r.failed ?? r.why));
 });
 
 test('one that asks whether it is in view is told so wherever the page draws it', { skip: READY, timeout: budget(300000) }, async () => {
