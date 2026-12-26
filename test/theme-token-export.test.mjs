@@ -55,7 +55,7 @@ test('Export saves the theme chosen, in every format, each file named for it: a 
       for (let i = 0; i < n; i++) { await evalv(press(i)); await until(`window.saved.length === ${i + 1}`, `file ${i + 1} is saved`); }
       return Object.fromEntries(await evalv('Promise.all(window.saved.map(async ([name, b]) => [name, await b.text()]))'));
     };
-    const token = await evalv(`(CC.allVars.find((v) => v.var === ${JSON.stringify(changed)}) || {}).figma`);
+    const token = (await evalv('CC.allVars.map((v) => [v.var, v.figma])')).find(([v]) => v === changed)?.[1];
     assert.ok(token, `the variable the themes change (${changed}) is a token of the list`);
     const valueIn = (files, file) => token.split('/').reduce((o, k) => o[k], JSON.parse(files[file])).$value.hex;
     const base = await saveAll();
