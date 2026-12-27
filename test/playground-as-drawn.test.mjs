@@ -82,8 +82,10 @@ test('which day is today, and a name made anew in each drawing, are no differenc
     return [one('<b class="day today" aria-current="date">26</b>', '<b class="day">26</b>'), one('<b class="acme-day acme-day--today">26</b>', '<b class="acme-day">26</b>'),
       one('<i value="__pick_njyxlg0y00g">x</i>', '<i value="__pick_wdw67465i4n">x</i>'), one('<i value="__pick_ljmdvpffajq">x</i>', '<i value="__pick_wdw67465i4n">x</i>'), one('<i value="room_one">x</i>', '<i value="room_two">x</i>'), one('<b aria-current="page">26</b>', '<b>26</b>'),
       one('<select><option selected="">1</option><option>2</option></select>', '<select><option>1</option><option>2</option></select>'), one('<select><option>1</option><option selected="">2</option></select>', '<select><option>1</option><option>2</option></select>'),
-      one('<div class="open arrowTop">x</div>', '<div class="open arrowBottom">x</div>')]; })()`);
-  assert.deepEqual(alike, [true, true, true, true, false, false, true, false, true]);
+      one('<div class="open arrowTop">x</div>', '<div class="open arrowBottom">x</div>'),
+      one('<acme-row><template shadowrootmode="open"><slot></slot><acme-more aria-haspopup="true">x</acme-more></template><b data-hidden="">A</b><i data-offset=""></i></acme-row>', '<acme-row><template shadowrootmode="open"><slot></slot></template><b>A</b><i data-offset="" data-hidden=""></i></acme-row>'),
+      one('<acme-row><template shadowrootmode="open"><slot></slot><acme-more aria-haspopup="true">x</acme-more></template><b>A</b></acme-row>', '<acme-row><template shadowrootmode="open"><slot></slot></template><b>A</b></acme-row>')]; })()`);
+  assert.deepEqual(alike, [true, true, true, true, false, false, true, false, true, true, false]);
 });
 
 test('the code of one choice gives what its own case was given, and a mix drawn as set wins over it', () => {
