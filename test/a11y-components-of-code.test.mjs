@@ -473,3 +473,13 @@ test('a part of the page that takes the focus never costs another component its 
   assert.deepEqual(result.measured.instances, { '.lookup': { total: 1, checked: 1 }, '.thief': { total: 1, checked: 1 } });
   assert.ok(result.issues.some((i) => /img/.test(JSON.stringify(i)) && /\.lookup/.test(JSON.stringify(i))), all(result.issues));
 });
+
+test('what a theme picker writes on the page as it is tried is taken back before another theme is read', { skip, timeout: budget(300000) }, async () => {
+  const css = ':root{--acme-color-background-default:#fff}.night{--acme-color-background-default:#eee}input{border:1px solid #333;background:#222;min-width:60px;min-height:48px}';
+  const picker = '<div class="picker"><label>Page colour <input type="text" class="pick"></label></div>';
+  const config = JSON.stringify({ figma: { modes: [{ name: 'Day', snapshotKey: 'day', cssSelector: 'root' }, { name: 'Night', snapshotKey: 'night', cssSelector: 'class:night' }] } });
+  const script = "<script>document.querySelector('.pick').addEventListener('input', () => document.documentElement.style.setProperty('--acme-color-background-default', '#000'))</script>";
+  const dir = makeFixture({ 'p.html': page(`<main id="dse-harness">${example('acme-picker', ['default', picker])}${example('acme-line', ['default', '<div class="line"><label>Name <input type="text"></label></div>'])}</main>${script}`, css), 'ds-config.json': config });
+  const issues = await run(dir, 'p.html');
+  assert.deepEqual(of(issues, 'boundary'), [], all(issues));
+});
