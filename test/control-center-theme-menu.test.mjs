@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { fixtureProject, budget } from './helpers.mjs';
+import { fixtureProject, budget, inPage } from './helpers.mjs';
 import { findChrome, launchChrome, connectCDP, openPage, waitForTrue } from '../lib/cdp.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -38,8 +38,8 @@ async function withPage(url, scheme, fn) {
     const until = async (e) => assert.ok(await waitForTrue(send, sessionId, e, { attempts: 400, intervalMs: 50, tolerateErrors: true }), e);
     const run = async (expression) => { const a = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId); assert.ok(!a.exceptionDetails, JSON.stringify(a.exceptionDetails)); return a.result.value; };
     await until('document.readyState === "complete" && !!document.querySelector(".cc-theme-ctl") && !!document.querySelector("#status thead th")');
-    await fn({ run, until, go: async (h) => { await run(`location.hash = ${JSON.stringify(h)}`); await until(`document.documentElement.classList.contains('cc-top-theme') === ${h !== 'status'}`); },
-      pick: async (name) => { await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click()`); await run(`[...document.querySelectorAll('.cc-theme-ctl [role="option"]')].find((o) => o.textContent === ${JSON.stringify(name)}).click()`); } });
+    await fn({ run, until, go: async (h) => { await run(`location.hash = ${inPage(h)}`); await until(`document.documentElement.classList.contains('cc-top-theme') === ${h !== 'status'}`); },
+      pick: async (name) => { await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click()`); await run(`[...document.querySelectorAll('.cc-theme-ctl [role="option"]')].find((o) => o.textContent === ${inPage(name)}).click()`); } });
   } finally { close(); browser.kill(); }
 }
 const SHOWN = `!!document.querySelector('.cc-theme-ctl').getClientRects().length`;

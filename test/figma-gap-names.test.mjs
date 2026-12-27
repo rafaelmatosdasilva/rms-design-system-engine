@@ -7,7 +7,7 @@ import { cpSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { budget, tempDir } from './helpers.mjs';
+import { budget, tempDir, inPage } from './helpers.mjs';
 import { adviceFindings, gapName, systemGapTodo } from '../lib/design-a11y.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -62,7 +62,7 @@ test('in Chrome: the Accessibility table shows each under its name and status, a
     await run(`document.getElementById('mode-controls').insertAdjacentHTML('beforeend', '<div style="width:350px;height:40px"></div>')`);
     assert.equal(await waitForTrue(send, sessionId, `parseFloat(document.documentElement.style.getPropertyValue('--cc-top-w')) >= 350`, { attempts: 600 }), true, 'the page knows how wide the theme choice is');
     for (const words of ['Shelf picker', 'Shelf picker toolbar item', 'Shelf picker toolbar item with a longer name']) {
-      const at = await run(`(() => { const h = ${head}; h.firstChild.textContent = ${JSON.stringify(words)}; const r = document.createRange(); r.selectNodeContents(h); const i = h.querySelector('.cc-top-i').getBoundingClientRect(); return { right: r.getBoundingClientRect().right, theme: document.getElementById('mode-controls').getBoundingClientRect().left, i: i.width }; })()`);
+      const at = await run(`(() => { const h = ${head}; h.firstChild.textContent = ${inPage(words)}; const r = document.createRange(); r.selectNodeContents(h); const i = h.querySelector('.cc-top-i').getBoundingClientRect(); return { right: r.getBoundingClientRect().right, theme: document.getElementById('mode-controls').getBoundingClientRect().left, i: i.width }; })()`);
       assert.ok(at.i > 0, 'the i is shown');
       assert.ok(at.right <= at.theme, `"${words}" and its i end at ${at.right}, before the theme at ${at.theme}`);
     }

@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { fixtureProject, budget } from './helpers.mjs';
+import { fixtureProject, budget, inPage } from './helpers.mjs';
 import { findChrome, launchChrome, connectCDP, openPage, waitForTrue } from '../lib/cdp.mjs';
 import { MAP_READS, PAGE_PARTS, STRUCTURE_KINDS, structureExpression, structureLine } from '../lib/page-structure.mjs';
 import { aliasRules, knownTokens } from '../lib/token-layers.mjs';
@@ -62,7 +62,7 @@ test('every page of a system keeps its parts and their order, and a part taken o
     await send('Page.navigate', { url: pathToFileURL(file).href }, sessionId);
     await waitForTrue(send, sessionId, 'document.readyState === "complete" && !!document.querySelector("#rules")', { attempts: 400, intervalMs: 50, tolerateErrors: true });
     const ask = async (expression) => { const a = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId); assert.ok(!a.exceptionDetails, JSON.stringify(a.exceptionDetails)); return a.result.value; };
-    const on = async (page) => { await ask(`location.hash = ${JSON.stringify(page)}`); await waitForTrue(send, sessionId, `(() => { const s = document.getElementById(${JSON.stringify(page)}); return !!s && s.getClientRects().length > 0 && s.getAnimations({ subtree: true }).every((a) => a.playState !== 'running' || !isFinite(a.effect.getComputedTiming().endTime)); })()`, { attempts: 200, intervalMs: 50, tolerateErrors: true }); };
+    const on = async (page) => { await ask(`location.hash = ${inPage(page)}`); await waitForTrue(send, sessionId, `(() => { const s = document.getElementById(${inPage(page)}); return !!s && s.getClientRects().length > 0 && s.getAnimations({ subtree: true }).every((a) => a.playState !== 'running' || !isFinite(a.effect.getComputedTiming().endTime)); })()`, { attempts: 200, intervalMs: 50, tolerateErrors: true }); };
     for (const page of Object.keys(PAGE_PARTS)) {
       await on(page);
       assert.deepEqual((await ask(structureExpression(page))).map(structureLine), [], page);

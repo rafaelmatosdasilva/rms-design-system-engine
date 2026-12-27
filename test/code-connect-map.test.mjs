@@ -398,13 +398,15 @@ export default {
 
 test('a yes or no that gives words, or one of two examples, decides them: it is never the words itself', async () => {
   const { readTemplateForm } = await import('../lib/code-connect-template.mjs');
-  const { props } = readTemplateForm(`const instance = figma.selectedInstance;
-const heading = instance.getBoolean('Heading', { true: instance.getString('Heading text'), false: '' });
-const bare = instance.getBoolean('Show label', { true: false, false: true });
-const shown = instance.getEnum('Show state', { True: true });
-const words = shown ? instance.getString('State text') : undefined;
-const { renderProp } = figma.helpers.react;
-export default { example: figma.code\`<Tile\${renderProp('heading', heading)}\${renderProp('hideLabel', bare)}\${shown ? figma.code\`\${renderProp('onText', words)}\${renderProp('offText', words)}\` : figma.code\` onText="" offText=""\`} />\` };`, 'Tile');
+  const { props } = readTemplateForm([
+    'const instance = figma.selectedInstance;',
+    'const heading = instance.getBoolean(\'Heading\', { true: instance.getString(\'Heading text\'), false: \'\' });',
+    'const bare = instance.getBoolean(\'Show label\', { true: false, false: true });',
+    'const shown = instance.getEnum(\'Show state\', { True: true });',
+    'const words = shown ? instance.getString(\'State text\') : undefined;',
+    'const { renderProp } = figma.helpers.react;',
+    'export default { example: figma.code`<Tile${renderProp(\'heading\', heading)}${renderProp(\'hideLabel\', bare)}${shown ? figma.code`${renderProp(\'onText\', words)}${renderProp(\'offText\', words)}` : figma.code` onText="" offText=""`} />` };',
+  ].join('\n'), 'Tile');
   const of = (f) => props.filter((p) => p.figma === f).map((p) => [p.code, p.role, !!p.negated]);
   assert.deepEqual(of('Heading'), [['heading', 'condition', false]]);
   assert.deepEqual(of('Heading text'), [['heading', 'value', false]]);
