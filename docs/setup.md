@@ -455,6 +455,7 @@ The command line reaches every feature. It is how an agent with a terminal, such
 | [Follow your team's activity](features.md#follow-your-teams-activity) | Yes | Its decisions read, with `decisions`; not recorded |
 | [Try components in a playground](features.md#try-components-in-a-playground) | Yes | No |
 | [Ask your system in plain language](features.md#ask-your-system-in-plain-language) | Yes | Yes, with `ask` |
+| [Design themes over your system](features.md#design-themes-over-your-system) | Yes | No |
 | [Track adoption across your products](features.md#track-adoption-across-your-products) | Yes | No |
 
 `rules` lists, through either way, what the engine checks.
