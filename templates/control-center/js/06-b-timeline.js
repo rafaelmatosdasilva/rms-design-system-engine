@@ -8,7 +8,7 @@
   var LOG_BRINGS = {
     code: 'Commits and releases', figma: 'Components, tokens and comments', intent: 'Your team\'s written pages', contracts: 'What agents read about each component',
     docs: 'Markdown pages kept with the code', decisions: 'What your team decided, and why', requests: 'What was asked of the system, and when it was built',
-    audit: 'Checks that fail or pass again, tasks found and differences fixed', products: 'Versions adopted and components first used', themes: 'Themes added, removed or changed'
+    audit: 'Checks that fail or pass again, tasks found and differences fixed', products: 'Versions adopted and components first used', themes: 'Themes and brands made, renamed, taken out or changed'
   };
   var LOG_MARKS = {
     figma: '<path d="M8 1.75H5.9a2.08 2.08 0 0 0 0 4.17H8zM8 1.75h2.1a2.08 2.08 0 0 1 0 4.17H8zM8 5.92H5.9a2.08 2.08 0 0 0 0 4.16H8zM8 10.08H5.9A2.08 2.08 0 1 0 8 12.17z"/><circle cx="10.1" cy="8" r="2.08"/>',
@@ -20,7 +20,7 @@
     requests: '<path d="M8 1.5a4.75 4.75 0 0 0-2.75 8.6v1.65h5.5V10.1A4.75 4.75 0 0 0 8 1.5Z"/><path d="M5.75 14.25h4.5"/>',
     audit: '<circle cx="8" cy="8" r="6.25"/><path d="m5.4 8.15 1.85 1.85 3.4-3.75"/>',
     products: '<path d="M2.5 3h11v2.5h-11z"/><path d="M3.25 5.5v7a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1v-7"/><path d="M6.5 8.25h3"/>',
-    themes: '<circle cx="8" cy="8" r="6.25"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z"/>'
+    themes: NAV_MARK.themes   // the menu's own
   };
   function logMark(k) { return '<svg class="tl-ic" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + LOG_MARKS[k] + '</svg>'; }
   function logTag(k) { return '<span class="cc-status tl-pt tl-pt--in tl-pt--' + k + '">' + logMark(k) + '<span class="tl-what">' + esc(LOG_SOURCE[k]) + '</span></span>'; }
@@ -50,9 +50,9 @@
   // sec: the page (or a component's area) whose table was just drawn. ROWS: its rows. RELEASES: [{ v, at, commits }].
   // only: a component's name, on its own page. Answers whether a row passes the filters it adds (Author, Status), and opens a row.
   function activityTimeline(sec, ROWS, RELEASES, only) {
-    var DAY = 864e5, REAL = {}; COMPONENTS.forEach(function (c) { REAL[c.name] = 1; });
+    var DAY = 864e5, REAL = {}, LANE = {}; COMPONENTS.forEach(function (c) { REAL[c.name] = 1; });
     // What it listens to on the window goes with its page, when that is let go (dropBuilt)
-    var listen = function (type, fn, how) { window.addEventListener(type, fn, how); var home = sec.closest('[id^="c-"]'); if (home) (home._offs = home._offs || []).push(function () { window.removeEventListener(type, fn, how); }); };
+    var listen = function (type, fn, how) { window.addEventListener(type, fn, how); var home = sec.closest('[id^="c-"]') || sec; (home._offs = home._offs || []).push(function () { window.removeEventListener(type, fn, how); }); };
     var today = new Date(); today.setHours(12, 0, 0, 0);
     var ago = function (n) { return new Date(today.getTime() - n * DAY); };
     var daysAgo = function (t) { var d = new Date(t); d.setHours(12, 0, 0, 0); return Math.round((today - d) / DAY); };
@@ -65,7 +65,7 @@
     var isTok = function (a) { return !!TOKS[a] && !REAL[a]; }, hasTok = function (x, a) { return !!x.tokSet && x.tokSet[a] === 1; };
     ROWS.forEach(function (x) {
       if (isNaN(Date.parse(x.at))) return;
-      var a = daysAgo(x.at), on = only ? [only] : x.names.concat(x.tokens ? ['Tokens'] : []); if (!on.length) on = ['System'];
+      var a = daysAgo(x.at), on = only ? [only] : x.lane ? [REAL[x.lane] ? x.lane + ' theme' : x.lane] : x.names.concat(x.tokens ? ['Tokens'] : []); if (x.lane && !only) LANE[on[0]] = 1; if (!on.length) on = ['System'];   // a theme has a row of its own
       on.forEach(function (c) {
         var k = [c, a, x.chip, x.act, x.key || ''].join('|'), o = byKey[k];
         if (o) { o.l.push(x); return; }
@@ -80,7 +80,7 @@
     });
     it.forEach(function (o) { if (o.rels) o.act = 'Released ' + o.rels[0].v; });
     // Several changes are said one way everywhere: how many, and of what (5 updates), or changes where they are not all the same
-    var NOUN = { Updated: 'updates', Released: 'releases', Adopted: 'adoptions', Found: 'findings', Fixed: 'fixes', Created: 'additions', Removed: 'removals', Commented: 'comments', Proposed: 'proposals', Built: 'builds', Passed: 'passes', Failed: 'failures' };
+    var NOUN = { Updated: 'updates', Released: 'releases', Adopted: 'adoptions', Found: 'findings', Fixed: 'fixes', Created: 'additions', Removed: 'removals', Renamed: 'renames', Moved: 'moves', Commented: 'comments', Proposed: 'proposals', Built: 'builds', Passed: 'passes', Failed: 'failures' };
     var times = function (o) { return o.rels ? o.rels.length : o.l.length; }, actOf = function (o) { return o.rels ? 'Released' : o.act; };
     var count = function (l) { var n = l.reduce(function (m, o) { return m + times(o); }, 0), k = actOf(l[0]); return n + ' ' + (l.every(function (o) { return actOf(o) === k; }) && NOUN[k] || 'changes'); };
     var sayIt = function (o) {
@@ -91,7 +91,9 @@
     };
     it.forEach(sayIt);
     // With one token chosen, a day's mark holds only the changes that moved that token
-    var narrow = function (o) { var a = o.l.length > 1 && words().Affects; if (!a || !isTok(a)) return o; var l = o.l.filter(function (x) { return hasTok(x, a); }); return l.length && l.length < o.l.length ? sayIt(Object.assign({}, o, { l: l })) : o; };
+    // and with one brand chosen, those of its themes
+    var brandNow = function () { return bar._in ? bar._in() : 'all'; }, ofBrand = function (o) { var k = brandNow(); return k === 'all' || o.l.some(function (x) { return x.theme === k; }); };
+    var narrow = function (o) { var a = o.l.length > 1 && words().Affects, k = brandNow(); if (!a || !isTok(a) && k === 'all') return o; var l = o.l.filter(function (x) { return (!isTok(a) || hasTok(x, a)) && (k === 'all' || x.theme === k); }); return l.length && l.length < o.l.length ? sayIt(Object.assign({}, o, { l: l })) : o; };
     // Which change led to which, said in its panel, only where it is known: a change in the code to its release, a decision to the one that replaced it
     var tie = function (a, b) { if (a && b && a !== b && a.to.indexOf(b) < 0) { a.to.push(b); b.from.push(a); } };
     it.forEach(function (o) {
@@ -111,8 +113,8 @@
     };
     var srcChip = function () { return Array.prototype.filter.call(bar.querySelectorAll('.cc-chip--menu'), function (b) { return b.querySelector('.cc-chip-label').textContent === 'Source'; })[0]; };
     var isNew = function (o) { return !!o.rels || o.act === 'Created'; };
-    var kindOf = function (c) { return !c || c === 'All' ? '' : c === 'Tokens' || c === 'System' ? c : isTok(c) ? 'Tokens' : 'Components'; }, affIn = function (a, c) { return a === 'All' || a === c || a === 'Components' && kindOf(c) === a || c === 'Tokens' && isTok(a); };
-    var affIt = function (a, o) { return isTok(a) ? o.c === 'Tokens' && o.l.some(function (x) { return hasTok(x, a); }) : affIn(a, o.c); };
+    var kindOf = function (c) { return !c || c === 'All' ? '' : c === 'Tokens' || c === 'System' ? c : isTok(c) ? 'Tokens' : LANE[c] ? 'Themes' : 'Components'; }, affIn = function (a, c) { return a === 'All' || a === c || a === 'Components' && kindOf(c) === a || c === 'Tokens' && isTok(a) || !!LANE[c] && (a === 'Tokens' || isTok(a)); };
+    var affIt = function (a, o) { return isTok(a) ? (o.c === 'Tokens' || LANE[o.c]) && o.l.some(function (x) { return hasTok(x, a); }) : affIn(a, o.c); };
     var NAMES = []; it.forEach(function (o) { if (NAMES.indexOf(o.c) < 0) NAMES.push(o.c); });
     // ── A story, down the page ── one item's changes, newest first: in its panel, and in a component's own Activity
     var ln = function (t) { return t ? '<p class="cc-il-line">' + t + '</p>' : ''; };
@@ -184,7 +186,7 @@
     // Author: the third filter, a person at a time, in the table and in the timeline
     var whoDD = document.createElement('span'), whoId = 'cc-f-' + (sec.id || 'history') + (only ? '-' + cid(only) : '') + '-who', whoAll = it, clearWho = bar.querySelector('[data-pb-clear]');
     var PEOPLE = whoAll.reduce(function (l, o) { return l.concat(whoOf(o)); }, []).filter(function (p, i, a) { return p && a.indexOf(p) === i; }).sort(function (a, b) { return a.localeCompare(b); });
-    var byWho = function (o) { return (!S.who || whoOf(o).indexOf(S.who) >= 0) && stOk(o.holds, S.st); };
+    var byWho = function (o) { return (!S.who || whoOf(o).indexOf(S.who) >= 0) && stOk(o.holds, S.st) && ofBrand(o); };
     var rowOf = function (tr) { return ROWS[+tr.getAttribute('data-log-n')]; };
     var passes = function (x) { return (!S.who || x.who.indexOf(S.who) >= 0) && (!S.st || stOk(x.key && /^dec:/.test(x.key) ? decState(x.key.slice(4)) : null, S.st)); };
     whoDD.className = 'cc-chip-dd';
@@ -195,8 +197,8 @@
       stSay();
       var f = words(), src = SRC[f.Source];
       var n = function (p) {
-        if (S.on) return whoAll.filter(function (o) { return (!p || whoOf(o).indexOf(p) >= 0) && (!src || o.src === src) && affIt(f.Affects, o); }).length;
-        return ROWS.filter(function (x) { var a = f.Affects; return (!p || x.who.indexOf(p) >= 0) && (!src || x.chip === src) && (a === 'All' || x.names.indexOf(a) >= 0 || isTok(a) && hasTok(x, a) || a === 'Components' && x.names.length > 0 || a === 'Tokens' && x.tokens); }).length;
+        if (S.on) return whoAll.filter(function (o) { return ofBrand(o) && (!p || whoOf(o).indexOf(p) >= 0) && (!src || o.src === src) && affIt(f.Affects, o); }).length;
+        return ROWS.filter(function (x) { var a = f.Affects, k = brandNow(); return (k === 'all' || x.theme === k) && (!p || x.who.indexOf(p) >= 0) && (!src || x.chip === src) && (a === 'All' || x.names.indexOf(a) >= 0 || isTok(a) && hasTok(x, a) || a === 'Components' && x.names.length > 0 || a === 'Tokens' && x.tokens); }).length;
       };
       var m = whoDD.querySelector('[data-who-menu]'), w = m.querySelector('.cc-chip-word'), k = n(S.who); if (w.textContent !== (S.who || 'All')) w.textContent = S.who || 'All';
       m.setAttribute('aria-pressed', String(!!S.who)); m.querySelector('.cc-chip-n').innerHTML = S.who ? countHTML(k) : '';
@@ -227,7 +229,7 @@
       S.who = o.getAttribute('data-who'); mxMenu(whoDD.querySelector('[data-who-menu]'), false, true); whoDone();
     });
     // Clear filters shows whenever any filter is set, whichever view and whichever filter
-    var clearSay = function () { if (!clearWho) return; var f = words(), off = (f.Source === 'All' || !f.Source) && (f.Affects === 'All' || !f.Affects) && !S.who && !S.st; if (clearWho.hidden !== off) clearWho.hidden = off; };
+    var clearSay = function () { if (!clearWho) return; var f = words(), off = (f.Source === 'All' || !f.Source) && (f.Affects === 'All' || !f.Affects) && brandNow() === 'all' && !S.who && !S.st; if (clearWho.hidden !== off) clearWho.hidden = off; };
     var whoDone = function () { whoSay(); if (clearWho && S.who) clearWho.hidden = false; };
     var menuTop = function () { bar.style.setProperty('--tl-menu', chips.getBoundingClientRect().bottom + 4 + 'px'); }; menuTop();
     bar.addEventListener('click', function (e) {
@@ -370,7 +372,7 @@
       findSay(k);
       // Counted once for every name: a system can have moved thousands of tokens
       var of = Object.create(null), any = 0, plus = function (n) { of[n] = (of[n] || 0) + 1; };
-      if (S.on) it.forEach(function (o) { if (src && o.src !== src || !byWho(o)) return; if (affIn(k || 'All', o.c)) any++; plus(o.c); if (o.c !== 'Tokens') return; var had = Object.create(null); o.l.forEach(function (x) { x.toks.forEach(function (n) { if (!had[n]) { had[n] = 1; if (isTok(n)) plus(n); } }); }); });
+      if (S.on) it.forEach(function (o) { if (src && o.src !== src || !byWho(o)) return; if (affIn(k || 'All', o.c)) any++; plus(o.c); if (o.c !== 'Tokens' && !LANE[o.c]) return; var had = Object.create(null); o.l.forEach(function (x) { x.toks.forEach(function (n) { if (!had[n]) { had[n] = 1; if (isTok(n)) plus(n); } }); }); });
       Array.prototype.forEach.call(bar.querySelectorAll('[data-aff-pick]'), function (op) {
         var n = op.getAttribute('data-aff-pick'), c = n ? of[n] || 0 : any;
         op.classList.toggle('tl-not', !!k && !!n && kindOf(n) !== k); if (S.on) { op.querySelector('.cc-count').outerHTML = countHTML(c); op.hidden = !!n && !c; }
@@ -483,7 +485,7 @@
       var from = force != null ? force : G && G.a + S.ms; force = null; G = base(W); if (from) S.ms = clamp(from - G.a); if (Math.abs(S.ms) < 1000) S.ms = 0; G.narrow = full < 560; home = 0; winMs = G.b - G.a; trackW = W; say();
       var X = function (t) { return (t - G.a) / winMs * W; }, tx = X(today.getTime()), px = function (n) { return X(ago(n).getTime()); }, U = ZOOM[S.z].u, wk = U !== 'm'; G.tx = tx;
       var R = rowsNow(), rows = R.rows, still = R.still, f = R.f, src = R.src; shownKey = R.key;
-      clear.hidden = f.Source === 'All' && f.Affects === 'All' && !S.who && !S.st;
+      clear.hidden = f.Source === 'All' && f.Affects === 'All' && brandNow() === 'all' && !S.who && !S.st;
 
       // Every week or month there is to move to, drawn once
       var h = '', lines = '', groups = [], d = new Date(G.a + MIN), end = G.b + MAX; d.setHours(0, 0, 0, 0); if (U === 'w') d.setDate(d.getDate() - (d.getDay() + 6) % 7); else if (U === 'd') ; else d.setDate(1);
@@ -511,7 +513,7 @@
       shownKey += '|' + shape(rows);
       // Nothing to draw: the control center's own empty state in the middle of the page, with the one step that helps: to the latest change there is, or out of the filters
       var none = ''; if (!rows.length) {
-        var last = null, picked = src || S.who || S.st || f.Affects !== 'All'; still.forEach(function (r) { r.it.forEach(function (o) { if (!last || o.a < last.a) last = o; }); });
+        var last = null, picked = src || S.who || S.st || f.Affects !== 'All' || brandNow() !== 'all'; still.forEach(function (r) { r.it.forEach(function (o) { if (!last || o.a < last.a) last = o; }); });
         var ic = document.querySelector('.cc-sidebar a[href="#history"] svg');
         none = '<div class="tl-empty cc-empty">' + (ic ? '<span class="cc-empty-mark"><svg class="cc-empty-ic" viewBox="' + ic.getAttribute('viewBox') + '" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ic.innerHTML + '</svg></span>' : '') +
           '<strong class="cc-empty-title">' + (last ? 'Nothing changed in this period' : picked ? 'No activity with these filters' : 'No activity yet') + '</strong><span class="cc-empty-hint">' + (last ? 'The latest change' + (picked ? ' with these filters' : '') + ' was on ' + esc(day(ago(last.a))) + '.' : picked ? 'Nothing matches them at any date.' : 'Changes show here as they are made.') + '</span>' +
@@ -575,7 +577,7 @@
     chart.addEventListener('click', function (e) { if (dragged) { e.stopPropagation(); e.preventDefault(); } }, true);
 
     // ── What a person does ──
-    var stateNow = function () { var f = words(); return [S.on, S.all, S.z, S.sort, f.Source, f.Affects, S.who, S.st].join('|'); };
+    var stateNow = function () { var f = words(); return [S.on, S.all, S.z, S.sort, f.Source, f.Affects, brandNow(), S.who, S.st].join('|'); };
     // A state whose decisions all fell in another time: the timeline goes to the newest of them, never an empty page
     var toFound = function () { if (!S.on || !S.st || !G || chart.querySelector('.tl-row')) return; var l = it.filter(function (o) { return o.holds && byWho(o) && affIt(words().Affects, o); }).sort(function (a, b) { return a.a - b.a; }); if (l[0]) glide(ago(l[0].a).getTime() - G.a - winMs / 2); };
     whoDone = function () { redraw(); toFound(); if (S.who || S.st) clear.hidden = false; };

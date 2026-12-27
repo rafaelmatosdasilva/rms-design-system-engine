@@ -608,15 +608,34 @@
   function brandKey(k) { var g = k && brandGroupOf(k); return g ? g.key : k || 'base'; }
   // The theme a record names, by its key where it says it, else by a name only one theme has (an older record, or Figma's own past).
   function themeKeyIn(b) { var l = ((DATA.brands && DATA.brands.list) || []).filter(function (x) { return b.key ? x.key === b.key : x.name === b.name; }); return l.length === 1 ? l[0].key : null; }
+  // The theme a record of Activity is of: { label: as themeName says it, brand: what it counts under in a Brand filter,
+  // itself: its brand's name when the record is of a brand }. One made in the control center (made) stands beside the themes
+  // of the one it starts from, and one the system has no more is named as the record kept it.
+  function themeOf(b) {
+    var made = b.made && b.of == null, k = made ? b.base || '' : b.key === '' ? '' : themeKeyIn(b), g = k ? brandGroupOf(k) : null, t = b.brand;
+    if (b.kind === 'brand') return { label: b.name, brand: b.key, itself: b.name };
+    if (made) return { label: (g ? g.name + ' · ' : '') + b.name, brand: brandKey(k) };
+    if (k != null) return { label: themeName(k), brand: brandKey(k), itself: g && g.key === k ? g.name : null };
+    return { label: t && t.key !== b.key ? t.name + ' · ' + b.name : b.name, brand: t ? t.key : b.key || null, itself: t && t.key === b.key ? t.name : null };
+  }
+  // What happened to a theme or a brand whole, in a sentence.
+  function themeSaid(b) {
+    var t = themeOf(b), one = function (n) { return 'The ' + n + (t.itself ? ' brand' : ' theme'); }, name = t.itself || t.label;
+    if (b.change === 'renamed') return one(b.from) + ' renamed ' + (t.itself || b.name);
+    if (b.change === 'moved') return one(b.name) + ' moved' + (b.from ? ' from ' + b.from : '') + (b.to ? ' to ' + b.to : ', of no brand now');
+    if (b.change === 'discarded') return 'Changes to the ' + t.label + ' theme discarded';
+    return one(name) + ' ' + b.change;
+  }
   // The themes a product uses that the system has (it may be drawn in themes of two brands).
   function themesUsed(x) { return x.usesTheme ? (x.usesTheme.keys || []).filter(function (k) { return k != null; }) : []; }
   // The Brand filter of a page's list (pageBar's o.list), in a system with several: every brand something is listed for,
-  // in the order the choice beside the title has them. rows: each row's themes, by key.
-  function brandFilter(rows, attr) {
+  // in the order the choice beside the title has them. rows: each row's themes, by key. gone: { key: name } of the brands
+  // the rows name that the system has no more, listed last.
+  function brandFilter(rows, attr, gone) {
     if (!brandGroups().length) return null;
-    var n = {}; rows.forEach(function (ks) { var seen = {}; ks.forEach(function (k) { var b = brandKey(k); if (!seen[b]) { seen[b] = 1; n[b] = (n[b] || 0) + 1; } }); });
-    var order = ['base'].concat(brandGroups().map(function (g) { return g.key; }), ((DATA.brands && DATA.brands.list) || []).filter(function (b) { return !brandGroupOf(b.key); }).map(function (b) { return b.key; }));
-    return { label: 'Brand', attr: attr, named: 'in', total: rows.length, options: order.filter(function (k) { return n[k]; }).map(function (k) { var g = brandGroups().filter(function (x) { return x.key === k; })[0]; return { key: k, label: g ? g.name : themeName(k === 'base' ? '' : k), n: n[k] }; }) };
+    var n = {}; rows.forEach(function (ks) { var seen = {}; ks.forEach(function (k) { var b = brandKey(k); if (!seen[b]) { seen[b] = 1; n[b] = (n[b] || 0) + 1; } }); }); gone = gone || {};
+    var order = ['base'].concat(brandGroups().map(function (g) { return g.key; }), ((DATA.brands && DATA.brands.list) || []).filter(function (b) { return !brandGroupOf(b.key); }).map(function (b) { return b.key; })); order = order.concat(Object.keys(gone).filter(function (k) { return order.indexOf(k) < 0; }).sort());
+    return { label: 'Brand', attr: attr, named: 'in', total: rows.length, options: order.filter(function (k) { return n[k]; }).map(function (k) { var g = brandGroups().filter(function (x) { return x.key === k; })[0]; return { key: k, label: g ? g.name : gone[k] || themeName(k === 'base' ? '' : k), n: n[k] }; }) };
   }
   function gridOrTable(sec, o) {
     var h2 = sec.querySelector(':scope > h2'), line = sec.querySelector(':scope > .cc-todo-head .pg-par-sum');
@@ -2114,6 +2133,12 @@
   var RLOG = DATA.releaseLog || [];
   var DECISIONS = (DATA.decisions || []).slice();
   // The contracts' changes and what a Figma branch would change open it too, alone as much as with the rest.
+  // What a build found moved, with what happened to the themes made or changed in this page (CC.themes.log, the theme
+  // editor's). One it made whose file is gone is said by the page itself where it was deleted here.
+  function valuesMoved() {
+    var T = window.CC && window.CC.themes, mine = T ? T.log() : [];
+    return (DATA.valueChanges || []).filter(function (b) { return !b.made || T && !mine.some(function (x) { return x.made === b.made; }); }).concat(mine);
+  }
   if (CHANGES.length || RLOG.length || DECISIONS.length || FCH.length || (DATA.intentChanges || []).length || (DATA.contractChanges || []).length || (DATA.valueChanges || []).length || DATA.figmaBranchChanges) {
     hr(); navLink('history');
     // Named History again, in the Activity area (the owner's, 3 December 2026), at its address #history. Its table is drawn the first time the page
@@ -2122,6 +2147,19 @@
     var historySec = section('history', 'System', 'Activity', '');
     lazyDraw(historySec, function () { historyTable(historySec); })();
   }
+  // A theme made, changed or taken out in the page: Activity is drawn again with it, on the filters it was on.
+  (function () {
+    var said = '[]';
+    document.addEventListener('cc-themes', function () {
+      var T = window.CC && window.CC.themes, sec = document.getElementById('history'), now = T && JSON.stringify(T.log()); if (!now || now === said || !sec) return; said = now;
+      lazyDraw(sec, function () {
+        (sec._offs || []).splice(0).forEach(function (off) { off(); });
+        Array.prototype.slice.call(sec.children).forEach(function (x) { if (x.tagName !== 'H2') x.remove(); });
+        historyTable(sec);
+        var q = new URLSearchParams(location.hash.split('?')[1] || ''); [['show', 'data-chip'], ['in', 'data-pb-in']].forEach(function (f) { var k = pageNow() === 'history' && q.get(f[0]), o = k && Array.prototype.filter.call(sec.querySelectorAll('.cc-todo-head [' + f[1] + ']'), function (x) { return x.getAttribute(f[1]) === k; })[0]; if (o) o.click(); });
+      })();
+    });
+  })();
   if (!document.getElementById('history')) emptyPage('history', null, 'Activity', 'History', 'No changes yet', 'Who changed what in the system, and when. The first change to Figma or the code shows here.', null);
   // Every change in the order Activity reads them: the code's releases, the decisions of each day, each read of Figma
   // and each change of the intent layer, a group each.
@@ -2169,6 +2207,7 @@
   // top. only: a component's name, its table then the changes that affect it alone. before: what the table goes above.
   // Returns the table's box, or null when no change is left.
   function historyTable(wn, only, before) {
+    var hear = function (type, fn, how) { wn.addEventListener(type, fn, how); (wn._offs = wn._offs || []).push(function () { wn.removeEventListener(type, fn, how); }); };   // let go when it is drawn again
     var order = historyOrder();
     // A component's own: only the commits that changed it, so an issue counts its commits as this table shows them.
     if (only) order.forEach(function (g) { g.commits = g.commits.filter(function (x) { return (x.comps || []).indexOf(only) >= 0; }); });
@@ -2264,7 +2303,7 @@
     // key: the panel the row opens where it has one (a change made in Figma), nothing where the row is the whole of it.
     // did: what was done, for the Action column and the timeline: { act, said (one line, html), more (its details), place
     // (where it was saved), tokens (it changed tokens), toks (their names) }.
-    var add = function (at, chip, type, what, bys, affects, tickets, group, release, names, key, did) { did = did || {}; (bys || []).forEach(learn); ROWS.push({ theme: did.theme || null, act: did.act || 'Updated', said: did.said || '', more: did.more || '', place: did.place || '', tokens: !!did.tokens || !!(did.toks || []).length, toks: did.toks || [], tokSet: (did.toks || []).reduce(function (o, n) { o[n] = 1; return o; }, Object.create(null)), at: String(at || ''), chip: chip, type: type, what: what, bys: bys || [], affects: affects, tickets: tickets || [], group: group || null, release: release || null, names: names || [], key: key || null }); };
+    var add = function (at, chip, type, what, bys, affects, tickets, group, release, names, key, did) { did = did || {}; (bys || []).forEach(learn); ROWS.push({ theme: did.theme || null, lane: did.lane || '', act: did.act || 'Updated', said: did.said || '', more: did.more || '', place: did.place || '', tokens: !!did.tokens || !!(did.toks || []).length, toks: did.toks || [], tokSet: (did.toks || []).reduce(function (o, n) { o[n] = 1; return o; }, Object.create(null)), at: String(at || ''), chip: chip, type: type, what: what, bys: bys || [], affects: affects, tickets: tickets || [], group: group || null, release: release || null, names: names || [], key: key || null }); };
     // The code: each commit, the issues it names (each linked, with how many commits it has when more than one), what it
     // says, and the release it shipped in, once it has shipped.
     var ticketsOf = function (r) { return r.tickets || (r.ticket ? [{ ticket: r.ticket, ticketUrl: r.ticketUrl }] : []); };
@@ -2289,6 +2328,8 @@
     var moved = function (x) { return pill(x.name) + (x.mode ? ' ' + quiet(esc('in ' + capital(x.mode))) : '') + (x.change === 'changed' ? ' ' + val(x.from) + ' → ' + val(x.to) : x.change === 'added' ? ' added' + (x.to != null ? ', ' + pill(x.to) : '') : ' removed' + (x.from != null ? ', it was ' + pill(x.from) : '')); };
     var saidList = function (l, one) { return l.length ? '<div class="cc-log-changes">' + l.map(function (x, i) { return '<p class="cc-il-line"' + (i >= CHANGES_SHOWN ? ' hidden' : '') + '>' + one(x) + '</p>'; }).join('') + (l.length > CHANGES_SHOWN ? pillsMore(l.length - CHANGES_SHOWN) : '') + '</div>' : ''; };
     var movedList = function (t) { return saidList(t.items, moved) + (t.total > t.items.length ? line(quiet('The first ' + t.items.length + ' of ' + t.total)) : ''); };
+    // The system's own values are a theme too, the one every other starts from: said so where it has others.
+    var OWN = ((DATA.brands && DATA.brands.list) || []).length ? { label: themeName(''), brand: brandKey('') } : null;
     var readBy = {}; (DATA.valueChanges || []).forEach(function (b) { if (b.sha && b.source === 'figma') readBy[b.sha] = 1; });
     var noWho = function (r) { var o = {}; for (var k in r) o[k] = r[k]; o.by = null; return o; };
     order.forEach(function (g) { g.commits.forEach(function (x) {
@@ -2296,7 +2337,7 @@
       // The tokens it moved are named, so the count of them it stands for is not said beside them.
       var toks = toksOf(r.tokens), where = (r.where || []).filter(function (w) { return !(toks.length && w.kind === 'tokens'); });
       var affects = [comps.length ? pillsHTML(comps) : '', tokPills(toks), where.length ? whereHTML(where) : ''].filter(Boolean).join(' ');
-      if (!r.wroteOnly && !(readBy[r.sha] && (r.where || []).every(function (w) { return w.kind === 'figma'; }))) add(r.date, 'code', 'Code', ticketLine(r) + line(commitLine(noWho(r))) + (r.tokens ? line(quiet(plural(r.tokens.total, 'token', 'tokens') + ' changed')) + movedList(r.tokens) : ''), [r.by], affects || quiet('The whole system'), ticketsOf(r).map(function (t) { return t.ticket; }), null, releaseOf(g, r), comps, null, { said: esc(r.subject || ''), more: (ticketsOf(r).length ? ticketLine(r) : '') + (r.tokens ? movedList(r.tokens) : ''), place: line(quiet('Commit ') + shaLink(r.url, r.short || String(r.sha || '').slice(0, 7))), toks: toks, tokens: !!r.tokens || (r.where || []).some(function (w) { return w.kind === 'tokens'; }) });
+      if (!r.wroteOnly && !(readBy[r.sha] && (r.where || []).every(function (w) { return w.kind === 'figma'; }))) add(r.date, 'code', 'Code', ticketLine(r) + line(commitLine(noWho(r))) + (r.tokens ? line(quiet(plural(r.tokens.total, 'token', 'tokens') + ' changed')) + movedList(r.tokens) : ''), [r.by], (r.tokens && OWN ? line(quiet(esc(OWN.label))) : '') + affects || quiet('The whole system'), ticketsOf(r).map(function (t) { return t.ticket; }), null, releaseOf(g, r), comps, null, { said: esc(r.subject || ''), more: (ticketsOf(r).length ? ticketLine(r) : '') + (r.tokens ? movedList(r.tokens) : ''), place: line(quiet('Commit ') + shaLink(r.url, r.short || String(r.sha || '').slice(0, 7))), toks: toks, theme: r.tokens && OWN && OWN.brand, tokens: !!r.tokens || (r.where || []).some(function (w) { return w.kind === 'tokens'; }) });
       // The pages it wrote, under Documentation or the intent layer, each a row of its own: the code beside them is another
       // change. A page about a component affects it, and one about none is named.
       [['intent', 'Intent layer'], ['docs', 'Documentation']].forEach(function (k) {
@@ -2436,7 +2477,8 @@
     // in the code, a theme, a difference from Figma that is gone, a request that is built. The build finds the change and
     // does not make it, so no one is named: the commit or the read beside it says who.
     var namesSaid = function (l) { return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1]; };
-    (DATA.valueChanges || []).forEach(function (b) {
+    var GONE = {};   // the names of the brands themes had, for one the system has no more
+    valuesMoved().forEach(function (b) {
       var list = saidList;
       var type = LOG_SOURCE[b.source], l = b.items || [], n = b.total || l.length;
       // More values than the entry keeps: how many there were in all.
@@ -2464,10 +2506,15 @@
       } else if (b.kind === 'built') {
         add(b.at, b.source, type, line('<strong>' + esc('A request is built') + '</strong>') + line(esc(b.name)), [], quiet('The whole system'), null, null, null, [], null, { act: 'Built', said: esc('A request is built: ' + b.name) });
       } else {
-        var theme = b.kind === 'theme' ? 'The ' + (themeKeyIn(b) ? themeName(themeKeyIn(b)) : b.name) + ' theme' : '', whole = b.change ? theme + ' ' + b.change : theme ? theme + ': ' + plural(n, 'value', 'values') + ' changed' : plural(n, 'token', 'tokens') + ' changed';
-        var only1 = l.length === 1 && n === 1, toks = toksOf(b);
-        add(b.at, b.source, type, line('<strong>' + esc(whole) + '</strong>') + list(l, moved) + cut + from, b.by ? [b.by] : [], [theme ? line(quiet(esc(theme))) : '', tokPills(toks)].join('') || quiet('Tokens'), null, null, null, [], null,
-          { act: b.change === 'added' ? 'Created' : b.change === 'removed' ? 'Removed' : 'Updated', said: only1 ? (theme ? esc(theme) + ': ' : '') + moved(l[0]) : esc(whole), more: only1 ? '' : list(l, moved) + cut, place: from, tokens: true, toks: toks, theme: b.kind === 'theme' ? themeKeyIn(b) : null });
+        // A theme or a brand (value-history.mjs, and the theme editor's own): what happened to it whole, or the values it
+        // changed. The system's own tokens are its own theme's.
+        var themed = b.kind === 'theme' || b.kind === 'brand', t = themed ? themeOf(b) : OWN, theme = themed ? 'The ' + t.label + ' theme' : ''; var of = t && (t.itself && b.change && b.change !== 'discarded' ? t.itself : t.label);   // a brand whole goes by its name alone
+        var whole = b.change ? themeSaid(b) : theme ? theme + (n ? ': ' + plural(n, 'value', 'values') + ' changed' : ' changed') : plural(n, 'token', 'tokens') + ' changed';
+        var only1 = l.length === 1 && n === 1 && !b.change, toks = toksOf(b);
+        if (b.made) from = line(quiet(esc(b.of != null ? 'In the browser it was changed in, until the code has it' : 'Made in the control center')));
+        add(b.at, b.source, type, line('<strong>' + esc(whole) + '</strong>') + list(l, moved) + cut + from, b.by ? [b.by] : [], [t ? line(quiet(esc(of))) : '', tokPills(toks)].join('') || quiet('Tokens'), null, null, null, [], null,
+          { act: { added: 'Created', removed: 'Removed', renamed: 'Renamed', moved: 'Moved', discarded: 'Discarded' }[b.change] || 'Updated', said: only1 ? (t ? esc(theme || t.label) + ': ' : '') + moved(l[0]) : esc(whole), more: only1 ? '' : list(l, moved) + cut, place: from, tokens: !themed || !!n, toks: toks, theme: t && t.brand, lane: themed ? of : '' });
+        if (t && t.brand && themed && !b.made && !(b.kind === 'theme' && themeKeyIn(b) != null)) GONE[t.brand] = (b.brand || b).name;
       }
     });
     // A change asked for in Figma and made: the day Figma was read again and showed it.
@@ -2523,7 +2570,7 @@
         var lead = !x.group || i === 0 || ROWS[i - 1].group !== x.group, span = n > 1 ? ' rowspan="' + n + '"' : '';
         var col = function (k) { return lead ? '' : ' data-col="' + k + '"'; };   // a row under shared cells names its columns
         var shared = function (cell) { return cell.replace(/^<td class="([^"]+)">([\s\S]*)<\/td>$/, '<td class="$1"' + span + '><div class="cc-log-stick">$2</div></td>'); };
-        return '<tr data-chip="' + x.chip + '"' + (x.theme ? ' data-in="' + esc(brandKey(x.theme)) + '"' : '') + ((x.names || []).length ? ' data-aff="' + esc('|' + x.names.join('|') + '|') + '"' : '') + (lead ? ' data-log-row="' + i + '"' : '') + (x.tickets.length ? ' data-tickets="' + esc(' ' + x.tickets.join(' ') + ' ') + '"' : '') + ' data-log-n="' + i + '"' + (x.tokens ? ' data-tokens' : '') + (x.group ? ' data-group="' + esc(x.group) + '"' : '') + (x.key ? ' data-fc="' + esc(x.key) + '"' : '') + ' tabindex="0"' + (lead ? ' class="cc-row-open"' : ' class="cc-log-more cc-row-open" data-cols') + '>' +
+        return '<tr data-chip="' + x.chip + '"' + (x.theme ? ' data-in="' + esc(x.theme) + '"' : '') + ((x.names || []).length ? ' data-aff="' + esc('|' + x.names.join('|') + '|') + '"' : '') + (lead ? ' data-log-row="' + i + '"' : '') + (x.tickets.length ? ' data-tickets="' + esc(' ' + x.tickets.join(' ') + ' ') + '"' : '') + ' data-log-n="' + i + '"' + (x.tokens ? ' data-tokens' : '') + (x.group ? ' data-group="' + esc(x.group) + '"' : '') + (x.key ? ' data-fc="' + esc(x.key) + '"' : '') + ' tabindex="0"' + (lead ? ' class="cc-row-open"' : ' class="cc-log-more cc-row-open" data-cols') + '>' +
           (lead ? shared(dateCell(x.at, x.release)) + shared('<td class="cc-log-type">' + logTag(x.chip) + '</td>') + (sameAct[x.group] === false ? actCell(x) : shared(actCell(x))) : sameAct[x.group] === false ? actCell(x).replace('<td', '<td' + col(2)) : '') + '<td class="cc-log-aff' + (/^(<p[^>]*>)?<(a|button)\b|^<span class="cc-il-codes"/.test(x.affects) ? '' : ' cc-log-words') + '"' + col(3) + '>' + (lead ? '<div class="tl-both">' + logTag(x.chip) + '<span>' + esc(x.act) + '</span></div>' : '') + x.affects + '</td>' + (sameWho[x.group] === false ? whoCell(x.bys).replace('<td', '<td' + col(4)) : lead ? shared(whoCell(x.bys)) : '') + '<td class="tl-go"' + col(5) + '><span class="cc-cell-acts"><span class="cc-btn cc-btn--icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></span></td></tr>';
       }).join('') + '</tbody></table></div></div>';
     // The table itself, held now: everything below works from this table.
@@ -2549,7 +2596,7 @@
     // The code, Figma, the intent layer or the decisions: a chip for each type the page has, when it has two.
     var kinds = Object.keys(LOG_SOURCE).map(function (k) { return { key: k, label: LOG_SOURCE[k], n: box.querySelectorAll('tr[data-chip="' + k + '"]').length }; }).filter(function (c) { return c.n; });
     // The brand whose theme a change is of, in a system with several. What is not of a theme is of no brand, and shows with All.
-    var ofBrand = brandFilter(ROWS.map(function (x) { return x.theme ? [x.theme] : []; }), 'data-in'), logBar = null;
+    var ofBrand = brandFilter(ROWS.map(function (x) { return x.theme ? [x.theme] : []; }), 'data-in', GONE), logBar = null;
     if (kinds.length > 1 || ofBrand && ofBrand.options.length > 1) logBar = pageBar(wn, { said: 'changes', chips: kinds.length > 1 ? kinds : [], total: ROWS.length, menu: kinds.length > 1 ? 'Source' : null, list: ofBrand });
     // A ticket's commits alone, said above the table with a way back to every row.
     var onlyBar = box.querySelector('.cc-log-only-bar');
@@ -2639,13 +2686,13 @@
         applyAff();
       });
       affClear.addEventListener('click', function () { logAff = ''; if (!hadBar) { logSrc = 'all'; applyAff(); } });
-      wn.addEventListener('tl-table', applyAff); wn.addEventListener('cc-chip', function (e) { logSrc = e.detail || 'all'; if (logTl || logAff || logSrc === 'all' || !inOk([])) applyAff(); });
+      hear('tl-table', applyAff); hear('cc-chip', function (e) { logSrc = e.detail || 'all'; if (logTl || logAff || logSrc === 'all' || !inOk([])) applyAff(); });
       affDD.hidden = affNames.length + affToks.length < 2; applyAff();
     }
     // The timeline over the same rows, with the switch between the two and the filters it adds (06-b-timeline.js).
     // An issue's count of commits, pressed in a change's panel: those commits alone, in the table.
     var askTicket = function (t) { var tb = wn.querySelector('[data-tl-view="table"]'); if (tb && tb.getAttribute('aria-pressed') !== 'true') tb.click(); setTimeout(function () { showTicket(t); }, 60); };
-    wn.addEventListener('click', function () { LOG_TICKET = askTicket; }, true);
+    hear('click', function () { LOG_TICKET = askTicket; }, true);
     logTl = activityTimeline(wn, ROWS, only ? [] : order.filter(function (g) { return g.k && g.on; }).map(function (g) { return { v: g.k, at: g.on, commits: g.commits.map(function (x) { return x.r; }) }; }), only);
     box.addEventListener('click', function (e) {
       if (e.target.closest('[data-log-rest]')) { logShown = Infinity; logPage(false); return; }
@@ -2664,7 +2711,7 @@
     // A link that names a change's panel (panel=doc:fc:…) opens it on this page, wherever it was linked from.
     if (!only) wn._openKey = fcOpenKey;
     // Any "N more" pill opens the rest of its list: one handler for the whole guide (00-start.js).
-    wn.addEventListener('cc-chip', function () { onlyBar.hidden = true; onlyBar.innerHTML = ''; logShown = ROWS_SHOWN; logPage(true); });
+    hear('cc-chip', function () { onlyBar.hidden = true; onlyBar.innerHTML = ''; logShown = ROWS_SHOWN; logPage(true); });
     return box;
   }
   // Every part of the documentation no agent is given, whatever its source: why, what to do so it is, remove it or not.

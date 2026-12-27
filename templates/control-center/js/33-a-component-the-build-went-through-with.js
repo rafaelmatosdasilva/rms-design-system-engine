@@ -3082,7 +3082,9 @@ var pgSelN = 0;
       c: c, props: props, fills: fills, choices: fillChoices, start: asOpens,
       off: function (p) { return p.type === 'VARIANT' ? (p.options || []).filter(optionOff).map(function (o) { return String(o.label); }) : p.type === 'BOOLEAN' && onOff(p) ? ['true'] : []; },
       at: function (set, filled) {
-        if (!kept) { kept = { state: {}, put: {} }; Object.keys(state).forEach(function (k) { kept.state[k] = state[k]; }); fills.forEach(function (f) { kept.put[f.label] = put[f.label]; }); if (WIDTH !== 'fit') { preview.hidden = false; frame.hidden = true; } }
+        if (!kept) { kept = { state: {}, put: {} }; Object.keys(state).forEach(function (k) { kept.state[k] = state[k]; }); fills.forEach(function (f) { kept.put[f.label] = put[f.label]; }); }
+        // Asked of the frame, never of the width: the width is every component's, and one built behind this one sets it.
+        if (!STORY && !inspecting && frame && !frame.hidden) { preview.hidden = false; frame.hidden = true; }
         probing = true;
         props.forEach(function (p) { state[p.label] = set && p.label in set ? set[p.label] : asOpens(p); });
         fills.forEach(function (f) { put[f.label] = (filled || {})[f.label] || ''; });

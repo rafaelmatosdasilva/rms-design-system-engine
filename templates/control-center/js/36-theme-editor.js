@@ -743,7 +743,7 @@
     '</div>';
     var preview = screens.length ? '<div class="cc-ts-preview pg-inspect cc-token-card"><div class="pg-inspect-head cc-ts-preview-head"><span class="cc-te-pv-w">' + select('cc-te-show', [['', 'Components']].concat((CC.products || []).filter(function (x) { return x.page != null; }).map(function (x) { return [x.key, x.name]; })), '', 'Preview').replace('cc-hidden-text', 'cc-hidden-text cc-dd-named') + '</span>' + '<span class="cc-te-pv-n">Preview</span><span class="cc-switch cc-switch--default cc-ts-seg cc-te-pv-s" role="group" aria-label="What the preview shows" hidden><button type="button" data-te-scope="only" aria-pressed="true">Affected<span class="cc-count"></span></button><button type="button" data-te-scope="all" aria-pressed="false">Everything</button></span>' +
         (screens.length > 1 ? select('ts-screen', screens.map(function (s) { return [s.key, s.title || s.key]; }), screenKey, 'Screen') : screens[0].key === 'cc-row' || screens[0].key === 'cc-specimen' ? '' : '<span>' + esc(screens[0].title || screens[0].key) + '</span>') +
-        CC.sysButton('button', '', ' data-te-insp aria-pressed="false" aria-label="Inspect" title="Inspect: pick a component in the product to change it"', 'cc-te-insp', null, '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5V2h3M11 2h3v3M14 11v3h-3M5 14H2v-3"/><rect x="5.5" y="5.5" width="5" height="5" rx="1"/></svg>') + viewSwitches('', PAGE_MODE()) + (document.fullscreenEnabled ? CC.sysButton('button', '', ' data-ts-full aria-pressed="false" aria-label="Full screen" title="Full screen"', 'cc-ts-full', null, FULL_ICON) : '') + '</div><div class="cc-ts-stage"><div class="cc-ts-screen" data-screen="' + esc(screenKey) + '"></div></div><div class="cc-te-zoom pg-zoom" data-cc-scheme="light" role="group" aria-label="Zoom"><button type="button" class="cc-btn cc-btn--icon" data-zoom="reset" title="Back to fit" aria-label="Zoom back to fit" hidden>' + RESET + '</button><button type="button" class="cc-btn cc-btn--icon" data-zoomby="1" title="Zoom in" aria-label="Zoom in">' + PLUS + '</button><button type="button" class="cc-btn cc-btn--icon" data-zoomby="-1" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M3 8h10"/></svg></button></div></div>' : '';
+        CC.sysButton('button', '', ' data-te-insp aria-pressed="false" aria-label="Inspect" title="Inspect: pick a component in the product to change it"', 'cc-te-insp', null, '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5V2h3M11 2h3v3M14 11v3h-3M5 14H2v-3"/><rect x="5.5" y="5.5" width="5" height="5" rx="1"/></svg>') + viewSwitches('', PAGE_MODE()) + (document.fullscreenEnabled ? CC.sysButton('button', '', ' data-ts-full aria-pressed="false" aria-label="Full screen" title="Full screen"', 'cc-ts-full', null, FULL_ICON) : '') + '</div><div class="cc-ts-stage"><div class="cc-ts-screen" data-screen="' + esc(screenKey) + '"></div></div>' + CC.zoomHTML() + '</div>' : '';
     return '<div class="cc-ts-split">' + form + preview + '</div>';
   };
 
@@ -1213,6 +1213,7 @@
     var DYN = /:(hover|focus|focus-visible|focus-within|active)\b/g;
     // Every rule of the preview that names a token, read once per screen: what draws with which token.
     var tokRules = function () {
+      if (!fdoc) return [];   // nothing to preview, so no rule to read
       if (!fdoc._tokRules) {
         var all = [], walk = function (rs) { Array.prototype.forEach.call(rs || [], function (r) { if (r.cssRules && !r.selectorText) walk(r.cssRules); else if (r.selectorText && r.style) all.push(r); }); };
         Array.prototype.forEach.call(fdoc.styleSheets, function (sh) { try { walk(sh.cssRules); } catch (e) { /* another origin's sheet */ } });
@@ -1454,8 +1455,9 @@
       return '<p class="cc-ts-tok-group">Text style · ' + esc(st.scale) + '</p>' + field(st.size, 'Size') + field(st.lh, 'Line height');
     };
     var ALL = { key: '__all', name: '', chain: [], cls: '', part: null, g: '', q: '', cq: '', tab: 'all' }, allOn = false, holdScope = false;
-    // The components the preview draws, by name: what the Components tab lists.
-    var compsIn = function () { var o = {}; Array.prototype.forEach.call(screenEl.querySelectorAll('[class]'), function (n) { compChain(n).forEach(function (x) { var ar = x.el.offsetWidth * x.el.offsetHeight || 0; if (COMP_TOK[x.key] && (!o[x.key] || ar > o[x.key].ar)) { x.ar = ar; o[x.key] = x; } }); }); return Object.keys(o).map(function (k) { return { k: k, name: COMP_TOK[k].name, x: o[k] }; }).sort(function (a, b) { return a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }); }); };
+    // The components the preview draws, by name: what the Components tab lists. A system with nothing to preview yet still
+    // has its tokens to set, each listed the same.
+    var compsIn = function () { var o = {}; if (screenEl) Array.prototype.forEach.call(screenEl.querySelectorAll('[class]'), function (n) { compChain(n).forEach(function (x) { var ar = x.el.offsetWidth * x.el.offsetHeight || 0; if (COMP_TOK[x.key] && (!o[x.key] || ar > o[x.key].ar)) { x.ar = ar; o[x.key] = x; } }); }); return Object.keys(o).map(function (k) { return { k: k, name: COMP_TOK[k].name, x: o[k] }; }).sort(function (a, b) { return a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }); }); };
     // A component with tokens of its own that the preview does not draw: listed with the others, its tokens opened alone.
     var unseen = function () { var on = {}, o = {}; compsIn().forEach(function (d) { on[d.k] = 1; }); VARS.forEach(function (v) { var g = String(v.figma || '').split('/')[0], k = normN(g); if (v.var && NAMES[k] && !on[k]) o[k] = { k: k, g: g, name: NAMES[k] }; }); return Object.keys(o).map(function (k) { return o[k]; }); };
     var showAll = function (keep) { allOn = true; ALL.el = screenEl; ALL.part = ALL.node = null; pick(ALL, keep); };
@@ -1579,7 +1581,7 @@
       if (c.key === '__field') { allOn = false; var dn = pickCard.querySelector('[data-tok-done]'); if (dn) dn.click(); var fd = (mode === 'dark' && $(c.field.replace(/-hex$/, '-d-hex'))) || $(c.field); if (fd) { var ctl = fd.closest('.pg-ctl'); if (ctl) ctl.scrollIntoView({ block: 'center' }); var f2 = fd.offsetWidth ? fd : ctl && ctl.querySelector('button, input:not([hidden])'); if (f2) f2.focus(); } return; }
       if (!keep) {
         if (SOLO && !SOLO.box.contains(c.el)) unsolo();
-        Array.prototype.forEach.call(fdoc.querySelectorAll('.ts-picked'), function (x) { x.classList.remove('ts-picked'); }); if (c.key !== '__all') c.el.classList.add('ts-picked');
+        if (fdoc) Array.prototype.forEach.call(fdoc.querySelectorAll('.ts-picked'), function (x) { x.classList.remove('ts-picked'); }); if (c.key !== '__all') c.el.classList.add('ts-picked');
         if (!c.chain) c.chain = compChain(c.el);
         c.cls = c.cls || (c.chain.filter(function (x) { return x.el === c.el; })[0] || {}).cls || '';
       }
@@ -1756,7 +1758,7 @@
       e.stopPropagation();
       var t = e.target, v = t.getAttribute('data-tok'), k = t.getAttribute('data-kind'), md = t.getAttribute('data-mode'); if (!v) return;
       if (k === 'colour') {
-        var full = window.ccColourFull(t), hb = t.parentNode.querySelector('[data-kind="colour-hex"]');
+        var full = withAlpha(t.value, +(t.getAttribute('data-alpha') || 1)), hb = t.parentNode.querySelector('[data-kind="colour-hex"]');
         if (hb) hb.value = full;
         else {   // it followed another token: from here on it has its own value, and its other mode keeps the one it had
           var nm = t.parentNode.querySelector('.cc-te-ln'), om = md === 'dark' ? 'light' : 'dark', vv = BYVAR[v]; if (nm) nm.textContent = full;
@@ -2174,6 +2176,7 @@
   var deleteTheme = function (id) {
     var t = savedThemes().filter(function (x) { return x.id === id; })[0];
     try { localStorage.setItem(SAVED_KEY, JSON.stringify(savedThemes().filter(function (x) { return x.id !== id; }))); } catch (e) { return; }
+    if (t) letGo(t, t.of != null ? 'discarded' : 'removed');
     if (!t || t.of == null) unpersist(t);
     var html = document.documentElement;
     if (html.getAttribute('data-ts-theme') === id) {   // the one in use: the page goes back to the theme it was based on
@@ -2291,12 +2294,45 @@
   // of: the key of a theme the system has ('' its own), when this is that theme changed here and not one of its own. Its
   // changes stay in this browser until the code has them, and no theme file is written.
   var declsIn = function (css) { var o = {}; String(css).replace(/(--[\w-]+)\s*:\s*([^;}]+)/g, function (_, n, v) { o[n] = v.replace(/\s*!important\s*$/, '').trim(); }); return o; };
+  // What happened to each theme, kept with it (and so in its file) for Activity: [{ at, by, change, from, items, total }].
+  // Who did it is known only on the person's own computer, where the page was built: anywhere else nobody is named.
+  // LOG_KEY holds the logs of the themes gone from here (deleted, their changes discarded, or the code caught up).
+  var LOG_KEY = 'cc-ts-log' + PER, LOG_MAX = 100, ITEMS_MAX = 60;
+  var ME = EDITOR.me && (location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) ? EDITOR.me : null;
+  var goneLogs = function () { try { return JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); } catch (e) { return []; } };
+  var keepGone = function (list) { try { localStorage.setItem(LOG_KEY, JSON.stringify(list.slice(-LOG_MAX))); } catch (e) { /* nothing kept */ } };
+  var happened = function (change, more) { return Object.assign({ at: new Date().toISOString() }, ME ? { by: ME } : {}, change ? { change: change } : {}, more || {}); };
+  // One saved before its log was kept says the days it holds: made, and last changed.
+  var logOf = function (t) { return t.log || [{ at: t.at, change: t.of != null ? undefined : 'added' }].concat(t.changed && t.changed !== t.at ? [{ at: t.changed }] : []).filter(function (e) { return e.at; }); };
+  var withLog = function (t, l) { t.log = logOf(t).concat(l).slice(-LOG_MAX); return t; };
+  var letGo = function (t, change) { keepGone(goneLogs().filter(function (x) { return x.id !== t.id; }).concat([{ id: t.id, name: t.name, base: t.base || '', of: t.of, log: logOf(t).concat(change ? [happened(change)] : []) }])); };
+  // The tokens two versions of a theme say differently in each mode. One only one of them sets has, in the other, the
+  // value its base draws it with. One that only follows another, as in the system, is no change of its own.
+  var setsMoved = function (was, now) {
+    var out = [];
+    ['light', 'dark'].forEach(function (md) {
+      var m = modeIndex(md), a = was ? declsIn(themeCss(was, 'x', md)) : {}, b = declsIn(themeCss(now, 'x', md)), names = Object.keys(b).concat(Object.keys(a).filter(function (n) { return !(n in b); }));
+      var says = function (n, x) { return x == null ? null : String(x).replace(/^var\((--[\w-]+)\)$/, '$1'); }, drawn = function (n) { var v = BYVAR[n], x = v && (shown(v, md) || (v.values || [])[m]); return x == null ? null : String(x); };
+      var follows = function (n, x) { var v = BYVAR[n], to = v && v.aliases && BY[v.aliases[m]]; return !!to && x === 'var(' + to.var + ')'; };
+      names.forEach(function (n) {
+        if ((!(n in a) || follows(n, a[n])) && (!(n in b) || follows(n, b[n]))) return;
+        var from = n in a ? says(n, a[n]) : drawn(n), to = n in b ? says(n, b[n]) : drawn(n);
+        if (String(from).toLowerCase() === String(to).toLowerCase()) return;
+        out.push(Object.assign({ name: n, mode: md === 'light' ? 'Light' : 'Dark', change: from == null ? 'added' : to == null ? 'removed' : 'changed' }, from == null ? {} : { from: from }, to == null ? {} : { to: to }));
+      });
+    });
+    return out;
+  };
   var saveTheme = function (name, base, b, over, of) {
     var id = over || 'ts' + Date.now().toString(36), css = ['light', 'dark'].map(function (md) { return themeCss(b, pageScope(id, md), md); }).join('\n');
     var list = savedThemes(), at = list.map(function (t) { return t.id; }).indexOf(over), was = at >= 0 ? list[at] : null;
     var entry = { id: id, v: THEME_V, name: name, base: base || '', brief: b, css: css, at: (was && was.at) || new Date().toISOString(), changed: new Date().toISOString() };
     if ((was && was.from) || madeFrom) entry.from = (was && was.from) || madeFrom;   // the theme it was started from, said beside its name: it follows nothing of that theme
     if (of != null) { entry.of = of; entry.sets = { light: declsIn(themeCss(b, 'x', 'light')), dark: declsIn(themeCss(b, 'x', 'dark')) }; delete entry.from; if (!Object.keys(entry.sets.light).length && !Object.keys(entry.sets.dark).length) return ''; }
+    var sets = setsMoved(was && was.brief, b), kept = sets.length ? { items: sets.slice(0, ITEMS_MAX), total: sets.length } : {}, plain = function (x) { return JSON.stringify(Object.assign({}, x, { name: '' })); }, news = [];
+    if (was && was.name !== name) news.push(happened('renamed', { from: was.name }));
+    if (!was) news.push(happened(of != null ? null : 'added', kept)); else if (sets.length || plain(was.brief) !== plain(b)) news.push(happened(null, kept));
+    entry.log = (was ? logOf(was) : []).concat(news).slice(-LOG_MAX);
     if (was) list[at] = entry; else list.push(entry);   // edited: in its own place in the list
     try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); } catch (e) { return null; }
     if (of == null) persist(entry, was);
@@ -2314,17 +2350,22 @@
     edit: function (id, from) { var t = savedThemes().filter(function (x) { return x.id === id; })[0]; if (t) open(from, 'scratch', t); },
     rename: function (id, name) {
       var list = savedThemes(), t = list.filter(function (x) { return x.id === id; })[0]; if (!t) return;
-      var was = Object.assign({}, t); t.name = name; if (t.brief) t.brief.name = name; t.changed = new Date().toISOString();
+      var was = Object.assign({}, t); t.name = name; if (t.brief) t.brief.name = name; t.changed = new Date().toISOString(); if (was.name !== name) withLog(t, [happened('renamed', { from: was.name })]);
       try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); } catch (e) { return; }
       persist(t, was); listSaved(); if (document.documentElement.getAttribute('data-ts-theme') === id) themeParam(t);
     },
     // A theme the system has, changed here: opened with the changes it already has, or with none yet.
     change: function (t, from) { var had = savedThemes().filter(function (x) { return x.of === t.key; })[0]; open(from, 'scratch', had || { name: t.name, base: t.key, of: t.key }); },
     // One the code has caught up with: it goes with nothing said, the theme being the same without it.
-    settle: function (id) { var on = document.documentElement.getAttribute('data-ts-theme') === id, t = savedThemes().filter(function (x) { return x.id === id; })[0]; if (!t) return; if (on) return deleteTheme(id); try { localStorage.setItem(SAVED_KEY, JSON.stringify(savedThemes().filter(function (x) { return x.id !== id; }))); } catch (e) { return; } paintSaved(); listSaved(); },
+    settle: function (id) { var on = document.documentElement.getAttribute('data-ts-theme') === id, t = savedThemes().filter(function (x) { return x.id === id; })[0]; if (!t) return; if (on) { deleteTheme(id); letGo(t); return listSaved(); } try { localStorage.setItem(SAVED_KEY, JSON.stringify(savedThemes().filter(function (x) { return x.id !== id; }))); } catch (e) { return; } letGo(t); paintSaved(); listSaved(); },
     sheets: EDITOR.sheets || {},
     remove: function (id) { deleteTheme(id); },
+    // What happened to the themes made or changed here, those gone included, each as Activity lists it.
+    log: function () {
+      return goneLogs().concat(savedThemes()).reduce(function (o, t) { return o.concat(logOf(t).map(function (e) { return Object.assign({}, e, { source: 'themes', kind: 'theme', made: t.id, name: t.name, base: t.base || '' }, t.of != null ? { of: t.of, key: t.of } : {}); })); }, []);
+    },
     putBack: function (t, at) {
+      keepGone(goneLogs().filter(function (x) { return x.id !== t.id; }));   // undone: it was never gone
       var list = savedThemes(); list.splice(at, 0, t);
       try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); localStorage.setItem(GONE_KEY, JSON.stringify(gone().filter(function (x) { return x !== t.id; }))); } catch (e) { return; }
       folder(false).then(function (h) { if (h) return writeTo(h, t); }).catch(function () { /* its file is written the next time it is saved */ });

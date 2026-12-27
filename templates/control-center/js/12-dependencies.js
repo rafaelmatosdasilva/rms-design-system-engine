@@ -827,11 +827,10 @@
       // scroll moves every view of its tile as far, in the same frame.
       var panViews = function (v) { return Array.prototype.filter.call(v.parentNode.children, function (o) { return o.classList.contains('cc-wi-view') && !o.hidden; }); };
       var zoomAll = root.querySelector('.cc-wi-zoom-all'), gridEl = root.querySelector('.cc-wi-grid');
-      // A card's zoom, a multiple of its Fit (100%): its − its value (a click goes back to Fit) +, at the right of its head.
-      var TZ = '<span class="cc-wi-tz" role="group" aria-label="Zoom"><button type="button" class="cc-btn cc-btn--icon cc-wi-tz-b" data-tz="-1" aria-label="Zoom out">' + WI_MINUS + '</button>'
-        + '<button type="button" class="cc-btn cc-btn--text cc-wi-tz-v" data-tz="0" title="Back to fit" aria-label="Zoom back to fit">100%</button>'
-        + '<button type="button" class="cc-btn cc-btn--icon cc-wi-tz-b" data-tz="1" aria-label="Zoom in">' + WI_PLUS + '</button></span>';
-      Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-item'), function (t) { t.__z = 0; var nm = t.querySelector('.cc-cgrid-name'); if (nm) nm.insertAdjacentHTML('beforeend', TZ); });
+      // A card's zoom, a multiple of its Fit: the page's one zoom, as the theme editor's and the Playground's (the owner's,
+      // 27 December 2026), down its stage's bottom right: back to Fit once zoomed, in above out, the level in their tips.
+      var TZ = zoomHTML('cc-wi-tz');
+      Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-item'), function (t) { t.__z = 0; var st = t.querySelector('.cc-wi-stage'); if (st) st.insertAdjacentHTML('beforeend', TZ); });
       var zoomNow = function (t) { return (t && t.__z) || 1; };
       // The scale a card is really drawn at (the owner's, 21 December 2026: a card at Fit said 100% while drawn at 37%):
       // its Fit's times its zoom, from its first view shown.
@@ -839,7 +838,12 @@
       var realOf = function (t) { return fitOf(t) * zoomNow(t); };
       var zoomSay = function () {
         var any = false;
-        Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-item'), function (t) { var b = t.querySelector('.cc-wi-tz-v'); if (t.__z) any = true; if (b) { b.textContent = Math.round(realOf(t) * 100) + '%'; b.classList.toggle('is-on', !!t.__z); } });
+        Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-item'), function (t) { if (t.__z) any = true; var bx = t.querySelector('.cc-wi-tz'); if (!bx) return;
+          var pct = Math.round(realOf(t) * 100) + '%', vs = t.querySelectorAll('.cc-wi-view:not([hidden])'), last = vs[vs.length - 1];
+          bx.querySelector('[data-zoom="reset"]').hidden = !t.__z;
+          bx.querySelector('[data-zoomby="1"]').title = 'Zoom in (' + pct + ')'; bx.querySelector('[data-zoomby="-1"]').title = 'Zoom out (' + pct + ')';
+          if (last) bx.setAttribute('data-cc-scheme', /dark/.test(getComputedStyle(last).colorScheme) ? 'dark' : 'light');   // in the mode of the stage it stands on
+        });
         if (zoomAll) zoomAll.hidden = !any;
       };
       var sayRaf = 0, saySoon = function () { if (!sayRaf) sayRaf = requestAnimationFrame(function () { sayRaf = 0; zoomSay(); }); };
@@ -876,10 +880,10 @@
           pinchAt = true;
         }, { passive: false });
         gridEl.addEventListener('click', function (e) {
-          var b = e.target.closest('[data-tz]'); if (!b) return;
+          var b = e.target.closest('.cc-wi-tz button'); if (!b) return;
           e.preventDefault(); e.stopPropagation();
-          var t = b.closest('.cc-wi-item'), st = +b.getAttribute('data-tz');
-          // − and + step the real scale by 10 (37% → 40%, 50%), the % back to Fit.
+          var t = b.closest('.cc-wi-item'), st = +b.getAttribute('data-zoomby') || 0;
+          // − and + step the real scale by 10 (37% → 40%, 50%), the arrow back to Fit.
           var real = realOf(t), to = st > 0 ? Math.floor(real * 10 + 1e-6) / 10 + 0.1 : Math.ceil(real * 10 - 1e-6) / 10 - 0.1;
           zoomTo(t, st ? Math.max(0.1, to) / fitOf(t) : 0);
         });
@@ -1148,7 +1152,8 @@
     });
     box.addEventListener('keydown', function (e) { if (e.key === 'Escape' && focus && !e.target.closest('input')) { e.preventDefault(); if (lit) light(null); else go(null); } });   // the light first, then the choice   // Escape lets the choice go too
     map.addEventListener('scroll', lines, true);   // the map, and each column as it scrolls on its own
-    // The columns fit the window from where they start, so only they scroll and never the page (the owner's, 3 December 2026).
+    // The page scrolls first, then each column (the owner's, 27 December 2026): with the title and
+    // the filters stuck, as on every page, the heads and their columns fill the window under them.
     // Each head as wide as the column under it, so it starts where its nodes start (the owner's, 6 December 2026).
     var alignHeads = function () {
       var hs = heads.querySelectorAll('.cc-dep-col-head'), cs = cols.children;
@@ -1158,9 +1163,26 @@
     function fit() {
       if (!shown() || !body.offsetHeight) return;   // measured only where it shows
       var mb = map.getBoundingClientRect(), main = sec.closest('.cc-main') || document.body, below = (sec.getBoundingClientRect().bottom - mb.bottom) + (parseFloat(getComputedStyle(sec).marginBottom) || 0) + (parseFloat(getComputedStyle(main).paddingBottom) || 0), under = mb.bottom - body.getBoundingClientRect().bottom;   // the page's own room under the map, and the map's under its columns
-      map.style.setProperty('--cc-dep-room', Math.max(240, window.innerHeight - (body.getBoundingClientRect().top + window.scrollY) - below - under) + 'px');
+      var bar = sec.querySelector('.cc-tk-main > .cc-todo-head'), stuck = [sec.querySelector(':scope > h2'), bar].reduce(function (n, x) { return n + (x && getComputedStyle(x).position === 'sticky' ? x.offsetHeight - 1 : 0); }, 0);   // the title and the filters under it, each one pixel over the next
+      map.style.setProperty('--cc-dep-room', Math.max(240, window.innerHeight - stuck - (body.getBoundingClientRect().top - mb.top) - below - under) + 'px');
+      pageFirst();
     }
+    // A wheel or a trackpad down over a column moves the page until its foot, and what is left of it the column; up, the
+    // browser's own way: the column to its top, then the page. A finger has no wheel: the columns hold still until then
+    // (is-page-first, 08-foundations.css).
+    var pageLeft = function () { var e = document.scrollingElement; return e.scrollHeight - e.clientHeight - e.scrollTop; };
+    function pageFirst() { map.classList.toggle('is-page-first', shown() && pageLeft() > 1); }
+    window.addEventListener('scroll', pageFirst, { passive: true });
+    cols.addEventListener('wheel', function (e) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.deltaY <= 0 || Math.abs(e.deltaX) > e.deltaY) return;
+      var left = pageLeft(); if (left <= 1) return;
+      var by = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY, col = e.target.closest('.cc-dep-col');
+      e.preventDefault(); window.scrollBy({ top: Math.min(by, left), behavior: 'instant' });
+      if (by > left && col) col.scrollTop += by - left;
+    }, { passive: false });
     window.addEventListener('resize', function () { fit(); alignHeads(); stack(); lines(); });
+    window.addEventListener('cc:titled', fit);   // the title's height settled (38)
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(sec.querySelector('.cc-tk-main > .cc-todo-head'));   // the filters on two lines, or what a choice reaches beside them
     if (window.ResizeObserver) new ResizeObserver(function () { fit(); alignHeads(); lines(); }).observe(map);
     // The Tokens page drives it: it draws when its view is the map, and hands it the pick from the address it opened on.
     // What a token reaches, as the map's columns list it, for its panel to say the same in the same order (the owner's,

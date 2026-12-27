@@ -5,7 +5,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { templateText } from '../lib/control-center-template.mjs';
-import { findChrome, launchChrome, connectCDP, openPage } from '../lib/cdp.mjs';
+import { findChrome, launchChrome, connectCDP, openPage, waitForTrue } from '../lib/cdp.mjs';
 import { budget, tempDir } from './helpers.mjs';
 
 const CHROME = findChrome({ playwright: true });
@@ -43,6 +43,7 @@ test('the token behind a value: the rule that wins, a side named by the way the 
   try {
     const { send } = await connectCDP(browser.wsUrl);
     const { sessionId } = await openPage(send, pathToFileURL(file).href);
+    assert.ok(await waitForTrue(send, sessionId, "location.protocol === 'file:' && document.readyState === 'complete'", { tolerateErrors: true }), 'the page is there to be read');
     const asked = [['tile', 'border-top-color'], ['edge', 'border-top-color'], ['row', 'border-top-color'], ['row', 'padding-top'], ['row', 'padding-bottom'], ['row', 'padding-left'], ['row', 'padding-right'], ['row', 'border-top-left-radius'], ['go', 'color'], ['own', 'color'], ['tray', 'color'], ['cut', 'border-top-color'], ['cut2', 'border-top-color'], ['thick', 'border-top-color'], ['bare', 'border-top-color'], ['tint', 'background-color']];
     const expression = `(() => { function resolvedVar(el, n) { return getComputedStyle(el).getPropertyValue(n).trim(); } ${src}
       return JSON.stringify(${JSON.stringify(asked)}.map(([id, p]) => declaredVar(document.getElementById(id), p))); })()`;
@@ -64,6 +65,7 @@ test('the rows a Playground lists: a line by its colour, a tint by its token, a 
   try {
     const { send } = await connectCDP(browser.wsUrl);
     const { sessionId } = await openPage(send, pathToFileURL(file).href);
+    assert.ok(await waitForTrue(send, sessionId, "location.protocol === 'file:' && document.readyState === 'complete'", { tolerateErrors: true }), 'the page is there to be read');
     const expression = `(() => { const COMPONENTS = [], TYPE_FAMILY = null, TOKENS = { typography: [{ scale: 'm', size: { var: '--m-size' }, lh: { var: '--m-lh' }, weight: { var: '--m-weight' } }] };
       ${lookup}
       const at = (id) => document.getElementById(id), shelf = at('shelf'), cs = getComputedStyle(shelf);
@@ -86,6 +88,7 @@ test('what a component draws past its own box keeps room after it on the stage, 
   try {
     const { send } = await connectCDP(browser.wsUrl);
     const { sessionId } = await openPage(send, pathToFileURL(file).href);
+    assert.ok(await waitForTrue(send, sessionId, "location.protocol === 'file:' && document.readyState === 'complete'", { tolerateErrors: true }), 'the page is there to be read');
     const expression = `JSON.stringify([300, 600].map((w) => { const preview = document.getElementById('s' + w); ${own}
       roomPast(); roomPast(); return [preview.classList.contains('pg-preview--past'), preview.scrollWidth]; }))`;
     const r = await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId);

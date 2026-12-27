@@ -141,7 +141,8 @@
 .cc-dep-line { fill: none; stroke: var(--cc-line-colour); stroke-width: var(--cc-line-width, 1px); }   /* as thin as the page's own lines (the owner's, 6 December 2026) */
 .cc-dep-line.is-hot { stroke: var(--cc-text-2); }
 .cc-dep-cols { position: relative; display: flex; align-items: flex-start; gap: var(--cc-dep-gap); }
-.cc-dep-col { display: flex; flex-direction: column; gap: var(--cc-space-s); flex: 1 1 0; min-width: calc(var(--cc-space-xxl) * 5); max-height: var(--cc-dep-room, calc(100vh - var(--cc-space-xxl) * 8)); overflow-y: auto; padding-top: var(--cc-space-s); padding-right: var(--cc-space-m); scrollbar-gutter: stable; }   /* each column scrolls on its own (the owner's, 3 December 2026) */
+.cc-dep-col { display: flex; flex-direction: column; gap: var(--cc-space-s); flex: 1 1 0; min-width: calc(var(--cc-space-xxl) * 5); max-height: var(--cc-dep-room, calc(100vh - var(--cc-space-xxl) * 8)); overflow-y: auto; padding-top: var(--cc-space-s); padding-right: var(--cc-space-m); scrollbar-gutter: stable; }   /* each column scrolls on its own (the owner's, 3 December 2026), once the page has (27 December 2026: 12-dependencies.js) */
+@media (hover: none) { .cc-dep-map.is-page-first .cc-dep-cols > .cc-dep-col:not(#cc-none):not(#cc-none-2) { overflow-y: hidden; } }
 .cc-dep-col--centre { align-self: flex-start; overflow: visible; }   /* a component found, alone, first and at the top */
 .cc-dep-col--all:not(#cc-none) { align-self: auto; overflow-y: auto; }   /* every token, scrolling as the others do */
 .cc-dep-col--all > .cc-dep-node[data-node] { position: sticky; top: 0; bottom: 0; z-index: 1; border-radius: var(--cc-control-radius); background: var(--cc-bg); }   /* the chosen token stays in view as its list scrolls past it, the list passing under it (the owner's, 6 December 2026) */
@@ -236,7 +237,6 @@
 .cc-dep-go[aria-pressed="true"] .cc-dep-kind:not(#cc-none), .cc-dep-node.is-lit .cc-dep-kind:not(#cc-none) { opacity: 1; }
 
 .cc-dep-body:not(#cc-none) { margin-top: calc(-1 * var(--cc-line-width, 1px)); }   /* the first node's top line on the heads' line: one line, never two (the owner's, 6 December 2026) */
-#tokens .cc-tk-main:has(> .cc-tk-map:not([hidden])) > .cc-todo-head:not(#cc-none):not(#cc-none-2) { position: relative; top: auto; }   /* the map's columns scroll on their own: its filters' line stays above them, never sliding over the nodes (the owner's, 6 December 2026) */
 .cc-dep-col--all > .cc-dep-node[data-node]:not(#cc-none):not(#cc-none-2) { z-index: 3; }   /* the chosen node over the impact names it sits between: its whole frame shows (the owner's, 6 December 2026) */
 /* Each column drawn whole: its side lines run its full height, under the nodes and on past the last one (the owner's,
    6 December 2026). The column takes the map's whole room, its lines at its nodes' edges. */
@@ -274,9 +274,9 @@
    arrow after the name the one way to the component's page. */
 .cc-cgrid > .cc-cgrid-item--still .cc-wi-view { cursor: grab; user-select: none; touch-action: none; }   /* a finger drags and pinches what is drawn; the drag scrolls the panel down where the view cannot (12-dependencies.js) */
 .cc-cgrid > .cc-cgrid-item--still > .cc-cgrid-name > .cc-cgrid-open { display: inline-flex; align-items: center; align-self: center; color: var(--cc-muted); }
-/* Its name heads it, above what is drawn, a line between them (the owner's, 21 December 2026: option A; under the
-   drawing, a name read as the next tile's). Its arrow opens the page. */
-.cc-cgrid:not(.cc-card-grid--list) > .cc-cgrid-item--still > .cc-cgrid-name:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { order: -1; border-top: 0; border-bottom: var(--cc-cgrid-edge); box-sizing: border-box; height: var(--cc-row-h); padding-block: 0; align-items: center; white-space: nowrap; }   /* every head one height, the row's, its words and arrow centred in it (the owner's, 21 December 2026) */
+/* Its name under what is drawn, a line between them, as every tile of the grid (the owner's, 27 December 2026). Its arrow
+   opens the page. */
+.cc-cgrid:not(.cc-card-grid--list) > .cc-cgrid-item--still > .cc-cgrid-name:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { border-top: var(--cc-cgrid-edge); box-sizing: border-box; height: var(--cc-row-h); padding-block: 0; align-items: center; white-space: nowrap; }   /* every name's row one height, its words and arrow centred in it (the owner's, 21 December 2026) */
 /* A canvas zoomed past its tile (00-start.js): room after what is drawn, so its far edges are reached as its near ones. */
 .cc-wi-view::after { content: ""; position: absolute; left: 0; top: 0; width: var(--cc-cgrid-ex, 0px); height: var(--cc-cgrid-ey, 0px); pointer-events: none; visibility: hidden; }
 .cc-cgrid > .cc-cgrid-item--still > .cc-cgrid-name > .cc-cgrid-open:is(:hover, :focus-visible) { color: var(--cc-text); }
@@ -386,12 +386,7 @@
 .cc-cgrid.cc-wi-grid:not(.cc-card-grid--list) > .cc-cgrid-item:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { margin: 0; border: var(--cc-line); border-radius: var(--cc-control-radius); box-shadow: var(--cc-shadow); background: var(--cc-bg); overflow: hidden; }   /* the control center's own card (07's cc-card--own), rounded as its buttons are (the owner's, 21 December 2026) */
 .cc-cgrid.cc-wi-grid:not(.cc-card-grid--list) > .cc-cgrid-item::before { content: none; }
 .cc-cgrid.cc-wi-grid .cc-wi-stage:not(#cc-none) { border: 0; border-radius: 0; }
-/* Each card's own zoom at the right of its head (12-dependencies.js, the owner's, 21 December 2026): − its % (back to Fit) +. */
-.cc-wi-item .cc-cgrid-name > .cc-cgrid-open { margin-right: auto; }   /* what follows it (Unchanged in …, the zoom) at the right */
-.cc-wi-item .cc-cgrid-name .cc-wi-tz { order: 9; margin-left: var(--cc-space-m); display: inline-flex; align-items: center; gap: var(--cc-space-xxs); flex: none; }
-.cc-wi-tz .cc-wi-tz-b { width: var(--cc-control-h); height: var(--cc-control-h); }
-.cc-wi-tz .cc-wi-tz-v { min-width: 3.5em; justify-content: center; font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-muted); }   /* the system's text button */
-.cc-wi-tz .cc-wi-tz-v.is-on, .cc-wi-tz .cc-wi-tz-v:hover { color: var(--cc-text); }
+.cc-wi-item .cc-cgrid-name > .cc-cgrid-open { margin-right: auto; }   /* what follows it (Unchanged in …) at the right */
 #cc-whatif-panel .cc-wi-head .cc-wi-zoom-all { white-space: nowrap; flex: none; }
 #cc-whatif-panel .cc-wi-head .cc-wi-zoom-all[hidden] { display: none; }
 
