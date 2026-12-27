@@ -78,7 +78,7 @@ dialog.cc-dialog .cc-ts-error:empty:not(#cc-none#cc-none) { display: none; }
 #cc-theme-panel .cc-te-on-prod :is(#ts-pick-label, #ts-hover-label, .cc-ts-hitbox):not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { display: none !important; }
 .cc-ts-colour input[type="color"][data-alpha] { background: repeating-conic-gradient(color-mix(in srgb, var(--cc-text) 25%, var(--cc-bg)) 0 25%, var(--cc-bg) 0 50%) 0px 0px / 8px 8px content-box content-box; }
 .cc-ts-colour input[type="color"][data-alpha]::-webkit-color-swatch { opacity: var(--te-a,1); }
-.cc-te-fonts:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { max-height: min(480px, 60vh); padding-top: 0; }
+.cc-te-fonts:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { max-height: min(480px, 60vh); max-height: min(480px, 60dvh); padding-top: 0; }
 .cc-te-font-find .cc-search-field:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { display: block; }
 .cc-te-groups .cc-cp-col:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { padding: var(--cc-space-s) var(--cc-space-m); text-align: left; font-family: var(--cc-font-mono); font-size: var(--cc-xs); line-height: var(--cc-lh); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cc-muted); }
 .cc-te-groups .cc-dd-option ~ .cc-cp-col:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { margin-top: var(--cc-space-s); padding-top: var(--cc-space-l); border-top: var(--cc-line); }
@@ -322,7 +322,7 @@ dialog.cc-dialog .cc-ts-error:empty:not(#cc-none#cc-none) { display: none; }
 /* On a tablet or a phone the preview stands first, a part of the screen, then the fields, the foot always in reach */
 @media (max-width: 1100px) {
   :is(#cc-theme-panel, #cc-whatif-panel) .cc-tk-detail:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { padding-bottom: 0; }
-  #cc-theme-panel .cc-ts-split > .cc-ts-preview:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { top: 0; margin-top: 0; height: 46vh; display: flex; flex-direction: column; overflow: hidden; }
+  #cc-theme-panel .cc-ts-split > .cc-ts-preview:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { top: 0; margin-top: 0; height: 46vh; height: 46dvh; display: flex; flex-direction: column; overflow: hidden; }
   :is(#cc-theme-panel, #cc-whatif-panel) .cc-ts-preview-head:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { position: static; }
   #cc-theme-panel .cc-ts-split .cc-ts-stage:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { flex: 1 1 0; min-height: 0; padding: 0; }
   #cc-theme-panel .cc-ts-split .cc-ts-screen:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { height: 100%; }

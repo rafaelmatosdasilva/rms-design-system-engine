@@ -100,7 +100,7 @@ html:has(.cc-showroom-full) { overflow: hidden; }   /* the page under it never s
    foot (fitNotes sets the height as the page scrolls): its filter stays, only its notes scroll. Under the screen, on a
    narrow page, it runs its own length with the page. */
 @media (min-width: 901px) {
-  .cc-showroom-notes { position: sticky; top: calc(var(--cc-sticky-top, 0px) + var(--sr-head-h, 0px) + var(--cc-space-m)); max-height: calc(100vh - var(--cc-sticky-top, 0px) - var(--sr-head-h, 0px) - var(--cc-space-m) - var(--cc-space-xl)); overflow: hidden; }
+  .cc-showroom-notes { position: sticky; top: calc(var(--cc-sticky-top, 0px) + var(--sr-head-h, 0px) + var(--cc-space-m)); max-height: calc(100vh - var(--cc-sticky-top, 0px) - var(--sr-head-h, 0px) - var(--cc-space-m) - var(--cc-space-xl)); max-height: calc(100dvh - var(--cc-sticky-top, 0px) - var(--sr-head-h, 0px) - var(--cc-space-m) - var(--cc-space-xl)); overflow: hidden; }
   .cc-showroom-notes > .cc-showroom-gaps { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
   .cc-showroom-gaps > .cc-notes { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 }
@@ -205,7 +205,7 @@ html:has(.cc-showroom-full) { overflow: hidden; }   /* the page under it never s
    window and was cut (15 December 2026). Never narrower than the field: under a field wider than it, it spans the field
    edge to edge, so it sits where the field sits. */
 #cc-search { position: relative; }
-.cc-search-flyout { position: absolute; top: calc(100% + var(--cc-space-xs)); right: 0; z-index: 30; width: min(480px, calc(100vw - 2 * var(--cc-space-l))); min-width: 100%; max-height: 60vh; overflow-y: auto; display: flex; flex-direction: column; gap: var(--cc-space-s); padding: var(--cc-space-s); background: var(--cc-bg); border: var(--cc-line); border-radius: var(--cc-radius); }
+.cc-search-flyout { position: absolute; top: calc(100% + var(--cc-space-xs)); right: 0; z-index: 30; width: min(480px, calc(100vw - 2 * var(--cc-space-l))); min-width: 100%; max-height: 60vh; max-height: 60dvh; overflow-y: auto; display: flex; flex-direction: column; gap: var(--cc-space-s); padding: var(--cc-space-s); background: var(--cc-bg); border: var(--cc-line); border-radius: var(--cc-radius); }
 .cc-search-flyout[hidden] { display: none; }
 .cc-searching .cc-main *:not(#cc-search *) { animation-play-state: paused !important; }
 .cc-searching .cc-main > *:not(.cc-controlbar) { pointer-events: none; }   /* the page under the search holds still and does not react */

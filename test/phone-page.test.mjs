@@ -7,9 +7,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { fixtureProject, budget, inPage } from './helpers.mjs';
 import { findChrome, launchChrome, connectCDP, openPage, waitForTrue } from '../lib/cdp.mjs';
+import { serveStatic } from '../lib/storybook-stories.mjs';
 import { MENU_PAGES } from '../lib/control-center-render.mjs';
 import { PHONE_KINDS, phoneExpression, phoneLine } from '../lib/phone-page.mjs';
 
@@ -26,7 +27,8 @@ test('every page of the control center holds together on a phone', { skip: CHROM
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'demo-ds'), 'phone-page-');
   const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', timeout: budget(250000), env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  const url = pathToFileURL(join(dir, '.design-system-engine-out', 'control-center', 'index.html')).href;
+  // Served, not opened as a file: a page's script may read its linked styles only from its own site.
+  const served = await serveStatic(join(dir, '.design-system-engine-out', 'control-center')), url = served.url + '/index.html';
   const browser = await launchChrome(CHROME, { tmpPrefix: 'phone-page-' });
   const { send, close } = await connectCDP(browser.wsUrl);
   try {
@@ -56,6 +58,23 @@ test('every page of the control center holds together on a phone', { skip: CHROM
         assert.deepEqual(clear, [], `${hash} at ${width}px: what sticks is opaque`);
       }
     }
+
+    // The open menu shows the mode and full screen whole at its foot. A phone's browser measures vh on a window taller
+    // than what shows while its address bar is there, and dvh on what shows: so does this one, its vh made 56px taller.
+    await size(390); await on('#rules');
+    const held = await run(`(() => { let n = 0; const each = (rules) => { for (const r of rules) { if (r.style) for (const p of [...r.style]) { const v = r.style.getPropertyValue(p); if (/\\dvh/.test(v)) { n++; r.style.setProperty(p, v.replace(/(\\d*\\.?\\d+)vh/g, 'calc($1 * (1vh + 0.56px))'), r.style.getPropertyPriority(p)); } } if (r.cssRules) each(r.cssRules); } };
+      for (const sheet of document.styleSheets) { try { each(sheet.cssRules); } catch { /* another site's */ } } return n; })()`);
+    assert.ok(held > 0, 'the page has heights held to the window');
+    await run("document.getElementById('cc-menu').click()");
+    const SEEN = (q) => `(() => { const e = document.querySelector('.cc-rail > ${q}'); if (!e || !e.getClientRects().length) return false; const b = e.getBoundingClientRect(); return b.left >= 0 && b.top >= 0 && b.bottom <= document.documentElement.clientHeight && e.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)); })()`;
+    await until(SEEN('.cc-rail-mode'), 'the mode is in sight in the open menu');
+    assert.equal(await run(`document.fullscreenEnabled ? ${SEEN('.cc-rail-full')} : document.querySelector('.cc-rail-full').hidden`), true, 'full screen over it, where the browser can');
+    // On its side a phone is lower than the rail is tall: it scrolls to them.
+    await send('Emulation.setDeviceMetricsOverride', { width: 740, height: 360, deviceScaleFactor: 1, mobile: false }, sessionId);
+    await run("document.querySelector('.cc-rail').scrollTop = 9999");
+    await until(SEEN('.cc-rail-mode'), 'and on its side, scrolled to');
+    await send('Page.reload', {}, sessionId);
+    await until("document.readyState === 'complete' && !!document.querySelector('#cc-main > section:not([hidden]) h2') && !document.body.classList.contains('cc-nav-open')", 'the page opens again');
 
     // A row drawn again has the table's columns before it is painted, and the table never grows past the screen.
     await size(390); await on('#rules');
@@ -92,5 +111,5 @@ test('every page of the control center holds together on a phone', { skip: CHROM
     if (at.card) assert.equal(at.card[0], at.card[1], `margins alike: ${at.card}`);
     if (await run("(() => { const d = document.querySelector('#cc-whatif-panel .cc-tk-detail'), w = d.querySelector('.cc-wi-head'); if (!w || d.scrollHeight < d.clientHeight + 400) return false; d.scrollTop = 500; return true; })()"))
       await until(`(() => { const x = ${PANEL}; return x.gap !== null && x.gap <= 0; })()`, 'no strip between the stuck heads');
-  } finally { close(); browser.kill(); }
+  } finally { close(); browser.kill(); await served.close(); }
 });

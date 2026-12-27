@@ -94,7 +94,7 @@ tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-cell-acts > .cc-btn--icon
 }
 /* On a phone, one More button holds the theme, About and what the page downloads or creates (js/38-b-the-top-line.js) */
 .cc-more-ctl { display: none; }
-.cc-more-ctl .cc-select-list:not(#cc-none):not(#cc-none-2) { left: auto; right: 0; min-width: 240px; max-height: 80vh; }
+.cc-more-ctl .cc-select-list:not(#cc-none):not(#cc-none-2) { left: auto; right: 0; min-width: 240px; max-height: 80vh; max-height: 80dvh; }
 /* A group of the menu under one row that opens it: what is chosen in it said at the row's end, its items in from it */
 .cc-menu-fold > .cc-menu-now { margin-left: auto; color: var(--cc-muted); }
 .cc-menu-fold > .cc-dd-mark { margin-left: auto; flex: none; transition: transform var(--cc-fast); }
