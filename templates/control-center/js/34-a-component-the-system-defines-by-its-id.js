@@ -220,6 +220,8 @@
   // select kept for the choice (its change is what acts). A list box as WAI-ARIA has it: the arrow keys, Home and End
   // move, Enter or Space picks, Escape or Tab closes, a click outside closes.
   var LIST_MARK = listMark();
+  // Options in groups (an <optgroup>) are a tree: a group is a row that opens onto its own, the one holding the choice open
+  // first. A choice says its group in the button (data-full). sel._swatch(value): the colour shown before an option.
   function customSelect(sel, labelId) {
     var wrap = sel.parentElement, id = sel.id + '-list';
     var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'cc-select-trigger'; btn.id = sel.id + '-trigger';
@@ -229,39 +231,70 @@
     var named = document.getElementById(labelId) || (wrap.parentElement && wrap.parentElement.querySelector('[id="' + labelId + '"]'));   // not on the page yet when drawn
     btn.innerHTML = (named && named.classList.contains('cc-dd-named') ? '<span class="cc-dd-label" aria-hidden="true">' + esc(named.textContent) + '</span>' : '') + '<span class="cc-dd-value"></span>' + listMark();   // read as it is asked for: the page's own Theme choice is drawn before the constant is set
     var list = document.createElement('div'); list.className = 'cc-select-list'; list.id = id; list.setAttribute('role', 'listbox'); list.setAttribute('aria-labelledby', labelId); list.tabIndex = -1; list.hidden = true;
+    var shown = {}, swatchOf = function (v) { var c = sel._swatch && sel._swatch(v); return c ? '<span class="cc-token-swatch cc-dd-swatch" style="background:' + esc(c) + '" aria-hidden="true"></span>' : ''; };
     var fill = function () {
-      list.innerHTML = '';
+      var tree = !!sel.querySelector('optgroup'), role = tree ? 'treeitem' : 'option', group = null, kin = [];
+      list.innerHTML = ''; list.setAttribute('role', tree ? 'tree' : 'listbox'); btn.setAttribute('aria-haspopup', tree ? 'tree' : 'listbox');
       Array.prototype.forEach.call(sel.options, function (o, i) {
-        var opt = document.createElement('div'); opt.className = 'cc-dd-option'; opt.id = id + '-' + i; opt.setAttribute('role', 'option'); opt.dataset.v = o.value; opt.textContent = o.textContent;
+        var up = o.parentElement.tagName === 'OPTGROUP' ? o.parentElement : null;
+        if (up && up !== group) {
+          var g = document.createElement('div'), key = up.dataset.key; g.className = 'cc-dd-option cc-dd-group'; g.id = id + '-g-' + key; g.dataset.group = key; g.setAttribute('role', 'treeitem'); g.setAttribute('aria-level', '1');
+          g.innerHTML = '<span class="cc-dd-tog" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5 10.5 8 6 12.5"/></svg></span><span class="cc-dd-name">' + esc(up.label) + '</span>';
+          list.appendChild(g);
+        }
+        group = up;
+        var opt = document.createElement('div'); opt.className = 'cc-dd-option'; opt.id = id + '-' + i; opt.setAttribute('role', role); opt.dataset.v = o.value; opt.textContent = o.textContent;
+        if (tree) { opt.setAttribute('aria-level', up ? '2' : '1'); opt.innerHTML = '<span class="cc-dd-tog" aria-hidden="true"></span><span class="cc-dd-name">' + esc(o.textContent) + '</span>'; if (up) { opt.classList.add('cc-dd-in'); opt.dataset.up = up.dataset.key; opt.setAttribute('aria-label', o.dataset.full || o.textContent); } }
         if (o.dataset.icon) opt.insertAdjacentHTML('afterbegin', '<svg class="cc-dd-pic" aria-hidden="true"><use href="#' + esc(o.dataset.icon) + '"/></svg>');   // an icon shown beside its name
         // An option the select has off is off here too: listed, never chosen, its reason under it when it has a short one.
         if (o.disabled) { opt.setAttribute('aria-disabled', 'true'); if (o.title) opt.title = o.title; if (o.dataset.note) { opt.textContent = ''; var nm = document.createElement('span'); nm.className = 'cc-dd-name'; nm.textContent = o.textContent; opt.appendChild(nm); var nt = document.createElement('span'); nt.className = 'cc-dd-note'; nt.textContent = o.dataset.note; opt.appendChild(nt); } }
         list.appendChild(opt);
       });
     };
+    // The colours are put on the rows as they stand, since a row may hold what another part added to it (Edit, Delete).
+    var swatches = function () {
+      if (!sel._swatch) return;
+      Array.prototype.forEach.call(list.querySelectorAll('.cc-dd-option'), function (x) {
+        var was = x.querySelector('.cc-dd-swatch'), k = x.dataset.group, first = k && list.querySelector('[data-up="' + k + '"]'), html = swatchOf(k ? first && first.dataset.v : x.dataset.v), tog = x.querySelector('.cc-dd-tog');
+        if (was) was.remove(); if (!html) return; if (tog) tog.insertAdjacentHTML('afterend', html); else x.insertAdjacentHTML('afterbegin', html);
+      });
+    };
+    // The groups as they stand: the choice's own open, and each one a person opened or closed as they left it.
+    var fold = function () {
+      var on = sel.options[sel.selectedIndex], mine = on && on.parentElement.tagName === 'OPTGROUP' ? on.parentElement.dataset.key : null;
+      Array.prototype.forEach.call(list.querySelectorAll('[data-group]'), function (g) { var k = g.dataset.group, open = k in shown ? shown[k] : k === mine; g.setAttribute('aria-expanded', open ? 'true' : 'false'); Array.prototype.forEach.call(list.querySelectorAll('[data-up="' + k + '"]'), function (x) { x.hidden = !open; }); });
+    };
     fill();
     wrap.appendChild(btn); wrap.appendChild(list);
     var lab = document.getElementById(labelId); if (lab) { lab.removeAttribute('for'); lab.addEventListener('click', function () { btn.focus(); }); }
-    var opts = function () { return Array.prototype.slice.call(list.querySelectorAll('[role="option"]')); }, active = -1;
+    var opts = function () { return Array.prototype.slice.call(list.querySelectorAll('.cc-dd-option:not([hidden])')); }, active = -1;   // the rows shown, a group's own among them
+    var at = function () { return Math.max(0, opts().findIndex(function (x) { return x.dataset.v === sel.value; })); };
     var setActive = function (i) { var o = opts(); active = Math.max(0, Math.min(o.length - 1, i)); o.forEach(function (x, k) { x.classList.toggle('is-active', k === active); }); if (o[active]) { list.setAttribute('aria-activedescendant', o[active].id); var it = o[active], top = it.offsetTop, bot = top + it.offsetHeight; if (top < list.scrollTop) list.scrollTop = top; else if (bot > list.scrollTop + list.clientHeight) list.scrollTop = bot - list.clientHeight; } };   // the list scrolls to it, never the page
-    var sync = function () { var cur = sel.value; btn.querySelector('.cc-dd-value').textContent = (sel.options[sel.selectedIndex] || {}).textContent || ''; var on = sel.options[sel.selectedIndex], mark = btn.querySelector('.cc-dd-pic'); if (mark) mark.remove(); if (on && on.dataset.icon) { btn.insertAdjacentHTML('afterbegin', '<svg class="cc-dd-pic" aria-hidden="true"><use href="#' + esc(on.dataset.icon) + '"/></svg>'); btn.title = on.textContent; } else btn.removeAttribute('title'); opts().forEach(function (x) { x.setAttribute('aria-selected', x.dataset.v === cur ? 'true' : 'false'); }); };
-    var open = function () { list.hidden = false; btn.setAttribute('aria-expanded', 'true'); setActive(sel.selectedIndex); list.focus({ preventScroll: true }); document.addEventListener('mousedown', outside, true); };
+    var sync = function () { var cur = sel.value; var on = sel.options[sel.selectedIndex]; btn.querySelector('.cc-dd-value').textContent = on ? on.dataset.full || on.textContent : ''; var dot = btn.querySelector('.cc-dd-swatch'); if (dot) dot.remove(); if (on && sel._swatch) btn.querySelector('.cc-dd-value').insertAdjacentHTML('beforebegin', swatchOf(cur)); var mark = btn.querySelector('.cc-dd-pic'); if (mark) mark.remove(); if (on && on.dataset.icon) { btn.insertAdjacentHTML('afterbegin', '<svg class="cc-dd-pic" aria-hidden="true"><use href="#' + esc(on.dataset.icon) + '"/></svg>'); btn.title = on.textContent; } else btn.removeAttribute('title'); Array.prototype.forEach.call(list.querySelectorAll('.cc-dd-option[data-v]'), function (x) { x.setAttribute('aria-selected', x.dataset.v === cur ? 'true' : 'false'); }); };
+    var open = function () { shown = {}; swatches(); sync(); fold(); list.hidden = false; btn.setAttribute('aria-expanded', 'true'); setActive(at()); list.focus({ preventScroll: true }); document.addEventListener('mousedown', outside, true); };
     var close = function (back) { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('mousedown', outside, true); if (back) btn.focus(); };
-    var choose = function (i) { var o = opts()[i]; if (!o || o.getAttribute('aria-disabled') === 'true') return; if (sel.value !== o.dataset.v) { sel.value = o.dataset.v; sel.dispatchEvent(new Event('change', { bubbles: true })); } sync(); close(true); };
+    var choose = function (i) { var o = opts()[i]; if (!o || o.getAttribute('aria-disabled') === 'true') return; if (o.dataset.group) { shown[o.dataset.group] = o.getAttribute('aria-expanded') !== 'true'; fold(); setActive(i); return; } if (sel.value !== o.dataset.v) { sel.value = o.dataset.v; sel.dispatchEvent(new Event('change', { bubbles: true })); } sync(); close(true); };
     var outside = function (e) { if (!wrap.contains(e.target)) close(false); };
     btn.addEventListener('click', function () { if (list.hidden) open(); else close(true); });
     btn.addEventListener('keydown', function (e) { if (/^(ArrowDown|ArrowUp|Enter| )$/.test(e.key)) { e.preventDefault(); open(); } });
     list.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
+      else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        // As in any tree: right opens a group or steps in, left closes it or goes back up to it.
+        var row = opts()[active], right = e.key === 'ArrowRight'; if (!row || !(row.dataset.group || row.dataset.up)) return; e.preventDefault();
+        if (row.dataset.group && (row.getAttribute('aria-expanded') === 'true') !== right) choose(active);
+        else if (row.dataset.group && right) setActive(active + 1);
+        else if (row.dataset.up && !right) setActive(opts().findIndex(function (x) { return x.dataset.group === row.dataset.up; }));
+      }
       else if (e.key === 'Home') { e.preventDefault(); setActive(0); }
       else if (e.key === 'End') { e.preventDefault(); setActive(opts().length - 1); }
       else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(active); }
       else if (e.key === 'Escape') { e.preventDefault(); close(true); }
       else if (e.key === 'Tab') close(false);
     });
-    list.addEventListener('click', function (e) { var o = e.target.closest('[role="option"]'); if (o) choose(opts().indexOf(o)); });
-    list.addEventListener('mousemove', function (e) { var o = e.target.closest('[role="option"]'); if (o) setActive(opts().indexOf(o)); });
+    list.addEventListener('click', function (e) { var o = e.target.closest('.cc-dd-option'); if (o) choose(opts().indexOf(o)); });
+    list.addEventListener('mousemove', function (e) { var o = e.target.closest('.cc-dd-option'); if (o) setActive(opts().indexOf(o)); });
     sel.addEventListener('change', sync);
     sync();
     return { sync: sync, refresh: function () { fill(); sync(); } };
@@ -303,6 +336,7 @@
       cst.textContent = '[data-brand] .cc-layout { ' + body + ' background: var(--cc-bg); min-height: 100vh; }' + (darkBody ? '\n[data-cc-scheme="dark"][data-brand] .cc-layout { ' + darkBody + ' }' : '');
       document.head.appendChild(cst);
     })();
+    var GROUPS = brandGroups(); BRANDS.nameOf = themeName;
     var brandOf = function (k) { return BRANDS.list.filter(function (b) { return b.key === k; })[0] || null; };
     // A brand's own family is drawn when this computer has it, or Google Fonts serves it (asked for once); when neither
     // does, the switch says so: its components are then drawn in the fallback, not the brand's font.
@@ -339,15 +373,16 @@
     };
     var bWrap = document.createElement('div'); bWrap.className = 'cc-brand-ctl';
     var bId = 'cc-brand-select';
-    bWrap.innerHTML = '<label class="cc-mode-label cc-dd-named" id="' + bId + '-label" for="' + bId + '">Theme</label><span class="cc-dd"><select id="' + bId + '" class="cc-input cc-select-native" tabindex="-1" aria-hidden="true">' +
-      '<option value="">Standard</option>' +
-      // A brand others are built on (Acme, the base of Retail, Wealth and Travel) is not a brand of its own: only what
-      // is built on it is offered, named with the base it comes from (Acme · Retail).
-      (function () {
-        var isBase = function (b) { return BRANDS.list.some(function (x) { return x.parent === b.key; }); };
-        return BRANDS.list.filter(function (b) { return !isBase(b); }).map(function (b) { var up = b.parent && brandOf(b.parent); return '<option value="' + esc(b.key) + '">' + esc(up ? up.name + ' · ' + b.name : b.name) + '</option>'; }).join('');
-      })() + '</select></span>';
+    bWrap.innerHTML = '<label class="cc-mode-label cc-dd-named" id="' + bId + '-label" for="' + bId + '">' + (GROUPS.length ? 'Brand' : 'Theme') + '</label><span class="cc-dd"><select id="' + bId + '" class="cc-input cc-select-native" tabindex="-1" aria-hidden="true">' +
+      '<option value="">' + esc(themeName('')) + '</option>' +
+      // Each brand a group that opens onto its themes, its own values first as its Standard (brand-tree.mjs says which
+      // theme is whose). A theme of no brand stands beside them.
+      GROUPS.map(function (g) {
+        return '<optgroup label="' + esc(g.name) + '" data-key="' + esc(g.key) + '">' + (g.pick ? [{ key: g.key }] : []).concat(g.themes).map(function (t) { return '<option value="' + esc(t.key) + '" data-full="' + esc(themeName(t.key)) + '">' + esc(t.name || 'Standard') + '</option>'; }).join('') + '</optgroup>';
+      }).join('') + BRANDS.list.filter(function (b) { return !brandGroupOf(b.key); }).map(function (b) { return '<option value="' + esc(b.key) + '">' + esc(b.name) + '</option>'; }).join('') + '</select></span>';
     var bSel = bWrap.querySelector('select');
+    // Each theme's main colour before its name, once the page can say it (36-b-themes-page.js).
+    bSel._swatch = function (v) { return window.CC && CC.themeColour && v !== '__ts-new' ? CC.themeColour(v) : null; };
     bSel.addEventListener('change', function () { setBrand(bSel.value); });
     var bDrop = customSelect(bSel, bId + '-label');
     BRAND_CTL = { fonts: function (k) { brandFonts(); checkFonts(k, true); }, select: bSel, set: setBrand, refresh: bDrop.refresh, sync: bDrop.sync };
