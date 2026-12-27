@@ -317,7 +317,7 @@ test('a part is found in the stories that write it, an id by the story that give
   assert.deepEqual(using.map((s) => s.story), ['Default', 'Default'], 'a loading look is not how it is shown, nor a tag that only starts the same');
   assert.equal(near.length, 2);
   const part = at('Rack/RackPeg/index.jsx'); at('Rack/Rack.stories.js', 'export const Default = () => <Rack><RackPeg /></Rack>;');
-  assert.match(storiesUsing(part, ['RackPeg']).using[0]?.file ?? '', /Rack\/Rack\.stories/, 'a part in a folder of its own, by the stories of the folder it is in');
+  assert.match((storiesUsing(part, ['RackPeg']).using[0]?.file ?? '').replace(/\\/g, '/'), /Rack\/Rack\.stories/, 'a part in a folder of its own, by the stories of the folder it is in');
   const away = at('Knob/Knob.jsx'); at('Drawer/Drawer.stories.js', 'export const Default = () => <Drawer><Knob /></Drawer>;');
   assert.match(storiesUsing(away, ['Knob']).using[0].file, /Drawer\.stories/, 'then the folders beside its own');
   assert.deepEqual(storiesUsing(slat, ['li']).using, [], 'never an element of the page');
