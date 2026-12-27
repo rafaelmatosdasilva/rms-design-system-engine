@@ -158,6 +158,26 @@ test('a field flush with the foot of a panel that scrolls has its ring cut; a pa
   }
 });
 
+test('a box that clips a little past its edge shows a ring that near, and cuts one further out', { skip, timeout: 120000 }, async () => {
+  const page = `<!doctype html><html><head><style>body{margin:40px;font:16px sans-serif}.box{overflow:clip;width:200px;height:40px;margin:20px}.room{overflow-clip-margin:4px}
+    button{width:200px;height:40px}button:focus{outline:2px solid #06c;outline-offset:1px}.box .far:focus{outline-offset:6px}</style></head><body>
+    <div class="box room"><button>Seen</button></div><div class="box"><button>Cut</button></div><div class="box room"><button class="far">Far</button></div></body></html>`;
+  await withPage(page, async (send, sessionId) => {
+    const r = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'] });
+    assert.deepEqual(r.findings.filter((f) => f.kind === 'clippedring').map((f) => f.text), ['Cut', 'Far']);
+  });
+});
+
+test('a ring drawn mostly over its control, and a control kept to a pixel, have no ring cut', { skip, timeout: 120000 }, async () => {
+  const page = `<!doctype html><html><head><style>body{margin:0;font:16px sans-serif}.box{overflow:hidden;width:200px;height:40px}
+    .in{width:200px;height:40px}.in:focus{outline:3px solid #06c;outline-offset:-2px}.out:focus{outline:3px solid #06c}.dot{width:1px;height:1px;padding:0;border:0;overflow:hidden}</style></head><body>
+    <div class="box"><button class="in">Inside</button></div><div class="box"><button class="in out">Outside</button></div><div class="box"><button class="in out dot">Unseen</button></div></body></html>`.replace('.out:focus{', '.in.out:focus{outline-offset:0;').replace('.dot{', '.in.dot{');
+  await withPage(page, async (send, sessionId) => {
+    const r = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'] });
+    assert.deepEqual(r.findings.filter((f) => f.kind === 'clippedring').map((f) => f.text), ['Outside']);
+  });
+});
+
 test('a clean page has nothing to say', { skip, timeout: 120000 }, async () => {
   const clean = '<!doctype html><html><head><style>body{margin:0;font:16px sans-serif}main{padding:24px}.card{border-radius:12px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.3);padding:16px}.card img{display:block;width:100%;height:40px;background:#ccc}button:focus-visible{outline:2px solid #06c}</style></head><body><main><div class="card"><div class="photo" style="height:40px;background:#ccc"></div><p>Words</p><button>Go</button></div><p>More words</p></main></body></html>';
   await withPage(clean, async (send, sessionId) => {
@@ -267,5 +287,35 @@ test('alignment has a tolerance: a sub-pixel, a block placed far from the grid, 
     assert.deepEqual(on.findings.filter((f) => f.kind === 'offgrid').map((f) => f.where), ['.b']);
     const off = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'], scroll: false, details: false, proof: { proved: new Set(KINDS), missed: [] } });
     assert.deepEqual(off.findings.filter((f) => f.kind === 'offgrid'), []);
+  });
+});
+
+test('a hard edge in the element\'s own colour, or a clear one, is no shadow cut; a line of another colour is', { skip, timeout: 120000 }, async () => {
+  const page = (shadow) => `<style>body{margin:0}.box{width:200px;overflow:hidden;background:#fff}.head{width:200px;height:30px;background:rgb(250, 250, 250);box-shadow:${shadow}}</style><div class="box"><div class="head">Head</div><p>Row</p></div>`;
+  const cut = async (shadow) => { let n; await withPage(page(shadow), async (send, sessionId) => { n = (await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'] })).findings.filter((f) => f.kind === 'clippedshadow').length; }); return n; };
+  assert.equal(await cut('rgb(250, 250, 250) 3px 0 0 0, rgba(0, 0, 0, 0) 4px 0 6px 0'), 0);
+  assert.equal(await cut('rgb(200, 0, 0) 3px 0 0 0'), 1);
+});
+
+test('a fixed box inside a contained one is cut by what cuts that one, so its words are drawn over nothing; one held by the window is not', { skip, timeout: 120000 }, async () => {
+  const page = (contain) => `<style>body{margin:0}.stage{height:60px;overflow:auto}.held{position:relative;height:300px;contain:${contain}}.dialog{position:fixed;top:100px;left:0;width:200px;height:40px}</style><div class="stage"><div class="held"><div class="dialog">Shelf name</div></div></div><p style="position:absolute;top:100px;left:0;margin:0">Words below</p>`;
+  const over = async (contain) => { let n; await withPage(page(contain), async (send, sessionId) => { n = (await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'] })).findings.filter((f) => f.kind === 'textovertext').length; }); return n; };
+  assert.equal(await over('layout'), 0);
+  assert.equal(await over('none'), 1);
+});
+
+test('a menu short only in the window the browser was left with is no fault: the scroll is read at the width asked for', { skip, timeout: 120000 }, async () => {
+  const page = '<!doctype html><html><head><style>body{margin:0;font:16px sans-serif}.menu{height:max(20px, calc(100vh - 500px));overflow-y:auto}.menu p{margin:0;height:300px}</style></head><body><div class="menu"><p>Shelf</p></div></body></html>';
+  await withPage(page, async (send, sessionId) => {
+    const r = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'] });
+    assert.deepEqual(r.findings.map(faultLine), []);
+  });
+});
+
+test('a menu beside the page that keeps its own scroll traps nothing: a box in the page that does is still found', { skip, timeout: 120000 }, async () => {
+  const page = (css) => `<!doctype html><html><head><style>body{margin:0;font:16px sans-serif}main{height:3000px;margin-left:240px}.col{overflow-y:auto;overscroll-behavior:contain;height:300px;${css}}.col p{margin:0;height:900px}</style></head><body><main><div class="col"><p>Shelf</p></div></main></body></html>`;
+  for (const [css, found] of [['position:fixed;top:0;left:0;width:200px', 0], ['width:200px', 1]]) await withPage(page(css), async (send, sessionId) => {
+    const r = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'] });
+    assert.equal(r.findings.filter((f) => f.kind === 'scrolltrap').length, found, css);
   });
 });

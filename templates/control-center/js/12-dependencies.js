@@ -16,7 +16,11 @@
     TKS.forEach(function (t) {
       var me = BY['t:' + (t.figma || t.var)];
       (t.aliases || []).forEach(function (a, i) {
-        if (!a) return; var to = BY['t:' + a] || BY_VAR[a]; if (!to) { me.broken = a; return; } if (to === me) return;   // an alias to a token that is not there leads nowhere
+        if (!a) return; var to = BY['t:' + a] || BY_VAR[a], val = (t.values || [])[i];
+        // A token of another Figma file (a library of raw colours): Figma still gave its value, so it is there. A node of
+        // its own, named as Figma names it, with no row in the Tokens table to open. Only one with no value leads nowhere.
+        if (!to && val != null && val !== '' && String(val) !== String(a)) to = BY['t:' + a] = { id: 't:' + a, kind: 'token', name: a, sub: '', v: '', outside: true, reads: {}, readBy: {}, how: {} };
+        if (!to) { me.broken = a; return; } if (to === me) return;
         (me.reads[to.id] = me.reads[to.id] || []).push((t.modes || [])[i] || '');
         to.readBy[me.id] = me.reads[to.id];
       });
@@ -107,6 +111,7 @@
     // when long, so its own last words stay; the Figma path is in its title (the owner's, 6 December 2026).
     var codeName = function (n) {
       if (n.kind !== 'token') return n.name;
+      if (n.outside) return n.name;   // Figma's name: this system's code has none for it
       if (n.v && window.CC_TK && CC_TK.name) { var c = CC_TK.name(n.v); if (c && c !== n.v) return c; }
       return n.name.indexOf('/') < 0 ? n.name : '--' + n.name.split('/').map(function (p) { return String(p).replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }).filter(Boolean).join('-');
     };
@@ -122,6 +127,7 @@
     var unused = function (n) { if (n.kind === 'product') return false; return n.kind === 'component' ? !(USE[n.name] || []).length : !Object.keys(n.readBy).length; };
     var tagHTML = function (n) {
       if (n.kind === 'token' && (n.broken || n.loop)) return '<span class="cc-dep-tag is-bad" title="' + esc(n.broken ? 'Points at ' + n.broken + ', which is not there' : 'Comes back to ' + n.loop) + '">Leads nowhere</span>';
+      if (n.outside) return '<span class="cc-dep-tag" title="In another Figma file, which this one reads its value from">From a library</span>';
       if (n.kind === 'product') return '<span class="cc-dep-places" title="Places these components are used in it">' + placesHTML(n.name, NOW, NOW_FIGMA) + '</span>';
       return '';
     };
@@ -134,7 +140,7 @@
     // does; a product, or a component only in Figma, has nothing to open and no arrow.
     var nodeHTML = function (n, at, pick) {
       var title = esc((n.kind === 'token' ? codeName(n) + ' · ' + n.name : n.name) + (n.kind === 'component' && !n.page ? ' · only in Figma' : ''));
-      var opens = n.kind === 'token' || (n.kind === 'component' && n.page);
+      var opens = (n.kind === 'token' && !n.outside) || (n.kind === 'component' && n.page);
       var act = at ? 'data-dep-off' : pick ? 'data-dep' : 'data-dep-lit';
       // Its actions, the page's cell actions, shown only once it is chosen or lit (the owner's, 8 December 2026: pressing a
       // node selects it, and what it can do comes with the selection, never before): a token's editor, a pencil, when it
@@ -409,11 +415,11 @@
         var at = BP === AX ? v.getAttribute('data-m') : alsoNow[BP.attr], m = BP.values.filter(function (x) { return x.value === at; })[0], w = m && widthOf(m);
         return w ? w.px : 0;
       };
-      var alsoPage = function (a) { var h = document.documentElement, cur = h.getAttribute(a.attr); if (cur == null && a.colour) cur = /dark/.test(h.getAttribute('data-cc-scheme') || '') ? 'dark' : 'light'; return (a.values.filter(function (v) { return v.value === (cur || ''); })[0] || a.values[0]).value; };
+      var alsoPage = function (a) { var h = document.documentElement, cur = h.getAttribute(a.attr); if (cur == null && a.colour) cur = (SGModes.current(a) || {}).value; return (a.values.filter(function (v) { return v.value === (cur || ''); })[0] || a.values[0]).value; };
       // A mode's icon, the page's own (VIEW_MARK): a sun or a moon for a colour mode, the playground's device for a
       // breakpoint named for one (the owner's, 9 December 2026: the same icons as the component's Playground).
-      var modeMark = function (m) { var w = String(m.value + ' ' + m.label).toLowerCase(); return /dark|night/.test(w) ? 'dark' : /light|day/.test(w) ? 'light' : ['desktop', 'laptop', 'tablet', 'phone', 'watch'].filter(function (d) { return w.indexOf(d) >= 0; })[0] || ''; };
-      var MODES = AX ? (AX.colour ? AX.values.slice().sort(function (a, b) { return /dark|night/i.test(a.label) - /dark|night/i.test(b.label); }) : AX.values.slice()) : [];
+      var modeMark = function (m) { var w = String(m.value + ' ' + m.label).toLowerCase(); return AX && AX.colour && AX.kind === 'themes' ? '' : modeDark(m.label) ? 'dark' : /light|day/.test(w) ? 'light' : ['desktop', 'laptop', 'tablet', 'phone', 'watch'].filter(function (d) { return w.indexOf(d) >= 0; })[0] || ''; };
+      var MODES = AX ? (AX.colour ? AX.values.slice().sort(function (a, b) { return modeDark(a.label) - modeDark(b.label); }) : AX.values.slice()) : [];
       // Its value now in a mode, read where that mode is drawn (inside the brand, as a preview is).
       var readIn = function (m) { var pr = document.createElement('div'); pr.className = 'cc-wi-view'; pr.style.cssText = 'position:absolute;visibility:hidden'; pr.setAttribute(AX.attr, m.value); document.body.appendChild(pr); var v = getComputedStyle(pr).getPropertyValue(n.v).trim(); pr.remove(); return v; };
       var FIELDS = MODES.length ? MODES.map(function (m) { return { key: m.value, label: m.label, now: readIn(m) || now }; }) : [{ key: '', label: '', now: now }];
@@ -423,7 +429,7 @@
       var linkOf = function (val) { var m = /^var\((--[\w-]+)\)$/.exec(String(val || '').trim()); return m ? m[1] : null; };
       var PICKED = {};   // the token's own name for a variable picked or typed: several Figma tokens can share one variable
       var linkName = function (v) { if (PICKED[v]) return PICKED[v]; var l = LINKS.filter(function (x) { return x.v === v; })[0]; return l ? l.name : v; };
-      var linkHex = function (v, key) { var l = LINKS.filter(function (x) { return x.v === v; })[0]; if (!l) return ''; var dk = /dark|night/i.test(key || ''), i = l.modes.findIndex(function (m) { return /dark|night/i.test(m) === dk; }); return hexOf(l.values[i < 0 ? 0 : i] || ''); };
+      var linkHex = function (v, key) { var l = LINKS.filter(function (x) { return x.v === v; })[0]; if (!l) return ''; var dk = modeDark(key), i = l.modes.findIndex(function (m) { return modeOf(m) && modeOf(m) === modeOf(key); }); if (i < 0) i = l.modes.findIndex(function (m) { return modeDark(m) === dk; }); return hexOf(l.values[i < 0 ? 0 : i] || ''); };
       var exportOf = function (name) { return '--' + String(name).split('/').map(function (x) { return String(x).replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }).filter(Boolean).join('-'); };   // the Tokens table's exported name (tkExportOfPath, 11)
       var shownAs = function (val) { var v = linkOf(val); return v ? '{' + linkName(v) + '}' : val; };
       var readTyped = function (txt) { var m = /^\{(.+)\}$/.exec(txt); if (!m) return txt; var l = LINKS.filter(function (x) { return x.name.toLowerCase() === m[1].trim().toLowerCase(); })[0]; if (l) PICKED[l.v] = l.name; return l ? 'var(' + l.v + ')' : txt; };
@@ -942,7 +948,7 @@
       var cmp = root.querySelector('.cc-wi-cmp'), tried = {}, segB = root.querySelectorAll('.cc-wi-mode [data-v]');
       // The components open in the page's own mode, dark on a dark page (the owner's, 7 December 2026), and follow it when it turns.
       // It opens in the mode the page is in (the owner's, 9 December 2026): its light or dark, or its size.
-      var pageMode = function () { var h = document.documentElement; if (AX && !AX.colour) { var cur = h.getAttribute(AX.attr) || ''; return (MODES.filter(function (m) { return m.value === cur; })[0] || MODES[0]).value; } var dark = (h.getAttribute('data-cc-scheme') || getComputedStyle(h).colorScheme || '').indexOf('dark') >= 0; return (MODES.filter(function (m) { return /dark|night/i.test(m.label) === dark; })[0] || MODES.filter(function (m) { return m.value === h.getAttribute(AX.attr); })[0] || MODES[0]).value; };
+      var pageMode = function () { var h = document.documentElement; if (AX && !AX.colour) { var cur = h.getAttribute(AX.attr) || ''; return (MODES.filter(function (m) { return m.value === cur; })[0] || MODES[0]).value; } var dark = h.getAttribute('data-cc-content') === 'dark'; var on = AX && AX.colour && SGModes.current(AX); if (on) return on.value; return (MODES.filter(function (m) { return modeDark(m.label) === dark; })[0] || MODES.filter(function (m) { return m.value === h.getAttribute(AX.attr); })[0] || MODES[0]).value; };
       var shown = MODES.length ? pageMode() : '';   // the mode the control center is in
       var boxes = Array.prototype.map.call(root.querySelectorAll('.cc-wi-mode-field'), function (box, i) { return { f: FIELDS[i], box: box, txt: box.querySelector('.cc-wi-val'), pk: box.querySelector('.cc-wi-pick'), undo: box.querySelector('.cc-wi-undo'), link: box.querySelector('.cc-wi-link'), num: box.querySelector('.cc-wi-num'), slide: box.parentNode.querySelector('.cc-wi-slide') || document.createElement('input'), steps: box.querySelectorAll('.cc-wi-step') }; });
       var drawn = null;
@@ -951,13 +957,13 @@
         Array.prototype.forEach.call(after, function (el) {
           // Each view in its own mode, its stage too: the Playground's checkered stage, light or dark by its color-scheme.
           var md = el.hasAttribute('data-m') ? el.getAttribute('data-m') : shown, t = tried[md]   // a mode whose value is '' (Desktop, the root's) is a mode too, never every one || (MODES.length ? '' : tried['']);
-          if (AX && MODES.length) { el.hidden = !both && md !== shown; el.setAttribute(AX.attr, md); el.style.colorScheme = /dark|night/i.test((el.getAttribute('data-label') || '') + ' ' + md) ? 'dark' : 'light'; }
-          ALSO.forEach(function (a) { var v = alsoNow[a.attr]; el.setAttribute(a.attr, v); if (a.colour) el.style.colorScheme = /dark|night/i.test(v) ? 'dark' : 'light'; });   // and in the mode and breakpoint chosen
+          if (AX && MODES.length) { el.hidden = !both && md !== shown; el.setAttribute(AX.attr, md); el.style.colorScheme = modeDark(el.getAttribute('data-label')) || modeDark(md) ? 'dark' : 'light'; }
+          ALSO.forEach(function (a) { var v = alsoNow[a.attr]; el.setAttribute(a.attr, v); if (a.colour) el.style.colorScheme = modeDark(v) ? 'dark' : 'light'; });   // and in the mode and breakpoint chosen
           // Its name at its corner, every view in every choice (the owner's, 21 December 2026): its breakpoint and its mode.
           el.setAttribute('data-tag', [el.getAttribute('data-label') || ''].concat(ALSO.map(function (a) { var m = a.values.filter(function (x) { return x.value === alsoNow[a.attr]; })[0]; return m ? m.label : ''; })).filter(Boolean).join(' · ') + (el.__still ? ' · Unchanged' : ''));
           // An axis the token takes no value on (no switch for it): the page's own, so the components show as the control
           // center does, dark in a dark one (the owner's, 9 December 2026).
-          (CC.axes || []).forEach(function (a) { if (!a.attr || (a.values || []).length < 2 || (AX && a.attr === AX.attr) || ALSO.indexOf(a) >= 0) return; var v = alsoPage(a); el.setAttribute(a.attr, v); if (a.colour) el.style.colorScheme = /dark|night/i.test(v) ? 'dark' : 'light'; });
+          (CC.axes || []).forEach(function (a) { if (!a.attr || (a.values || []).length < 2 || (AX && a.attr === AX.attr) || ALSO.indexOf(a) >= 0) return; var v = alsoPage(a); el.setAttribute(a.attr, v); if (a.colour) el.style.colorScheme = modeDark(v) ? 'dark' : 'light'; });
           if (el.__rw !== md) { el.__rw = md; rewire(el, md); }   // its aliases as they read in the mode it is drawn in: set once a mode (149 of them a view, each a style of its own)
           if (on && t && t !== (FIELDS.filter(function (f) { return f.key === md; })[0] || FIELDS[0]).now) el.style.setProperty(n.v, t); else el.style.removeProperty(n.v);
         });
@@ -1012,7 +1018,7 @@
       });
       Array.prototype.forEach.call(segB, function (x) { x.addEventListener('click', function () { shown = x.getAttribute('data-v'); show(); }); });
       Array.prototype.forEach.call(root.querySelectorAll('.cc-wi-also [data-v]'), function (x) { x.addEventListener('click', function () { alsoNow[ALSO[+x.closest('.cc-wi-also').getAttribute('data-ax')].attr] = x.getAttribute('data-v'); show(); }); });
-      if (MODES.length && typeof MutationObserver !== 'undefined') { var turn = new MutationObserver(function () { if (!root.isConnected) { turn.disconnect(); return; } if (shown !== BOTH && shown !== pageMode()) { shown = pageMode(); show(); } }); turn.observe(document.documentElement, { attributes: true, attributeFilter: ['data-cc-scheme', AX.attr] }); }
+      if (MODES.length && typeof MutationObserver !== 'undefined') { var turn = new MutationObserver(function () { if (!root.isConnected) { turn.disconnect(); return; } if (shown !== BOTH && shown !== pageMode()) { shown = pageMode(); show(); } }); turn.observe(document.documentElement, { attributes: true, attributeFilter: ['data-cc-content', AX.attr || 'class'] }); }
       var fold = root.querySelector('.cc-wi-fold');
       if (fold) fold.addEventListener('click', function () { var open = fold.getAttribute('aria-expanded') !== 'true'; fold.setAttribute('aria-expanded', String(open)); root.querySelector('#cc-wi-changes').hidden = !open; });
       // A token of What changes opens its own panel, as its pill does in the token panel.

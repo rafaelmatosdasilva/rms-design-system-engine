@@ -52,7 +52,7 @@
     flag('cc-top-more', SMALL.matches && moreItems().length > 0);
   };
   var go = function () { about(); flag('cc-top-theme', THEMED.test(page())); more(); requestAnimationFrame(size); setTimeout(size, 300); setTimeout(about, 300); };
-  window.addEventListener('hashchange', go); window.addEventListener('scroll', function () { move(); requestAnimationFrame(move); if (scrollY < 2) requestAnimationFrame(size); }, { passive: true }); window.addEventListener('resize', function () { more(); setTimeout(size, 200); });
+  document.addEventListener('cc-about-made', about); window.addEventListener('hashchange', go); window.addEventListener('scroll', function () { move(); requestAnimationFrame(move); if (scrollY < 2) requestAnimationFrame(size); }, { passive: true }); window.addEventListener('resize', function () { more(); setTimeout(size, 200); });
   // A menu open in the title: the class the page's look goes by
   var menus = function () { flag('cc-top-menu', document.querySelector('#cc-main .cc-section > h2 [aria-expanded="true"]:not(.cc-about-btn)')); };
   var start = function () { go(); new MutationObserver(menus).observe(document.getElementById('cc-main'), { attributes: true, attributeFilter: ['aria-expanded'], subtree: true }); menus(); setTimeout(go, 600); setTimeout(go, 1500); var was = null; new MutationObserver(function () { var f = root.classList.contains('cc-menu-folded'); if (f === was) return; was = f; size(); }).observe(root, { attributes: true, attributeFilter: ['class'] }); var ro = new ResizeObserver(size); ro.observe(document.getElementById('mode-controls')); window.addEventListener('cc:titled', size); };

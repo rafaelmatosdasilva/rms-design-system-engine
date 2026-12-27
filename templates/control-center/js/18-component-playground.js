@@ -49,12 +49,18 @@
   function renderFor(c, state) { return drawFor(c, state).markup; }
   // The same, with whether the component itself drew this mix (one case, or a pair of options its build drew together) or
   // it was put together from each option's own drawing (added), so the page can say which it shows.
-  function drawFor(c, state) {
-    if (!c.renders || !c.renders.length || !state) return { markup: null };
+  // slot: the one slot a person fills, when it is the only one: at rest, the component is drawn as it draws itself with
+  // something there (a dialog given a footer), its own mark standing where the content goes.
+  // words: that content is the page's sample words, which its build drew too when it takes words its own way (filled).
+  function drawFor(c, state, slot, words) {
+    var filled = slot && words && c.slotWords && c.slotWords[slot] ? { markup: c.slotWords[slot], filled: true } : slot && c.slotAlone && c.slotAlone[slot] ? { markup: c.slotAlone[slot] } : null;
+    if (!c.renders || !c.renders.length || !state) return filled && state && (c.controls || []).every(function (k) { return String(state[k.label]) === String(k.type === 'BOOLEAN' ? !!k.default : (k.default == null ? '' : k.default)); }) ? filled : { markup: null };
     // A text drawn only in a case of its own (it opens empty): any words are that case, written over its sample after.
     state = Object.assign({}, state);
     (c.controls || []).forEach(function (k) { if (k.sample && state[k.label]) state[k.label] = k.sample; });
     var base = c.renders[0], baseRoot = rootOf(base.markup);
+    // Every control where it opens: what its build drew with this put in it, whatever word a text opens on.
+    if (filled && (c.controls || []).every(function (k) { return String(state[k.label]) === String(k.type === 'BOOLEAN' ? !!k.default : (k.default == null ? '' : k.default)); })) return filled;
     if (!baseRoot) return { markup: base.markup };
     // A value is the same value however it is capitalised: Figma's Loud is the code's loud, and a case its build drew
     // with one spelling is the case the other names.
@@ -62,12 +68,20 @@
     var at = function (r, k) { return k.label in r.props ? String(r.props[k.label]) : String(k.type === 'BOOLEAN' ? !!k.default : (k.default == null ? '' : k.default)); };
     // The case its build drew for one prop set to this value, everything else as in the default case.
     var caseFor = function (k) {
-      return c.renders.filter(function (r) {
+      return ownCase(c, k, state[k.label]) || c.renders.filter(function (r) {
         if (!eq(at(r, k), state[k.label])) return false;
         return Object.keys(base.props).concat(Object.keys(r.props)).every(function (x) { return x === k.label || squashKey(x) === squashKey(k.label) || eq(r.props[x], base.props[x]); });
       })[0] || null;
     };
     var away = (c.controls || []).filter(function (k) { return !eq(at(base, k), state[k.label]); });
+    if (!away.length && filled) return filled;
+    // One choice alone, which its build drew: that very case, before any that only happens to share it.
+    var alone = away.length === 1 ? caseFor(away[0]) : null;
+    // One that moved another control as well (read-only, shown with its note) gives way to the mix drawn exactly as set.
+    var exact = function (r) { return (c.controls || []).every(function (k) { return eq(at(r, k), state[k.label]); }); };
+    if (alone && !exact(alone)) alone = (c.pairs || []).filter(exact)[0] || alone;
+    if (!alone && away.length === 2) alone = ownMix(c, away[0], away[1], state);
+    if (alone) return { markup: alone.markup };
     // The case its build drew with the most of the chosen values together (alignment centred with full width on), and
     // nothing else changed: drawn as it is, the props it does not cover added one by one as below.
     var best = null, covered = [];
@@ -117,9 +131,10 @@
         if (!built && c.notDrawn) first.setAttribute('data-cc-standin', c.notDrawn);
         // Its text props' own default words, as the playground draws it at rest: a probe written to measure a text style
         // holds one letter (checkBoxGroup's "L"), and a card or the token editor would show that letter for its label.
+        // Its own build was given them and says each where it does: one it does not say is never written on another's part.
         (c.controls || []).forEach(function (k) {
           if (k.type !== 'TEXT' || !k.part || k.fromCode || k.default == null || k.default === '') return;
-          try { if (built && drawnText(c, first, k) !== null) return; var leaf = textLeaf(first, k.part); if (leaf && leaf !== first && leaf.tagName !== 'INPUT' && !leaf.children.length && leaf.textContent !== String(k.default)) leaf.textContent = String(k.default); } catch (x) { /* a part it cannot find keeps its words */ }
+          try { if (built) return; var leaf = textLeaf(first, k.part); if (leaf && leaf !== first && leaf.tagName !== 'INPUT' && !leaf.children.length && leaf.textContent !== String(k.default)) leaf.textContent = String(k.default); } catch (x) { /* a part it cannot find keeps its words */ }
         });
         return first;
       }
@@ -151,36 +166,65 @@
     use.setAttribute('href', '#' + id); svg.appendChild(use);
     return svg;
   }
+  // What a page puts in an element: never its shadow root's template, there in a drawing and gone once the preview has it.
+  function inLight(e) { return Array.prototype.filter.call(e.childNodes, function (k) { return !(k.nodeName === 'TEMPLATE' && k.hasAttribute('shadowrootmode')); }); }
   // Where a slot sits, from the drawing its build made with a mark in each one: the steps from the root to the element
   // that holds it, and the nodes before and after the slots in it. A slot drawn nowhere has no place.
   function slotPlace(c, name) {
     var root = rootOf(c.slotsDrawn), mark = root && root.querySelector('[data-dse-slot="' + name + '"]');
     if (!mark) return null;
-    var box = mark.parentElement, kids = Array.prototype.slice.call(box.childNodes), steps = [];
+    var box = mark.parentElement, kids = inLight(box), steps = [];
     var isMark = function (k) { return k.nodeType === 1 && k.hasAttribute('data-dse-slot'); };
-    for (var n = box; n && n !== root; n = n.parentElement) steps.unshift(Array.prototype.indexOf.call(n.parentElement.children, n));
-    var marks = kids.filter(isMark), first = kids.indexOf(marks[0]), last = kids.indexOf(marks[marks.length - 1]);
-    return { steps: steps, before: first, after: kids.length - 1 - last, names: marks.map(function (k) { return k.getAttribute('data-dse-slot'); }) };
+    // Each step by what the element is, and which one of those: another slot marked beside it can add an element of its own.
+    for (var n = box; n && n !== root; n = n.parentElement) { var like = sameAs(n.parentElement, n); steps.unshift({ at: Array.prototype.indexOf.call(n.parentElement.children, n), is: builtAs(n), nth: like.indexOf(n) }); }
+    var marks = kids.filter(isMark), first = kids.indexOf(marks[0]), last = kids.indexOf(marks[marks.length - 1]), own = kids.filter(function (k) { return !isMark(k); });
+    // alone: how many of the component's own nodes come before this mark, of how many, for a box that opens with those alone.
+    return { steps: steps, before: first, after: kids.length - 1 - last, names: marks.map(function (k) { return k.getAttribute('data-dse-slot'); }), own: own.length, split: last - first >= marks.length, alone: own.filter(function (k) { return kids.indexOf(k) < kids.indexOf(mark); }).length };
   }
+  function builtAs(n) { return n.tagName + ' ' + (n.getAttribute('class') || ''); }
+  function sameAs(box, n) { return Array.prototype.filter.call(box.children, function (k) { return builtAs(k) === builtAs(n); }); }
   // What the slots of one element hold now, each its own nodes: an icon's slot has the icons, the rest is the default's.
   function slotNodes(e, place) {
-    var box = place.steps.reduce(function (n, i) { return n && n.children[i]; }, e);
+    var box = place.steps.reduce(function (n, s) {
+      if (!n) return n;
+      var k = n.children[s.at]; if (k && builtAs(k) === s.is) return k;
+      return Array.prototype.filter.call(n.children, function (x) { return builtAs(x) === s.is; })[s.nth] || k;
+    }, e);
     if (!box) return null;
-    var kids = Array.prototype.slice.call(box.childNodes), mid = kids.slice(place.before, Math.max(place.before, kids.length - place.after)), held = {};
+    var kids = inLight(box);
+    // The component's own nodes stand between its slots, and it opens with those alone: nothing is in a slot to replace.
+    var own = kids.filter(function (k) { return !k._inSlot; });
+    if (place.split && own.length === place.own) { var put = {}; place.names.forEach(function (n) { put[n] = kids.filter(function (k) { return k._inSlot === n; }); }); return { box: box, held: put, end: own[place.alone] || null, split: true }; }
+    var mid = kids.slice(place.before, Math.max(place.before, kids.length - place.after)), held = {};
     var main = place.names.indexOf('default') >= 0 ? 'default' : place.names[0], pic = place.names.filter(function (n) { return /icon|glyph|symbol/i.test(n); })[0];
     place.names.forEach(function (n) { held[n] = []; });
-    mid.forEach(function (k) { var own = k.nodeType === 1 && k.getAttribute('slot'); held[own && held[own] ? own : place.names.length > 1 && pic && k.nodeType === 1 && /^(svg|img)$/i.test(k.tagName) ? pic : main].push(k); });
+    mid.forEach(function (k) { var own = k.nodeType === 1 && k.getAttribute('slot'); if (own && !held[own] && main !== 'default') return;   // put in a place this drawing marks nowhere: stays
+      held[own && held[own] ? own : place.names.length > 1 && pic && k.nodeType === 1 && /^(svg|img)$/i.test(k.tagName) ? pic : main].push(k); });
     return { box: box, held: held, end: kids[Math.max(place.before, kids.length - place.after)] || null };
   }
   // Content put in a slot of a component its build drew, where the component itself puts it.
   function fillSlot(c, e, name, nodes) {
+    // Drawn with its own mark there: the content takes the mark's place, named for its slot as the mark was.
+    var marks = Array.prototype.slice.call(e.querySelectorAll('[data-dse-slot="' + name + '"]'));
+    if (marks.length) {
+      marks.forEach(function (m, i) {
+        var own = m.getAttribute('slot');
+        nodes.map(function (k) { return i ? k.cloneNode(true) : k; }).forEach(function (k) {
+          if (own) { if (k.nodeType !== 1) { var s = document.createElement('span'); s.textContent = k.textContent; k = s; } k.setAttribute('slot', own); }
+          m.parentNode.insertBefore(k, m);
+        });
+        m.remove();
+      });
+      return true;
+    }
     var place = slotPlace(c, name), at = place && slotNodes(e, place);
     if (!at) return false;
     // A custom element takes each piece by the slot it is marked for.
     var host = at.box === e && e.querySelector(':scope > template[shadowrootmode]') || e.shadowRoot && at.box === e;
     if (host && name !== 'default') nodes = nodes.map(function (k) { if (k.nodeType !== 1) { var s = document.createElement('span'); s.textContent = k.textContent; k = s; } k.setAttribute('slot', name); return k; });
     at.held[name].forEach(function (k) { k.remove(); });
-    var later = place.names.slice(place.names.indexOf(name) + 1).map(function (n) { return at.held[n][0]; }).filter(Boolean)[0] || at.end;
+    nodes.forEach(function (k) { k._inSlot = name; });
+    var later = at.split ? at.end : place.names.slice(place.names.indexOf(name) + 1).map(function (n) { return at.held[n][0]; }).filter(Boolean)[0] || at.end;
     nodes.forEach(function (k) { at.box.insertBefore(k, later && later.parentNode === at.box ? later : null); });
     return true;
   }
@@ -245,7 +289,7 @@
     }
     return ROOT_STATE[key] ? sel.slice(1) : null;
   }
-  function applyEffect(e, effect, on) {
+  function applyEffect(e, effect, on, built) {
     if (!effect) return;
     // A state the page cannot hold by itself (hover, focus, pressed): the system's own rules for it, copied onto a class.
     if (effect.state) e.classList.toggle('cc-is-' + effect.state, on);
@@ -257,11 +301,13 @@
     // A class that names one of the component's own parts is that part, not a state to add to the whole.
     (effect.add || []).forEach(function (k) { if (!effect.target && e.querySelector(clsSel(k))) return; t.classList.toggle(k, on); });
     Object.keys(effect.attrs || {}).forEach(function (a) {
+      // A plain box is never disabled: a card its build drew says it by its class alone.
+      if (on && built && a === 'disabled' && !(a in t) && t.tagName.indexOf('-') < 0) return;
       if (on) t.setAttribute(a, effect.attrs[a]); else t.removeAttribute(a);
       if (a === 'checked' || a === 'disabled' || a === 'indeterminate') t[a] = on;   // the live state, not only the attribute
     });
     // The state a part is heard in, set with the look (heardOn: the field disabled inside its wrapper).
-    (effect.also || []).forEach(function (x) { applyEffect(e, x, on); });
+    (effect.also || []).forEach(function (x) { applyEffect(e, x, on, built); });
   }
   // Whether an option's look is what the component shows now: true or false, or null when the page cannot read it
   // (a live state such as hover, or an option that sets nothing).

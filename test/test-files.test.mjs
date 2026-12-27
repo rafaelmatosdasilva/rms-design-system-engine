@@ -132,3 +132,10 @@ test('no module keeps a pattern of its own for what a test is', () => {
   // read-first.mjs takes the word off a file's name to say whose file it is, and asks nothing about tests.
   assert.deepEqual(own.filter((x) => !x.startsWith('read-first.mjs:')), [], 'ask lib/test-files.mjs instead');
 });
+
+test('what a story is made with is no component, and a product\'s own stories folder is', () => {
+  const at = tempDir('story-helpers-'), put = (f) => { mkdirSync(join(at, f, '..'), { recursive: true }); writeFileSync(join(at, f), 'export {};\n'); return join(at, f); };
+  put('tile/tile.stories.ts');
+  assert.equal(isStoryFile(put('tile/stories/tile-wrapper.ts')), true);
+  assert.equal(isStoryFile(put('app/stories/story-row.ts')), false);
+});

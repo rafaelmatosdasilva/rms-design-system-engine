@@ -57,7 +57,7 @@ test('ids used once, or used twice where nothing points at them: nothing to say'
 });
 
 test('control center: a thumbnail is drawn with ids of its own, and what points at them inside it follows', { skip: SKIP, timeout: budget(60000) }, async () => {
-  assert.match(js('06-overview.js'), /var k = src\.cloneNode\(true\); uniqueIds\(k\);/, 'the overview\'s copy of a preview');
+  assert.match(js('06-overview.js'), /var k = inTable\(src\.cloneNode\(true\)\); uniqueIds\(k\);/, 'the overview\'s copy of a preview');
   const src = js('18-component-playground.js');
   const fn = src.slice(src.indexOf('  var ID_N = 0'), src.indexOf('\n  }\n', src.indexOf('function uniqueIds')) + 4);
   const r = await withPage(`<!doctype html><html lang="en"><body>

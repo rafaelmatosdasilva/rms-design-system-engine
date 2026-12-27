@@ -85,7 +85,7 @@
 .tl-pt--intent { --cc-tl-k: var(--cc-status-grey); }
 .tl-pt--decisions, .tl-pt--requests { --cc-tl-k: var(--cc-warning); }
 .tl-pt--docs, .tl-pt--themes { --cc-tl-k: var(--cc-status-grey); }
-.tl-pt--audit, .tl-pt--products { --cc-tl-k: var(--cc-positive); }
+.tl-pt--products { --cc-tl-k: var(--cc-positive); }
 .tl-pt .tl-ic, .tl-src .tl-ic { color: color-mix(in srgb, var(--cc-tl-k) 75%, var(--cc-text)); }
 .tl-pt--new:not(#cc-none), .tl-pt--new:not(#cc-none):hover { color: var(--cc-text) !important; background: var(--cc-tl-ground); --cc-tl-bg: color-mix(in srgb, var(--cc-tl-k) 52%, transparent); }
 .tl-pt--new .tl-ic { color: inherit; }

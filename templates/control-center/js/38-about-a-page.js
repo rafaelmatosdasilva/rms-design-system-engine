@@ -217,7 +217,7 @@
     // At the title line's right, after the page's own actions.
     var row = h.matches('.pg-head > h2') ? h.parentElement : acts;
     if (!row) { row = document.createElement('div'); row.className = 'cc-section-actions'; h.appendChild(row); }
-    row.appendChild(b);
+    row.appendChild(b); document.dispatchEvent(new Event('cc-about-made'));   // a page written late has its i put beside its title too (38-b)
   };
   // Every page written so far, shown or not, so moving between them changes nothing on their title lines.
   var mark = function () {

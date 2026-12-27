@@ -464,3 +464,32 @@ test('figma-cli: a script stopped for time is tried once, and the error says so'
   assert.ok(OUT_OF_TIME.test('Plugin execution timeout (25s)'));
   assert.equal(LOST_FIGMA.test('Plugin execution timeout (25s)'), false, 'a timeout is not Figma lost');
 });
+
+// Browser Mode's daemon stops a script after 30 s and Safe Mode's plugin after 25: a long read is left running in Figma
+// and asked for, whatever one script is allowed. Figma here is this process, which keeps what a script leaves.
+test('figma-cli: a long read runs on in Figma and is asked for until it answers; where nothing is kept, it is run the plain way', async () => {
+  const AF = Object.getPrototypeOf(async () => {}).constructor;
+  const figma = { slow: () => new Promise((r) => setTimeout(() => r({ capture: 'components', n: 7 }), 40)) };
+  const made = ({ keeps = true, busy = 0 } = {}) => {
+    const calls = [];
+    const spawn = (_, args) => {
+      const code = readFileSync(args[2], 'utf8'); calls.push(code);
+      if (busy && calls.length === 2) return { status: 0, stdout: '✗ Figma did not answer within 30s. The command may still be running in Figma\n' };
+      const job = /rms-job (\S+) /.exec(code)?.[1];
+      if (!job) return { status: 0, stdout: 'the plain way\n' };
+      if (!keeps && /gone/.test(code)) return { status: 0, stdout: `rms-job ${job} gone\n` };
+      if (/started/.test(code)) { new AF('figma', code)(figma); return { status: 0, stdout: `rms-job ${job} started\n` }; }
+      return { status: 0, stdout: new Function(code)() + '\n' };
+    };
+    return { calls, run: figmaCliEval(project(), { background: true, spawn, pollMs: 15 }) };
+  };
+  const a = made({ busy: 1 });
+  assert.deepEqual(JSON.parse(await a.run('return await figma.slow();')), { capture: 'components', n: 7 });
+  assert.ok(a.calls.length >= 3, 'started, then asked for, a busy Figma asked again');
+  assert.deepEqual(Object.keys(globalThis.__rmsReads), [], 'nothing is left in Figma');
+  await assert.rejects(made().run('throw new Error("no such layer");'), /did not finish, once: ✗ Error: no such layer/);
+  assert.equal((await made({ keeps: false }).run('return 1;')).trim(), 'the plain way');
+  let clock = 0;
+  const never = figmaCliEval(project(), { background: true, clock: () => clock, pause: async (ms) => { clock += ms; }, spawn: (_, args) => { const c = readFileSync(args[2], 'utf8'), id = /rms-job (\S+) /.exec(c)[1]; return { status: 0, stdout: `rms-job ${id} ${/started/.test(c) ? 'started' : 'running'}\n` }; } });
+  await assert.rejects(never('return 1;'), (e) => OUT_OF_TIME.test(e.message));
+});

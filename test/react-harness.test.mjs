@@ -7,8 +7,9 @@ import assert from 'node:assert/strict';
 import { cpSync, existsSync, readFileSync, symlinkSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { startReactHarness, reactBuild, harnessModule, styleSpecifier, partOf, storyArgs } from '../lib/react-harness.mjs';
-import { storyOf, storyImports, storiesUsing, storyGivesId, missingShapes } from '../lib/react-stories.mjs';
+import { startReactHarness, renderedReact, reactBuild, harnessModule, styleSpecifier, partOf, storyArgs } from '../lib/react-harness.mjs';
+import { SLOT_CASE } from '../lib/component-harness.mjs';
+import { storyOf, storyImports, storiesUsing, storyGivesId, missingShapes, storyWrites } from '../lib/react-stories.mjs';
 import { codeComponents, rendersNothingOfItsOwn } from '../lib/component-source.mjs';
 import { findChrome, launchChrome, connectCDP, openPage, waitForTrue } from '../lib/cdp.mjs';
 import { budget, tempDir } from './helpers.mjs';
@@ -140,6 +141,8 @@ test('a file that draws nothing of its own is not a component, and one that draw
   assert.equal(rendersNothingOfItsOwn('export function M({ children }) { return useMedia("(min-width: 1px)") ? children : null; }'), true);
   assert.equal(rendersNothingOfItsOwn('export function B() { return <button />; }'), false);
   assert.equal(rendersNothingOfItsOwn('export function Card() { return <Box><Heading /></Box>; }'), false, 'one made of other components is one');
+  assert.equal(rendersNothingOfItsOwn('const P: FC<PProps> = ({ children }) => <Ctx.Provider value={v}>{children}</Ctx.Provider>;'), true, 'a type is no tag');
+  assert.equal(rendersNothingOfItsOwn('export function List({ children, rows }) { return children({ rows, cell }); }'), false, 'one that calls what it is given draws with it');
   assert.equal(rendersNothingOfItsOwn('export const Link = styled.a`color: red`;'), false);
 });
 
@@ -159,10 +162,11 @@ test('what React threw while drawing is said, a part is drawn inside its parent,
   put('ChoiceListItem', `import { useContext } from 'react';\nimport { ChoiceCtx } from './ChoiceList.jsx';\nexport function ChoiceListItem() { if (!useContext(ChoiceCtx)) throw new Error('ChoiceListItem must be inside a ChoiceList'); return <li className="bc-choice">One</li>; }`);
   put('Broken', `export function Broken() { throw new Error('needs a value it was not given'); }`);
   put('Closed', `export function Closed({ open = false }) { return open ? <div role="dialog" /> : null; }`);
+  put('Silent', `export function Silent({ at }) { return at instanceof Date ? <time>{at.toISOString()}</time> : null; }`);
   // Draws nothing without the keys it shows; its story gives them.
   put('KeyHint', `export function KeyHint({ keys = [] }) { return keys.length ? <kbd className="bc-keys">{keys.join(' + ')}</kbd> : null; }`);
   writeFileSync(join(dir, 'src', 'components', 'KeyHint.stories.jsx'), "export default { title: 'KeyHint' };\nexport const Default = { args: { keys: ['Mod', 'K'] } };\n");
-  const names = ['ChoiceList', 'ChoiceListItem', 'Broken', 'Closed', 'KeyHint'];
+  const names = ['ChoiceList', 'ChoiceListItem', 'Broken', 'Closed', 'Silent', 'KeyHint'];
   const h = await startReactHarness(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, names, { locate: locate(dir) });
   assert.ok(h.url, h.why);
   const browser = await launchChrome(CHROME, { tmpPrefix: 'dse-react-' });
@@ -176,8 +180,9 @@ test('what React threw while drawing is said, a part is drawn inside its parent,
     assert.equal(of('ChoiceListItem').length, 0, 'the part drew, inside its parent: ' + JSON.stringify(failed));
     assert.equal(await inPage(`document.querySelector('[data-dse-component="ChoiceListItem"] [data-dse-case]').getAttribute('data-dse-inside') + ':' + Boolean(document.querySelector('[data-dse-component="ChoiceListItem"] .bc-choices .bc-choice'))`), 'ChoiceList:true');
     assert.match(of('Broken')[0]?.why ?? '', /needs a value it was not given/, 'what it threw while React drew it is said');
-    assert.match(of('Closed')[0]?.why ?? '', /drew nothing/, 'and one that drew nothing says so, not a blank box');
-    assert.equal(of('Closed')[0]?.nothing, true);
+    assert.match(of('Silent')[0]?.why ?? '', /drew nothing/, 'and one that drew nothing says so, not a blank box');
+    assert.equal(of('Silent')[0]?.nothing, true);
+    assert.equal(of('Closed').length, 0, 'a layer nobody opened is opened');
     assert.equal(of('KeyHint').length, 0, 'one that needs content draws with its stories\' props');
     assert.equal(await inPage(`document.querySelector('[data-dse-component="KeyHint"] [data-dse-case]').getAttribute('data-dse-example') + ':' + document.querySelector('[data-dse-component="KeyHint"] .bc-keys')?.textContent`), 'Default:Mod + K');
   } finally { browser.kill(); await h.close?.(); }
@@ -249,6 +254,8 @@ test("a component's own story is found beside its file, and what the story needs
   assert.equal(storyOf(shelf, 'Shelf'), null, 'an experiment is not how it is shown');
   at('Shelf/Shelf.stories.js', 'export default { component: Shelf };\nexport const Skeleton = () => null;\nexport const WithBooks = (a) => <Shelf {...a} />;');
   assert.equal(storyOf(shelf, 'Shelf').story, 'WithBooks', 'nor is its loading look');
+  at('Shelf/Room.stories.js', 'export const Default = () => <Shelf tall={false} />;');
+  assert.deepEqual(['tall', 'wide'].map(storyWrites(shelf, 'Shelf')), [true, false], 'what a story writes on it, in its own file or in another');
   const grid = at('Grid/Grid.jsx');
   at('Grid/stories/Grid-sorting.stories.js', 'export default { component: Grid };\nexport const Default = () => null;');
   at('Grid/stories/Grid-basic.stories.js', 'export default { component: Grid };\nexport const Default = () => null;');
@@ -269,7 +276,18 @@ test('a component that shows nothing alone is drawn as its own story shows it, w
   put('Shelf.stories.js', "import React from 'react';\nimport { action } from 'storybook/actions';\nimport docs from './Shelf.mdx';\nimport { Shelf } from './Shelf.jsx';\nexport default { component: Shelf, parameters: { docs: { page: docs } } };\nexport const Default = (args) => <div className=\"frame\"><Shelf {...args} onPick={action('pick')}><li>Atlas</li></Shelf></div>;\n");
   put('Tray.jsx', 'export function Tray({ children }) { return <div className="bc-tray">{children}</div>; }');
   put('Tray.stories.js', "import { Tray } from './Tray.jsx';\nexport default { component: Tray };\nexport const Default = () => { throw new Error('needs a server'); };\n");
-  const h = await startReactHarness(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Shelf', 'Tray'], { locate: locate(dir) });
+  // A story whose knobs are its own: it looks the icon up by name, and the component is given the icon itself.
+  put('Bell.jsx', 'export function Bell({ icon: Icon, tone }) { return Icon ? <div className="bc-bell"><b>{tone}</b><Icon /></div> : <div className="bc-bell"><button type="button"><svg /></button></div>; }');
+  put('Bell.stories.js', "import { Bell } from './Bell.jsx';\nconst icons = { Star: () => <i>star</i> };\nexport default { component: Bell, args: { icon: 'Star', loud: true } };\nexport const Default = ({ icon, loud }) => <Bell icon={icons[icon]} tone={loud ? 'loud' : 'soft'} />;\n");
+  // A set its name makes a part of the one it holds, its story's count standing for a list.
+  put('Knob.jsx', 'export function Knob({ children }) { return <button type="button" className="bc-knob">{children || "Knob"}</button>; }');
+  put('KnobSet.jsx', 'export function KnobSet({ children }) { return <div className="bc-knob-set">{children}</div>; }');
+  put('KnobSet.stories.js', "import { KnobSet } from './KnobSet.jsx';\nimport { Knob } from './Knob.jsx';\nexport default { component: KnobSet, args: { knobs: 2 }, argTypes: { knobs: { mapping: { 2: ['One', 'Two'] } } } };\nexport const Default = ({ knobs }) => <KnobSet>{knobs.map((k) => <Knob key={k}>{k}</Knob>)}</KnobSet>;\n");
+  // One whose story shows a label and a second one beside it: the first of its own is what is kept.
+  put('Crest.jsx', 'export function CrestLabel({ children }) { return <span className="bc-crest-label">{children}</span>; }\nexport function Crest({ children }) { return children ? <h2>{children}</h2> : <CrestLabel />; }');
+  put('Crest.stories.js', "import { Crest, CrestLabel } from './Crest.jsx';\nexport default { component: Crest };\nexport const Default = () => <><CrestLabel>Beside</CrestLabel><Crest>North</Crest><section><Crest>South</Crest></section></>;\n");
+  put('KnobTray.jsx', 'export function KnobTray({ children }) { return <div className="bc-knob-tray">{children}</div>; }');
+  const h = await startReactHarness(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Shelf', 'Tray', 'Bell', 'Knob', 'KnobSet', 'KnobTray', 'Crest'], { locate: locate(dir) });
   assert.ok(h.url, h.why);
   const browser = await launchChrome(CHROME, { tmpPrefix: 'dse-react-' });
   try {
@@ -279,6 +297,12 @@ test('a component that shows nothing alone is drawn as its own story shows it, w
     const box = async (n) => (await send('Runtime.evaluate', { expression: `document.querySelector('[data-dse-component="${n}"] [data-dse-case]').innerHTML`, returnByValue: true }, sessionId)).result?.value;
     assert.match(await box('Shelf'), /^<ul class="bc-shelf[^>]*><li>Atlas<\/li><\/ul>$/, 'with what its story puts in it, and without the frame round it');
     assert.equal(await box('Tray'), '<div class="bc-tray"></div>', 'a story that breaks leaves what the component draws alone');
+    assert.equal((await box('KnobSet')).replace(/ type="button"/g, ''), '<div class="bc-knob-set"><button class="bc-knob">One</button><button class="bc-knob">Two</button></div>', 'what the count stands for');
+    assert.equal(await box('KnobTray'), '<div class="bc-knob-tray"></div>', 'never drawn as its so-called parent, which would show the parent alone');
+    assert.equal(await box('Crest'), '<h2>North</h2>', 'its own element, never the label or the second one its story puts beside it');
+    assert.match(await box('Bell'), /loud<\/b><i>star/, 'drawn by its story');
+    const given = (await send('Runtime.evaluate', { expression: 'JSON.stringify(Object.values(window.__dseGiven.Bell)[0])', returnByValue: true }, sessionId)).result?.value;
+    assert.deepEqual(JSON.parse(given), { props: { tone: 'loud' }, left: ['icon'] }, "what the component got, never the story's own knobs");
   } finally { browser.kill(); await h.close?.(); }
 });
 
@@ -292,6 +316,8 @@ test('a part is found in the stories that write it, an id by the story that give
   assert.match(using[0].file, /Shelf-basic/, 'the plainest file first');
   assert.deepEqual(using.map((s) => s.story), ['Default', 'Default'], 'a loading look is not how it is shown, nor a tag that only starts the same');
   assert.equal(near.length, 2);
+  const part = at('Rack/RackPeg/index.jsx'); at('Rack/Rack.stories.js', 'export const Default = () => <Rack><RackPeg /></Rack>;');
+  assert.match((storiesUsing(part, ['RackPeg']).using[0]?.file ?? '').replace(/\\/g, '/'), /Rack\/Rack\.stories/, 'a part in a folder of its own, by the stories of the folder it is in');
   const away = at('Knob/Knob.jsx'); at('Drawer/Drawer.stories.js', 'export const Default = () => <Drawer><Knob /></Drawer>;');
   assert.match(storiesUsing(away, ['Knob']).using[0].file, /Drawer\.stories/, 'then the folders beside its own');
   assert.deepEqual(storiesUsing(slat, ['li']).using, [], 'never an element of the page');
@@ -334,4 +360,148 @@ test('an old version in a folder named deprecated gives way to the component of 
   at('src/components/Tile/Tile.jsx'); at('src/components/TileDeprecated/Tile.jsx'); at('src/components/LampDeprecated/Lamp.jsx');
   const files = codeComponents(dir, {}).map((k) => k.file.replace(/\\/g, '/')).sort();
   assert.deepEqual(files, ['src/components/LampDeprecated/Lamp.jsx', 'src/components/Tile/Tile.jsx'], 'one with nothing in its place is still a component');
+});
+
+test('a page too busy to draw for a while is waited for: each drawing is read once React has made it', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-busy-'), of = 12;
+  // Together they take longer than any fixed wait, as thousands of drawings on a full computer do.
+  writeFileSync(join(dir, 'src', 'components', 'Busy.jsx'), 'export function Busy({ shelf }) { for (const t = performance.now(); performance.now() - t < 500;); window.asked = (window.asked ?? 0) + 1; return <p className="bc-busy" title={String(window.asked)}>{shelf}</p>; }');
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Busy'], { locate: locate(dir), chromePath: CHROME, onlyCases: true, cases: { Busy: Array.from({ length: of }, (_, i) => ({ label: `shelf=${i}`, props: { shelf: `Shelf ${i}` } })) } });
+  assert.deepEqual(r.failed, []);
+  // Drawn once each (React's strict mode asks twice): one read too early is taken for empty and drawn again.
+  const asked = Object.values(r.cases).flat().map((c) => Number(/title="(\d+)"/.exec(c.markup)?.[1]));
+  assert.equal(asked.length, of);
+  assert.ok(Math.max(...asked) <= of * 2, asked.join(' '));
+});
+
+test('a component that draws several elements side by side is kept whole, and one that draws one as it is', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-whole-');
+  writeFileSync(join(dir, 'src', 'components', 'Pair.jsx'), 'export function Pair() { return <><label className="bc-pair-name">Shelf</label><ul className="bc-pair-list"><li>Atlas</li></ul></>; }');
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Pair', 'Disclosure'], { locate: locate(dir), chromePath: CHROME });
+  assert.equal(r.markup?.Pair, '<div data-dse-whole=""><label class="bc-pair-name">Shelf</label><ul class="bc-pair-list"><li>Atlas</li></ul></div>', JSON.stringify(r.failed ?? r.why));
+  assert.ok(r.markup.Disclosure);
+  assert.doesNotMatch(r.markup.Disclosure, /data-dse-whole/);
+});
+
+test('a group given nothing to hold is drawn with what its story puts in it, and one its case fills keeps its own', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-holds-'), put = (n, t) => writeFileSync(join(dir, 'src', 'components', n), t);
+  put('Picks.jsx', 'export function Picks({ title = "Pick one", wide = false, children }) { return <fieldset className={"bc-picks" + (wide ? " bc-picks--wide" : "")}><legend>{title}</legend>{children}</fieldset>; }');
+  put('Picks.stories.jsx', "import { Picks } from './Picks.jsx';\nexport default { component: Picks };\nexport const Default = (args) => <main><Picks {...args}><label><input type=\"radio\" />Atlas</label></Picks></main>;\n");
+  put('Plain.jsx', 'export function Plain({ title = "Plain", children }) { return <section className="bc-plain"><h3>{title}</h3>{children}</section>; }');
+  put('Plain.stories.jsx', "import { Plain } from './Plain.jsx';\nexport default { component: Plain };\nexport const Default = () => <Plain title=\"Elsewhere\" />;\n");
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Picks', 'Plain'], { locate: locate(dir), chromePath: CHROME, max: 6 });
+  assert.equal(r.markup?.Picks, '<fieldset class="bc-picks"><legend>Pick one</legend><label><input type="radio">Atlas</label></fieldset>', JSON.stringify(r.failed ?? r.why));
+  assert.match(r.cases.Picks.find((c) => c.props.wide)?.markup ?? '', /bc-picks--wide.*Atlas/, 'in each of its cases, with the case\'s own props');
+  assert.match(r.markup.Plain, /<h3>Plain<\/h3><\/section>/, 'a story that puts nothing in it changes nothing');
+});
+
+test('what a component got in a story that uses the published copy of it, and a knob the story spreads on it by mistake', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-copy-'), put = (n, t) => writeFileSync(join(dir, 'src', 'components', n), t);
+  put('Sheet.jsx', 'export function Sheet({ tone, children, ...rest }) { return <form className="bc-sheet" {...rest}>{children}</form>; }');
+  put('published.jsx', 'export function Sheet({ tone, children, ...rest }) { return <form className="bc-sheet" {...rest}>{children}</form>; }');
+  put('Sheet.stories.jsx', "import { Sheet as Own } from './Sheet.jsx';\nimport { Sheet } from './published.jsx';\nexport default { component: Own, args: { rows: 3 } };\nexport const Default = (args) => <Sheet aria-label=\"New shelf\" {...args}><b>Atlas</b></Sheet>;\n");
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Sheet'], { locate: locate(dir), chromePath: CHROME });
+  assert.equal(r.markup?.Sheet, '<form class="bc-sheet" aria-label="New shelf"><b>Atlas</b></form>', JSON.stringify(r.failed ?? r.why));
+  assert.equal(r.given.Sheet.default.props['aria-label'], 'New shelf');
+  assert.ok(!('rows' in r.given.Sheet.default.props), 'the slip is not said to be given');
+  assert.deepEqual(r.given.Sheet.default.left, ['children']);
+});
+
+test('the places a component\'s content goes are marked with what its story gives it, and nothing round it in a story changes it', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-places-'), put = (n, t) => writeFileSync(join(dir, 'src', 'components', n), t);
+  put('Dense.jsx', "import { createContext } from 'react';\nexport const Dense = createContext('');\n");
+  put('Rack.jsx', "import { useContext } from 'react';\nimport { Dense } from './Dense.jsx';\nexport function Rack({ name, children }) { return children ? <section className={'bc-rack' + useContext(Dense)}>{name && <b>{name}</b>}{children}</section> : null; }\n");
+  put('Rack.stories.jsx', "import { Rack } from './Rack.jsx';\nimport { Dense } from './Dense.jsx';\nexport default { component: Rack };\nexport const Default = () => <Dense.Provider value=\" bc-rack--dense\"><Rack name=\"Novels\"><i>Atlas</i></Rack></Dense.Provider>;\n");
+  put('Choice.jsx', 'export function Choice({ text, children }) { const say = text || children; return say ? <button className="bc-choice">{say}</button> : null; }');
+  put('Choice.stories.jsx', "import { Choice } from './Choice.jsx';\nexport default { component: Choice };\nexport const Default = () => <Choice text=\"First\" />;\n");
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Rack', 'Choice'], { locate: locate(dir), chromePath: CHROME, max: 4, playground: { max: 0 } });
+  const places = (n) => r.aside?.[n]?.find((c) => c.label === SLOT_CASE)?.markup;
+  assert.equal(r.markup?.Rack, '<section class="bc-rack"><b>Novels</b><i>Atlas</i></section>', JSON.stringify(r.failed ?? r.why));
+  assert.equal(places('Rack'), '<section class="bc-rack"><b>Novels</b><span data-dse-slot="default"></span></section>');
+  assert.equal(places('Choice'), '<button class="bc-choice">First</button>', 'one whose text wins over what is put in it has no place for it');
+});
+
+test('a dialog sent to the page is read as it draws, never as the button that opens it, and an icon it takes is given', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-layers-'), put = (n, t) => writeFileSync(join(dir, 'src', 'components', n), t);
+  put('Letter.jsx', "import { createPortal } from 'react-dom';\nexport function Letter({ open, children }) { return open ? createPortal(<aside className=\"bc-letter\"><p>Dear reader</p>{children}</aside>, document.body) : null; }\n");
+  put('Parcel.jsx', "import { createPortal } from 'react-dom';\nimport { useState } from 'react';\nexport function Parcel({ open, children }) { return open ? createPortal(<aside className=\"bc-parcel\">{children}</aside>, document.body) : null; }\n");
+  put('Parcel.stories.jsx', "import { useState } from 'react';\nimport { Parcel } from './Parcel.jsx';\nexport default { component: Parcel };\nexport const Default = () => { const [open] = useState(true); return <><button>Open</button><Parcel open={open}><i>Atlas</i></Parcel></>; };\n");
+  put('Stamp.jsx', 'export function Stamp({ renderIcon: Icon }) { return <span className="bc-stamp"><Icon /></span>; }');
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Letter', 'Parcel', 'Stamp'], { locate: locate(dir), chromePath: CHROME, max: 4, playground: { max: 0 } });
+  assert.deepEqual(r.failed, [], r.why);
+  assert.match(r.markup.Letter, /^<aside class="bc-letter"><p>Dear reader<\/p>/, 'opened, with no story');
+  assert.equal(r.markup.Parcel, '<aside class="bc-parcel"><i>Atlas</i></aside>');
+  assert.match(r.markup.Stamp, /^<span class="bc-stamp"><svg/);
+  assert.deepEqual(r.given.Stamp.default.left, ['renderIcon'], 'and said to be given');
+});
+
+test('a list that opens is drawn open though each takes the focus, and one whose options nobody gave has its story\'s', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-lists-'), put = (n, t) => writeFileSync(join(dir, 'src', 'components', n), t);
+  put('Picker.tsx', `import { useEffect, useRef, useState } from 'react';
+interface PickerProps { items: string[]; open?: boolean }
+export function Picker({ items, open = false }: PickerProps) {
+  const [up, setUp] = useState(open), at = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (up) at.current?.focus(); }, []);
+  return <div className="bc-picker"><button ref={at} aria-expanded={up} onBlur={() => setUp(false)}>Pick</button>{up && items && <ul>{items.map((x) => <li key={x}>{x}</li>)}</ul>}</div>;
+}
+`);
+  put('Picker.stories.jsx', "import { Picker } from './Picker.tsx';\nexport default { component: Picker };\nexport const Default = (args) => <Picker items={['Atlas', 'Tide']} {...args} />;\n");
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Picker'], { locate: (n) => join(dir, 'src', 'components', `${n}.tsx`), chromePath: CHROME, max: 6, cases: { Picker: ['a', 'b'].map((label) => ({ label, props: { open: true } })) } });
+  for (const label of ['a', 'b']) assert.match(r.cases.Picker.find((c) => c.label === label)?.markup ?? '', /<li>Atlas<\/li>/, JSON.stringify(r.failed ?? r.why));
+});
+
+test('a case that leaves its words out is drawn without them, never with the words of a story', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-silent-'), put = (n, t) => writeFileSync(join(dir, 'src', 'components', n), t);
+  put('Cell.jsx', 'export function Cell({ children }) { return <div className="bc-cell">{children}</div>; }');
+  put('Cell.stories.jsx', "import { Cell } from './Cell.jsx';\nexport default { component: Cell };\nexport const Default = () => <Cell>Atlas</Cell>;\n");
+  put('Cell.figma.ts', "// url=https://www.figma.com/design/AbC/Kit?node-id=1-2\n// component=Cell\nimport figma from 'figma';\nconst text = figma.selectedInstance.getBoolean('Show text', { true: figma.selectedInstance.getString('Cell text') });\nexport default { example: figma.code`<Cell>${figma.helpers.react.renderChildren(text)}</Cell>` };\n");
+  const propsSnap = { Cell: { nodeId: '1:2', properties: { 'Show text': { type: 'BOOLEAN', defaultValue: true }, 'Cell text': { type: 'TEXT', defaultValue: 'Content' } } } };
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Cell'], { locate: locate(dir), chromePath: CHROME, propsSnap, max: 4 });
+  assert.deepEqual(r.failed, [], r.why);
+  assert.deepEqual(r.cases.Cell.map((c) => [c.label, c.markup]).slice(0, 2), [['default', '<div class="bc-cell">Content</div>'], ['Show text=false', '<div class="bc-cell"></div>']]);
+});
+
+test('a code that leaves its content to the product is drawn with what the example puts there for the very same choices', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-holed-'), put = (n, t) => writeFileSync(join(dir, 'src', 'components', n), t);
+  put('Span.jsx', 'export function Span({ kind = "one", children }) { return <fieldset className={"bc-span--" + kind}>{children}</fieldset>; }');
+  put('Day.jsx', 'export function Day(props) { return <input {...props} />; }');
+  put('Span.stories.jsx', "import { Span } from './Span.jsx';\nimport { Day } from './Day.jsx';\nexport default { component: Span, args: { dayformat: 'd/m' } };\nexport const Default = ({ dayformat, ...args }) => <Span {...args}><Day name=\"from\" dayformat={dayformat} />{args.kind === 'both' ? <Day name=\"to\" /> : null}</Span>;\n");
+  const holed = (label, props) => ({ label, props, holes: ['children'], bare: true });
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Span'], { locate: locate(dir), chromePath: CHROME, cases: { Span: [holed('as it opens', {}), holed('kind both', { kind: 'both' })] }, onlyCases: true });
+  const got = Object.fromEntries((r.cases?.Span ?? []).map((c) => [c.label, c.markup]));
+  assert.deepEqual(got, { 'as it opens': '<fieldset class="bc-span--one"><input name="from"></fieldset>', 'kind both': '<fieldset class="bc-span--both"><input name="from"><input name="to"></fieldset>' }, JSON.stringify(r.failed ?? r.why));
+});
+
+test('a dialog its story opens by its own hand is drawn closed too, by the component itself', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-closes-'), put = (n, t) => writeFileSync(join(dir, 'src', 'components', n), t);
+  put('Sheet.jsx', '/** @param {{ open?: boolean, children?: any }} props */\nexport function Sheet({ open = false, children }) { return <div className="bc-sheet" aria-hidden={!open}>{children}</div>; }');
+  put('Sheet.stories.jsx', "import { useState } from 'react';\nimport { Sheet } from './Sheet.jsx';\nexport default { component: Sheet };\nexport const Default = (args) => { const [open] = useState(true); return <Sheet {...args} open={open}><b>Atlas</b></Sheet>; };\n");
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Sheet'], { locate: locate(dir), chromePath: CHROME, max: 6, playground: { max: 0 } });
+  const of = (l) => r.cases.Sheet.find((c) => c.label === l)?.markup;
+  assert.match(r.markup.Sheet, /aria-hidden="false"/, JSON.stringify(r.failed ?? r.why));
+  assert.equal(of('open=false'), '<div class="bc-sheet" aria-hidden="true"><b>Atlas</b></div>');
+});
+
+test('a component its own story shows by its parts alone is drawn from a story that uses it', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-absent-'), put = (n, t) => writeFileSync(join(dir, 'src', 'components', n), t);
+  for (const n of ['Grid', 'Lone']) put(`${n}.jsx`, `export function ${n}({ rows, children }) { return <section className="bc-${n.toLowerCase()}">{children(rows.map((r) => r.name))}</section>; }`);
+  put('Grid.stories.jsx', "import { Grid } from './Grid.jsx';\nexport default { component: Grid };\nexport const Default = () => <p>Parts</p>;\nexport const Sorted = () => <Grid rows={[{ name: 'Atlas' }]}>{(l) => <b>{l.join()}</b>}</Grid>;\n");
+  put('Lone.stories.jsx', "import { Lone } from './Lone.jsx';\nexport default { component: Lone };\nexport const Default = () => <p>Parts</p>;\n");
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Grid', 'Lone'], { locate: locate(dir), chromePath: CHROME });
+  assert.equal(r.markup?.Grid, '<section class="bc-grid"><b>Atlas</b></section>', JSON.stringify(r.failed ?? r.why));
+  assert.equal(r.markup?.Lone, '<p>Parts</p>', 'where no story draws it, its own is kept');
+});
+
+test('a button that holds nothing is drawn with what its story puts in it, though a tooltip names it', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-blank-'), put = (n, t) => writeFileSync(join(dir, 'src', 'components', n), t);
+  put('Knob.jsx', 'export function Knob({ size = "m", ...rest }) { return <span><button aria-labelledby="t" className={"bc-knob bc-" + size} {...rest} /><span id="t" role="tooltip" aria-hidden="true" style={{ visibility: "hidden" }}>Turn</span></span>; }'); put('Knob.stories.jsx', "import { Knob } from './Knob.jsx';\nexport default { component: Knob };\nexport const Default = () => <div><Knob><svg width=\"16\" height=\"16\" /></Knob></div>;\n");
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Knob'], { locate: locate(dir), chromePath: CHROME, max: 4 });
+  assert.match(r.markup?.Knob ?? '', /<button[^>]*bc-knob bc-m[^>]*><svg/, JSON.stringify(r.failed ?? r.why));
+});
+
+test('one that asks whether it is in view is told so wherever the page draws it', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-view-');
+  writeFileSync(join(dir, 'src', 'components', 'Crown.jsx'), "import { useEffect, useRef, useState } from 'react';\nexport function Crown() { const at = useRef(null), [seen, set] = useState('unknown'); useEffect(() => { const o = new IntersectionObserver(([e]) => set(e.isIntersecting ? 'seen' : 'gone'), { rootMargin: '-20000px 0px 0px 0px' }); o.observe(at.current); return () => o.disconnect(); }, []); return <h2 ref={at}>{seen}</h2>; }");
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Crown'], { locate: locate(dir), chromePath: CHROME });
+  assert.equal(r.markup?.Crown, '<h2>seen</h2>', JSON.stringify(r.failed ?? r.why));
 });

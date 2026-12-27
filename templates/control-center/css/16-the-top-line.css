@@ -20,6 +20,10 @@ html:not(.cc-top-theme) .cc-controlbar .cc-brand-ctl { display: none; }
 .cc-controlbar #cc-search:not(:focus-within) .cc-search-clear { display: none; }
 .cc-top-i.cc-about-btn:not(#cc-none):not(#cc-none-2) { display: inline-flex; vertical-align: middle; width: 32px; height: 32px; min-height: 0; padding: 0; margin: 0; border-color: transparent; background: none; color: var(--cc-muted); }
 .cc-top-i.cc-about-btn:not(#cc-none):not(#cc-none-2):hover { color: var(--cc-text); background: var(--cc-hover-fill); }
+/* A long title ends where the theme begins, and goes on to a second line: its i is never under the theme */
+@media (min-width: 1101px) {
+  .cc-top-theme .cc-main .pg-header > .pg-head > h2:not(#cc-none) { padding-right: calc(var(--cc-top-w, 0px) + var(--cc-space-l)); box-sizing: border-box; }
+}
 /* The page's own buttons stop where the theme and the search begin */
 .cc-section > h2 > .cc-section-actions:not(#cc-none), .pg-head > .cc-section-actions:not(#cc-none), .pg-head h2:where(:not(.pg-preview *, .pg-frame *)) > .cc-section-actions:not(#cc-none) { right: calc(var(--cc-top-w, 0px) + 8px); }
 /* The note of a check that runs: at the foot, never in the line */

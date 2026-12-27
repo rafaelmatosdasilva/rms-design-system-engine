@@ -329,6 +329,15 @@ test('what the first screen never shows goes into later files; the data keeps ea
   assert.deepEqual(pageFiles(join(d, 'index.html')).size, files.size + 1, 'published with the page: the page and every file, the later ones too');
 });
 
+test('the pictograms are a later file too: the list keeps each name, its drawing loaded with the Iconography page', () => {
+  const data = { pictograms: [{ id: 'anchor', svg: '<svg viewBox="0 0 1 1"></svg>' }, { id: 'harbor', svg: '<svg></svg>' }] };
+  const { files } = splitPage(pageWith(data), 'index'), ctx = { self: {} };
+  runInNewContext(files.get([...files.keys()].find((f) => /\.data\./.test(f))), ctx);
+  assert.deepEqual(JSON.parse(JSON.stringify(ctx.self.CC_DATA.pictograms)), [{ id: 'anchor', svg: '' }, { id: 'harbor', svg: '' }]);
+  const d = tempDir('cc-later-pictos-'); writeControlCenter(join(d, 'index.html'), pageWith(data));
+  assert.deepEqual(pageData(join(d, 'index.html')).pictograms, data.pictograms);
+});
+
 // Each product's own built page is a later file too, loaded the first time someone opens one: the list keeps each
 // product's place, its page empty, and reading the page back puts every page where it was. An invented product (Acme).
 test('a product\'s built page goes into a later file of its own; the list keeps its place, empty; read back, the same', () => {
@@ -410,4 +419,32 @@ test('the control center\'s own icon, an SVG, is a file beside its manifest too'
   assert.match(i.src, /^img\/[0-9a-f]{10}\.svg$/);
   assert.ok(isOwnFile(`assets/${i.src}`));
   assert.match(String(files.get(`assets/${i.src}`)), /^<svg /);
+});
+
+test('a picture inside a component\'s drawing goes into a file of its own too, and is read back', () => {
+  const drawn = `<div><img alt="" src="${bigPicture(5)}"></div>`, data = { ...DATA, components: [{ ...DATA.components[0], markup: drawn, renders: [{ label: 'default', props: {}, markup: `<p>${drawn}</p>` }] }] };
+  const { files } = splitPage(pageWith(data), 'index'), pictures = [...files.keys()].filter((f) => f.startsWith('assets/img/'));
+  assert.equal(pictures.length, 1);
+  assert.ok([...files].filter(([f]) => f.endsWith('.js')).every(([, b]) => !String(b).includes('base64,BQUF')), 'none left in the data');
+  const d = tempDir('cc-files-');
+  writeControlCenter(join(d, 'index.html'), pageWith(data));
+  assert.deepEqual(pageData(join(d, 'index.html')), data);
+});
+
+test('data that repeats itself is written once: far smaller, the same data in the page, in a panel and read back', () => {
+  const rules = Array.from({ length: 4000 }, (_, i) => `.acme-${i % 900} .tile-${i} { color: var(--tone-${i}); content: "\\\\\\u003c" }`).join('\n');
+  const big = { title: 'Acme', sheets: Object.fromEntries(Array.from({ length: 24 }, (_, i) => [`s${i}`, `${rules}\n.own-${i} { top: ${i}px }`])), components: [{ name: 'tile', markup: '<p>`${x}`</p>'.repeat(90), n: null, on: false, list: [1, 'two'] }] };
+  const text = JSON.stringify(big), js = dataScript(text.replace(/</g, '\\u003c')), plain = text.length;
+  assert.ok(js.length < plain / 4, `${js.length} of ${plain}`);
+  assert.deepEqual(JSON.parse(dataOfScript(js)), big);
+  const ctx = { self: {} };
+  runInNewContext(js, ctx);
+  assert.deepEqual(JSON.parse(JSON.stringify(ctx.self.CC_DATA)), big);
+  // The component panel makes its copy from the function's own text, where nothing else of the engine's is.
+  assert.deepEqual(JSON.parse(JSON.stringify(runInNewContext(`(${ctx.self.CC_DATA_OF})()`))), big);
+  ctx.self.CC_DATA.components[0].markup = 'changed by the page';
+  assert.deepEqual(JSON.parse(JSON.stringify(ctx.self.CC_DATA_OF())), big);
+  // Data that already uses the mark is written as it is.
+  const marked = JSON.stringify({ ...big, $said: 1 });
+  assert.deepEqual(JSON.parse(dataOfScript(dataScript(marked))), { ...big, $said: 1 });
 });

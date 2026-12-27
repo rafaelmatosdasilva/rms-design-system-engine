@@ -6,8 +6,9 @@ import { cpSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { harnessCases, propsOf, pageColours, loadTypeScript, variantsFromCode } from '../lib/component-harness.mjs';
+import { asCode, leftOut, optionCases, harnessCases, propsOf, pageColours, loadTypeScript, variantsFromCode } from '../lib/component-harness.mjs';
 import { findChrome } from '../lib/cdp.mjs';
+import { extractOptions } from '../lib/component-source.mjs';
 import { budget, tempDir, jsonFrom } from './helpers.mjs';
 
 const ENGINE = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -101,6 +102,124 @@ test('a value written only while another prop is on is drawn with that prop on t
   assert.equal(cases[1].props.tone, 'loud'); assert.equal(cases[1].props.framed, 'true');
   assert.deepEqual(decidedCases(entry, { ...base, framed: 'true' }, connect), [], 'already on in every case: nothing to add');
   assert.deepEqual(decidedCases(entry, base, [{ figma: 'tone', code: 'tone', role: 'value' }]), [], 'nothing decides it');
+});
+
+test('what the Code Connect file reads is never replaced by another name that only looks like it; an option named undefined is drawn', () => {
+  const connect = [{ figma: 'Value', code: 'hideWords', kind: 'boolean', role: 'value', negated: true }], api = { props: { hideWords: { type: 'boolean' }, words: { type: 'string' } } };
+  assert.equal(asCode({ Words: true, Value: true }, api, connect).hideWords, false);
+  assert.equal(asCode({ Words: true, Value: false }, api, connect).hideWords, true);
+  assert.equal(asCode({ Value: true, hideWords: true }, api, connect).hideWords, true, 'the code\'s own word for it, set by the case');
+  assert.deepEqual(optionCases([{ label: 'default', props: {}, give: {} }], { props: { kind: { options: ['draft', 'undefined'] } } }).map((c) => c.give.kind), ['draft', 'undefined']);
+});
+
+test('a switch turned on is given the words it has beside it, so they show and can be edited', () => {
+  const api = { props: { wrong: { type: 'boolean' }, wrongText: { holds: { kind: 'anything' } }, wide: { type: 'boolean' } } };
+  const base = { label: 'default', props: {}, give: {} }, said = { label: 'Look=Wrong', props: {}, give: { wrong: true, wrongText: 'As it says' } };
+  const more = optionCases([base, said], api);
+  assert.equal(said.give.wrongText, 'As it says');
+  assert.deepEqual(base.give, {}, 'nothing while it is off');
+  const own = { label: 'Look=Wrong', props: {}, give: { wrong: true } };
+  optionCases([{ ...base }, own], api);
+  assert.equal(own.give.wrongText, 'Wrong text');
+  assert.ok(more.some((c) => c.give.wide === true));
+});
+
+test('a switch that needs a number, as the number\'s own comment says, is given one', () => {
+  const api = { props: { counter: { type: 'boolean' }, most: { type: 'number', description: 'Needed for counter to show' }, rows: { type: 'number', description: 'How many rows' } } };
+  const on = { label: 'Count=true', props: {}, give: { counter: true } };
+  optionCases([{ label: 'default', props: {}, give: {} }, on], api);
+  assert.deepEqual(on.give, { counter: true, most: 100 });
+});
+
+test('two properties that each turn one switch on: it is on when either says so', () => {
+  const api = { props: { hideLabel: { type: 'boolean' } } }, connect = [{ figma: 'Bare', code: 'hideLabel', kind: 'enum', values: { True: 'true' }, role: 'value' }, { figma: 'Show label', code: 'hideLabel', kind: 'boolean', role: 'value', negated: true }];
+  assert.equal(asCode({ Bare: 'True', 'Show label': true }, api, connect).hideLabel, true);
+  assert.equal(asCode({ Bare: 'False', 'Show label': true }, api, connect).hideLabel, false);
+});
+
+test("a prop the Code Connect file reads from one property is never taken by another whose name is spelt like it", () => {
+  const connect = [{ figma: 'Shelf words', code: 'tileWords', kind: 'string', role: 'value' }], api = { props: { tileWords: { type: 'string' } } };
+  const drawn = { 'Tile words': 'Label', tileWords: 'Label', 'Shelf words': 'Choice', shelfWords: 'Choice' };
+  assert.equal(asCode(drawn, api, connect).tileWords, 'Choice');
+  assert.equal(asCode({ ...drawn, tileWords: 'Mine' }, api, connect).tileWords, 'Mine', 'one a case sets in the code\'s own words stays');
+});
+
+test('a value the first case is given and never names gets a case of its own, last, so choosing it shows its drawing', () => {
+  const api = { props: { pace: { options: ['slow', 'fast'], default: 'slow' }, open: { type: 'boolean' } } };
+  const base = { label: 'default', props: {}, give: { pace: 'fast' } };
+  assert.deepEqual(optionCases([base], api).map((c) => c.label), ['pace=slow', 'open=true', 'pace=fast']);
+  assert.deepEqual(optionCases([{ ...base, props: { pace: 'fast' } }], api).map((c) => c.label), ['pace=slow', 'open=true']);
+  const plain = { label: 'default', props: {}, give: {} };
+  assert.deepEqual(optionCases([plain], api, [], 96, { told: (p) => p === 'pace' }).map((c) => c.label), ['pace=fast', 'open=true', 'pace=slow'], 'a story writes it, so it can start elsewhere');
+});
+
+test('a number is drawn with a few of different lengths, after every other option, never with its own again', () => {
+  const api = { props: { count: { type: 'number', default: '1' }, open: { type: 'boolean' }, step: { type: 'number', options: ['4', '8'] } } };
+  const out = optionCases([{ label: 'default', props: {}, give: {} }], api);
+  assert.deepEqual(out.map((c) => c.label), ['open=true', 'step=4', 'step=8', 'count=0', 'count=10', 'count=100']);
+  assert.equal(out.at(-1).give.count, 100, 'as a number');
+});
+
+test('stories refused for a moment are read again, and one that never loads is named', async () => {
+  const { drawnWithStories } = await import('../lib/component-harness.mjs');
+  const page = (answers) => { let n = 0, reloads = 0; return { get reloads() { return reloads; }, send: async (_, { expression }) => { if (/reload/.test(expression)) { reloads++; n++; return { result: { value: 1 } }; } return { result: { value: JSON.stringify(answers[Math.min(n, answers.length - 1)]) } }; } }; };
+  const refused = { '/src/Tile.stories.js': 'Failed to fetch dynamically imported module: http://127.0.0.1/src/Tile.stories.js' };
+  const once = page([refused, {}]);
+  assert.deepEqual(await drawnWithStories(once.send, 's', async () => true), { ok: true, unread: {} });
+  assert.equal(once.reloads, 1);
+  const never = page([refused]);
+  assert.deepEqual(await drawnWithStories(never.send, 's', async () => true), { ok: true, unread: refused });
+  assert.equal(never.reloads, 2, 'twice at most');
+  const own = page([{ '/src/Tile.stories.js': 'shelf is not defined' }]);
+  await drawnWithStories(own.send, 's', async () => true);
+  assert.equal(own.reloads, 0, 'a story whose own code stops is not tried again');
+});
+
+test('a case is given the words its Code Connect file writes itself, a size by the code\'s own word, and says what it leaves out', () => {
+  const api = { props: { layout: { options: ['row', 'column'] }, hint: { type: 'string' }, size: { options: ['xs', 'sm', 'md'] }, words: { type: 'string' } } };
+  const connect = [
+    { figma: 'Wide', kind: 'boolean', code: 'layout', role: 'condition', fixed: 'row' },
+    { figma: 'Show hint', kind: 'boolean', code: 'hint', role: 'condition' }, { figma: 'Hint words', kind: 'string', code: 'hint', role: 'value' },
+    { figma: 'Size', kind: 'enum', code: 'size', role: 'value', values: { Small: 'sm', Medium: 'md' } },
+    { figma: 'Words', kind: 'string', code: 'words', role: 'value' },
+  ];
+  const off = { Wide: false, 'Show hint': false, 'Hint words': 'Up to ten', Size: 'Extra small', Words: 'Shelf' }, on = { ...off, Wide: true, 'Show hint': true };
+  const given = asCode(off, api, connect);
+  assert.deepEqual(given, { size: 'xs', words: 'Shelf' });
+  assert.deepEqual(asCode(on, api, connect), { layout: 'row', hint: 'Up to ten', size: 'xs', words: 'Shelf' });
+  assert.deepEqual(leftOut(off, api, connect, given), ['layout', 'hint'], 'a story\'s own hint never comes back in a case with it off');
+  assert.deepEqual(leftOut(on, api, connect, asCode(on, api, connect)), []);
+});
+
+test('a progress opens at work, not at how it can end, and a control brought into a state opens at rest', () => {
+  const at = (o, d) => harnessCases({ properties: { Status: { type: 'VARIANT', defaultValue: d, variantOptions: o } } })[0].props.Status;
+  assert.equal(at(['Active', 'Success', 'Error'], 'Active'), 'Active');
+  assert.equal(at(['Active', 'Inactive'], 'Active'), 'Inactive');
+  assert.equal(at(['Disabled', 'Filled'], 'Disabled'), 'Filled');
+});
+
+test('the sizes a component takes are read where its folder\'s index hands them on from', () => {
+  const dir = tempDir('sizes-behind-');
+  writeFileSync(join(dir, 'sizes.ts'), "const shelfSizes = ['xs', 'sm', 'lg'] as const;\nexport type ShelfSize = (typeof shelfSizes)[number];\n");
+  writeFileSync(join(dir, 'index.ts'), "export * from './words';\nexport * from './sizes';\n");
+  writeFileSync(join(dir, 'words.ts'), "export const words = 1;\n");
+  const text = "import Shelf, { type ShelfSize } from '.';\nexport interface PickerProps {\n  size?: ShelfSize;\n}\nexport function Picker({ size }: PickerProps) { return null; }\n";
+  assert.deepEqual([...extractOptions(text, join(dir, 'Picker.tsx')).get('size')], ['xs', 'sm', 'lg']);
+});
+
+test('a size Figma says in words is the code\'s own word for it, with no file to say so', () => {
+  const api = { props: { size: { options: ['xs', 'sm', 'lg'] }, tone: { options: ['large-print'] } } };
+  assert.deepEqual(asCode({ Size: 'Large', size: 'Large', Tone: 'Loud' }, api), { size: 'lg', tone: 'Loud' });
+  assert.deepEqual(asCode({ Size: 'Extra small' }, api), { size: 'xs' });
+});
+
+test('a word of Figma\'s that is none of the code\'s own sets nothing, and one the code spells its own way is that', () => {
+  const api = { props: { align: { options: ['top-start', 'bottom-start', 'end'] }, name: { type: 'string', options: ['a', 'b'] } } };
+  assert.deepEqual(asCode({ Align: 'Start', Name: 'Other' }, api), { name: 'Other' });
+  assert.deepEqual(asCode({ Align: 'End' }, api), { align: 'end' });
+  assert.deepEqual(asCode({ Align: 'Start' }, api, [{ figma: 'Align', code: 'align', role: 'value', kind: 'enum', values: { Start: 'start', End: 'end' } }]), {}, 'nor one its file writes');
+  assert.deepEqual(asCode({ Align: 'End' }, api, [{ figma: 'Align', code: 'align', role: 'value', kind: 'enum', values: { Start: 'start', End: 'end' } }]), { align: 'end' });
+  assert.deepEqual(asCode({ align: 'odd' }, api), { align: 'odd' }, 'a case in the code\'s own words is left as asked');
 });
 
 test('a yes/no prop with no default is drawn on, and one named type is read as what it says it is', async () => {

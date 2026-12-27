@@ -558,8 +558,13 @@ Nobody copies a value by hand. The engine writes a read-only script for one chun
   - `figma.excludePages` names pages never read, such as an archive. They are not even loaded.
   - Both are in `reference/config.md`.
 - With figma-cli connected, the engine runs the same scripts through it, so both ways of reading Figma give the same snapshots.
-  - In Safe Mode figma-cli stops every script after 25 s, so each component read through it takes 10 s of components, about 14 s in all.
+  - Browser Mode (`figma-cli connect`) is the way that needs least: it opens Figma in Chrome with a profile of its own, you sign in once and open the file. No plugin is needed and the Figma app is never changed.
+  - Safe Mode needs figma-cli's plugin to reach this computer. Figma Desktop can refuse that (seen on 126.13.7), and the plugin's window then stays on *Scanning…*. Use Browser Mode there. When figma-cli is installed and Figma does not answer it, the engine says so.
+  - figma-cli stops a script after 25 s in Safe Mode and 30 s in Browser Mode, and cuts an answer at 20,000 characters. The engine leaves a long read of the components running in Figma, asks for it until it is done, and fetches the answer in parts, so neither limit bounds what is read.
   - A call never starts a component when the slowest one it has read so far would take it past that time, so one heavy component set read last cannot run it over.
+  - The first read of a file takes each component once, its checksum and what it holds together. A later read asks only the checksums, then what changed. This holds for every way of reading Figma, the Figma tool of your session and Figma Console MCP too: figma-cli is faster, never needed.
+  - A read stopped part-way goes on from where it was when it is asked again within two hours.
+  - One heavy component never ends the read. What no call can finish is read again without its layer tree, and if that is still too much it is left out, named, with what was saved of it kept. Every other component is read whole.
   - When figma-cli still stops a call for time, the call is asked again with half the time, down to one second, and the calls after it keep the shorter time. Each call still reads at least one component.
   - A busy Figma can make figma-cli lose its own daemon for a moment, after which the daemon refuses every call. The engine tries such a call again with longer pauses, and restarts the daemon once when it refuses figma-cli's token. Its plugin reconnects within seconds, with nothing to click.
   - figma-cli's plugin can also drop for a minute or more. On a large file, `figma-cli snapshot` reads every page in one script, which can run past those 25 s and take the plugin down. figma-cli then prints a line of its own (`✗ fetch failed`, `Plugin not connected`) instead of an answer.

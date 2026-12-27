@@ -137,7 +137,7 @@ test('--control-center with no template of the project\'s own builds the engine\
   assert.deepEqual(data.components.find((c) => c.name === 'tag').controls.find((c) => c.label === 'Tone').options, [{ label: 'Neutral' }, { label: 'Positive', add: ['tag--positive'], attrs: {} }]);
   assert.deepEqual(data.tokens.radii.map((t) => t.var), ['--radii-button', '--radii-chip', '--radii-field']);
   // Its theme sets [data-theme] on the root: the blocks nest (attrModeCSS), so each preview can be in either mode.
-  assert.deepEqual(data.modes, [{ label: 'Mode', colour: true, values: [{ label: 'Light', value: 'light' }, { label: 'Dark', value: 'dark' }], attr: 'data-theme', scoped: true }]);
+  assert.deepEqual(data.modes, [{ label: 'Mode', colour: true, kind: 'scheme', values: [{ label: 'Light', value: 'light', key: 'light', dark: false }, { label: 'Dark', value: 'dark', key: 'dark', dark: true }], attr: 'data-theme', scoped: true }]);
   assert.match(html, /Living control center/);
 });
 
@@ -156,7 +156,7 @@ test('what an option adds comes from the contract\'s selector: a class, an attri
 test('the mode axes: colour from the config, size from the sizing collection, each named as Figma names its collection, nesting only where the CSS nests', () => {
   const vars = { modeVariants: { sizing: { modes: [{ name: 'Desktop', snapshotKey: 'desktop' }, { name: 'Phone', snapshotKey: 'phone' }], vars: { 'padding/m': { kind: 'scalar', values: { desktop: '12px', phone: '16px' } } } } } };
   assert.deepEqual(modeAxes({}, vars), [
-    { label: 'Mode', colour: true, values: [{ label: 'Light', value: 'light' }, { label: 'Dark', value: 'dark' }], attr: 'data-color', scoped: true, media: '(prefers-color-scheme: dark)', mediaValue: 'dark', restValue: 'light' },
+    { label: 'Mode', colour: true, kind: 'scheme', values: [{ label: 'Light', value: 'light', dark: false }, { label: 'Dark', value: 'dark', dark: true }], attr: 'data-color', scoped: true, media: '(prefers-color-scheme: dark)', mediaValue: 'dark', restValue: 'light' },
     { label: 'sizing', attr: 'data-size', scoped: true, values: [{ label: 'Desktop', value: '' }, { label: 'Phone', value: 'phone', notInCode: true }] },
   ]);
   assert.deepEqual(modeAxes({ figma: { colorCollection: 'Styling' } }, { modeVariants: { Sizing: vars.modeVariants.sizing } }).map((a) => a.label), ['Styling', 'Sizing'], 'never Color or Size: the collections\' own names');
@@ -167,7 +167,7 @@ test('the mode axes: colour from the config, size from the sizing collection, ea
   assert.deepEqual(media.values[0], { label: 'Desktop', value: 'desktop' }, 'a breakpoint mode makes the base a choice of its own');
   assert.deepEqual(media.changes, { phone: [{ name: 'padding/m', from: '12px', to: '16px' }] }, 'the switch says what the mode changes, from the code');
   assert.equal(media.media, '(max-width: 480px)', 'the page starts in the mode its own device or window gets');
-  assert.deepEqual(modeAxes({ figma: { modes: [{ name: 'Day', cssSelector: 'root' }, { name: 'Night', cssSelector: 'class:night' }] } }), [{ label: 'Mode', colour: true, values: [{ label: 'Day', value: '' }, { label: 'Night', value: 'night' }], classes: true }]);
+  assert.deepEqual(modeAxes({ figma: { modes: [{ name: 'Day', cssSelector: 'root' }, { name: 'Night', cssSelector: 'class:night' }] } }), [{ label: 'Mode', colour: true, kind: 'scheme', values: [{ label: 'Day', value: '', dark: false }, { label: 'Night', value: 'night', dark: true }], classes: true }]);
 });
 
 test('a component\'s real markup is the first instance in the project\'s own pages, without ids or handlers', () => {
@@ -530,7 +530,7 @@ test('in the browser: no script error, a control changes the real component, the
     assert.equal(await run(`document.querySelector('#c-chip .pg-preview .chip').classList.contains('chip--l')`), true, 'the variant is as set after the tries');
     assert.equal(await run(`document.querySelector('#c-chip [data-area="play"]').hidden`), true, 'the Playground stays out of sight');
     // Another page mode: what was tried in every colour mode while the page was built stands, with its ratio.
-    await run(`document.querySelector('[data-scheme-toggle]').click()`);   // the page's one light and dark icon button, switching to the other mode (Dark here)
+    await run(`(() => { const s = document.querySelector('#cc-theme-select'); s.selectedIndex = [...s.options].findIndex((o) => o.textContent === 'Dark'); s.dispatchEvent(new Event('change', { bubbles: true })); })()`);   // the system's own mode menu
     assert.equal(await run(`document.documentElement.getAttribute('data-theme')`), 'dark');
     await run(areaGo('#c-chip', 'play'));
     await run(areaGo('#c-chip', 'a11y'));
@@ -557,11 +557,11 @@ test('in the browser: no script error, a control changes the real component, the
     assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-area')].filter((a) => !a.hidden).map((a) => a.dataset.area).join()`), 'play');
     // Audit's tab opens its list, the page's one menu, every area with its dot; choosing Parity shows it and the tab
     // says so as a filter chip does ("Audit Parity"), its dot Parity's own; the list closes.
-    await run(`${areaTab('#c-chip', 'parity')}.click()`);
-    assert.equal(await run(`[...document.querySelectorAll('.cc-tab-menu [data-pick]')].map((m) => m.dataset.pick).join() + '|' + ${areaTab('#c-chip', 'parity')}.getAttribute('aria-expanded')`), 'parity,rules,a11y,docs|true');
-    await run(`window.dispatchEvent(new Event('resize'))`);
+    // Opened and read in one go: a scroll of the page closes the list, as any menu of the page.
+    assert.equal(await run(`${areaTab('#c-chip', 'parity')}.click(), [...document.querySelectorAll('.cc-tab-menu [data-pick]')].map((m) => m.dataset.pick).join() + '|' + ${areaTab('#c-chip', 'parity')}.getAttribute('aria-expanded')`), 'parity,rules,a11y,docs|true');
+    await run(`{ if (!document.querySelector('.cc-tab-menu')) ${areaTab('#c-chip', 'parity')}.click(); window.dispatchEvent(new Event('resize')); }`);
     assert.equal(await run(`!!document.querySelector('.cc-tab-menu')`), true, 'the page telling its scripts of a resize, with nothing resized, leaves the list open');
-    await run(`document.querySelector('.cc-tab-menu [data-pick="parity"]').click()`);
+    await run(`{ if (!document.querySelector('.cc-tab-menu')) ${areaTab('#c-chip', 'parity')}.click(); document.querySelector('.cc-tab-menu [data-pick="parity"]').click(); }`);
     assert.equal(await run(`${areaTab('#c-chip', 'parity')}.textContent.split(',')[0] + '|' + !!document.querySelector('.cc-tab-menu')`), 'Audit Parity|false');
     assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-area')].filter((a) => !a.hidden).map((a) => a.dataset.area).join()`), 'parity');
     // Parity: one table of everything the chip has (props, variables, values), Figma beside code, what to do, a status and
@@ -624,7 +624,7 @@ test('in the browser: no script error, a control changes the real component, the
     assert.equal(await run(`document.querySelector('#c-chip .pg-pick').hidden`), true, 'nothing picked: the column shows the whole component again');
     // A mode switched while inspecting reaches the drawing: the inspector carries the Playground's modes.
     const tplSrc = templateText();
-    assert.match(tplSrc, /SGModes\.controls\(preview, function \(\) \{ refresh\(\); if \(inspecting\) requestAnimationFrame\(drawAnatomy\); \}/);
+    assert.match(tplSrc, /SGModes\.controls\(preview, function \(axis\) \{.*? refresh\(\); if \(inspecting\) requestAnimationFrame\(drawAnatomy\); \}/);
     assert.match(tplSrc, /else if \(preview\.hasAttribute\(a\.attr\)\) anatBox\.setAttribute\(a\.attr, preview\.getAttribute\(a\.attr\)\)/);
     // A control changed in the Playground redraws the specs under it.
     const before = await run(`document.querySelector('#c-chip .pg-anatomy .chip').className`);
@@ -1179,8 +1179,44 @@ test('the code shown: the tag with every prop the Playground sets, in its framew
   // the Figma option written as the code spells it (Small → sm); every prop the Playground sets, defaults too
   assert.equal(callCode({ api: api('jsx') }, props, { Size: 'SM', Disabled: true, Label: 'Send' }), '<Button size="sm" disabled label="Send" icon={…} />');
   assert.equal(callCode({ api: api('jsx') }, props, { Size: 'md', Disabled: false, Label: 'Save' }), '<Button size="md" disabled={false} label="Save" icon={…} />', 'the code draws what the preview shows, defaults included; a required prop never left out');
+  assert.equal(callCode({ api: { tag: 'my-bar', framework: 'lit', syntax: 'html', props: [], slots: ['default', 'note'] }, codeLeft: ['children'] }, [], {}, [{ f: { slot: 'note' }, v: 'text', nodes: [{ nodeType: 3, textContent: 'Hello' }] }]), '<my-bar>\n  <span slot="note">Hello</span>\n  …\n</my-bar>', 'what the product puts inside is still said beside a filled place');
   assert.equal(callCode({ api: api('vue') }, [{ label: 'On', prop: 'on', type: 'BOOLEAN', default: true }], { On: false }), '<Button :on="false" label="…" icon="…" />');
   assert.equal(callCode({ api: { tag: 'ds-tag', syntax: 'html', props: [] } }, [{ label: 'Tone', prop: 'tone', type: 'VARIANT', default: 'a' }], { Tone: 'b' }), '<ds-tag tone="b"></ds-tag>');
+  // A prop written as the code spells it, and a name only Figma has, that no tag can hold, left out.
+  const one = { tag: 'Tile', syntax: 'jsx', props: [{ name: 'isOpen' }, { name: 'renderIcon' }] };
+  assert.equal(callCode({ api: one }, [{ label: 'Is open', prop: 'Is open', type: 'BOOLEAN' }, { label: 'Show shelf', prop: 'Show shelf', type: 'BOOLEAN' }], { 'Is open': true, 'Show shelf': true }), '<Tile isOpen />');
+  // Words are written as words, an empty one not at all, and what is no data (an icon, an element) is left to the product.
+  assert.equal(callCode({ api: one, codeLists: { id: 'Tile', className: '' }, codeLeft: ['renderIcon', 'children'] }, [], {}), '<Tile renderIcon={…} id="Tile">{…}</Tile>');
+  // One the preview was not given is written only once a person sets it.
+  const hint = [{ label: 'hint', prop: 'hint', type: 'TEXT', default: 'Hint', fromCode: true }];
+  assert.equal(callCode({ api: one, codeUnset: ['hint'] }, hint, { hint: 'Hint' }), '<Tile />');
+  assert.equal(callCode({ api: one, codeUnset: ['hint'] }, hint, { hint: 'Soon' }), '<Tile hint="Soon" />');
+  // What the project's Code Connect file says of each value: a size's short name, a yes, a no said the other way round.
+  const shelf = { api: { tag: 'Tile', syntax: 'jsx', props: [{ name: 'size' }, { name: 'inline' }, { name: 'hideWords' }] }, codeConnect: { props: [
+    { role: 'value', figma: 'Size', code: 'size', values: { Large: 'lg' } }, { role: 'value', figma: 'Type', code: 'inline', values: { Inline: 'true', Alone: 'false' } }, { role: 'value', figma: 'Words', code: 'hideWords', kind: 'boolean', negated: true }] } };
+  const has = [{ label: 'Size', prop: 'size', type: 'VARIANT' }, { label: 'Type', prop: 'inline', type: 'VARIANT' }, { label: 'Words', prop: 'hideWords', type: 'BOOLEAN' }];
+  assert.equal(callCode(shelf, has, { Size: 'Large', Type: 'Alone', Words: true }), '<Tile size="lg" inline={false} hideWords={false} />');
+  assert.equal(callCode(shelf, has, { Size: 'Huge', Type: 'Inline', Words: false }), '<Tile inline hideWords />', 'a choice the file writes nothing for is left out');
+  const body = { api: { tag: 'Tile', syntax: 'jsx', props: [{ name: 'value' }] }, codeConnect: { props: [{ role: 'condition', figma: 'Filled', code: 'value' }, { role: 'value', figma: 'Body', code: 'value', kind: 'string' }] } };
+  const two = [{ label: 'Body', prop: 'value', type: 'TEXT' }, { label: 'Rows', prop: 'Rows', type: 'VARIANT' }];
+  assert.equal(callCode(body, two, { Body: 'Books', Filled: true, Rows: '3' }), '<Tile value="Books" />', 'an option only Figma has is no prop of the code');
+  assert.equal(callCode(body, two, { Body: 'Books', Filled: false, Rows: '3' }), '<Tile />', 'written only while what it depends on is on');
+  for (const syntax of ['jsx', 'vue', 'angular', 'lit']) assert.doesNotMatch(callCode({ api: { tag: 'Tile', syntax, props: [{ name: 'title' }] }, codeConnect: { props: [{ role: 'condition', figma: 'withPlank', kind: 'boolean', code: 'title' }] } }, [{ label: 'title', prop: 'title', type: 'TEXT' }, { label: 'withPlank', prop: 'withPlank', type: 'BOOLEAN', default: true }], { title: 'Books', withPlank: false }), /withPlank/, `${syntax}: a switch only Figma has, read to say when another prop is written`);
+  const said = { api: { tag: 'Tile', syntax: 'jsx', props: [{ name: 'bare' }] }, codeConnect: { props: [{ role: 'value', figma: 'Tile words', code: 'default', slot: true, kind: 'string' }, { role: 'condition', figma: 'Type', code: 'default', slot: true, negated: true, values: { Bare: 'true' } }] } };
+  const own = [{ label: 'Tile words', prop: 'Tile words', type: 'TEXT' }];
+  assert.equal(callCode(said, own, { 'Tile words': 'A < B', Type: 'Full' }), '<Tile>A &lt; B</Tile>', 'the words between its tags');
+  assert.equal(callCode(said, own, { 'Tile words': 'Books', Type: 'Bare' }), '<Tile />', 'none where it says there are none');
+  // What a choice gives the component besides its own value, as its case was drawn, each in its framework's syntax.
+  const bar = (syntax) => ({ api: { tag: 'Tile', syntax, props: [{ name: 'value' }, { name: 'renderIcon' }, { name: 'size', values: ['sm', 'lg'] }] }, controls: [], renders: [{ label: 'default', props: { Progress: 'None', Icon: false } },
+    { label: 'a', props: { Progress: '25%', Icon: false }, code: { props: { value: 25 } } }, { label: 'b', props: { Progress: 'None', Icon: true }, code: { left: ['renderIcon'] } }] });
+  const does = [{ label: 'Progress', prop: 'Progress', type: 'VARIANT', default: 'None' }, { label: 'Icon', prop: 'Icon', type: 'BOOLEAN', default: false }];
+  const at = (syntax, state) => callCode({ ...bar(syntax), controls: does }, does, state);
+  assert.equal(at('jsx', { Progress: '25%', Icon: false }), '<Tile value={25} />');
+  assert.equal(at('vue', { Progress: '25%', Icon: true }), '<Tile :value="25" renderIcon="…" />', 'two choices give both');
+  assert.equal(at('angular', { Progress: '25%', Icon: false }), '<Tile [value]="25"></Tile>');
+  assert.equal(at('lit', { Progress: '25%', Icon: false }), '<Tile .value=${25}></Tile>');
+  assert.equal(at('jsx', { Progress: 'None', Icon: false }), '<Tile />');
+  assert.equal(callCode(bar('jsx'), [{ label: 'Size', prop: 'size', type: 'VARIANT' }], { Size: 'Medium' }), '<Tile />', 'a value the code has no word for sets nothing');
 });
 
 test('accessibility per component: its role\'s obligations and behaviours with WCAG, part roles, and what the last browser check found on it', async () => {
@@ -1771,6 +1807,11 @@ test('Variants: a component with a variant prop or an on/off prop has the list; 
   assert.deepEqual(rows([{ type: 'BOOLEAN', label: 'Show Close Button', part: '.modal-close' }, { type: 'BOOLEAN', label: 'Show Actions', part: '.modal-footer' }, { type: 'TEXT', label: 'Title' }]), ['Show Close Button', 'Show Actions'], 'on/off props are variants');
   assert.deepEqual(rows([{ type: 'VARIANT', label: 'Size', options: [{ label: 'S' }, { label: 'M' }] }]), ['Size']);
   assert.deepEqual(rows([{ type: 'TEXT', label: 'Label' }, { type: 'SLOT', label: 'Slot' }, { type: 'INSTANCE_SWAP', label: 'Icon' }]), [], 'nothing to vary');
+  // An option whose value is an empty text is named in both menus.
+  const optionName = new Function(`${/function optionName\(v\) \{[^\n]*\}/.exec(tpl)[0]}\nreturn optionName;`)();
+  assert.deepEqual(['', ' ', 'contained'].map(optionName), ['Not set', 'Not set', 'contained']);
+  assert.match(tpl, /name: optionName\(o\.v\)/);
+  assert.match(tpl, /'Off' : optionName\(o\.label\)/);
   // Choosing a variant is the Playground's own list (the owner's, 8 December 2026); the Variants area holds only the grid of what each option changes.
   assert.match(tpl, /\(ALL \|\| !\(c\.optionParts && c\.optionParts\.cells\.length\) \? '' : '<div class="pg-area" data-area="variants">/);
   assert.match(tpl, /a\[0\] !== 'variants' \|\| \(!ALL && c\.optionParts && c\.optionParts\.cells\.length\)/);
@@ -2101,13 +2142,17 @@ test('History: a row per change, newest first, whatever its type: a commit to th
   const tpl = templateText();
   // The guide's one list of names and its "N more" pill (00-start.js), then History's own functions.
   const shared = ['var dayOnly =', 'var atOf =', 'var when =', 'var MONTHS', 'var whenShort', 'var dayShort', 'var dayKey =', 'var PILLS_SHOWN', 'var PILLS_CHEV', 'function pillsMore(', 'function namePill(', 'function namePills('].map((k) => tpl.slice(tpl.indexOf('  ' + k), tpl.indexOf('\n', tpl.indexOf('  ' + k)) + 1)).join('');
-  const src = shared + "var logMark = function () { return ''; }; var LOG_TOKENS = []; var tkCodeOf = function (n) { return n; }; var window = {};\n" + tpl.slice(tpl.indexOf('  function valuesMoved('), tpl.indexOf('  if (CHANGES.length || RLOG.length')) + tpl.slice(tpl.indexOf('  var LOG_CODE ='), tpl.indexOf('  function segHTML(')) + tpl.slice(tpl.indexOf('    // The rest of a list behind pillsMore, one for the whole guide'), tpl.indexOf("    // A component's Activity: only the rows of the changes that affect it"));
+  const src = shared + "var logMark = function () { return ''; }; var LOG_TOKENS = []; var tkCodeOf = function (n) { return n; }; var window = {};\n" + /  var LOG_SOURCE = [^\n]*\n/.exec(tpl)[0] + tpl.slice(tpl.indexOf('  function versionDays('), tpl.indexOf('  // Whether a decision still holds:')) + tpl.slice(tpl.indexOf('  function valuesMoved('), tpl.indexOf('  if (CHANGES.length || RLOG.length')) + tpl.slice(tpl.indexOf('  var LOG_CODE ='), tpl.indexOf('  function segHTML(')) + tpl.slice(tpl.indexOf('    // The rest of a list behind pillsMore, one for the whole guide'), tpl.indexOf("    // A component's Activity: only the rows of the changes that affect it"));
   const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   // FCH and the three it reads: the changes made in Figma, which this run has none of (they have their own test).
   const run = (order, components = [], FCH = [], DATA = {}) => new Function('esc', 'cid', 'sysButton', 'order', 'COMPONENTS', 'requestLink', 'commitLine', 'whereHTML', 'plural', 'capital', 'DATA', 'FCH', 'fcKey', 'fcWhat', 'fcWho', 'DEC_PAGE', src + 'return { ROWS, figmaChange, pillsHTML, dateCell };')(
     esc, (n) => 'c-' + n, (tag, label, attrs) => `<button${attrs}>${label}</button>`, order, components, (q) => q.label, (r) => esc(r.says || r.subject), () => '', (n, a, b) => n + ' ' + (n === 1 ? a : b), (x) => x[0].toUpperCase() + x.slice(1), DATA,
     FCH, (x) => 'doc:fc:' + x.component + ':' + x.at, (x) => esc(x.asked || ''), (x) => [x.by].filter(Boolean), null);
   const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  // The versions a product took: a row a day, Adopted the first time and Updated after it, the versions in view.
+  const took = (day, hour, from, to) => ({ at: new Date(2026, 4, day, hour).toISOString(), source: 'products', kind: 'adopted', names: ['Harbour'], from, to, by: 'Automation' });
+  assert.deepEqual(run([], [], [], { valueChanges: [took(1, 9, undefined, 'v1.0.0'), took(2, 9, 'v1.0.0', 'v1.1.0'), took(2, 12, 'v1.1.0', 'v1.2.0'), { at: new Date(2026, 4, 3).toISOString(), source: 'products', kind: 'using', name: 'Pier', items: ['chip'], by: 'QA' }] }).ROWS.map((x) => [x.act, text(x.affects), text(x.more)]).sort(), [
+    ['Adopted', 'Harbour v1.0.0', ''], ['First used', 'In Pier', ''], ['Updated', 'Harbour v1.0.0 → v1.2.0', 'v1.0.0 → v1.1.0 v1.1.0 → v1.2.0']]);
   const read = { r: { date: '2026-10-27T10:00:00Z', short: '9878c3f', url: 'https://example.test/c/9878c3f', by: 'Done by QA' }, comps: [
     { name: 'navTab', changed: ['property tileSlot added'] }, { name: 'buttonFloat', changed: ['property showLabel added', 'property labelContent added'] },
     { name: 'cardRow', changed: ['read from Figma for the first time'] }, { name: 'chipRow', changed: ['read from Figma for the first time'] }] };

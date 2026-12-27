@@ -1,0 +1,155 @@
+// What the Playground puts together stays what the component's own build drew: content where the slot is, the case drawn
+// for one choice, words only where the component says them, and a part placed by the window read at the window's top.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { findChrome, launchChrome, connectCDP, openPage } from '../lib/cdp.mjs';
+import { AT_THE_TOP, codeCases } from '../lib/component-harness.mjs';
+import { parseConnectFile } from '../lib/code-connect-map.mjs';
+import { READERS, compareExpression } from '../lib/playground-drawn.mjs';
+import { propMapOf } from '../lib/component-api.mjs';
+import { FAULTS_EXPRESSION } from '../lib/render-faults.mjs';
+import { templateText } from '../lib/control-center-template.mjs';
+import { budget } from './helpers.mjs';
+
+const CHROME = findChrome({ playwright: true });
+const chrome = { skip: CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome', timeout: budget(120000) };
+const inPage = async (expression) => {
+  const browser = await launchChrome(CHROME, { tmpPrefix: 'dse-as-drawn-' });
+  try {
+    const { send } = await connectCDP(browser.wsUrl), { sessionId } = await openPage(send, 'about:blank');
+    const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId);
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+    return r.result.value;
+  } finally { browser.kill(); }
+};
+// The page's own functions, from one name to the next.
+const between = (from, to) => { const t = templateText(), i = t.indexOf(from), j = t.indexOf(to, i); assert.ok(i >= 0 && j > i, from); return t.slice(i, j); };
+
+test('content put in a slot lands where the component puts it, and what stands beside it stays', chrome, async () => {
+  const src = between('  // What a page puts in an element: never', '  // The component one of the choices of a slot names');
+  const got = await inPage(`(() => {
+    const parse = (h) => { const t = document.createElement('template'); t.innerHTML = h; return t.content.firstElementChild; }, rootOf = (h) => (h ? parse(h) : null);
+    ${src}
+    const put = (opens, marked, ...names) => { const e = parse(opens); for (const n of names) fillSlot({ slotsDrawn: marked }, e, n, [document.createTextNode(n)]); return e.outerHTML; };
+    const m = (n) => '<span data-dse-slot="' + n + '"></span>';
+    return [
+      put('<div><p>Own</p></div>', '<div>' + m('top') + '<p>Own</p>' + m('bottom') + '</div>', 'top'),
+      put('<div><p>Own</p></div>', '<div>' + m('top') + '<p>Own</p>' + m('bottom') + '</div>', 'top', 'bottom'),
+      put('<header><div class="end"><b></b></div><div class="find"><i></i></div></header>', '<header><div class="brand">' + m('brand') + '</div><div class="end"><b></b>' + m('end') + '</div><div class="find"><i></i></div></header>', 'end'),
+      put('<div>Words</div>', '<div>' + m('default') + '</div>', 'default'),
+    ];
+  })()`);
+  assert.deepEqual(got, [
+    '<div>top<p>Own</p></div>', '<div>top<p>Own</p>bottom</div>',
+    '<header><div class="end"><b></b>end</div><div class="find"><i></i></div></header>', '<div>default</div>',
+  ]);
+});
+
+test('a part placed by where its header stands in the window is read at the window\'s top', chrome, async () => {
+  const top = await inPage(`(async () => {
+    document.body.innerHTML = '<div style="height:9000px"></div><div data-dse-case="default"><header style="height:40px">Shelf</header><i style="position:absolute"></i></div>';
+    const box = document.querySelector('[data-dse-case]'), head = box.querySelector('header'), line = box.querySelector('i');
+    await new Promise((r) => { new ResizeObserver(() => { const b = head.getBoundingClientRect(); line.style.top = b.top + b.height + 'px'; r(); }).observe(head); });
+    const was = parseFloat(line.style.top) > 9000; await ${AT_THE_TOP}; return [was, line.style.top];
+  })()`);
+  assert.deepEqual(top, [true, '40px']);
+});
+
+test('a shadow a scroll away is not cut; one in a box that only clips is', chrome, async () => {
+  const kinds = await inPage(`(() => {
+    const page = (overflow) => { document.body.innerHTML = '<style>.shelf{width:200px;height:120px;overflow:' + overflow + '}.lifted{width:100px;height:115px;box-shadow:0 0 10px 4px rgb(0,0,0)}</style><div class="shelf" style="padding:20px"><div class="lifted">Tile</div><p style="height:200px">More</p></div>'; return ${FAULTS_EXPRESSION()}; };
+    const cut = (r) => JSON.stringify(r).includes('clippedshadow');
+    document.head.innerHTML = '';
+    return ['hidden', 'auto'].map((o) => { document.body.innerHTML = '<div class="shelf" style="width:200px;height:120px;overflow:' + o + ';padding:20px 20px 0"><div class="lifted" style="width:100px;height:115px;box-shadow:0 0 10px 4px rgb(0,0,0)">Tile</div><p style="height:200px">More</p></div>'; return cut(${FAULTS_EXPRESSION()}); });
+  })()`);
+  assert.deepEqual(kinds, [true, false]);
+  const across = await inPage(`(() => { document.body.innerHTML = '<div class="pg-preview" style="width:200px;height:200px;overflow:hidden"><div style="width:200px;height:40px;box-shadow:0 0 10px 0 rgb(0,0,0)">Head</div></div>'; return JSON.stringify(${FAULTS_EXPRESSION()}).includes('"left"'); })()`);
+  const edge = await inPage(`(() => { const at = (w) => { document.body.innerHTML = '<div class="pg-preview" style="margin:0;width:' + w + ';height:200px;overflow:hidden"><div style="margin-left:auto;width:100px;height:40px;box-shadow:0 0 10px 0 rgb(0,0,0)">Tile</div></div>'; document.body.style.margin = 0; return JSON.stringify(${FAULTS_EXPRESSION()}).includes('"right"'); }; return [at('100%'), at('300px')]; })()`);
+  assert.deepEqual(edge, [false, true], 'the window cuts it there, the stage does not');
+  assert.equal(across, false, 'what fills the stage has the window at its sides');
+});
+
+test('a time a component shows, and the made-up address of a mask, are no difference', chrome, async () => {
+  const alike = await inPage(`(() => {${READERS}
+    const one = (a, b) => words(parsed(a)).join('') === words(parsed(b)).join('');
+    return [one('<p>10:42</p>', '<p>10:43</p>'), one('<p><i style="mask: url(#a1)">x</i></p>', '<p><i style="mask: url(#b2)">x</i></p>'), one('<p class="shelf transition">Ten</p>', '<p class="shelf">Ten</p>'), one('<p>Ten</p>', '<p>Two</p>')]; })()`);
+  assert.deepEqual(alike, [true, true, true, false]);
+});
+
+test('the code of one choice gives what its own case was given, and a mix drawn as set wins over it', () => {
+  const src = between('var low = function', '// The classes and data attributes the system');
+  const { callCode } = new Function(src + 'return { callCode };')();
+  const controls = [{ label: 'kind', prop: 'kind', type: 'VARIANT', default: 'plain' }, { label: 'note', prop: 'note', type: 'BOOLEAN', default: false }];
+  const api = { tag: 'Shelf', syntax: 'vue', props: [{ name: 'kind' }, { name: 'note', type: 'boolean' }, { name: 'count', type: 'number' }] };
+  const c = { api, controls, renders: [
+    { label: 'default', props: { kind: 'plain', note: false }, code: { props: { kind: 'plain', count: 1 } } },
+    { label: 'kind=dense', props: { kind: 'dense', note: true, total: 4 }, code: { props: { kind: 'dense', count: 4 } } },
+  ] };
+  assert.match(callCode(c, controls, { kind: 'dense', note: false }), /:count="4"/, 'its own case, though it changed more than its name says');
+  c.pairs = [{ label: 'note=false + kind=dense', props: { kind: 'dense', note: false }, code: { props: { kind: 'dense', count: 2 } } }];
+  assert.match(callCode(c, controls, { kind: 'dense', note: false }), /:count="2"/, 'the mix drawn exactly as set');
+  c.renders.push({ label: 'note=true', props: { kind: 'plain', note: true }, code: { props: { kind: 'plain', count: 1 } } });
+  c.pairs = [{ label: 'note=true + kind=dense', props: { kind: 'dense', note: true }, code: { props: { kind: 'dense', count: 6 } } }];
+  assert.match(callCode(c, controls, { kind: 'dense', note: true }), /:count="6"/, 'two choices, as their build drew them together');
+});
+
+test('a word its file writes for one choice alone is given for that one', () => {
+  const [m] = parseConnectFile(`// url=https://www.figma.com/design/KEY/?node-id=9-5
+// component=shelf
+import figma from 'figma'
+const state = figma.selectedInstance.getEnum('State', { Rest: 'rest', Raised: 'raised' })
+export default { example: figma.html\`<acme-shelf \${state === 'raised' ? \`shelfStyle="\${state}"\` : ''} />\` }
+`, 'Shelf.figma.js');
+  assert.deepEqual(m.props.filter((p) => p.code === 'shelfStyle'), [{ figma: 'State', kind: 'enum', code: 'shelfStyle', role: 'condition', equals: 'Raised', fixed: 'raised' }]);
+});
+
+test('each choice the code alone spells out is drawn, a switch of Figma\'s beside it or not', () => {
+  const figma = { properties: { 'withPlank#1:1': { type: 'BOOLEAN' } } }, api = { props: { plankKind: { options: ['Oak', 'Pine'], default: 'Oak' } } };
+  const by = [{ figma: 'withPlank', code: 'plankKind', role: 'value', kind: 'boolean' }];
+  assert.deepEqual(codeCases({ withPlank: true, plankKind: 'Pine' }, api, 9, figma, by).map((c) => c.label), ['plankKind=Oak']);
+  assert.deepEqual(codeCases({ plankKind: 'Pine' }, api, 9, figma).map((c) => c.label), ['plankKind=Oak']);
+});
+
+test('one drawing read while its document was on its way is no difference, and a loader the code asks for is', chrome, async () => {
+  const faults = await inPage(`(() => {${READERS}
+    const kept = (h) => words(parsed(h));
+    window.__ccPlayKept = { shelf: { rest: kept('<div><b>Tools</b></div>'), loading: kept('<div><b>Tools</b></div>') } };
+    window.__ccPlayCodes = { shelf: { rest: '<Shelf />', loading: '<Shelf loading />' } };
+    return ${compareExpression('shelf', [['rest', '<div><i class="loader-wrapper"></i></div>'], ['loading', '<div><i class="loader-wrapper"></i></div>']])}.map((f) => f.control); })()`);
+  assert.deepEqual(faults, ['loading']);
+});
+
+test('where an element told to find its own side opened, and where a layer landed on its page, are no difference', chrome, async () => {
+  const alike = await inPage(`(() => {${READERS}
+    const one = (a, b) => words(parsed(a)).join('') === words(parsed(b)).join('');
+    const tip = (auto, side) => '<acme-tip' + (auto ? ' autoalign=""' : '') + '><div class="acme-tip--open acme-tip--' + side + '"><i align="' + side + '" style="' + side + ': -6px"></i>Shelf</div></acme-tip>';
+    const slot = (cls, put) => '<acme-shelf><template shadowrootmode="open"><p><slot name="end" class="' + cls + '"></slot></p></template>' + put + '</acme-shelf>';
+    const at = (top) => '<div><i class="shelf" style="top: ' + top + '; left: 0px">x</i></div>';
+    return [one(tip(true, 'left'), tip(true, 'right')), one(tip(false, 'left'), tip(false, 'right')), one(at('-5346px'), at('-10547px')), one(at('8px'), at('16px')), one(slot('', ''), slot('on', '')), one(slot('', '<b slot="end">x</b>'), slot('on', '<b slot="end">x</b>'))]; })()`);
+  assert.deepEqual(alike, [true, false, true, false, true, false], 'nor the class of a place nothing is put in');
+});
+
+test('words in one place never take out what stands in a place the drawing marks nowhere', chrome, async () => {
+  const src = between('  // What a page puts in an element: never', '  // The component one of the choices of a slot names');
+  const got = await inPage(`(() => {
+    const parse = (h) => { const t = document.createElement('template'); t.innerHTML = h; return t.content.firstElementChild; }, rootOf = (h) => (h ? parse(h) : null);
+    ${src}
+    const e = parse('<acme-note><b slot="action">Go</b></acme-note>'); fillSlot({ slotsDrawn: '<acme-note><span data-dse-slot="heading" slot="heading"></span></acme-note>' }, e, 'heading', [document.createElement('i')]); return !!e.querySelector('b') && !!e.querySelector('i'); })()`);
+  assert.equal(got, true);
+});
+
+test('a custom element is written with an attribute as one, and its example\'s own parts are left to the product', () => {
+  const src = between('var low = function', '// The classes and data attributes the system');
+  const { callCode } = new Function(src + 'return { callCode };')();
+  const words = { label: 'Shelf words', type: 'TEXT', default: 'Shelf' }, api = { tag: 'acme-shelf', framework: 'lit', props: [{ name: 'kind' }] };
+  const c = { api, controls: [words], codeLeft: ['children'], codeLists: { 'aria-label': 'Tools', 'rail-mode': true }, codeConnect: { props: [{ figma: 'Shelf words', code: 'default', role: 'value', slot: true, kind: 'string' }] } };
+  assert.equal(callCode(c, [words], { 'Shelf words': 'Shelf' }).replace(/\s+/g, ' '), '<acme-shelf aria-label="Tools" rail-mode>…</acme-shelf>');
+  assert.match(callCode(c, [words], { 'Shelf words': 'Mine' }), />Mine</, 'words a person sets are said');
+});
+
+test('a property its file only reads on the way to other props is still its own prop', () => {
+  const at = (code, more) => ({ figma: 'Kind', code, kind: 'enum', role: 'value', ...more });
+  assert.deepEqual(propMapOf([at('tagWords', { derived: true }), at('kind', { role: 'condition', equals: 'Boxed', fixed: 'boxed' })]), { Kind: 'kind' });
+  assert.deepEqual(propMapOf([at('tagWords', { derived: true })]), { Kind: 'tagWords' }, 'the only one it reaches');
+  assert.deepEqual(propMapOf([at('tagWords', { derived: true }), at('look')]), { Kind: 'look' });
+});

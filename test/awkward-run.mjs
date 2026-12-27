@@ -35,6 +35,6 @@ export const drawnWhole = (r, names) => {
   assert.equal(r.broke, undefined, r.why);
   assert.equal(r.why, undefined, r.why);
   assert.deepEqual(Object.keys(r.markup).sort(), [...names].sort(), 'every component drawn from its code');
-  const size = Buffer.byteLength(JSON.stringify({ cases: r.cases, css: r.css }));
+  const size = Buffer.byteLength(JSON.stringify({ cases: r.cases, css: r.css, sheets: r.sheets }));
   assert.ok(size > NODE24_LIMIT, `the answer passes the limit (${size} bytes), so it came in slices`);
 };

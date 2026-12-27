@@ -260,7 +260,7 @@
     // A contrast task's lines of What to do show their pair's pictures, before and after (30-its-accessibility.js).
     var body = pairsShown(colsAt(['todo']), A11Y_TOP ? comp : null, r)
       + (nr ? card('Task nr', '<p>' + esc(String(nr)) + '</p>') : '')
-      + affects + colsAt(['where']) + (A11Y_TOP ? card('Component', '<p><a class="cc-btn cc-btn--s" href="#' + esc(cid(comp)) + '" title="' + esc(comp) + '"><span class="cc-link-words">' + esc(comp) + '</span>' + LINK_GO + '</a></p>') : '')
+      + affects + colsAt(['where']) + (A11Y_TOP ? card('Component', '<p><a class="cc-btn cc-btn--s" href="#' + esc(cid(comp)) + '" title="' + esc(comp) + '"><span class="cc-link-words">' + esc(comp) + '</span>' + LINK_GO + '</a></p>') : r.from && r.from.part ? card('Affects', '<p>' + esc(r.from.part) + '</p>') : '')
       + colsAt(['status'])
       + cols.filter(function (col) { return ['todo', 'where', 'status', 'source', 'updated'].indexOf(col[1]) < 0; }).map(colCard).join('')
       + ownerCard()

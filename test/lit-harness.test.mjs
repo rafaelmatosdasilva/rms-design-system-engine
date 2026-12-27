@@ -2,12 +2,14 @@
 //
 // The Lit tests use the build a Lit project has installed, laid in a gitignored folder as CI does:
 //   npm ci --prefix test/.lit-tools
+import { SLOT_CASE } from '../lib/component-harness.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startLitHarness, renderedLit, litBuild, harnessModule, registeredTag, kebab } from '../lib/lit-harness.mjs';
+import { scanned } from '../lib/react-stories.mjs';
 import { codeComponents } from '../lib/component-source.mjs';
 import { findChrome, launchChrome, connectCDP, openPage, waitForTrue } from '../lib/cdp.mjs';
 import { budget, tempDir } from './helpers.mjs';
@@ -108,7 +110,6 @@ test('the control center gets each case as Lit drew it: a declarative shadow roo
 });
 
 test('the control center attaches a declarative shadow root wherever it puts one, which innerHTML alone leaves inert', { skip: CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome', timeout: budget(120000) }, async () => {
-  const { readFileSync } = await import('node:fs');
   const start = readFileSync(join(ENGINE, 'templates', 'control-center', 'js', '00-start.js'), 'utf8');
   const fn = /function attachShadows\(root\) \{[\s\S]*?\n {2}\}\n/.exec(start)?.[0];
   assert.ok(fn, 'the page attaches them itself');
@@ -225,6 +226,154 @@ customElements.define('acme-tag', AcmeTag);`);
     { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME }, timeout: budget(540000) });
   const out = `${r.stdout}${r.stderr}`;
   assert.match(out, /2 of 2 Lit components drawn with the project's own Lit/, `the page draws the component and what it nests: ${out.slice(-700)}`);
+});
+
+test('one that holds other components is drawn with what its own story puts in it, and a button keeps its words', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = acme('lit-stories-'), at = join(dir, 'src', 'components', 'shelf');
+  mkdirSync(at);
+  writeFileSync(join(at, 'shelf.ts'), `import { LitElement, html } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
+@customElement('acme-shelf')
+export class AcmeShelf extends LitElement {
+  @property({ type: Boolean, reflect: true }) flush = false;
+  @property({ reflect: true }) value = '';
+  render() { return html\`<div role="list"><slot></slot></div>\`; }
+}
+`);
+  writeFileSync(join(at, 'tile.ts'), `import { LitElement, html } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
+@customElement('acme-tile')
+export class AcmeTile extends LitElement {
+  @property({ attribute: false }) heading = '';
+  render() { return html\`<b>\${this.heading}</b><slot></slot>\`; }
+}
+`);
+  // A package only the story asks for, built on Lit too.
+  mkdirSync(join(dir, 'src', 'node_modules', 'acme-rows'), { recursive: true });
+  writeFileSync(join(dir, 'src', 'node_modules', 'acme-rows', 'package.json'), JSON.stringify({ name: 'acme-rows', version: '1.0.0', type: 'module', main: 'index.js' }));
+  writeFileSync(join(dir, 'src', 'node_modules', 'acme-rows', 'index.js'), "import { html } from 'lit';\nimport { directive, Directive } from 'lit/directive.js';\nconst say = directive(class extends Directive { render(x) { return x; } });\nexport const row = (x) => html`<acme-tile>${say(x)}</acme-tile>`;\n");
+  // Its prefix filled in, an addon that is not installed, and an option the case has to say itself.
+  writeFileSync(join(at, 'shelf.stories.ts'), `import { html } from 'lit';
+import { action } from 'storybook/actions';
+import { row } from 'acme-rows';
+import styles from './gone.scss?lit';
+import './shelf';
+import './tile';
+const prefix = 'acme';
+export default { title: 'Shelf', args: { value: 'two' } };
+export const Default = { args: { first: 1 }, argTypes: { first: { mapping: { 1: 'One' } } }, render: ({ first, value }) => html\`<style>\${styles}</style>
+  <acme-shelf class="mine" flush value="\${value}" @change=\${action('change')}><acme-tile .heading=\${first}>first</acme-tile>\${row('second')}</acme-shelf>\` };
+`);
+  writeFileSync(join(dir, 'src', 'components', 'acme-button.stories.ts'), `import { html } from 'lit';
+import './acme-button';
+export default { title: 'Button' };
+export const Default = { render: () => html\`<acme-button>Send</acme-button>\` };
+`);
+  const files = { 'acme-shelf': join(at, 'shelf.ts'), 'acme-button': join(dir, 'src', 'components', 'acme-button.ts') };
+  const r = await renderedLit(dir, CFG, Object.keys(files), { locate: (n) => files[n], max: 4 });
+  assert.equal(r.why, undefined, r.why);
+  assert.deepEqual(r.failed, []);
+  const first = r.cases['acme-shelf'][0].markup;
+  assert.match(first, /^<acme-shelf value="two">/, 'what the story sets, but for a switch, which is the case\'s to say');
+  assert.equal(first.match(/<acme-tile/g).length, 2);
+  assert.match(first, /<b>One<\/b>/, 'a property the story sets on a part reaches it');
+  assert.ok(r.cases['acme-shelf'].some((c) => /^<acme-shelf[^>]* flush/.test(c.markup) && /second/.test(c.markup)), 'and each case has the parts');
+  assert.deepEqual(r.given['acme-shelf'][r.cases['acme-shelf'][0].label].left, ['children'], 'so the code beside it says there is more');
+  assert.match(r.markup['acme-button'], />Acme Button<\/acme-button>$/);
+});
+
+test('one place filled keeps what its story puts in the others, and an attribute says the prop it is', { skip: READY, timeout: budget(120000) }, async () => {
+  const dir = acme('lit-places-'), at = join(dir, 'src', 'components');
+  writeFileSync(join(at, 'note.ts'), `import { LitElement, html } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
+@customElement('acme-go')
+export class AcmeGo extends LitElement { connectedCallback() { if (!this.hasAttribute('slot')) this.setAttribute('slot', 'action'); super.connectedCallback(); } render() { return html\`<b><slot></slot></b>\`; } }
+@customElement('acme-note')
+export class AcmeNote extends LitElement {
+  @property({ attribute: 'go-label' }) goLabel = '';
+  render() { return html\`<div title=\${this.goLabel}><slot name="heading"></slot><slot></slot><slot name="action"></slot></div>\`; }
+}
+`);
+  writeFileSync(join(at, 'note.stories.ts'), "import { html } from 'lit';\nimport './note';\nexport default { title: 'Note' };\nexport const Default = { render: () => html`<acme-note go-label=\"Tools\">Words<acme-go>Go</acme-go></acme-note>` };\n");
+  const r = await renderedLit(dir, CFG, ['acme-note'], { locate: () => join(at, 'note.ts'), max: 4, playground: { max: 4 }, cases: { 'acme-note': [{ label: 'heading filled', bare: true, props: {}, slots: { heading: 'Mine' }, holes: ['children'] }, { label: 'action filled', bare: true, props: {}, slots: { action: 'Mine' }, holes: ['children'] }] } });
+  assert.equal(r.why, undefined, r.why);
+  const all = Object.fromEntries([...r.cases['acme-note'], ...r.aside['acme-note']].map((c) => [c.label, c.markup]));
+  assert.match(all['slot heading worded'], /slot="heading">Sample text[\s\S]*Words|Words[\s\S]*slot="heading">Sample text/);
+  assert.match(all['slot heading worded'], /<acme-go/, 'the action stays');
+  assert.doesNotMatch(all['slot action worded'], /<acme-go/, 'what is put in its place takes its place');
+  assert.match(all['heading filled'], /<acme-go/); assert.doesNotMatch(all['action filled'], /<acme-go/);
+  const given = r.given['acme-note'][r.cases['acme-note'][0].label].props;
+  assert.equal(given.goLabel, 'Tools'); assert.ok(!('go-label' in given));
+});
+
+test("one Figma gives a text its code has no prop for is drawn with its story's content, never as an empty box", { skip: READY, timeout: budget(120000) }, async () => {
+  const dir = acme('lit-worded-'), at = join(dir, 'src', 'components');
+  writeFileSync(join(at, 'tray.ts'), `import { LitElement, html, css } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
+@customElement('acme-tray')
+export class AcmeTray extends LitElement {
+  static styles = css\`div { padding: 8px; background: #eee; }\`;
+  @property({ type: Boolean, reflect: true }) open = false;
+  render() { return html\`<div><slot></slot></div>\`; }
+}
+@customElement('acme-tray-title')
+export class AcmeTrayTitle extends LitElement { render() { return html\`<b><slot></slot></b>\`; } }
+`);
+  writeFileSync(join(at, 'tray.stories.ts'), `import { html } from 'lit';
+import './tray';
+export default { title: 'Tray' };
+export const Default = { render: () => html\`<acme-tray aria-label="Shelf"><acme-tray-title>Books</acme-tray-title></acme-tray>\` };
+`);
+  const propsSnap = { Tray: { properties: { 'Label#1:2': { type: 'TEXT', defaultValue: 'Label' }, Open: { type: 'VARIANT', defaultValue: 'True', variantOptions: ['True', 'False'] } } } };
+  const r = await renderedLit(dir, CFG, ['Tray'], { locate: () => join(at, 'tray.ts'), propsSnap, max: 4, playground: { max: 0 } });
+  assert.equal(r.why, undefined, r.why);
+  assert.ok(r.cases.Tray.length > 1);
+  for (const c of r.cases.Tray) assert.match(c.markup, /Books/, c.label);
+  const places = r.aside.Tray.find((c) => c.label === SLOT_CASE).markup;
+  assert.match(places, /^<acme-tray[^>]*aria-label="Shelf"[\s\S]*data-dse-slot="default"/, 'its places marked with what its story puts on it');
+  assert.doesNotMatch(places, /Books/);
+});
+
+test('one that moves itself to the page is read in its own box', { skip: READY, timeout: budget(120000) }, async () => {
+  const dir = acme('lit-notice-'), at = join(dir, 'src', 'components');
+  writeFileSync(join(at, 'notice.ts'), `import { LitElement, html } from 'lit';
+import { customElement } from 'lit/decorators.js';
+@customElement('acme-notice')
+export class AcmeNotice extends LitElement {
+  firstUpdated() { if (this.parentNode !== document.body) document.body.append(this); }
+  render() { return html\`<p>Saved</p>\`; }
+}
+`);
+  const r = await renderedLit(dir, CFG, ['Notice'], { locate: () => join(at, 'notice.ts'), max: 2, playground: { max: 0 } });
+  assert.deepEqual(r.failed, [], r.why);
+  assert.match(r.markup.Notice, /Saved/);
+});
+
+test('a part that stops without its whole is drawn inside it, and a class others are built from is no component', { skip: READY, timeout: budget(120000) }, async () => {
+  const dir = acme('lit-parts-'), at = join(dir, 'src', 'components'), put = (n, t) => writeFileSync(join(at, n), t);
+  put('layer.ts', "import { LitElement } from 'lit';\nexport abstract class Layer extends LitElement { up = false; }\n");
+  put('panel.ts', "import { LitElement } from 'lit';\nexport class Panel extends LitElement { wide = false; }\n");
+  put('rail.ts', "import { html } from 'lit';\nimport { customElement } from 'lit/decorators.js';\nimport { Panel } from './panel';\n@customElement('acme-rail')\nexport class AcmeRail extends Panel { say() { return 'Rooms'; } render() { return html`<nav><slot></slot></nav>`; } }\n");
+  put('stop.ts', "import { LitElement, html } from 'lit';\nimport { customElement } from 'lit/decorators.js';\n@customElement('acme-stop')\nexport class AcmeStop extends LitElement { render() { return html`<b>${(this.closest('acme-rail') as any).say()}</b>`; } }\n");
+  put('rail.stories.ts', "import { html } from 'lit';\nimport './rail';\nimport './stop';\nexport default { title: 'Rail' };\nexport const Default = { render: () => html`<acme-rail><acme-stop></acme-stop></acme-rail>` };\n");
+  // One that holds a page's content with nothing of its own to draw, and one that puts an attribute on itself as it is made.
+  put('lane.ts', "import { LitElement } from 'lit';\nimport { customElement } from 'lit/decorators.js';\n@customElement('acme-lane')\nexport class AcmeLane extends LitElement { createRenderRoot() { return this; } }\n");
+  put('crumb.ts', "import { LitElement, html } from 'lit';\nimport { customElement } from 'lit/decorators.js';\n@customElement('acme-crumb')\nexport class AcmeCrumb extends LitElement { constructor() { super(); this.setAttribute('role', 'listitem'); } render() { return html`<i>Home</i>`; } }\n");
+  const names = codeComponents(dir, CFG).map((c) => c.name);
+  for (const n of ['layer', 'panel']) assert.ok(!names.includes(n), n);
+  for (const n of ['rail', 'stop', 'lane', 'crumb']) assert.ok(names.includes(n), n);
+  const r = await renderedLit(dir, CFG, ['stop', 'lane', 'crumb'], { locate: (n) => join(at, `${n}.ts`), max: 2, playground: { max: 0 } });
+  assert.deepEqual(r.failed, [], r.why);
+  assert.match(r.markup.stop, /^<acme-stop[\s\S]*Rooms/, 'alone, with what its whole gave it');
+  assert.match(r.markup.lane, /^<acme-lane[^>]*>Lane</);
+  assert.match(r.markup.crumb, /^<acme-crumb[^>]*role="listitem"[\s\S]*Home/);
+});
+
+test("the build reads the components' and their stories' files before the page asks for any", () => {
+  // In a large system a package found while a story loaded had every package built again under it, and the story was
+  // refused: a dialog came out empty. A small project does not show it, so what the build is told is read here.
+  assert.deepEqual(scanned(['/src/a/shelf.stories.ts', '/src/a/shelf.stories.ts', '/src/(b)/tile.ts']), ['src/a/shelf.stories.ts', 'src/\\(b\\)/tile.ts'], 'from the root, each once, never as a pattern');
+  for (const f of ['lit-harness.mjs', 'react-harness.mjs']) assert.match(readFileSync(new URL(`../lib/${f}`, import.meta.url), 'utf8'), /optimizeDeps: \{[^\n]*entries: scanned\([^\n]*(?:stories|story)/, f);
 });
 
 // Asked for by name in a system only its code names, a component is found by the element it defines. It was looked for as
