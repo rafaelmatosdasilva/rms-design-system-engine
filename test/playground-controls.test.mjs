@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { playgroundFills, openAsDrawn, drawnValues, caseCode, neverGiven, unsetCases, propsAnswered, slotFor, iconNamed, stillControls, onElement, handedOn, unsetChoices, reachablePairs, pairsAsGiven } from '../lib/playground-controls.mjs';
 import { apiView, codeControls } from '../lib/control-center-data.mjs';
-import { asCode, codeCases, optionCases, offCases, asideOut, pairCases, pairLimit, playgroundCases, slotMark, slotChanges, wordsChange, SLOT_CASE } from '../lib/component-harness.mjs';
+import { asCode, codeCases, optionCases, offCases, asideOut, pairCases, pairLimit, playgroundCases, slotMark, slotChanges, wordsChange, givenMore, SLOT_CASE } from '../lib/component-harness.mjs';
 import { playgroundRead, playgroundLines } from '../lib/playground-check.mjs';
 
 const ICONS = ['icon-spark', 'icon-shut'];
@@ -436,4 +436,14 @@ test('a place its code names twice is offered once, and a bare attribute on the 
   const c = { api: { slots: ['default', 'end', 'default'], props: [] }, controls: [], markup: '<acme-shelf></acme-shelf>' };
   assert.deepEqual(playgroundFills(c, { drawn: `<acme-shelf><p>Own</p>${slotMark('default')}${slotMark('end')}</acme-shelf>` }).fills.map((f) => f.slot), ['default', 'end']);
   assert.deepEqual([onElement('<acme-shelf rail-mode="">', 'rail-mode', true), onElement('<acme-shelf><i rail-mode=""></i></acme-shelf>', 'rail-mode', true)], [true, false]);
+});
+
+test("words drawn with a property only the example gives are placed by the page instead, and a slot called children is the default one", () => {
+  const rest = '<acme-rows style="margin: 0px;"><template shadowrootmode="open"><ul aria-label=""></ul></template>Rows</acme-rows>';
+  assert.equal(givenMore(rest, rest.replace('<acme-rows', '<acme-rows label="Share with"').replace('Rows<', 'Sample text<'), ['label']), true);
+  assert.equal(givenMore(rest, rest.replace('<acme-rows', '<acme-rows data-filled=""'), ['label']), false, 'what the component says of itself is no property');
+  assert.equal(givenMore(rest, rest.replace('<acme-rows', '<acme-rows help-text="A"'), ['helpText']), true);
+  const c = { api: { props: [], slots: ['default', 'children'] } }, drawn = '<acme-pile><b data-dse-slot="default"></b><b data-dse-slot="children"></b></acme-pile>';
+  assert.deepEqual(playgroundFills(c, { drawn }).fills.map((f) => f.slot), ['default']);
+  assert.deepEqual(playgroundFills({ api: { props: [], slots: ['children'] } }, { drawn }).fills.map((f) => f.slot), ['children'], 'alone, it is a place of its own');
 });
