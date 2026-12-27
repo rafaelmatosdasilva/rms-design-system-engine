@@ -331,3 +331,5 @@ dialog.cc-dialog .cc-ts-error:empty:not(#cc-none#cc-none) { display: none; }
   :is(#cc-theme-panel, #cc-whatif-panel) .cc-ts .cc-mode-label:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { margin-left: 0; padding-left: 0; }
   #cc-whatif-panel .cc-te-foot:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { padding-inline: 0; }
 }
+/* A system with nothing to draw a theme with yet: the fields keep their own column, at the right. */
+@media (min-width: 1101px) { #cc-theme-panel .cc-ts-split > .cc-ts:only-child:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { grid-column: 2; } }

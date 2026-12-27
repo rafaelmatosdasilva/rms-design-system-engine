@@ -14,8 +14,10 @@
     // In the order the choice beside the title has them: each brand with its themes, then what is of no brand.
     ((CC.brands && CC.brands.tree && CC.brands.tree.brands) || []).forEach(function (g) { if (g.pick) order.push(g.key); g.themes.forEach(function (t) { order.push(t.key); }); });
     LIST.forEach(function (b) { if (order.indexOf(b.key) < 0) order.push(b.key); });
-    return [{ k: '', name: nameOf(''), own: true }].concat(order.map(function (k) { return { k: k, name: nameOf(k), brand: k }; }),
-      saved().map(function (t) { return { k: 'ts:' + t.id, name: t.name, brand: t.base || '', made: t, from: t.from || nameOf(t.base || '') }; }));
+    // A theme of the system changed here stands in its own place, drawn with its changes (src: the theme as the system has it).
+    var here = function (x) { var m = saved().filter(function (t) { return t.of === x.k; })[0]; return m ? Object.assign({}, x, { k: 'ts:' + m.id, made: m, src: x }) : x; };
+    return [here({ k: '', name: nameOf(''), own: true })].concat(order.map(function (k) { return here({ k: k, name: nameOf(k), brand: k }); }),
+      saved().filter(function (t) { return t.of == null; }).map(function (t) { return { k: 'ts:' + t.id, name: t.name, brand: t.base || '', made: t, from: t.from || nameOf(t.base || '') }; }));
   };
 
   // What every token is in a theme, in each mode: read from the page's own CSS on a hidden element, with the theme put on
@@ -42,6 +44,14 @@
     return (VAL[t.k] = out);
   };
   var modeNow = function () { var s = html.getAttribute('data-cc-scheme') || 'light'; return MODES.some(function (m) { return m.key === s; }) ? s : MODES[0].key; };
+  // What was changed here of a theme the system has: the tokens it sets to something the system does not say yet, each in the
+  // modes where it does. One the code says too by now is no change, so the list empties by itself.
+  var pending = function (t) {
+    if (!t.src) return [];
+    var a = read(t.src), b = read(t), sets = t.made.sets || {};
+    return VARS.map(function (v) { return { v: v, on: MODES.filter(function (m) { var s = sets[m.key === 'dark' ? 'dark' : 'light'] || {}; return s[v.var] != null && a[m.key][v.var] !== b[m.key][v.var]; }) }; }).filter(function (x) { return x.on.length; });
+  };
+  var many = function (n) { return n + (n === 1 ? ' change' : ' changes'); };
   var changes = function (t) { if (t.own) return []; var a = read({ k: '', brand: '' }), b = read(t); return VARS.filter(function (v) { return MODES.some(function (m) { return a[m.key][v.var] !== b[m.key][v.var]; }); }); };
 
   // What a picture is made of, found by what each token is named for, in any system. A part the system has no token for is
@@ -88,10 +98,10 @@
   };
 
   var MORE = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><circle cx="3.5" cy="8" r="1.25"/><circle cx="8" cy="8" r="1.25"/><circle cx="12.5" cy="8" r="1.25"/></svg>';
-  var PRODUCTS = CC.products || [], usedIn = function (t) { return t.made ? [] : PRODUCTS.filter(function (p) { return p.usesTheme && (p.usesTheme.keys || []).indexOf(t.k) >= 0; }); }, KNOWN = PRODUCTS.some(function (p) { return p.usesTheme; });
+  var PRODUCTS = CC.products || [], usedIn = function (t) { var k = t.src ? t.src.k : t.k; return t.made && !t.src ? [] : PRODUCTS.filter(function (p) { return p.usesTheme && (p.usesTheme.keys || []).indexOf(k) >= 0; }); }, KNOWN = PRODUCTS.some(function (p) { return p.usesTheme; });
   var pill = function (words, attrs) { return '<button type="button" class="cc-btn cc-btn--s cc-btn--table"' + attrs + '><span class="cc-link-words">' + esc(words) + '</span>' + CC.linkGo + '</button>'; };
   var changed = function (t, i) { var n = changes(t).length; return t.own ? '<span class="pg-dim">Every theme starts here</span>' : !n ? '<span class="pg-dim">None</span>' : pill(n + ' of ' + VARS.length, ' data-th-changes="' + i + '" aria-haspopup="dialog" aria-label="' + esc('See the ' + n + ' tokens ' + t.name + ' changes') + '"'); };
-  var home = function (t) { return t.made ? 'Control center' : t.own ? (CC.noFigma ? 'Code' : 'Figma · Code') : CC.brands && CC.brands.file ? 'Figma' : 'Code'; };
+  var home = function (t) { return t.made && !t.src ? 'Control center' : t.own ? (CC.noFigma ? 'Code' : 'Figma · Code') : CC.brands && CC.brands.file ? 'Figma' : 'Code'; };
   CC.themeColour = function (k) { var t = all().filter(function (x) { return x.k === k; })[0], c = t && read(t)[modeNow()][roles().main]; return c || null; };
   if (CC.brandChoice) CC.brandChoice.sync();   // the choice beside the title shows the colour of the theme it is on
   var swatch = function (t) { var c = read(t)[modeNow()][roles().main]; return c ? '<span class="cc-token-swatch" style="background:' + esc(c) + '"></span> ' : ''; };
@@ -99,18 +109,20 @@
   var THEMES = [], box = null;
   var draw = function () {
     THEMES = all(); VAL = {}; ROLE = null;
+    var done = THEMES.filter(function (t) { return t.src && !pending(t).length; })[0]; if (done) return CC.themes.settle(done.made.id);   // drawn again without it
     if (THEMES.length < 2 && !CC.themes) { sec.hidden = sec.hidden; return; }   // the system's own alone, and none can be made: the page says what is coming
     if (soon) { soon.remove(); soon = null; }
     if (!box) { box = document.createElement('div'); box.className = 'cc-th'; sec.appendChild(box); }
     Array.prototype.forEach.call(sec.querySelectorAll(':scope > .cc-proto-view, :scope > .cc-todo-head'), function (x) { x.remove(); });
+    var some = function (t) { return t.src ? '<span class="pg-dim cc-th-n">' + many(pending(t).length) + '</span>' : ''; };
     var acts = function (i) { return '<span class="cc-th-more" data-th-more="' + i + '"></span>'; };
     box.innerHTML = '<div class="pg-par-card cc-th-tablecard"><div class="pg-par-scroll"><table class="pg-par-table cc-issues cc-th-table"><thead><tr><th data-sort-default>Theme</th><th>Changed tokens</th><th>Exists in</th>' + (KNOWN ? '<th>Products</th>' : '') + '<th class="cc-row-go"><span class="cc-hidden-text">Actions</span></th></tr></thead><tbody>' +
-      THEMES.map(function (t, i) { return '<tr class="cc-row-open" tabindex="0" data-th-row="' + i + '" data-in="' + esc(CC.brandKey(t.brand)) + '"><td data-sort-value="' + (t.own ? '0 ' : '1 ') + esc(t.name) + '"><strong>' + swatch(t) + esc(t.name) + '</strong>' + (t.from ? ' <span class="pg-dim">from ' + esc(t.from) + '</span>' : '') + '</td><td>' + changed(t, i) + '</td><td>' + esc(home(t)) + '</td>' +
+      THEMES.map(function (t, i) { return '<tr class="cc-row-open" tabindex="0" data-th-row="' + i + '" data-in="' + esc(CC.brandKey(t.brand)) + '"><td data-sort-value="' + (t.own ? '0 ' : '1 ') + esc(t.name) + '"><strong>' + swatch(t) + esc(t.name) + '</strong>' + (t.src ? ' ' + some(t) : t.from ? ' <span class="pg-dim">from ' + esc(t.from) + '</span>' : '') + '</td><td>' + changed(t, i) + '</td><td>' + esc(home(t)) + '</td>' +
         (KNOWN ? '<td>' + (usedIn(t).length ? '<span class="cc-il-codes">' + usedIn(t).map(function (p) { return pill(p.name, ' data-th-product="' + esc(p.key) + '" aria-haspopup="dialog"'); }).join('') + '</span>' : '<span class="pg-dim">None</span>') + '</td>' : '') + '<td class="cc-row-go"><span class="cc-cell-acts">' + acts(i) + CC.rowMark() + '</span></td></tr>'; }).join('') + '</tbody></table></div></div>' +
-      CC.cgridHTML(THEMES.map(function (t, i) { return CC.cgridItemHTML({ box: true, href: '#identity', cls: 'cc-th-tile', attrs: ' data-th-card="' + i + '" data-name="' + esc(t.name.toLowerCase()) + '"', stageCls: 'cc-th-stage', stageAttrs: ' aria-hidden="true"', stage: picture(t), name: esc(t.name), after: acts(i) }); }), 'cc-card-grid cc-th-grid');
+      CC.cgridHTML(THEMES.map(function (t, i) { return CC.cgridItemHTML({ box: true, href: '#identity', cls: 'cc-th-tile', attrs: ' data-th-card="' + i + '" data-name="' + esc(t.name.toLowerCase()) + '"', stageCls: 'cc-th-stage', stageAttrs: ' aria-hidden="true"', stage: picture(t), name: esc(t.name), after: some(t) + acts(i) }); }), 'cc-card-grid cc-th-grid');
     Array.prototype.forEach.call(box.querySelectorAll('[data-th-more]'), function (at) {
       var t = THEMES[+at.getAttribute('data-th-more')], where = at.closest('tr') ? 'row' : 'card';
-      var end = where === 'card' && at.closest('.cc-cgrid-item').querySelector('.cc-cgrid-name .cc-cell-acts'); if (end) end.prepend(at);   // beside the arrow, at the name's end
+      var end = where === 'card' && at.closest('.cc-cgrid-item').querySelector('.cc-cgrid-name .cc-cell-acts'), n = end && at.closest('.cc-cgrid-item').querySelector(':scope > .cc-th-n'); if (end) end.prepend(at); if (n) end.prepend(n);   // beside the arrow, at the name's end
       at.replaceWith(CC.menuButton({ id: 'cc-th-' + where + '-' + at.getAttribute('data-th-more'), over: true, aria: 'More for ' + t.name, head: ['Theme', t.name], lead: MORE, cls: 'cc-th-more', menuCls: 'cc-th-menu', items: function () { return items(t); }, onChoose: function (k, btn) { act(t, k, btn); } }));
     });
     CC.pageBar(sec, { said: 'themes', list: CC.brandFilter(THEMES.map(function (t) { return [t.brand || '']; }), 'data-in') });
@@ -122,14 +134,16 @@
   // What can be done with a theme: one made here is edited, renamed and deleted, any of them starts another, and each
   // gives its tokens as files, in the formats the Tokens page gives. With the editor off, the files alone.
   var IC = function (d) { return '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; };
-  var ICONS = { edit: IC('<path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5Z"/><path d="M9 4l3 3"/>'), rename: IC('<path d="M5.5 3h5M8 3v10M5.5 13h5"/><path d="M3.5 5.5h-1v5h1M12.5 5.5h1v5h-1"/>'), like: IC('<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/>'), remove: IC('<path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 8.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L12 4.5"/>'), files: IC('<path d="M8 2.5v7.5m0 0L5 7m3 3 3-3M2.5 13.5h11"/>') };
+  var ICONS = { changes: IC('<path d="M8 2.5v6M5 5.5h6M5 12.5h6"/>'), edit: IC('<path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5Z"/><path d="M9 4l3 3"/>'), rename: IC('<path d="M5.5 3h5M8 3v10M5.5 13h5"/><path d="M3.5 5.5h-1v5h1M12.5 5.5h1v5h-1"/>'), like: IC('<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/>'), remove: IC('<path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 8.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L12 4.5"/>'), files: IC('<path d="M8 2.5v7.5m0 0L5 7m3 3 3-3M2.5 13.5h11"/>') };
   var items = function (t) {
     var files = TK.exports ? TK.exports.items(t.own ? null : t.name) : []; if (!CC.themes) return files;
-    return (t.made ? [{ key: '-edit', label: 'Edit', icon: ICONS.edit }, { key: '-rename', label: 'Rename', icon: ICONS.rename }] : []).concat([{ key: '-like', label: 'New theme from this', icon: ICONS.like }],
-      files.map(function (x) { return Object.assign({}, x, { fold: { name: 'Download tokens', icon: ICONS.files } }); }), t.made ? [{ key: '-remove', label: 'Delete', icon: ICONS.remove, tone: 'danger' }] : []);
+    return (t.src ? [{ key: '-edit', label: 'Edit', icon: ICONS.edit }, { key: '-changes', label: 'See changes', icon: ICONS.changes }] : t.made ? [{ key: '-edit', label: 'Edit', icon: ICONS.edit }, { key: '-rename', label: 'Rename', icon: ICONS.rename }] : [{ key: '-edit', label: 'Edit', icon: ICONS.edit }]).concat([{ key: '-like', label: 'New theme from this', icon: ICONS.like }],
+      files.map(function (x) { return Object.assign({}, x, { fold: { name: 'Download tokens', icon: ICONS.files } }); }), t.src ? [{ key: '-discard', label: 'Discard changes', icon: ICONS.remove, tone: 'danger' }] : t.made ? [{ key: '-remove', label: 'Delete', icon: ICONS.remove, tone: 'danger' }] : []);
   };
   var act = function (t, k, from) {
-    if (k === '-edit') return CC.themes.edit(t.made.id, from);
+    if (k === '-edit') return t.made && !t.src ? CC.themes.edit(t.made.id, from) : CC.themes.change({ key: t.src ? t.src.k : t.k, name: t.name }, from);
+    if (k === '-changes') return seeChanges(t, from);
+    if (k === '-discard') return discard(t, from);
     if (k === '-like') return like(t, from);
     if (k === '-rename') return rename(t, from);
     if (k === '-remove') return remove(t, from);
@@ -143,6 +157,35 @@
       ready: function (d) { var f = d.querySelector('input'), ok = !!f.value.trim(), say = d.querySelector('.cc-add-say'); f.setAttribute('aria-invalid', String(!ok)); say.classList.toggle('cc-add-say--error', !ok); say.textContent = ok ? '' : 'Give the theme a name.'; if (!ok) f.focus(); return ok; },
       then: function (d) { CC.themes.rename(t.made.id, d.querySelector('input').value.trim()); focusOn(t.k); } }, from);
   };
+  // The changes beside what the system says, and the patch that puts them into its code: a person applies it, never the page.
+  var seeChanges = function (t, from) {
+    var l = pending(t), f = fileFor(t, l), a = read(t.src), b = read(t), figma = home(t) === 'Figma';
+    CC.ask({ top: picture(t), title: many(l.length) + ' to ' + t.name, text: 'What you changed here and the system does not say yet. ' + (f.patch ? 'Download the patch and give it to a developer.' : 'Download the values as CSS and give them to whoever keeps the theme.'),
+      body: '<ul class="cc-th-changes">' + l.map(function (x) { return changeRow(x.v, x.on, a, b); }).join('') + '</ul><p class="cc-dialog-text">' + (l.length === 1 ? 'It clears' : 'They clear') + ' by ' + (l.length === 1 ? 'itself' : 'themselves') + ' when ' + (figma ? 'Figma' : 'the code') + ' has ' + (l.length === 1 ? 'the change' : 'them') + ' and the control center is built again.</p>',
+      yes: f.patch ? 'Download patch' : 'Download CSS', then: function () { CC.saveFile(f.name, 'text/plain', f.text); if (from && from.isConnected) from.focus(); } }, from);
+  };
+  // The file the changes go in: a patch of the theme's own stylesheet, or the values alone where the page has none to patch.
+  var fileFor = function (t, l) {
+    var sheets = CC.themes.sheets[t.src.k], sets = t.made.sets || {}, slug = t.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), a = read(t.src), ch = {}, css = {};
+    var said = function (m, v) { return (sets[m.key === 'dark' ? 'dark' : 'light'] || {})[v.var]; };
+    l.forEach(function (x) { x.on.forEach(function (m) { (css[m.key] = css[m.key] || {})[x.v.var] = said(m, x.v); }); });
+    var out = Object.keys(css).map(function (k) { var m = MODES.filter(function (y) { return y.key === k; })[0]; return (k === 'dark' && AXIS ? '[' + AXIS.attr + '="' + m.value + '"]' : ':root') + ' {\n' + Object.keys(css[k]).map(function (n) { return '  ' + n + ': ' + css[k][n] + ';\n'; }).join('') + '}\n'; }).join('');
+    if (sheets && sheets.length && window.CC_THEME_PATCH) {
+      var names = Object.keys(sheets[0].modes), base = names.filter(function (n) { return sheets[0].modes[n].sel === ':root'; })[0] || names[0], modeOf = function (k) { return names.filter(function (n) { return n.toLowerCase() === k; })[0] || (k === 'dark' ? null : base); }, sure = true;
+      Object.keys(css).forEach(function (k) { var n = modeOf(k); if (!n) { sure = false; return; } ch[n] = Object.assign(ch[n] || {}, css[k]); });
+      // A value changed in the base mode alone is what every other mode falls back to: one that says nothing of its own is given what it had.
+      if (sure && ch[base]) MODES.forEach(function (m) {
+        var n = modeOf(m.key); if (!n || n === base) return;
+        Object.keys(ch[base]).forEach(function (v) { if ((ch[n] || {})[v] == null && !sheets.some(function (s) { return s.modes[n] && s.modes[n].at[v] != null; })) (ch[n] = ch[n] || {})[v] = a[m.key][v]; });
+      });
+      var made = sure && window.CC_THEME_PATCH(sheets, ch); if (made && made.patch && !made.left.length) return { patch: true, name: slug + '.patch', text: made.patch };
+    }
+    return { patch: false, name: slug + '-changes.css', text: out };
+  };
+  var discard = function (t, from) { CC.ask({ top: picture(t), icon: ICONS.remove, title: 'Discard the changes to ' + t.name + '?', text: 'The theme goes back to what the system says.', yes: 'Discard changes', danger: true, then: function () {
+    var at = CC.themes.saved().map(function (x) { return x.id; }).indexOf(t.made.id), kept = CC.themes.saved()[at], used = html.getAttribute('data-ts-theme') === t.made.id;
+    CC.themes.remove(t.made.id); undo('Changes to ' + t.name + ' discarded', function () { CC.themes.putBack(kept, at); if (used) CC.themes.use(kept.id); });
+  } }, from); };
   var remove = function (t, from) {
     var n = changes(t).length;
     CC.ask({ top: picture(t), icon: ICONS.remove, title: 'Delete ' + t.name + '?', text: 'This removes ' + t.name + (n ? ' and the ' + n + (n === 1 ? ' token' : ' tokens') + ' it changes.' : '.'), yes: 'Delete theme', danger: true, then: function () {
@@ -176,16 +219,17 @@
     var c = CC.brandChoice; if (c) { c.select.value = t.k; c.select.dispatchEvent(new Event('change')); c.sync(); }
     location.hash = '#identity';
   };
-  // The tokens a theme changes, each with what it was and what it is, in the modes where it is another.
+  // A token changed, with what it was and what it is, in the modes given: the same change in every mode is said once, with no
+  // mode named. a and b: every token's value before and after, by mode.
+  var saidAs = function (x) { return (rgba(x) ? '<span class="cc-token-swatch" style="background:' + esc(x) + '"></span> ' : '') + esc(x || 'none'); };
+  var changeRow = function (v, on, a, b) {
+    var once = on.length === MODES.length && on.every(function (m) { return a[m.key][v.var] === a[on[0].key][v.var] && b[m.key][v.var] === b[on[0].key][v.var]; });
+    return '<li><code>' + esc(v.figma) + '</code>' + (once ? on.slice(0, 1) : on).map(function (m) { return '<span>' + (m.value && !once ? '<span class="pg-dim">' + esc(m.label) + '</span> ' : '') + saidAs(a[m.key][v.var]) + ' <span aria-hidden="true">→</span><span class="cc-hidden-text"> becomes </span> ' + saidAs(b[m.key][v.var]) + '</span>'; }).join('') + '</li>';
+  };
   var changesPanel = function (t, from) {
-    var a = read({ k: '', brand: '' }), b = read(t), said = function (x) { return (rgba(x) ? '<span class="cc-token-swatch" style="background:' + esc(x) + '"></span> ' : '') + esc(x || 'none'); };
-    var groups = {}; changes(t).forEach(function (v) { var g = v.figma.split('/')[0].replace(/[-_ ]?\d+$/, ''); (groups[g] = groups[g] || []).push(v); });
+    var a = read({ k: '', brand: '' }), b = read(t), groups = {}; changes(t).forEach(function (v) { var g = v.figma.split('/')[0].replace(/[-_ ]?\d+$/, ''); (groups[g] = groups[g] || []).push(v); });
     CC.openPanel({ id: 'cc-th-panel', key: 'theme:' + t.k, purpose: t.name, crumbs: ['Themes', t.name], title: 'Changed tokens', from: from, body: Object.keys(groups).map(function (g) {
-      return CC.panelCard(g, '<ul class="cc-th-changes">' + groups[g].map(function (v) {
-        // The same change in every mode is said once, with no mode named.
-        var on = MODES.filter(function (m) { return a[m.key][v.var] !== b[m.key][v.var]; }), once = on.length === MODES.length && on.every(function (m) { return a[m.key][v.var] === a[on[0].key][v.var] && b[m.key][v.var] === b[on[0].key][v.var]; });
-        return '<li><code>' + esc(v.figma) + '</code>' + (once ? on.slice(0, 1) : on).map(function (m) { return '<span>' + (m.value && !once ? '<span class="pg-dim">' + esc(m.label) + '</span> ' : '') + said(a[m.key][v.var]) + ' <span aria-hidden="true">→</span><span class="cc-hidden-text"> becomes </span> ' + said(b[m.key][v.var]) + '</span>'; }).join('') + '</li>';
-      }).join('') + '</ul>');
+      return CC.panelCard(g, '<ul class="cc-th-changes">' + groups[g].map(function (v) { return changeRow(v, MODES.filter(function (m) { return a[m.key][v.var] !== b[m.key][v.var]; }), a, b); }).join('') + '</ul>');
     }).join('') });
   };
   sec.addEventListener('click', function (e) {
