@@ -64,7 +64,7 @@ test('the command keeps the answer of one component, and names those it can answ
   for (const n of ['Button', 'PlayButton']) writeFileSync(join(dir, 'src', `${n}.tsx`), `export interface ${n}Props { disabled?: boolean }\nexport function ${n}({ disabled }: ${n}Props) { return <button disabled={disabled} className="btn" />; }\n`);
   writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ framework: 'react', paths: { components: 'src' } }));
   const id = stateRuleId('code', 'button', 'loading');
-  const run = (...a) => spawnSync(process.execPath, [AUDIT, '--construction', id, ...a, '--offline', '--no-publish'], { cwd: dir, encoding: 'utf8' });
+  const run = (...a) => spawnSync(process.execPath, [AUDIT, '--construction', id, ...a, '--offline', '--no-publish'], { cwd: dir, encoding: 'utf8', env: { ...process.env, CI: '' } });   // a person's own computer: a pipeline never writes the answer
   const kept = () => JSON.parse(readFileSync(join(dir, 'contract.authored.json'), 'utf8')).construction;
   const no = run('no', '--component', 'play-button');
   assert.equal(no.status, 0, no.stdout + no.stderr);
