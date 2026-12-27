@@ -35,7 +35,7 @@
   var held = {}, moreItems = function () {
     var out = []; held = {};
     var add = function (key, o, go) { held[key] = go; o.key = key; out.push(o); }, on = document.querySelector('.cc-brand-ctl [aria-selected="true"]');
-    if (THEMED.test(page())) Array.prototype.forEach.call(document.querySelectorAll('.cc-brand-ctl [role="option"]'), function (x) { add('theme:' + x.dataset.v, { label: x.textContent.trim(), fold: { name: document.querySelector('.cc-brand-ctl .cc-mode-label').textContent, icon: DROP, now: on ? on.textContent.trim() : '' } }, function () { x.click(); }); });
+    if (THEMED.test(page())) Array.prototype.forEach.call(document.querySelectorAll('.cc-brand-ctl .cc-dd-option[data-v]'), function (x) { add('theme:' + x.dataset.v, { label: x.getAttribute('aria-label') || x.textContent.trim(), fold: { name: document.querySelector('.cc-brand-ctl .cc-mode-label').textContent, icon: DROP, now: on ? on.getAttribute('aria-label') || on.textContent.trim() : '' } }, function () { x.click(); }); });
     var s = shownPage(), i = s && s.querySelector('h2 .cc-about-btn'); if (i) add('about', { label: 'About', icon: i.innerHTML }, function () { i.click(); });
     acts().forEach(function (x, n) {
       var b = x.matches('button') ? x : x.querySelector('[data-menu-open]'), said = b.getAttribute('aria-label');
