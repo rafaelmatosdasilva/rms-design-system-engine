@@ -796,21 +796,21 @@ What the engine's template shows (`control-center-data.mjs` decides it):
   uses in Figma.
 - **Activity** (view `#history`, when the code has history or a decision is recorded; an old `#changelog` or `#whats-new` link opens it): every change and
   every decision, as a table or a timeline (`?view=timeline`: the same rows on their dates, a lane a component, one for the tokens, one for the system). The table is newest first, in the card every table of the guide has (its head sticks with the card's corners). Columns: Date (the day and the time as the
-  reader's clock says it, on one line, its release under them), Source (Code, Figma, Intent layer, Contracts, Documentation, Decisions, Requests, Audit, Products, Themes, as its chips; a contract changed by a build has a person as its Author: kept in a GitLab store (`stores.contracts`), the author of the store's newest commit on its path (`lastWriterOf`); else who started the pipeline, else the GitLab account of the token (which needs `read_user`), else their git name; a scheduled build, the schedule; the kind of a decision
+  reader's clock says it, on one line, its release under them), Source (Code, Figma, Intent layer, Contracts, Documentation, Decisions, Requests, Products, Themes, as its chips; a contract changed by a build has a person as its Author: kept in a GitLab store (`stores.contracts`), the author of the store's newest commit on its path (`lastWriterOf`); else who started the pipeline, else the GitLab account of the token (which needs `read_user`), else their git name; a scheduled build, the schedule; the kind of a decision
   or note, Lesson or Comment, in its side panel), Action (Updated, Released, Decided …), Affects, Author. What changed is in the row's side panel, never a column. A row per commit to the code (the issues it names, what it says, its commit, each token value it moved, and "Released in
   v2.1.0 on …" once a release holds it, nothing before), a row per component a read of Figma changed (what changed in it), a row per commit to the intent
   layer (what it says, what it Added apart from what it Changed, each a line of pages counted by kind, component pages, other pages named while
   five or fewer and token pages, every name behind Show all; its commit; a merge or a commit that changed no file is left out; a change the engine
   sent in parts, "… (part 2 of 3)", is one row with each commit named), a row per decision (Decision, Lesson, Rule or Sign-off: what was ruled out, why) with the page it
-  is about. **Documentation:** the Markdown pages a commit wrote outside the intent layer (one that wrote only pages is no Code row). **Audit:** a check that
-  began to fail or passes again, tasks found, a difference from Figma fixed. **Products:** a version taken, a component used for the first time. **Requests:** one made, one
+  is about. **Documentation:** the Markdown pages a commit wrote outside the intent layer (one that wrote only pages is no Code row). **Products:** the versions taken, one
+  row a day with each step in its panel (Adopted the first time, Updated after it), a component used for the first time. What an audit finds is never a row. **Requests:** one made, one
   built. **Themes:** one added or removed, a value changed. What a build finds moved is kept in `values-history.json` (`value-history.mjs`), and what was there before is read back
-  (`activity-past.mjs`): up to 2,000 commits, the last 100 Figma reads in git, the audits' record, each product's own git beside the system. Contracts, themes and requests
+  (`activity-past.mjs`): up to 2,000 commits, the last 100 Figma reads in git, each product's own git beside the system. Contracts, themes and requests
   start with the first build. The rows of one moment (a read of Figma, one person's decisions of a day) share their Date, Source and Author in one cell that stays in view
   under the head as they scroll. **Author** names the person alone (who-did-it.mjs): one person under two names on the page (an account `qa.lead`
   and the `QA Lead` it signs as) by the name they sign with, a Windows sign-in without its domain. Names whose commits share one personal address are one person too, under the name they sign most
   (`same-person.mjs`; a repository's `.mailmap` is honoured, a shared or no-reply address of a service never joins anyone, no address is written to the page). It is empty
-  where nobody made the change (an audit's rows, a first read). **Affects** names the components and the tokens, five, then "N more"; its filter is Both, Components or
+  where nobody made the change (a first read). **Affects** names the components and the tokens, five, then "N more"; its filter is Both, Components or
   Tokens, each searched by name, a token by its name in the code or in Figma. The page's **Info** lists every source, one with no rows as "Nothing yet". An issue more
   than one commit names says how many ("· 3 commits"), and a click shows those alone. Chips (All, then each source that
   has rows) filter it, each with its own address (`#history?show=decisions`). **Contracts** (`contract-history.mjs`): what
