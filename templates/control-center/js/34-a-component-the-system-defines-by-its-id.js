@@ -779,7 +779,7 @@
     underTitle: underTitle,   // what sticks under a page's title measured again (00-start.js): every frame while the title eases (38)
     redraw: function () { redrawAll(); },   // every page drawn again: a module's theme applied over the brand   // the page's own marks, so a module draws them alike
     brandChoice: BRAND_CTL,   // the Theme choice: { select, set(brand), refresh(), sync() }, when the system has brands
-    products: DATA.productList || [], noFigma: !!DATA.noFigma,
+    products: DATA.productList || [], needLater: needLater, noFigma: !!DATA.noFigma,
     screens: DATA.showroom || [],
     drawScreen: function (s, box) {
       if (!s || !s.markup || typeof drawAt !== 'function') return null;

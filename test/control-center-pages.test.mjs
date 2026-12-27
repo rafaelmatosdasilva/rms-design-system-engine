@@ -8,7 +8,7 @@ import { cpSync, symlinkSync, existsSync, writeFileSync, readFileSync } from 'no
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { checkPages, pageFaultLines, SIZED } from '../lib/control-center-render.mjs';
+import { drawnAgain, checkPages, pageFaultLines, SIZED } from '../lib/control-center-render.mjs';
 import { faultLine } from '../lib/render-faults.mjs';
 import { tempDir } from './helpers.mjs';
 
@@ -209,4 +209,17 @@ test('a link of a component\'s own, drawn in a preview, is no page of the contro
   const link = (href, inside) => ({ getAttribute: () => href, closest: (q) => q.split(',').some((x) => inside.includes(x.trim())) });
   const all = [link('#status', ['nav', 'aside']), link('#c-tile', ['header']), link('#main', ['header', 'nav', '.cc-main .pg-preview'])];
   assert.deepEqual([...runInNewContext(MENU_PAGES, { document: { querySelectorAll: () => all } })], ['#status', '#c-tile']);
+});
+
+test('a code drawn otherwise is drawn once more before it is said: only what differs both times is a fault', async () => {
+  const code = (label) => ({ label, code: `<Tile size="${label}" />` }), asked = [];
+  const played = [{ page: 'c-Tile', name: 'Tile', syntax: 'jsx', needs: [], codes: [code('s'), code('m'), code('l')] }];
+  const draw = (stays) => async (by, o = {}) => { asked.push([by.Tile.map((c) => c.label), !!o.fresh]); return { cases: { Tile: by.Tile.map((c) => ({ label: c.label, markup: c.label === stays || (c.label === 'm' && !o.fresh) ? 'off' : 'ok' })) } }; };
+  const evalFor = () => async (expression) => ['s', 'm', 'l'].filter((l) => expression.includes(`["${l}","off"]`)).map((control) => ({ kind: 'code-not-as-drawn', control, was: 'a', now: 'b' }));
+  const out = [{ page: 'c-Tile', findings: [] }];
+  await drawnAgain(played, draw('l'), evalFor, out);
+  assert.deepEqual(out[0].findings.map((f) => f.control), ['l']);
+  assert.deepEqual(asked, [[['s', 'm', 'l'], false], [['m', 'l'], true]], 'only those that differed, drawn anew');
+  asked.length = 0; await drawnAgain(played, async (by) => { asked.push(1); return { cases: { Tile: by.Tile.map((c) => ({ label: c.label, markup: 'ok' })) } }; }, evalFor, out);
+  assert.equal(asked.length, 1, 'nothing differed: drawn once');
 });
