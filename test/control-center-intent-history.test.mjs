@@ -229,7 +229,7 @@ test('History filters by what a change affects', { timeout: budget(300000) }, as
     assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('.cc-about-list')`), true);
     const info = await run(`[...document.querySelectorAll('.cc-about-list > li')].map((l) => [l.querySelector('.cc-status').textContent, !!l.querySelector('.cc-about-none')])`);
     assert.deepEqual(info.map((x) => x[0]), ['Code', 'Figma', 'Intent layer', 'Contracts', 'Documentation', 'Decisions', 'Requests', 'Products', 'Themes']);
-    assert.equal(info[0][1], false, 'the code has changes'); assert.equal(info[9][1], true, 'no theme has');
+    assert.equal(info[0][1], false, 'the code has changes'); assert.equal(info.at(-1)[1], true, 'no theme has');
     assert.deepEqual(errors, []);
     close();
   } finally { c.kill(); }
