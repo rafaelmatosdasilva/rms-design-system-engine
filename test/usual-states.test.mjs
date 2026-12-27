@@ -28,3 +28,12 @@ test('in the code it is a question, a rule once the team says yes, and gone once
   assert.equal(read({ [id]: false }).rule, undefined);
   assert.equal(usualSays({ kind: 'upload', state: 'error' }), 'An upload has an error state');
 });
+
+test('in Figma the same question is asked of its properties', async () => {
+  const { grammarOf } = await import('../lib/construction-grammar.mjs');
+  const bool = { type: 'BOOLEAN' }, id = stateRuleId('figma', 'text input', 'error');
+  const read = (properties, answers = {}) => grammarOf({ props: { TextField: { properties } } }, { answers }).figma.rules.find((r) => r.id === id);
+  assert.deepEqual([read({ Disabled: bool }).status, read({ Disabled: bool }).says], ['decide', 'A text input has an error state']);
+  assert.equal(read({ State: { type: 'VARIANT', variantOptions: ['Default', 'Disabled', 'Error'] } }), undefined);
+  assert.equal(read({ Disabled: bool }, { [id]: false }), undefined);
+});
