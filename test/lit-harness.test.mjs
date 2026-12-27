@@ -349,6 +349,17 @@ export class AcmeNotice extends LitElement {
   assert.match(r.markup.Notice, /Saved/);
 });
 
+test('one whose tag another copy of its own file took first is drawn as that tag, and a class of another name never is', { skip: READY, timeout: budget(120000) }, async () => {
+  const dir = acme('lit-copies-'), at = join(dir, 'src', 'components'), put = (n, t) => writeFileSync(join(at, n), t);
+  const badge = (cls) => `import { LitElement, html } from 'lit';\nexport class ${cls} extends LitElement { render() { return html\`<b>New</b>\`; } }\nif (!customElements.get('acme-badge')) customElements.define('acme-badge', ${cls});\n`;
+  put('badge-copy.ts', badge('AcmeBadge')); put('badge.ts', badge('AcmeBadge')); put('ribbon.ts', badge('AcmeRibbon'));
+  put('shelf.ts', "import { LitElement, html } from 'lit';\nimport { customElement } from 'lit/decorators.js';\nimport './badge-copy';\n@customElement('acme-shelf')\nexport class AcmeShelf extends LitElement { render() { return html`<acme-badge></acme-badge>`; } }\n");
+  const r = await renderedLit(dir, CFG, ['Shelf', 'Badge', 'Ribbon'], { locate: (n) => join(at, `${n.toLowerCase()}.ts`), max: 2, playground: { max: 0 } });
+  assert.deepEqual(r.failed, [], r.why);
+  assert.match(r.markup.Badge, /^<acme-badge[\s\S]*New/);
+  assert.match(r.markup.Ribbon, /^<dse-ribbon-\d+[\s\S]*New/);
+});
+
 test('a part that stops without its whole is drawn inside it, and a class others are built from is no component', { skip: READY, timeout: budget(120000) }, async () => {
   const dir = acme('lit-parts-'), at = join(dir, 'src', 'components'), put = (n, t) => writeFileSync(join(at, n), t);
   put('layer.ts', "import { LitElement } from 'lit';\nexport abstract class Layer extends LitElement { up = false; }\n");

@@ -76,6 +76,14 @@ test('a time a component shows, and the made-up address of a mask, are no differ
   assert.deepEqual(alike, [true, true, true, false]);
 });
 
+test('which day is today, and a name made anew in each drawing, are no difference', chrome, async () => {
+  const alike = await inPage(`(() => {${READERS}
+    const one = (a, b) => words(parsed(a)).join('') === words(parsed(b)).join('');
+    return [one('<b class="day today" aria-current="date">26</b>', '<b class="day">26</b>'), one('<b class="acme-day acme-day--today">26</b>', '<b class="acme-day">26</b>'),
+      one('<i value="__pick_njyxlg0y00g">x</i>', '<i value="__pick_wdw67465i4n">x</i>'), one('<i value="room_one">x</i>', '<i value="room_two">x</i>'), one('<b aria-current="page">26</b>', '<b>26</b>')]; })()`);
+  assert.deepEqual(alike, [true, true, true, false, false]);
+});
+
 test('the code of one choice gives what its own case was given, and a mix drawn as set wins over it', () => {
   const src = between('var low = function', '// The classes and data attributes the system');
   const { callCode } = new Function(src + 'return { callCode };')();
