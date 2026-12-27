@@ -524,7 +524,8 @@ The CSS naming is found by trying each way on your tokens, a group word Figma's 
 The capture keeps Figma's values as Figma resolves them.
 
 - A token that points at a library's token is followed into the library. One whose target was deleted is reported as a broken alias.
-- A colour with its own opacity keeps its alpha wherever it sits.
+- A colour with its own opacity keeps its alpha wherever it sits. The opacity may be a number or a variable, the file's own or a library's, read in each mode.
+- A value Figma gave nothing readable for is refused by name, and the snapshot before it stays.
 - A duration is kept in ms. A number token is read as seconds below 10 (0.3 is 300ms) and as ms from 10 up. A number that is not a duration (a scale, a spring's stiffness) stays a number.
 - Each text style is kept under its full name, so `xl/regular` and `m/regular` stay two styles, in Figma's order, with its family.
 - A text style field bound to a token takes the token's value in the mode your code's root shows (the mode `ds-config.json` sets on `root`). The value Figma keeps on the style is only the mode it last drew. The style records which variable each field binds (`vars`).

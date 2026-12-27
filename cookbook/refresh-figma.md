@@ -93,7 +93,7 @@ for (const col of collections) {
   }
 }
 // A token may alias a variable from a library: read each alias target the file does not hold, so it resolves (one that cannot be read stays a broken alias).
-const tried={};for(let added=1;added;){added=0;for(const v of Object.values(idToVar))for(const val of Object.values(v.valuesByMode)){const a=val?.type==='VARIABLE_ALIAS'?val:val?.color?.type==='VARIABLE_ALIAS'?val.color:null;if(!a||idToVar[a.id]||tried[a.id])continue;tried[a.id]=1;const t=await figma.variables.getVariableByIdAsync(a.id);if(t){idToVar[a.id]=t;added++;}}}
+const tried={};for(let added=1;added;){added=0;for(const v of Object.values(idToVar))for(const val of Object.values(v.valuesByMode))for(const a of [val,val?.color,val?.opacity]){if(a?.type!=='VARIABLE_ALIAS'||idToVar[a.id]||tried[a.id])continue;tried[a.id]=1;const t=await figma.variables.getVariableByIdAsync(a.id);if(t){idToVar[a.id]=t;added++;}}}
 const COLOR_COLLECTION  = 'Theme';       // figma.colorCollection from ds-config.json
 const SIZING_COLLECTION = 'Sizing';      // figma.sizingCollection (or null)
 const PRIMITIVE_PREFIX  = 'primitives/'; // figma.primitivePrefix
@@ -110,9 +110,10 @@ const sizingCols = collections.some(c => c.name === SIZING_COLLECTION) ? collect
 const modeName = {}; for (const c of collections) for (const m of c.modes) modeName[m.modeId] = m.name;
 const brokenAliases = [];
 for (const v of Object.values(idToVar)) for (const [modeId, val] of Object.entries(v.valuesByMode)) {
-  const a = val?.type === 'VARIABLE_ALIAS' ? val : val?.color?.type === 'VARIABLE_ALIAS' ? val.color : null;
-  if (!a || idToVar[a.id] || await figma.variables.getVariableByIdAsync(a.id)) continue;
-  brokenAliases.push({ name: v.name, mode: modeName[modeId] ?? modeId, target: a.id });
+  for (const a of [val, val?.color, val?.opacity]) {
+    if (a?.type !== 'VARIABLE_ALIAS' || idToVar[a.id] || await figma.variables.getVariableByIdAsync(a.id)) continue;
+    brokenAliases.push({ name: v.name, mode: modeName[modeId] ?? modeId, target: a.id });
+  }
 }
 return {
   colorCollection: col.name,
@@ -158,10 +159,12 @@ for(const col of collections){for(const id of col.variableIds){const v=await fig
 const styles=await figma.getLocalTextStylesAsync();
 for(const st of styles)for(const a of Object.values(st.boundVariables||{}))for(const x of [].concat(a)){if(x?.id&&!idToVar[x.id]){const t=await figma.variables.getVariableByIdAsync(x.id);if(t)idToVar[x.id]=t;}}
 // A token may alias a variable from a library: read each alias target the file does not hold, so it resolves (one that cannot be read stays a broken alias).
-const tried={};for(let added=1;added;){added=0;for(const v of Object.values(idToVar))for(const val of Object.values(v.valuesByMode)){const a=val?.type==='VARIABLE_ALIAS'?val:val?.color?.type==='VARIABLE_ALIAS'?val.color:null;if(!a||idToVar[a.id]||tried[a.id])continue;tried[a.id]=1;const t=await figma.variables.getVariableByIdAsync(a.id);if(t){idToVar[a.id]=t;added++;}}}
+const tried={};for(let added=1;added;){added=0;for(const v of Object.values(idToVar))for(const val of Object.values(v.valuesByMode))for(const a of [val,val?.color,val?.opacity]){if(a?.type!=='VARIABLE_ALIAS'||idToVar[a.id]||tried[a.id])continue;tried[a.id]=1;const t=await figma.variables.getVariableByIdAsync(a.id);if(t){idToVar[a.id]=t;added++;}}}
+// A colour's own opacity, 0 to 100: a number, or a variable followed in the mode being read (none given: drawn whole). null: it cannot be read.
+function opacityOf(x,modeId,d=0){if(x===undefined||x===null)return 100;if(typeof x==='number')return Math.max(0,Math.min(100,x));const v=x.type==='VARIABLE_ALIAS'&&d<=10?idToVar[x.id]:null;const y=v?v.valuesByMode[modeId]??Object.values(v.valuesByMode)[0]:null;return y===undefined||y===null?null:opacityOf(y,modeId,d+1);}
 function resolve(varId,modeId,d=0){if(d>10)return null;const v=idToVar[varId];if(!v)return null;const val=v.valuesByMode[modeId]??Object.values(v.valuesByMode)[0];if(!val)return null;if(val?.type==='VARIABLE_ALIAS')return resolve(val.id,modeId,d+1);if('r'in val)return toHex(val);
-// A colour with its own opacity ({ color: <alias or rgb>, opacity: 88 }): the colour, its alpha times that opacity.
-if(val.color){const base=val.color.type==='VARIABLE_ALIAS'?resolve(val.color.id,modeId,d+1):('r'in val.color?toHex(val.color):null);if(!base)return null;const op=(val.opacity??100)/100;const a0=base.length>7?parseInt(base.slice(7,9),16)/255:1;const a=Math.round(a0*op*255);return a>=255?base.slice(0,7):base.slice(0,7)+a.toString(16).padStart(2,'0');}return null;}
+// A colour with its own opacity ({ color: <alias or rgb>, opacity: 88 or <alias> }): the colour, its alpha times that opacity.
+if(val.color){const base=val.color.type==='VARIABLE_ALIAS'?resolve(val.color.id,modeId,d+1):('r'in val.color?toHex(val.color):null);if(!base)return null;const o=opacityOf(val.opacity,modeId);if(o===null)return null;const op=o/100;const a0=base.length>7?parseInt(base.slice(7,9),16)/255:1;const a=Math.round(a0*op*255);return a>=255?base.slice(0,7):base.slice(0,7)+a.toString(16).padStart(2,'0');}return null;}
 function aliasChain(varId,modeId,d=0){if(d>10)return[];const v=idToVar[varId];if(!v)return[];const val=v.valuesByMode[modeId]??Object.values(v.valuesByMode)[0];if(!val||typeof val!=='object'||val.type!=='VARIABLE_ALIAS')return[];const a=idToVar[val.id];if(!a)return[];return[a.name,...aliasChain(val.id,modeId,d+1)];}
 // Fill from ds-config.json:
 let COLOR_COLLECTION='Theme'; const SIZING_COLLECTION='Sizing'; const PRIMITIVE_PREFIX='primitives/';
@@ -254,10 +257,12 @@ const collections=await figma.variables.getLocalVariableCollectionsAsync();
 const idToVar={};
 for(const col of collections){for(const id of col.variableIds){const v=await figma.variables.getVariableByIdAsync(id);if(v)idToVar[id]=v;}}
 // A token may alias a variable from a library: read each alias target the file does not hold, so it resolves (one that cannot be read stays a broken alias).
-const tried={};for(let added=1;added;){added=0;for(const v of Object.values(idToVar))for(const val of Object.values(v.valuesByMode)){const a=val?.type==='VARIABLE_ALIAS'?val:val?.color?.type==='VARIABLE_ALIAS'?val.color:null;if(!a||idToVar[a.id]||tried[a.id])continue;tried[a.id]=1;const t=await figma.variables.getVariableByIdAsync(a.id);if(t){idToVar[a.id]=t;added++;}}}
+const tried={};for(let added=1;added;){added=0;for(const v of Object.values(idToVar))for(const val of Object.values(v.valuesByMode))for(const a of [val,val?.color,val?.opacity]){if(a?.type!=='VARIABLE_ALIAS'||idToVar[a.id]||tried[a.id])continue;tried[a.id]=1;const t=await figma.variables.getVariableByIdAsync(a.id);if(t){idToVar[a.id]=t;added++;}}}
+// A colour's own opacity, 0 to 100: a number, or a variable followed in the mode being read (none given: drawn whole). null: it cannot be read.
+function opacityOf(x,modeId,d=0){if(x===undefined||x===null)return 100;if(typeof x==='number')return Math.max(0,Math.min(100,x));const v=x.type==='VARIABLE_ALIAS'&&d<=10?idToVar[x.id]:null;const y=v?v.valuesByMode[modeId]??Object.values(v.valuesByMode)[0]:null;return y===undefined||y===null?null:opacityOf(y,modeId,d+1);}
 function resolve(varId,modeId,d=0){if(d>10)return null;const v=idToVar[varId];if(!v)return null;const val=v.valuesByMode[modeId]??Object.values(v.valuesByMode)[0];if(!val)return null;if(val?.type==='VARIABLE_ALIAS')return resolve(val.id,modeId,d+1);if('r'in val)return toHex(val);
-// A colour with its own opacity ({ color: <alias or rgb>, opacity: 88 }): the colour, its alpha times that opacity.
-if(val.color){const base=val.color.type==='VARIABLE_ALIAS'?resolve(val.color.id,modeId,d+1):('r'in val.color?toHex(val.color):null);if(!base)return null;const op=(val.opacity??100)/100;const a0=base.length>7?parseInt(base.slice(7,9),16)/255:1;const a=Math.round(a0*op*255);return a>=255?base.slice(0,7):base.slice(0,7)+a.toString(16).padStart(2,'0');}return null;}
+// A colour with its own opacity ({ color: <alias or rgb>, opacity: 88 or <alias> }): the colour, its alpha times that opacity.
+if(val.color){const base=val.color.type==='VARIABLE_ALIAS'?resolve(val.color.id,modeId,d+1):('r'in val.color?toHex(val.color):null);if(!base)return null;const o=opacityOf(val.opacity,modeId);if(o===null)return null;const op=o/100;const a0=base.length>7?parseInt(base.slice(7,9),16)/255:1;const a=Math.round(a0*op*255);return a>=255?base.slice(0,7):base.slice(0,7)+a.toString(16).padStart(2,'0');}return null;}
 // Fill from ds-config.json:
 let COLOR_COLLECTION='Theme'; const PRIMITIVE_PREFIX='primitives/';
 let MODES=[{name:'Light',snapshotKey:'light'},{name:'Dark',snapshotKey:'dark'}];
@@ -313,14 +318,16 @@ for(const col of collections){for(const id of col.variableIds){const v=await fig
 const styles=await figma.getLocalTextStylesAsync();
 for(const st of styles)for(const a of Object.values(st.boundVariables||{}))for(const x of [].concat(a)){if(x?.id&&!idToVar[x.id]){const t=await figma.variables.getVariableByIdAsync(x.id);if(t)idToVar[x.id]=t;}}
 // A token may alias a variable from a library: read each alias target the file does not hold, so it resolves (one that cannot be read stays a broken alias).
-const tried={};for(let added=1;added;){added=0;for(const v of Object.values(idToVar))for(const val of Object.values(v.valuesByMode)){const a=val?.type==='VARIABLE_ALIAS'?val:val?.color?.type==='VARIABLE_ALIAS'?val.color:null;if(!a||idToVar[a.id]||tried[a.id])continue;tried[a.id]=1;const t=await figma.variables.getVariableByIdAsync(a.id);if(t){idToVar[a.id]=t;added++;}}}
+const tried={};for(let added=1;added;){added=0;for(const v of Object.values(idToVar))for(const val of Object.values(v.valuesByMode))for(const a of [val,val?.color,val?.opacity]){if(a?.type!=='VARIABLE_ALIAS'||idToVar[a.id]||tried[a.id])continue;tried[a.id]=1;const t=await figma.variables.getVariableByIdAsync(a.id);if(t){idToVar[a.id]=t;added++;}}}
 const SIZING_COLLECTION='Sizing'; let COLOR_COLLECTION='Theme'; const PRIMITIVE_PREFIX='primitives/'; // fill from ds-config.json
 let MODES=[{name:'Light',snapshotKey:'light'},{name:'Dark',snapshotKey:'dark'}]; // from figma.modes
 const col=collections.find(c=>c.name===COLOR_COLLECTION)??collections.find(c=>c.modes.length>1&&c.variableIds.some(id=>idToVar[id]?.resolvedType==='COLOR'))??collections.find(c=>c.variableIds.some(id=>idToVar[id]?.resolvedType==='COLOR'));COLOR_COLLECTION=col.name; // the configured one, else the one that holds the colours (a first capture)
 if(!MODES.some(m=>col.modes.some(fm=>fm.name===m.name)))MODES=col.modes.map(fm=>({name:fm.name,snapshotKey:fm.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')})); // none configured is in the file: its own
 function toHex(c){const h=[c.r,c.g,c.b].map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join('');const a=c.a===undefined?1:c.a;return '#'+h+(a>=1?'':Math.round(a*255).toString(16).padStart(2,'0'));}
+// A colour's own opacity, 0 to 100: a number, or a variable followed in the mode being read (none given: drawn whole). null: it cannot be read.
+function opacityOf(x,modeId,d=0){if(x===undefined||x===null)return 100;if(typeof x==='number')return Math.max(0,Math.min(100,x));const v=x.type==='VARIABLE_ALIAS'&&d<=10?idToVar[x.id]:null;const y=v?v.valuesByMode[modeId]??Object.values(v.valuesByMode)[0]:null;return y===undefined||y===null?null:opacityOf(y,modeId,d+1);}
 function resolve(varId,modeId,d=0){if(d>10)return null;const v=idToVar[varId];if(!v)return null;const val=v.valuesByMode[modeId]??Object.values(v.valuesByMode)[0];if(!val)return null;if(val?.type==='VARIABLE_ALIAS')return resolve(val.id,modeId,d+1);if('r'in val)return toHex(val);
-if(val.color){const base=val.color.type==='VARIABLE_ALIAS'?resolve(val.color.id,modeId,d+1):('r'in val.color?toHex(val.color):null);if(!base)return null;const op=(val.opacity??100)/100;const a0=base.length>7?parseInt(base.slice(7,9),16)/255:1;const a=Math.round(a0*op*255);return a>=255?base.slice(0,7):base.slice(0,7)+a.toString(16).padStart(2,'0');}return null;}
+if(val.color){const base=val.color.type==='VARIABLE_ALIAS'?resolve(val.color.id,modeId,d+1):('r'in val.color?toHex(val.color):null);if(!base)return null;const o=opacityOf(val.opacity,modeId);if(o===null)return null;const op=o/100;const a0=base.length>7?parseInt(base.slice(7,9),16)/255:1;const a=Math.round(a0*op*255);return a>=255?base.slice(0,7):base.slice(0,7)+a.toString(16).padStart(2,'0');}return null;}
 // A number is a length (px), except a variable for a unitless property: a weight or an opacity (its scopes say so, or a
 // text style binds it as its weight, through any alias).
 const UNITLESS=['FONT_WEIGHT','OPACITY','FONT_VARIATIONS'],weightIds=new Set();
@@ -426,7 +433,7 @@ const collections=await figma.variables.getLocalVariableCollectionsAsync();
 const idToVar={};
 for(const col of collections){for(const id of col.variableIds){const v=await figma.variables.getVariableByIdAsync(id);if(v)idToVar[id]=v;}}
 // A token may alias a variable from a library: read each alias target the file does not hold, so it resolves (one that cannot be read stays a broken alias).
-const tried={};for(let added=1;added;){added=0;for(const v of Object.values(idToVar))for(const val of Object.values(v.valuesByMode)){const a=val?.type==='VARIABLE_ALIAS'?val:val?.color?.type==='VARIABLE_ALIAS'?val.color:null;if(!a||idToVar[a.id]||tried[a.id])continue;tried[a.id]=1;const t=await figma.variables.getVariableByIdAsync(a.id);if(t){idToVar[a.id]=t;added++;}}}
+const tried={};for(let added=1;added;){added=0;for(const v of Object.values(idToVar))for(const val of Object.values(v.valuesByMode))for(const a of [val,val?.color,val?.opacity]){if(a?.type!=='VARIABLE_ALIAS'||idToVar[a.id]||tried[a.id])continue;tried[a.id]=1;const t=await figma.variables.getVariableByIdAsync(a.id);if(t){idToVar[a.id]=t;added++;}}}
 // Motion - the Motion collection's variables → CSS-comparable strings: TIMING (Figma's duration type, in seconds),
 // FLOAT (a duration without a unit: see ms() below), EASING (a curve) or STRING (an easing such as
 // "cubic-bezier(0.4, 0, 0.2, 1)" or "ease-out"). The gate compares 200ms = 0.2s and a keyword easing = its curve.
