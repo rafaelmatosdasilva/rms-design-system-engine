@@ -53,6 +53,10 @@ test('the states a page owes: empty for a list, error for input, and what the gu
 test('what does not fit is one line per part, with the widths and states it happens at, and whether only longer words cause it', () => {
   assert.deepEqual(screenWidths([]).map((w) => w.px), [375, 768, 1280]);
   assert.deepEqual(screenWidths([{ name: 'Desktop', px: 1440 }, { name: 'Mobile', px: 360 }]).map((w) => w.name), ['Mobile', 'Desktop']);
+  const at = (...px) => screenWidths(px.map((x) => ({ label: `w${x}`, px: x }))).map((w) => `${w.name} ${w.px}`);
+  assert.deepEqual(at(320, 672, 1056, 1312, 1584), ['w320 320', 'w672 672', 'w1056 1056', 'w1312 1312', 'w1584 1584'], "a system's own, every one");
+  assert.deepEqual(at(640, 768), ['Phone 375', 'w640 640', 'w768 768', 'Desktop 1280'], 'and a screen narrower than its first, and wider than its last');
+  assert.deepEqual(at(360, 767, 768, 1280), ['w360 360', 'w768 768', 'w1280 1280'], 'one line written from both sides is one width');
   const runs = [
     { state: 'default', width: 'Phone', longer: false, issues: [{ kind: 'wide', path: '0.3', component: 'button', text: 'Apply', over: 40 }] },
     { state: 'default', width: 'Phone', longer: true, issues: [{ kind: 'wide', path: '0.3', component: 'button', text: 'Apply', over: 90 }, { kind: 'wraps', path: '0.1', component: 'chip', text: 'Email' }] },
