@@ -81,16 +81,22 @@
     if (RULE_PARTS) RULE_PARTS.set(r, { text: r.selectorText, parts: parts });
     return parts;
   }
-  // value(rule): what the rule sets for the property asked about. Asked first, since most rules set nothing for it and
-  // matching each of them against the element is what takes the time. → [{ rule, value, sp }]
-  function rulesOn(el, value) {
+  // The rules of a list that set a property, each with what it sets, worked out once for each property: most set nothing
+  // for it, and asking every rule again for every element made a large library's page twice as slow to draw.
+  var SETS = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function setters(rules, prop, value) {
+    var by = SETS && SETS.get(rules); if (!by) { by = {}; if (SETS) SETS.set(rules, by); }
+    return by[prop] || (by[prop] = rules.map(function (r) { return { rule: r, value: value(r) }; }).filter(function (x) { return x.value; }));
+  }
+  // value(rule): what the rule sets for the property asked about. → [{ rule, value, sp }]
+  function rulesOn(el, prop, value) {
     var out = [], root = el.getRootNode ? el.getRootNode() : document, host = root.host;
     var fits = function (e, sel) { try { return e.matches(sel); } catch (x) { return false; } };
-    rootRules(root).forEach(function (r) { var v = value(r); if (!v) return; ruleParts(r).forEach(function (p) {
+    setters(rootRules(root), prop, value).forEach(function (x) { var r = x.rule, v = x.value; ruleParts(r).forEach(function (p) {
       var h = host && p.host;
       if (h ? h.rest && (!h.asks || fits(host, h.asks)) && fits(el, h.rest) : fits(el, p.sel)) out.push({ rule: r, value: v, sp: p.sp });
     }); });
-    if (el.shadowRoot) rootRules(el.shadowRoot).forEach(function (r) { var v = value(r); if (!v) return; ruleParts(r).forEach(function (p) {
+    if (el.shadowRoot) setters(rootRules(el.shadowRoot), prop, value).forEach(function (x) { var r = x.rule, v = x.value; ruleParts(r).forEach(function (p) {
       var h = p.host; if (h && !h.rest && (!h.asks || fits(el, h.asks))) out.push({ rule: r, value: v, sp: p.sp - 5e5 });
     }); });
     return out;
@@ -99,21 +105,29 @@
   function drawnParent(el) { return el.assignedSlot || el.parentElement || (el.parentNode && el.parentNode.host) || null; }
   function onStage(el) { for (var k = el; k; k = k.parentNode || k.host) if (k.classList && k.classList.contains('pg-preview')) return true; return false; }
   function specificity(sel) {
-    var bare = sel.replace(/:(?:where)\([^)]*\)/g, '');
-    var a = (bare.match(/#[\w-]+/g) || []).length, b = (bare.match(/\.[\w-]+|\[[^\]]+\]|:(?!:)[\w-]+/g) || []).length, c = (bare.replace(/\[[^\]]*\]|\([^)]*\)/g, '').match(/(^|[\s>+~])[a-z][\w-]*/gi) || []).length;
+    // :not(), :is() and :has() weigh what is inside them, never themselves as well.
+    var bare = sel.replace(/:(?:where)\([^)]*\)/g, '').replace(/:(?:not|is|has)\(/g, '(');
+    var a = (bare.match(/#[\w-]+/g) || []).length, b = (bare.match(/\.[\w-]+|\[[^\]]+\]|:(?!:)[\w-]+/g) || []).length, c = (bare.replace(/\[[^\]]*\]|:[\w-]+\([^)]*\)/g, '').match(/(^|[\s>+~(])[a-z][\w-]*/gi) || []).length;
     return a * 10000 + b * 100 + c;
   }
   // The names a property goes by in a rule: its own side said by the flow of the text (border-block-start), then the
   // shorthands that hold it.
-  var SHORT = { 'background-color': ['background'], 'border-top-color': ['border-block-start', 'border-block', 'border-color', 'border-top', 'border'],
-    'padding-top': ['padding-block-start', 'padding-block', 'padding'], 'padding-right': ['padding-inline-end', 'padding-inline', 'padding'], 'padding-bottom': ['padding-block-end', 'padding-block', 'padding'], 'padding-left': ['padding-inline-start', 'padding-inline', 'padding'],
-    'border-top-left-radius': ['border-start-start-radius', 'border-radius'], 'border-top-right-radius': ['border-start-end-radius', 'border-radius'], 'border-bottom-right-radius': ['border-end-end-radius', 'border-radius'], 'border-bottom-left-radius': ['border-end-start-radius', 'border-radius'], 'row-gap': ['gap'], 'column-gap': ['gap'] };
+  var SHORT = { 'background-color': ['background'], 'border-top-color': ['border-color', 'border-top', 'border'], 'padding-top': ['padding'], 'padding-right': ['padding'], 'padding-bottom': ['padding'], 'padding-left': ['padding'], 'border-top-left-radius': ['border-radius'], 'border-top-right-radius': ['border-radius'], 'border-bottom-right-radius': ['border-radius'], 'border-bottom-left-radius': ['border-radius'], 'row-gap': ['gap'], 'column-gap': ['gap'] };
+  // The same sides named by the way the text runs (padding-inline, border-block-start), as a page read left to right has them.
+  var FLOWS = { 'top-left': 'start-start', 'top-right': 'start-end', 'bottom-right': 'end-end', 'bottom-left': 'end-start', top: 'block-start', bottom: 'block-end', left: 'inline-start', right: 'inline-end' };
+  function logical(prop) {
+    var side = Object.keys(FLOWS).find(function (k) { return prop.indexOf('-' + k) > 0; }); if (!side) return [];
+    var own = prop.replace(side, FLOWS[side]), out = [own], axis = FLOWS[side].split('-')[0];
+    if (/^padding/.test(prop)) out.push('padding-' + axis);
+    if (/^border.*color$/.test(prop)) out.push('border-' + axis + '-color', 'border-' + FLOWS[side], 'border-' + axis);
+    return out;
+  }
   var INHERITS = /^(color|font-size|font-weight|line-height|letter-spacing|fill|stroke)$/;
   // A shorthand gives each side, corner or axis its own value by position (padding: var(--a) var(--b) gives the top and
   // bottom --a, the sides --b): the part this property takes, never the first variable of the whole.
   var SIDE_AT = { 'padding-top': 0, 'padding-right': 1, 'padding-bottom': 2, 'padding-left': 3, 'border-top-left-radius': 0, 'border-top-right-radius': 1, 'border-bottom-right-radius': 2, 'border-bottom-left-radius': 3, 'row-gap': 0, 'column-gap': 1 };
   function sidePart(value, prop, from) {
-    var at = SIDE_AT[prop]; if (at == null || !/^(padding|padding-block|padding-inline|border-radius|gap)$/.test(from)) return value;
+    var axis = /^padding-(block|inline)$/.test(from), at = axis ? (/top|left/.test(prop) ? 0 : 1) : SIDE_AT[prop]; if (at == null || !axis && !/^(padding|border-radius|gap)$/.test(from)) return value;
     var parts = [], depth = 0, cur = '';
     String(value).split('/')[0].trim().split('').forEach(function (ch) {
       if (ch === '(') depth++; if (ch === ')') depth--;
@@ -123,9 +137,25 @@
     var n = parts.length; if (!n) return value;
     // One value is every side; two are top and bottom, then the sides; three add the bottom; four go round.
     var i = n === 1 ? 0 : at === 3 ? (n > 3 ? 3 : 1) : at === 2 ? (n > 2 ? 2 : 0) : at === 1 ? 1 : 0;
-    if (from === 'gap') i = n > 1 ? at : 0;
-    if (/^padding-(block|inline)$/.test(from)) i = n > 1 && (at === 1 || at === 2) ? 1 : 0;   // its start, then its end
+    if (from === 'gap' || axis) i = n > 1 ? at : 0;
     return parts[i];
+  }
+  // The variable a value is drawn from: the first it names that holds something, since one never given a value leaves its
+  // place to the one behind it (var(--tile-own, var(--tile-line))).
+  function varIn(el, value) {
+    var names = (String(value).match(/var\(\s*--[\w-]+/g) || []).map(function (x) { return x.replace(/^var\(\s*/, ''); });
+    if (names.length < 2) return names[0] || '';
+    return /^[^,]*,\s*var\(/.test(String(value).slice(String(value).indexOf('var('))) ? names.find(function (n) { return resolvedVar(el, n); }) || names[0] : names[0];
+  }
+  // A line written whole (border: var(--line-width) solid var(--line-colour)) names its width first: the variable a colour
+  // is drawn from is the one that holds a colour.
+  function inkIn(el, value, prop) {
+    if (/color$/.test(prop)) {
+      var names = (String(value).match(/var\(\s*--[\w-]+/g) || []).map(function (x) { return x.replace(/^var\(\s*/, ''); });
+      var many = names.length && !/^\s*var\(\s*--[\w-]+\s*,/.test(value) && /\)\s+\S|\S\s+var\(/.test(value) && !/^\s*[\w-]+\((?!\s*--)/.test(value);
+      if (many) return names.filter(function (x) { return toRGBA(resolvedVar(el, x)); })[0] || (names.every(function (x) { return resolvedVar(el, x); }) ? '' : varIn(el, value));   // a width alone names no colour
+    }
+    return varIn(el, value);
   }
   // → the variable's name; '' when a rule sets it with a value of its own (no token), or, inside a preview, when nothing
   // of the component sets it; null when nothing says.
@@ -137,26 +167,42 @@
       // Its inline style first, then the rules, then its own attribute (an SVG's fill="var(--icon-color)"), as a browser
       // weighs them.
       var own = (at.style && at.style.getPropertyValue(prop)) || '';
-      if (/var\(/.test(own)) return /var\(\s*(--[\w-]+)/.exec(own)[1];
-      var best = null, bestSp = -Infinity;
-      rulesOn(at, function (r) {
-        var v = r.style.getPropertyValue(prop); (SHORT[prop] || []).forEach(function (sp) { if (!v) { v = r.style.getPropertyValue(sp); if (v) v = sidePart(v, prop, sp); } });
+      var theirs = function (n) { return inPreview && /^--cc-/.test(n) ? '' : n; };   // the page's own variable is none of the component's
+      if (/var\(/.test(own)) return theirs(inkIn(at, own, prop));
+      var flow = logical(prop), short = SHORT[prop] || [], best = null, bestSp = -Infinity;
+      rulesOn(at, prop, function (r) {
+        var said = flow.length ? Array.prototype.slice.call(r.style) : [];
+        var at0 = said.lastIndexOf(flow[0]), at1 = said.lastIndexOf(prop), others = at1 > at0 && at0 >= 0 ? short.concat(flow) : flow.concat(short);
+        var v = at0 > at1 ? '' : r.style.getPropertyValue(prop); others.forEach(function (sp) { if (!v) { v = r.style.getPropertyValue(sp); if (v) v = sidePart(v, prop, sp); } });
+        if (!v) return;
         return v;
       }).forEach(function (hit) {
         var sp = hit.sp + (hit.rule.style.getPropertyPriority(prop) ? 1e6 : 0); if (sp >= bestSp) { bestSp = sp; best = hit.value; }
       });
       if (!best && at.getAttribute && at.getAttribute(prop)) best = at.getAttribute(prop);
-      // The page's own variable (--cc-text) is none of the component's: a colour it takes from the page around it is set by nothing of its own.
-      // A shorthand of several (border: var(--line) solid var(--colour)): the one that holds what this property is.
-      var several = best && /colou?r|^(fill|stroke)$/.test(prop) ? (best.match(/var\(\s*--[\w-]+/g) || []) : [];
-      if (several.length > 1) { var isColour = several.map(function (x) { return x.replace(/^var\(\s*/, ''); }).find(function (n) { return toRGBA(resolvedVar(at, n)); }); if (isColour) best = 'var(' + isColour + ')'; }
-      if (best) { var m = /var\(\s*(--[\w-]+)/.exec(best); return m ? (inPreview && /^--cc-/.test(m[1]) ? '' : m[1]) : (/^(inherit|currentcolor)$/i.test(best.trim()) && INHERITS.test(prop) ? declaredVar(drawnParent(at), /^(fill|stroke)$/.test(prop) && /currentcolor/i.test(best) ? 'color' : prop) : (/^currentcolor$/i.test(best.trim()) || (/^border/.test(prop) && /color/.test(prop) && /\bcurrentcolor\b/i.test(best))) ? declaredVar(at, 'color') : ''); }
+      if (best) { var m = inkIn(at, best, prop); return m ? theirs(m) : (/^(inherit|currentcolor)$/i.test(best.trim()) && INHERITS.test(prop) ? declaredVar(drawnParent(at), /^(fill|stroke)$/.test(prop) && /currentcolor/i.test(best) ? 'color' : prop) : /^currentcolor$/i.test(best.trim()) || /^border.*color/.test(prop) && /\bcurrentcolor\b/i.test(best) ? declaredVar(at, 'color') : ''); }
       if (at.classList && at.classList.contains('pg-preview')) return '';   // never past the stage: the page's own text is not the component's
     }
     return inPreview ? '' : null;
   }
   // Which of its properties the value is, for a value the inspector was given alone.
   var PROPS_OF = { color: ['color', 'background-color', 'border-top-color', 'fill', 'stroke'], pad: ['padding-top', 'padding-right', 'padding-bottom', 'padding-left'], radius: ['border-top-left-radius', 'border-top-right-radius', 'border-bottom-right-radius', 'border-bottom-left-radius'], gap: ['row-gap', 'column-gap'] };
+  // Whether a variable the page gives no value draws a property of this element: given one, the property follows.
+  function moves(el, name, prop, on) {
+    var st = (on || el).style; if (!st) return false;
+    var was = st.getPropertyValue(name), how = st.getPropertyPriority(name), tr = st.transition, cs = getComputedStyle(el);
+    st.transition = 'none'; var before = cs.getPropertyValue(prop);
+    st.setProperty(name, /color|fill|stroke/.test(prop) ? 'rgb(1, 2, 3)' : '137px'); var after = cs.getPropertyValue(prop);
+    if (was) st.setProperty(name, was, how); else st.removeProperty(name);
+    cs.getPropertyValue(prop); st.transition = tr; if (!(on || el).getAttribute('style')) (on || el).removeAttribute('style');
+    return after !== before;
+  }
+  // The same for a property the element may take from round it (a line height set on the button its label is in): given
+  // to the whole drawing, so the element that reads the variable has it whichever it is.
+  function movesIn(el, name, prop) {
+    var top = el; for (var at = drawnParent(el); at && !(at.classList && at.classList.contains('pg-preview')) && onStage(at); at = drawnParent(at)) top = at;
+    return moves(el, name, prop, top);
+  }
   // prop: the property the row is of, asked first: a border and a fill of one colour may each have a token of its own.
   function tokenName(el, value, cat, compName, prop) {
     if (!value || value === 'none' || value === 'normal' || value === '0px' || value === '0') return null;
@@ -165,9 +211,11 @@
     if (el && el.nodeType === 1) {
       var ecs = getComputedStyle(el);
       var props = (prop ? [prop] : []).concat((PROPS_OF[cat] || []).filter(function (p) { return p !== prop; })).filter(function (p) { return norm(ecs.getPropertyValue(p), cat) === target; });
+      // One the page gives no value is drawn by what its rule falls back to (var(--tile-ink, #333)), and is its token all the same.
+      // A text colour may be set on a tag round it (its :host), so that one is tried on the whole drawing.
       var said = false;
       if (prop && props[0] === prop) props = [prop];   // the row's own property answers alone
-      for (var i = 0; i < props.length; i++) { var d = declaredVar(el, props[i]); if (d && norm(resolvedVar(el, d), cat) === target) return d; if (d != null) said = true; }
+      for (var i = 0; i < props.length; i++) { var d = declaredVar(el, props[i]); var is = d && resolvedVar(el, d); if (d && (is && norm(is, cat) === target || (INHERITS.test(props[i]) ? movesIn : moves)(el, d, props[i]))) return d; if (d != null) said = true; }
       // Inside a component, what its code sets with no token (a transparent border) or does not set is named by no token.
       if (said && onStage(el)) return null;
     }
@@ -212,10 +260,17 @@
   function textStyleOf(el, cs) {
     return (TOKENS.typography || []).find(function (t) { return t.size && resolvedVar(el, t.size.var) === cs.fontSize && (!t.weight || String(resolvedVar(el, t.weight.var)) === String(cs.fontWeight)); }) || null;
   }
+  // The variable a field of a text is drawn from: the one its own rule names, else its style's, each only where the text
+  // reads it (a table's head in the browser's own bold reads none).
+  var FONT_PROP = { size: 'font-size', lh: 'line-height', weight: 'font-weight', ls: 'letter-spacing' };
+  function fontVar(el, st, k) {
+    var prop = FONT_PROP[k], own = declaredVar(el, prop), its = st && st[k] && st[k].var;
+    return own && movesIn(el, own, prop) ? own : its && movesIn(el, its, prop) ? its : null;
+  }
   // Every field of a text as drawn, each with the variable it comes from: its style's own (size, line height, weight,
   // letter spacing) and the system's family. [[field, value]]; a field the browser leaves at normal is left out.
   function fontFields(el, cs) {
-    var st = textStyleOf(el, cs), v = function (k) { return st && st[k] && st[k].var ? st[k].var : null; };
+    var st = textStyleOf(el, cs), v = function (k) { return fontVar(el, st, k); };
     var withVar = function (name, value) { return name ? name + '  ·  ' + value : value; };
     var lh = cs.lineHeight === 'normal' ? null : cs.lineHeight, ls = cs.letterSpacing === 'normal' || cs.letterSpacing === '0px' ? null : cs.letterSpacing;
     var fam = String(cs.fontFamily || '').split(',')[0].replace(/["']/g, '').trim();
@@ -226,7 +281,7 @@
   // The same on one line, for a part of the component: its style, size / line height / weight, then each variable.
   function fontTok(el, cs) {
     var st = textStyleOf(el, cs), lh = cs.lineHeight === 'normal' ? 'normal' : cs.lineHeight;
-    var vars = st ? ['size', 'lh', 'weight', 'ls'].map(function (k) { return st[k] && st[k].var; }).filter(Boolean) : [];
+    var vars = ['size', 'lh', 'weight', 'ls'].map(function (k) { return fontVar(el, st, k); }).filter(Boolean);
     return (st ? st.scale + '  ·  ' : '') + cs.fontSize + ' / ' + lh + ' / ' + cs.fontWeight + (vars.length ? '  ·  ' + vars.join('  ·  ') : '');
   }
   // Each part drawn inside the component, as it is now (a prop that shows, hides or restyles a part changes these rows):
@@ -255,7 +310,7 @@
       if (k.tagName.toLowerCase() === 'svg') {
         // Its colour as its shapes are drawn (a path's own fill="var(--icon-color)"), else the one the icon carries.
         var shape = Array.prototype.find.call(k.querySelectorAll('path, circle, rect, polygon, ellipse, line, polyline'), function (x) { var xs = getComputedStyle(x); return (xs.fill && xs.fill !== 'none') || (xs.stroke && xs.stroke !== 'none'); });
-        var scs = shape ? getComputedStyle(shape) : null, src = shape && scs.fill && scs.fill !== 'none' ? shape : k;
+        var scs = shape ? getComputedStyle(shape) : null, src = shape || k;   // a ring drawn by its line alone too
         var col = (scs ? [scs.fill, scs.stroke] : []).concat([kcs.color, kcs.stroke, kcs.fill]).filter(function (x) { return x && x !== 'none' && x !== 'rgba(0, 0, 0, 0)'; })[0];
         v = Math.round(b.width) + '×' + Math.round(b.height) + 'px' + (col ? '  ·  ' + tok(src, col, 'color', compName) : '');
         name = name === 'svg' ? 'icon' : name;

@@ -66,6 +66,10 @@ test('a class component with no tag of its own is never given its class name as 
   // What a JSX file does is untouched.
   const jsx = "export function AcmeCard() { return <div className=\"card\" />; }\n";
   assert.deepEqual(callName('acme card', '/x/AcmeCard.jsx', jsx), { tag: 'AcmeCard', syntax: 'jsx' });
+  const listed = "export const TileKinds = ['plain', 'loud'];\nexport type TileKind = string;\nconst Tile = () => <i />;\nexport { Tile };";
+  assert.deepEqual(callName('Tile', '/x/Tile/index.tsx', listed), { tag: 'Tile', syntax: 'jsx' }, 'a list of its kinds is no component');
+  const parts = 'export function ShelfLabel() { return <i />; }\nexport function Shelf() { return <b />; }';
+  assert.deepEqual(callName('A shelf of things', '/x/Shelf/index.tsx', parts), { tag: 'Shelf', syntax: 'jsx' }, "the one named as its folder, never the first in the file");
 });
 
 // ── The real thing: each system's control center built with its own build, and its Playground opened in Chrome ──

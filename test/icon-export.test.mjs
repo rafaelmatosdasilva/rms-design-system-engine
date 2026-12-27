@@ -37,6 +37,11 @@ test('Iconography: Export gives one SVG per icon (a .zip) or a sheet that shows 
   mkdirSync(join(dir, 'src', 'icons'), { recursive: true });
   const ICONS = { close: '<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2"/>', plus: '<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2"/>', dot: '<circle cx="12" cy="12" r="4" fill="currentColor"/>', minus: '<path d="M5 12h14" stroke="currentColor" stroke-width="2"/>', box: '<rect x="5" y="5" width="14" height="14" fill="currentColor"/>' };
   for (const [n, body] of Object.entries(ICONS)) writeFileSync(join(dir, 'src', 'icons', `${n}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">${body}</svg>`);
+  // Its pictograms, in a package of its own scope: 103 of them, more than the page shows at first.
+  writeFileSync(join(dir, 'package.json'), '{"name":"@harbor/react"}');
+  mkdirSync(join(dir, 'node_modules', '@harbor', 'pictograms', 'svg'), { recursive: true });
+  writeFileSync(join(dir, 'node_modules', '@harbor', 'pictograms', 'package.json'), '{"name":"@harbor/pictograms"}');
+  for (let i = 0; i < 103; i++) writeFileSync(join(dir, 'node_modules', '@harbor', 'pictograms', 'svg', `boat-${100 + i}.svg`), '<svg viewBox="0 0 32 32"><path d="M2 2h28v28H2z"/></svg>');
   const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', FIGMA_TOKEN: '' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const c = await launchChrome(chromePath);
@@ -47,6 +52,11 @@ test('Iconography: Export gives one SVG per icon (a .zip) or a sheet that shows 
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId)).result.value;
     assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#iconography .cc-icon-dl [data-menu-open]')`, { attempts: 300 }), true, 'the Export menu');
+    // The pictograms after the icons, drawn larger, the first hundred and the rest at once.
+    assert.equal(await waitForTrue(send, sessionId, `document.querySelectorAll('#iconography .cc-picto svg').length === 100`, { attempts: 300 }), true, 'the first hundred pictograms');
+    assert.equal(await run(`Math.round(document.querySelector('#iconography .cc-picto svg').getBoundingClientRect().width)`), 64);
+    await run(`document.querySelector('#iconography [data-pictos-more]').click()`);
+    assert.deepEqual(await run(`[document.querySelectorAll('#iconography .cc-picto svg').length, !!document.querySelector('#iconography [data-pictos-more]')]`), [103, false]);
     // Every file the page saves, caught as it goes: its name and its bytes.
     await run(`(() => { window.__saved = []; const make = URL.createObjectURL; URL.createObjectURL = (b) => { const url = make.call(URL, b); window.__saved.push({ url, blob: b }); return url; };
       HTMLAnchorElement.prototype.click = function () { const s = window.__saved.find((x) => x.url === this.href); if (s) s.name = this.download; }; })()`);

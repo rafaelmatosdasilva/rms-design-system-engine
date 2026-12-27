@@ -136,3 +136,10 @@ test('staticRole: markup of many half-closed comments is refused at once, never 
   assert.ok(Date.now() - t0 < budget(2000), `took ${Date.now() - t0}ms`);
   assert.deepEqual(staticRole('<!-- a note --><span class="badge">High</span>'), { tag: 'span' }, 'a comment before the tag is still stepped over');
 });
+
+test('an example still to write is the intent layer\'s, never held against a Figma description read beside it', () => {
+  const tpl = templateText(), src = tpl.slice(tpl.indexOf('var agentRows = function (c)'), tpl.indexOf('// Its properties, in its contract. The one everybody'));
+  const rowsOf = (intentLayer) => new Function('DATA', 'WHO', 'esc', 'WHERE_TO_WRITE', 'notesHTML', 'docNotes', src + 'return rows; }; return agentRows;')({ intentLayer }, {}, String, () => '', () => '', () => [])({ name: 'Tile', agentRating: { from: ['Figma', 'the intent layer'], pieces: {} } });
+  assert.deepEqual(rowsOf({}).map((r) => [r.kind, r.st, r.src]), [['Example', 'todo', ['the intent layer']]]);
+  assert.deepEqual(rowsOf(null)[0].src, ['Figma', 'the intent layer'], 'with no intent layer, wherever it was read');
+});

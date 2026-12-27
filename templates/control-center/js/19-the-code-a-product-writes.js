@@ -20,6 +20,52 @@
   var indent = function (t) { return String(t).split('\n').map(function (l) { return '  ' + l; }).join('\n'); };
   // HTML as JSX writes it: class as className, for as htmlFor, every empty element closed.
   var jsxText = function (t) { return String(t).replace(/(\s)class=/g, '$1className=').replace(/(\s)for=/g, '$1htmlFor=').replace(/<(use|img|input|br|hr|path)\b([^>]*?)\/?>(?:<\/\1>)?/g, '<$1$2 />'); };
+  // The case drawn for one choice, by its own name (type=bar): what else Figma's variant or the code's file changed with it
+  // (a counter shown, a title) came with that choice, so it is that choice's drawing and that choice's code.
+  function ownCase(c, k, v) {
+    var is = [k.label, k.prop].filter(Boolean).map(function (n) { return (n + '=' + v).toLowerCase(); });
+    return (c.renders || []).filter(function (r) { return is.indexOf(String(r.label).toLowerCase()) >= 0; })[0] || null;
+  }
+  // The mix its build drew of two choices, by their two cases' names (note=false + kind=dense), in either order.
+  function ownMix(c, a, b, state) {
+    var x = ownCase(c, a, state[a.label]), y = ownCase(c, b, state[b.label]); if (!x || !y) return null;
+    return (c.pairs || []).filter(function (r) { return r.label === x.label + ' + ' + y.label || r.label === y.label + ' + ' + x.label; })[0] || null;
+  }
+  // What the code gives the component for the choices made: of each set away from the first drawing, what its own case was
+  // given (caseCode in playground-controls.mjs). own: the props other controls hold, which say their own value.
+  function givenFor(c, state) {
+    var base = (c.renders || [])[0], out = { props: {}, left: [] }; if (!base) return out;
+    var eq = function (x, y) { return String(x).toLowerCase() === String(y).toLowerCase(); };
+    var at = function (r, k) { return k.label in r.props ? r.props[k.label] : (k.type === 'BOOLEAN' ? !!k.default : (k.default == null ? '' : k.default)); };
+    var away = (c.controls || []).filter(function (k) { return /^(BOOLEAN|VARIANT)$/.test(k.type) && !eq(at(base, k), state[k.label]); });
+    var was = (base.code || {}).props || {}, same = function (x, y) { return JSON.stringify(x) === JSON.stringify(y); };
+    // The mix drawn exactly as set, when one choice's own case moved another control as well.
+    var exact = function (r) { return (c.controls || []).every(function (k) { return eq(at(r, k), state[k.label]); }); };
+    var one = away.length === 1 ? ownCase(c, away[0], state[away[0].label]) : null, mix = one && !exact(one) ? (c.pairs || []).filter(function (r) { return r.code && exact(r); })[0] : away.length === 2 ? ownMix(c, away[0], away[1], state) : null;
+    if (mix && mix.code) { Object.keys(mix.code.props || {}).forEach(function (n) { out.props[n] = mix.code.props[n]; }); out.left = (mix.code.left || []).slice(); return out; }
+    away.forEach(function (k) {
+      var r = ownCase(c, k, state[k.label]) || c.renders.filter(function (x) { return x.code && eq(at(x, k), state[k.label]) && Object.keys(base.props).concat(Object.keys(x.props)).every(function (n) { return n === k.label || low(n) === low(k.label) || eq(x.props[n], base.props[n]); }); })[0];
+      if (!r || !r.code) return;
+      Object.keys(r.code.props || {}).forEach(function (n) { if (!away.some(function (o) { return o !== k && low(o.prop || o.label) === low(n); }) && !(n in out.props && same(r.code.props[n], was[n]))) out.props[n] = r.code.props[n]; });
+      (r.code.left || []).forEach(function (n) { if (out.left.indexOf(n) < 0) out.left.push(n); });
+    });
+    return out;
+  }
+  // A list or an object (a chart's slices, a box's params), each value as the code writes it, nested ones too.
+  function written(v) {
+    if (Array.isArray(v)) return '[' + v.map(written).join(', ') + ']';
+    if (v && typeof v === 'object') return '{ ' + Object.keys(v).map(function (f) { return f + ': ' + written(v[f]); }).join(', ') + ' }';
+    return typeof v === 'string' ? "'" + v.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'" : String(v);
+  }
+  // One the project's Code Connect file writes only while another is on (the body's words, while Filled is).
+  function unsaidIn(c, state, p, name) {
+    return ((c.codeConnect || {}).props || []).some(function (x) {
+      if (x.role !== 'condition' || x.unclear || x.code !== name || low(x.figma) === low(p.label) || x.of && !x.of.some(function (f) { return low(f) === low(p.label); })) return false;
+      var at = Object.keys(state).filter(function (k) { return low(k) === low(x.figma); })[0]; if (at === undefined) return false;
+      var is = state[at], on = x.equals != null ? String(is) === String(x.equals) : x.values ? x.values[is] != null : !(is === false || is === '' || is == null);
+      return on === !!x.negated;
+    });
+  }
   function callCode(c, props, state, put) {
     var api = c.api, syn = api.framework === 'lit' ? 'lit' : api.syntax, attrs = [];
     // A value bound as each framework writes it: Vue's :name="…", Angular's [name]="…", Lit's .name=${…}, React's
@@ -28,34 +74,90 @@
       return syn === 'vue' ? ':' + name + '="' + v.replace(/"/g, '&quot;') + '"' : syn === 'angular' ? '[' + name + ']="' + v.replace(/"/g, '&quot;') + '"'
         : syn === 'lit' ? '.' + name + '=${' + v + '}' : syn === 'html' ? null : name + '={' + v + '}';
     };
+    // What the project's Code Connect file says a control's value is in the code (Large is lg, Alone is false).
+    var all = (c.codeConnect || {}).props || [], words = null;
+    var unsaid = function (p, name) { return unsaidIn(c, state, p, name); }, governed = false;
+    var inCode = function (p, name, v) {
+      var cc = all.filter(function (x) { return x.role === 'value' && x.code === name && !x.event && !x.slot && low(x.figma) === low(p.label); })[0];
+      if (cc && unsaid(p, name)) return { out: true };
+      if (!cc || p.fromCode) return { v: v };
+      if (cc.kind === 'enum' && !cc.values) return { none: true };
+      if (p.type === 'BOOLEAN') return { v: cc.values ? (cc.values[v] == null ? v : String(cc.values[v]) === 'true') !== !!cc.negated : !!v !== !!cc.negated };
+      if (!cc.values) return { v: v };
+      // One chosen beside another (Position, whose Top is top-start by Alignment).
+      var other = cc.by && Object.keys(state).filter(function (k) { return low(k) === low(cc.by.figma); })[0], beside = other !== undefined && other && (cc.by.values[v] || {})[state[other]];
+      var to = beside || cc.values[v];
+      return to == null ? { none: true } : { v: to, flag: /^(true|false)$/.test(String(to)) };
+    };
+    var gave = c.codeGiven || null;
     var codeProp = function (n) { return (api.props || []).find(function (q) { return low(q.name) === low(n); }); };
     props.forEach(function (p) {
+      if ((c.codeUnset || []).indexOf(p.label) >= 0 && String(state[p.label]) === String(p.default)) return;   // the preview was not given it, until a person sets it
+      // The words written between its tags (a button's), where the project's Code Connect file puts them.
+      if (p.type === 'TEXT' && !p.fromCode && all.some(function (x) { return x.role === 'value' && x.slot && x.code === 'default' && x.kind === 'string' && low(x.figma) === low(p.label); })) {
+        // Drawn with what a product puts there (an example's own parts), and not with these words: left to the product, until they are set.
+        if ((c.codeLeft || []).indexOf('children') >= 0 && String(state[p.label]) === String(p.default == null ? '' : p.default)) return;
+        governed = true; if (state[p.label] && !unsaid(p, 'default')) words = String(state[p.label]).replace(/&/g, '&amp;').replace(/</g, '&lt;'); return; }
       if (p.showsPart) return;   // Figma's switch for a part: the code shows it by giving the part's props
       var name = p.prop || p.label, q = codeProp(name), v = state[p.label];
+      if (syn === 'jsx' && name === 'children' && p.type === 'TEXT') { if (v) words = String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;'); return; }   // what goes between its tags, as people write it
+      // As the code spells it. A name only Figma has, that no tag could hold (Show icon), is left out.
+      if (q) name = q.name; else if (!/^[A-Za-z_][\w:.-]*$/.test(name)) return;
+      // A switch only Figma has for a part (Show note): the code shows the part by giving it, which its own case says.
+      if (!q && !p.fromCode && p.type === 'BOOLEAN' && syn !== 'html' && (api.props || []).length && /^(show|has|with)[A-Z _-]/.test(p.label) && ownCase(c, p, !p.default)) return;
+      // One that would give a yes or a no to a list or an object sets nothing.
+      if (q && p.type === 'BOOLEAN' && /^(array|object|function)$/i.test(q.type || '')) return;
+      // One the project's Code Connect file only reads to say when another prop is written (withPlank, for title).
+      if (!q && !p.fromCode && all.some(function (x) { return x.role === 'condition' && low(x.figma) === low(p.label); }) && !all.some(function (x) { return x.role === 'value' && low(x.figma) === low(p.label); })) return;
+      if (!q && !p.fromCode && /^[A-Z]/.test(name) && (api.props || []).length) return;   // Figma's alone: the code declares no such prop
+      // At rest it is what the preview was drawn with: what its build gave it, or nothing where it gave nothing.
+      if (gave && !p.showsPart && String(p.type === 'BOOLEAN' ? !!v : v) === String(p.type === 'BOOLEAN' ? !!p.default : (p.default == null ? '' : p.default))) {
+        var was = Object.keys(gave).filter(function (n) { return low(n) === low(name); })[0];
+        if (was === undefined) return;
+        var is = gave[was]; attrs.push(is === true && syn !== 'angular' ? was : typeof is === 'string' ? was + '="' + attrText(is) + '"' : bind(was, written(is)) || was + '="' + is + '"');
+        return;
+      }
+      var said = inCode(p, name, v);
+      if (said.out) return;
+      if (said.none && !(q && (q.values || []).some(function (x) { return low(x) === low(v); }))) return;   // a choice of Figma's the code writes nothing for
+      if (!said.none) v = said.v;
       // Every prop the Playground sets, at its value now, the defaults too: the code draws what the preview shows.
-      if (p.type === 'BOOLEAN') {
+      if (p.type === 'BOOLEAN' || said.flag) {
+        v = v === true || String(v) === 'true';
         // An Angular input takes the value written as it is: a bare name gives it an empty string, which is not true.
         attrs.push(!v ? bind(name, 'false') : syn === 'angular' ? bind(name, 'true') : name);
       } else if (p.type === 'VARIANT') {
-        var val = q && q.values ? (q.values.find(function (x) { return low(x) === low(v); }) || v) : v;
-        if (val != null && val !== '') attrs.push(name + '="' + attrText(val) + '"');
+        // A value of Figma's its code has no word for sets nothing there, so none is written.
+        var val = q && (q.values || []).length ? q.values.find(function (x) { return low(x) === low(v); }) : v;
+        if (p.number && String(val) !== '') attrs.push(bind(name, String(val)) || name + '="' + val + '"');
+        else if (val != null && val !== '') attrs.push(name + '="' + attrText(val) + '"');
       } else if (p.type === 'TEXT' && v) {
         attrs.push(name + '="' + attrText(v) + '"');
       }
     });
+    var holds = false, left = (c.codeLeft || []).filter(function (n) { return n !== 'children'; });
     (api.props || []).forEach(function (q) {
-      if (q.required && !attrs.some(function (a) { return a && low(a.replace(/^[:.?[]/, '').split(/[=\s\]]/)[0]) === low(q.name); })) attrs.push(syn === 'html' || syn === 'vue' ? q.name + '="…"' : bind(q.name, '…'));
+      if (q.name === 'children') { holds = holds || !!q.required; return; }   // between its tags, below
+      if (Object.prototype.hasOwnProperty.call(c.codeLists || {}, q.name) && c.codeLists[q.name] !== '') return;   // written with what it was drawn with
+      if ((q.required || left.indexOf(q.name) >= 0) && !attrs.some(function (a) { return a && low(a.replace(/^[:.?[]/, '').split(/[=\s\]]/)[0]) === low(q.name); })) attrs.push(syn === 'html' || syn === 'vue' ? q.name + '="…"' : bind(q.name, '…'));
     });
     // Each list it was drawn with (a bar's tabs), written as the code takes it.
     Object.keys(c.codeLists || {}).forEach(function (k) {
-      // A list or an object (a chart's slices, a box's params), each value as the code writes it, nested ones too.
-      var lit = function (v) {
-        if (Array.isArray(v)) return '[' + v.map(lit).join(', ') + ']';
-        if (v && typeof v === 'object') return '{ ' + Object.keys(v).map(function (f) { return f + ': ' + lit(v[f]); }).join(', ') + ' }';
-        return typeof v === 'string' ? "'" + v.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'" : String(v);
-      };
-      attrs.push(bind(k, lit(c.codeLists[k])));
+      var v = c.codeLists[k];
+      if (v === '' || attrs.some(function (a) { return a && low(a.replace(/^[:.?[]/, '').split(/[=\s\]]/)[0]) === low(k); })) return;
+      attrs.push(syn === 'lit' && /-/.test(k) && v === true ? k : typeof v === 'string' && (syn !== 'lit' || /-/.test(k)) ? k + '="' + attrText(v) + '"' : bind(k, written(v)));
     });
+    // What the choice made gives the component besides its own value, as its case was drawn (a bar at 25%: value={25}).
+    var more = givenFor(c, state), named = function (a, n) { return a && low(a.replace(/^[:.?[]/, '').split(/[=\s\]]/)[0]) === low(n); };
+    Object.keys(more.props).forEach(function (n) {
+      var v = more.props[n]; attrs = attrs.filter(function (a) { return !named(a, n); });
+      if (n === 'children' && v == null) { words = null; governed = true; return; }
+      if (v == null || v === '' || (typeof v === 'object' && syn === 'html')) return;
+      if (n === 'children') { if (typeof v === 'string') words = v.replace(/&/g, '&amp;').replace(/</g, '&lt;'); return; }
+      attrs.push(typeof v === 'string' ? n + '="' + attrText(v) + '"' : v === true && syn !== 'angular' ? n : bind(n, written(v)));
+    });
+    holds = holds || more.left.indexOf('children') >= 0;
+    more.left.forEach(function (n) { if (n !== 'children' && !attrs.some(function (a) { return named(a, n); })) attrs.push(syn === 'html' || syn === 'vue' ? n + '="…"' : bind(n, '…')); });
     // An icon the code names by a word, and what is put in each slot, as this framework takes it.
     var inside = [];
     (put || []).forEach(function (x) {
@@ -67,14 +169,25 @@
         : x.nodes.map(function (n) { return n.nodeType === 3 ? n.textContent : htmlCode(n); }).join('\n');
       if (!text) return;
       if (mark) text = /^</.test(text) ? text.replace(/^<[\w-]+/, function (m) { return m + mark; }) : '<span' + mark + '>' + text + '</span>';
+      if (named && syn === 'jsx') attrs = attrs.filter(function (a) { return !a || low(a.replace(/^[:.?[]/, '').split(/[=\s\]]/)[0]) !== low(name); });   // in place of what it was drawn with there
       if (syn === 'jsx' && named) attrs.push(name + '={' + (/^</.test(text) ? jsxText(text) : "'" + text + "'") + '}');
       else inside.push(syn === 'vue' && named ? '<template #' + name + '>\n' + indent(text) + '\n</template>' : syn === 'jsx' ? jsxText(text) : text);
     });
     // Words its build put inside it so it says something (an element that holds text), as the preview has them.
-    if (c.codeText && !(put || []).some(function (x) { return x.f.slot === 'default'; })) inside.push(c.codeText);
+    if (words && !(put || []).some(function (x) { return x.f.slot === 'default' || x.f.slot === 'children'; })) inside.push(words);
+    else if (c.codeText && !governed && !(put || []).some(function (x) { return x.f.slot === 'default'; })) inside.push(c.codeText);
+    else if ((holds || (c.codeLeft || []).indexOf('children') >= 0) && !(put || []).some(function (x) { return x.f.slot === 'default' || x.f.slot === 'children'; }) && !attrs.some(function (a) { return /^children[={]/.test(a || ''); })) inside.push(syn === 'jsx' ? '{…}' : '…');
     // The words its build put in a slot of its own (a panel's header), as the preview has them.
     Object.keys(c.codeSlots || {}).forEach(function (n) { if (!(put || []).some(function (x) { return x.f.slot === n; })) inside.push('<span slot="' + n + '">' + attrText(c.codeSlots[n]).replace(/</g, '&lt;') + '</span>'); });
     attrs = attrs.filter(Boolean);
+    // A custom element is written with its attributes, each by the name it reads (hide-label for hideLabel). One with none
+    // is set as a property, and a switch left off as it starts is not said.
+    if (syn === 'lit' || syn === 'html') attrs = attrs.map(function (a) {
+      var m = /^(\.?)([\w:-]+)(?:=([\s\S]*))?$/.exec(a), q = m && codeProp(m[2]); if (!q) return a;
+      if (m[1]) return m[3] === '${false}' && String(q.default) === 'false' ? '' : a;
+      if (q.attr === false) return syn === 'lit' ? '.' + q.name + '=${' + (m[3] == null ? 'true' : written(m[3].slice(1, -1).replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&amp;/g, '&'))) + '}' : '';
+      return (q.attr || m[2]) + (m[3] == null ? '' : '=' + m[3]);
+    }).filter(Boolean);
     var one = attrs.length ? ' ' + attrs.join(' ') : '';
     var open = '<' + api.tag + (one.length > 60 ? '\n  ' + attrs.join('\n  ') + '\n' : one);
     // A custom element is never self-closed (HTML, Lit and Angular templates alike): it is closed by its own end tag.
@@ -102,6 +215,7 @@
   function htmlCode(e) {
     var copy = e.cloneNode(true);
     copy.style.removeProperty('margin'); copy.style.removeProperty('width');
+    if (copy.style.contain === 'layout') ['contain', 'position', 'inset'].forEach(function (k) { copy.style.removeProperty(k); });   // placed in the stage, not the system's own
     Array.prototype.forEach.call(copy.querySelectorAll('.pg-slot-fill'), function (n) { n.remove(); });   // the Playground's slot mark
     if (!copy.getAttribute('style')) copy.removeAttribute('style');
     var known = systemClasses();

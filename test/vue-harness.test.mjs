@@ -59,6 +59,15 @@ test('the global styles a Vue project\'s entry loads, and its token CSS', () => 
   assert.deepEqual(globalStyles(dir, { paths: { themeCSS: 'src/styles/tokens.css' } }), ['/src/styles/tokens.css', '/src/styles/main.scss', '@acme/ui/dist/style.css']);
 });
 
+test('what a library\'s own entry sets up as it loads is loaded before its components are drawn, never a file that gives or defines something', () => {
+  const dir = tempDir('acme-entry-');
+  mkdirSync(join(dir, 'src'), { recursive: true });
+  writeFileSync(join(dir, 'src', 'index.ts'), "import './settings';\nimport './shelf';\nimport './look.css';\nexport * from './tile';\n");
+  writeFileSync(join(dir, 'src', 'settings.js'), "import { merge } from '@acme/flags';\nmerge({ grid: true });\n");
+  writeFileSync(join(dir, 'src', 'shelf.ts'), "customElements.define('acme-shelf', class extends HTMLElement {});\n");
+  assert.deepEqual(globalStyles(dir), ['/src/settings.js']);
+});
+
 test('a React component with no Figma variants is rendered in its code\'s', { skip: loadTypeScript(ENGINE) ? false : 'no TypeScript' }, async () => {
   const dir = tempDir('react-code-variants-');
   mkdirSync(join(dir, 'src', 'components'), { recursive: true });
@@ -395,6 +404,7 @@ test('a text the code compares with words takes those words; a part never loads 
   const { comparedWords, variantsFromCode } = await import('../lib/component-harness.mjs');
   const text = "<script setup>\nconst props = defineProps({ view: String })\nswitch (props.view) { case 'week': a(); break; case 'month': b() }\nif (props.view === 'day') c()\n</script>";
   assert.deepEqual(comparedWords(text, 'view'), ['day', 'week', 'month']);
+  assert.deepEqual(comparedWords("if (typeof gap === 'string') x(gap); if (typeof props.gap !== 'number') y()", 'gap'), [], 'a type is no value to draw');
   assert.deepEqual(variantsFromCode(textComponentApi('Planner.vue', text), text).map((c) => c.label), ['default', 'view=week', 'view=month'], 'never view="View", which it would refuse');
   const { asyncChoices } = await import('../lib/vue-harness.mjs');
   const dir = tempDir('vue-own-');
@@ -473,12 +483,14 @@ app.mount('#app')`);
   writeFileSync(join(C, 'Search.vue'), "<script setup>\nimport { ref, onMounted } from 'vue'\nconst props = defineProps({ locked: Boolean })\nconst field = ref(null)\nonMounted(() => field.value.focus())\n</script><template><div class=\"search\"><input v-if=\"!locked\" ref=\"field\"><span v-else>Locked</span></div></template>");
   writeFileSync(join(C, 'Cell.vue'), "<script setup>\nimport { computed } from 'vue'\nconst props = defineProps({ value: [String, Number, Object] })\nconst content = computed(() => (props.value && typeof props.value === 'object' ? props.value.value : props.value))\n</script><template><div v-if=\"content\" class=\"cell\">{{ content }}</div></template>");
   writeFileSync(join(C, 'Picture.vue'), '<script setup>defineProps({ count: Number })</script><template><b v-if="count">{{ count }}</b></template>');
-  const names = ['converter', 'calendar', 'greeting', 'search', 'cell', 'picture'];
+  writeFileSync(join(C, 'Pair.vue'), '<template><label class="pair-name">Shelf</label><ul class="pair-list"><li>Atlas</li></ul></template>');
+  const names = ['converter', 'calendar', 'greeting', 'search', 'cell', 'picture', 'pair'];
   const file = (n) => join(C, `${n.charAt(0).toUpperCase() + n.slice(1)}.vue`);
   const r = await renderedVue(dir, {}, names, { locate: file, chromePath: CHROME, max: 4 });
   const failed = (n) => r.failed.filter((f) => f.component === n);
   for (const n of ['converter', 'calendar', 'greeting', 'cell']) assert.deepEqual(failed(n), [], `${n}: ${JSON.stringify(r.failed)}`);
   assert.match(r.markup.converter, /<span>Label 1<\/span><input class="amount" value="1.00">/, 'the amount its child does arithmetic on is a number; the object it reads into is one');
+  assert.equal(r.markup.pair, '<div data-dse-whole=""><label class="pair-name">Shelf</label><ul class="pair-list"><li>Atlas</li></ul></div>', 'every element it draws, never the first alone');
   assert.match(r.markup.calendar, /<li>Jan<\/li>/, 'the language its child falls back from is left unset');
   assert.match(r.markup.greeting, /T:hello 2\.00/, 'what the entry sets on every component, and what its setup function installs');
   assert.match(r.markup.cell, />Value<\/div>/, 'a value it shows as it is: words');
@@ -695,4 +707,49 @@ const open = () => router.push({ name: 'OrderDetail', params: { id: '7' } })
       return JSON.stringify({ moved: window.__dseRouter.currentRoute.value.fullPath !== was, now: window.__dseRouter.currentRoute.value.fullPath, swallowed });
     })()`)), { moved: true, now: '/orders/7', swallowed: null }, 'the click moves the page it is drawn in, and nothing is thrown for the app to swallow');
   } finally { browser.kill(); await h.close?.(); }
+});
+
+test('a Vue component that draws nothing by itself is drawn as its own story shows it, its parts inside', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = harbor('vue-stories-'), C = join(dir, 'components');
+  writeFileSync(join(C, 'HbBook.vue'), '<script setup>defineProps({ title: String })</script><template><b class="book">{{ title }}</b></template>');
+  writeFileSync(join(C, 'HbShelf.vue'), '<script setup>defineProps({ tall: Boolean })</script><template><div v-if="$slots.default" :class="[\'shelf\', { tall }]"><slot /></div></template>');
+  writeFileSync(join(C, 'HbShelf.stories.js'), "import { fn } from 'storybook/test';\nimport HbShelf from './HbShelf.vue';\nimport HbBook from './HbBook.vue';\nexport default { component: HbShelf, args: { onOpen: fn() } };\nexport const Default = { render: (args) => ({ components: { HbShelf, HbBook }, setup: () => ({ args }), template: '<main><HbShelf v-bind=\"args\"><HbBook title=\"Atlas\" /></HbShelf></main>' }) };\n");
+  writeFileSync(join(C, 'HbStep.vue'), "<script setup>\nimport { inject } from 'vue';\nconst at = inject('steps');\n</script><template><li class=\"step\">{{ at.word }}</li></template>");
+  writeFileSync(join(C, 'HbSteps.vue'), "<script setup>\nimport { provide } from 'vue';\nprovide('steps', { word: 'Pack' });\n</script><template><ol><slot /></ol></template>");
+  writeFileSync(join(C, 'HbSteps.stories.js'), "import HbSteps from './HbSteps.vue';\nimport HbStep from './HbStep.vue';\nexport default { component: HbSteps };\nexport const Default = { render: () => ({ components: { HbSteps, HbStep }, template: '<HbSteps><HbStep /></HbSteps>' }) };\n");
+  writeFileSync(join(C, 'HbNotice.vue'), '<template><Teleport to="body"><p class="notice">Saved</p></Teleport></template>');
+  // One that shows nothing, beside a bar the project's own tools put on the page's body.
+  writeFileSync(join(C, 'HbHush.vue'), "<script setup>\nconst bar = document.createElement('div'); bar.id = '__acme-devtools-container__'; bar.innerHTML = '<div class=\"acme-devtools-bar\">Tools</div>'; document.body.append(bar);\n</script><template><!-- quiet --></template>");
+  // One that takes itself away after a while: its wait is never begun while the page draws.
+  writeFileSync(join(C, 'HbToast.vue'), "<script setup>\nimport { ref } from 'vue';\nconst on = ref(true), wait = setTimeout(() => { on.value = false; }, 5000);\n</script><template><p v-if=\"on\" class=\"toast\">{{ wait === 0 ? 'stays' : 'going' }}</p></template>");
+  const files = { shelf: 'HbShelf.vue', step: 'HbStep.vue', notice: 'HbNotice.vue', hush: 'HbHush.vue', toast: 'HbToast.vue' };
+  const r = await renderedVue(dir, {}, Object.keys(files), { locate: (n) => join(C, files[n]), chromePath: CHROME, max: 4 });
+  assert.equal(r.why, undefined, r.why);
+  assert.deepEqual(r.failed.filter((f) => f.component !== 'hush'), []);
+  assert.equal(r.markup.shelf.replace(/<!--[\s\S]*?-->/g, ''), '<div class="shelf"><b class="book">Atlas</b></div>', 'the shelf alone, never what the story puts round it');
+  assert.match(r.cases.shelf.find((c) => c.label === 'tall=true').markup, /class="shelf tall"/, 'each case sets its own option over the story');
+  assert.equal(r.markup.step, '<li class="step">Pack</li>', 'a part that stops without its whole, inside it');
+  assert.match(r.markup.notice, /<p class="notice">Saved<\/p>/, 'one teleported to the page is read in its own box');
+  assert.match(r.markup.toast, /stays/, 'a toast is read as it opens, however long the page takes');
+  assert.doesNotMatch(r.markup.hush ?? '', /Tools/, 'a bar of the project\'s own tools is no drawing');
+});
+
+test('a part that goes elsewhere late stays with its own drawing, and a switch asked for is on whatever Figma\'s state says', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = harbor('vue-late-'), C = join(dir, 'components');
+  mkdirSync(join(dir, 'src'), { recursive: true });
+  writeFileSync(join(dir, 'src', 'HbNote.vue'), '<script setup>defineProps({ word: String })</script><template><i class="anchor">at</i><teleport to="#notes"><em class="note">{{ word }}</em></teleport></template>');
+  writeFileSync(join(C, 'HbDeck.vue'), "<script setup>\nimport { defineAsyncComponent } from 'vue';\ndefineProps({ word: { type: String, default: 'one' }, open: Boolean, disabledTeleport: Boolean });\nconst Note = defineAsyncComponent(() => import('../src/HbNote.vue'));\n</script><template><teleport to=\"#notes\" :disabled=\"disabledTeleport\"><div :class=\"['deck', { open, over: !disabledTeleport }]\"><Note :word=\"word\" /></div></teleport></template>");
+  const files = { deck: 'HbDeck.vue' }, propsSnap = { deck: { nodeId: '4:2', properties: { State: { type: 'VARIANT', defaultValue: 'Rest', variantOptions: ['Rest', 'Unfolded'] } } } };
+  mkdirSync(join(dir, 'figma'), { recursive: true });
+  writeFileSync(join(dir, 'figma', 'Deck.figma.js'), "// url=https://www.figma.com/design/KEY/?node-id=4-2\n// component=hb-deck\nimport figma from 'figma'\nconst state = figma.selectedInstance.getEnum('State', { Rest: 'rest', Unfolded: 'unfolded' })\nexport default { example: figma.html`<hb-deck ${state === 'unfolded' ? 'open' : ''} />` }\n");
+  const opts = { propsSnap, locate: (n) => join(C, files[n]), chromePath: CHROME, max: 8 };
+  const r = await renderedVue(dir, {}, ['deck'], { ...opts, cases: { deck: [{ label: 'word=two', props: { word: 'two' } }] } });
+  assert.equal(r.why, undefined, r.why);
+  const of = (l) => r.cases.deck.find((c) => c.label === l)?.markup ?? '';
+  assert.match(of('default'), /note">one</, 'the note that came late is its own drawing\'s');
+  assert.doesNotMatch(of('default'), /two/);
+  assert.match(of('word=two'), /note">two</);
+  assert.match(of('open=true'), /class="deck open"/, 'asked for by the code\'s own name');
+  const bare = await renderedVue(dir, {}, ['deck'], { ...opts, onlyCases: true, cases: { deck: [{ label: 'code', bare: true, props: {} }] } });
+  assert.match(bare.cases.deck[0].markup, /class="deck"/, 'its code is drawn in place as its preview is, never over the page');
 });

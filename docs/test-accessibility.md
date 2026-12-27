@@ -696,7 +696,7 @@ Some problems belong to the Figma file. They are found in Figma alone, before an
   - the last part of a path (`nav/TabCompact` is a tab);
   - a row of what opens to pick from is what is picked (`dropdownPickerRow` is an option, `menuRow` a menu item);
   - a segmented control is a radio group;
-  - a group or a part of controls is not one (`checkboxStack`, `tabBar`), nor a spacer;
+  - a group or a part of controls is not one (`checkboxStack`, `tabBar`), nor a spacer, nor a layer painted behind a control and drawn hovered at most (`glowLayerField`);
   - a name that starts with a container and ends on a control names the container (`dialogLink` is a dialog);
   - a word that names other things too (a stepper, a toggle, a field shown read-only) counts only when the code confirms it;
   - last, its states: a component drawn hovered, pressed, focused or disabled is something a person operates, whatever its name (a menu entry, a card that opens), unless its name ends on a part (a row's background, a label).
@@ -714,6 +714,7 @@ Some problems belong to the Figma file. They are found in Figma alone, before an
 
 Each gap reaches the design team:
 
+- **In the control center.** A gap of a component with no page of its own is a row of the Accessibility page, called what it is about: the criterion it fails, or what the advice is about (`Figma, states not drawn`). The row names the part and opens it in Figma. Advice is there to review, never an issue.
 - **In Figma.** `--figma-edits` puts each one on the page "Design system to do", in a frame "Accessibility the design owes": one card per gap, with its WCAG criterion and its fix. It is written only after you say yes, and afresh each time, so what is fixed clears.
 - **On the control center.** Each one is on its component's Accessibility list and on the Status page, for you in Figma.
 

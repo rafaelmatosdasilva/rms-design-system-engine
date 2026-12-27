@@ -297,3 +297,6 @@ export const STORYBOOKS = [
   const ready = existsSync(join(tools, 'storybook')) && existsSync(join(tools, '@storybook', 'vue3-vite'));
   return { ...s, tools, missing: ready ? false : `no Storybook build tools for ${s.name} (npm ci --prefix ${s.folder})` };
 });
+
+// A value written into a script a test runs in the page, its signs written so that none ends the script.
+export const inPage = (v) => JSON.stringify(v).replace(/[<>\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);

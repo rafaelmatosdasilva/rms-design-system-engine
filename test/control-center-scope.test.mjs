@@ -10,6 +10,7 @@ import { scopeView } from '../lib/control-center-data.mjs';
 import { builtFromAll, classesDrawn } from '../lib/built-from.mjs';
 import { budget, tempDir } from './helpers.mjs';
 import { readPage } from '../lib/control-center-files.mjs';
+import { scopedName } from '../lib/control-center-gen.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const HARBOR = join(ENGINE, 'test', 'fixtures', 'harbor-ds');
@@ -32,6 +33,13 @@ test('a nested component is found by the file its tag leads to (HbBadge for Figm
   writeFileSync(join(dir, 'HbButton.vue'), '<script setup>import HbBadge from \'./HbBadge.vue\'</script><template><button class="hb-button"><HbBadge /></button></template>');
   const components = [{ name: 'button', cls: 'hb-button', file: 'HbButton.vue' }, { name: 'badge', cls: 'hb-badge', file: 'HbBadge.vue' }];
   assert.deepEqual(builtFromAll(dir, {}, { components }).button, { uses: ['badge'], from: 'code' });
+});
+
+test('a page of many components has a name a disk takes, the same each time and no other set\'s', () => {
+  assert.equal(scopedName(['Tile', 'Shelf / Wide']), 'Tile+Shelf-Wide');
+  const many = Array.from({ length: 40 }, (_, i) => `Shelf - Kind ${i}`), name = scopedName(many);
+  assert.ok(name.length <= 120, name); assert.match(name, /^Shelf---Kind-0\+Shelf---Kind-1\+38-more-/);
+  assert.equal(scopedName(many), name); assert.notEqual(scopedName([...many.slice(0, 39), 'Tile']), name);
 });
 
 test('--component X --control-center builds X and what it nests, beside the whole system\'s page', { timeout: budget(300000) }, () => {

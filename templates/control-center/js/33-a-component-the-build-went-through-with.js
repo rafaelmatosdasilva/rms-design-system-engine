@@ -417,7 +417,8 @@ var pgSelN = 0;
   // of each variant it fails in; props: the component's. → what to do, or '' when it fails with its words shown too.
   // The code hides these words from sight and keeps them for a screen reader (hideLabel): out of sight here too, never
   // taken out, or the field would read as one with no name.
-  function unseen(el) { el.style.cssText += ';position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;border:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important'; }
+  // Words its build already drew out of sight are left as the component has them.
+  function unseen(el) { var cs = getComputedStyle(el); if (cs.position === 'absolute' && parseFloat(cs.width) <= 1) return; el.style.cssText += ';position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;border:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important'; }
   // What a switch turned off takes away, when its part is a guess by its name ([class*="label"], [class*="text"], span):
   // the first of the guesses that holds words, never what another switch names as its own, and only the innermost, so a
   // label that also holds the box or the track is left with it. null when the part is no guess of words.
@@ -483,7 +484,7 @@ var pgSelN = 0;
       if (f.kind === 'icon') return [{ v: '', name: 'As drawn' }].concat((DATA.icons || []).map(function (id) { return { v: id, name: id, icon: id }; }));
       var can = COMPONENTS.filter(function (x) { return x.name !== c.name && x.markup && !(x.uses || []).some(function (u) { return (u.name || u) === c.name; }); }).map(function (x) { return x.name; });
       var liked = (f.preferred || []).filter(function (n) { return can.indexOf(n) >= 0; });
-      return [{ v: '', name: 'As drawn' }, { v: 'empty', name: 'Empty' }, { v: 'text', name: 'Sample text' }]
+      return [{ v: '', name: 'As drawn' }, { v: 'empty', name: 'Empty' }].concat(f.noWords ? [] : [{ v: 'text', name: 'Sample text' }])
         .concat((f.only && liked.length ? liked : liked.concat(can.filter(function (n) { return liked.indexOf(n) < 0; }))).map(function (n) { return { v: 'c:' + n, name: n }; }));
     }
     // The nodes a choice puts in a slot.
@@ -531,14 +532,14 @@ var pgSelN = 0;
         any = true;
       });
       fills.forEach(function (f) { if (q.has(f.label) && fillChoices(f).some(function (o) { return o.v === q.get(f.label); })) { put[f.label] = q.get(f.label); any = true; } });
-      if (q.has('width') && WIDTHS.some(function (w) { return w[0] === q.get('width'); })) { WIDTH = q.get('width'); any = true; }
-      else if (/^\d{2,4}$/.test(q.get('width') || '')) { WIDTH = 'custom'; CUSTOM_W[2] = +q.get('width'); any = true; }   // a width dragged to, in pixels
+      if (q.has('width') && WIDTHS.some(function (w) { return w[0] === q.get('width'); })) { WIDTH = q.get('width'); SIZE_W = null; any = true; }
+      else if (/^\d{2,4}$/.test(q.get('width') || '')) { WIDTH = 'custom'; SIZE_W = null; CUSTOM_W[2] = +q.get('width'); any = true; }   // a width dragged to, in pixels
       return any;
     }
     function linkFor() {
       var q = props.filter(function (p) { return state[p.label] !== byDefault(p); }).map(function (p) { return encodeURIComponent(p.label) + '=' + encodeURIComponent(String(state[p.label])); });
       fills.forEach(function (f) { if (put[f.label]) q.push(encodeURIComponent(f.label) + '=' + encodeURIComponent(put[f.label])); });
-      if (WIDTH !== 'fit') q.push('width=' + (WIDTH === 'custom' ? CUSTOM_W[2] : WIDTH));
+      if (WIDTH !== 'fit' && WIDTH !== SIZE_W) q.push('width=' + (WIDTH === 'custom' ? CUSTOM_W[2] : WIDTH));
       // The props set are the Playground's: only its address carries them; another area's address is the area alone.
       var onPlay = !areaNow || areaNow === 'play';
       // Another area keeps what its own address says: its filter and the panel open in it (st, panel).
@@ -901,10 +902,16 @@ var pgSelN = 0;
     // The component at a chosen width: a frame of that width holding the page's own stylesheets, the icon sheet and the
     // component as drawn now, so the system's media queries apply; scaled down to fit the room, never up. It is live
     // too: the system's scripts run in it and it can be used, by mouse or keyboard.
+    // What a box holds as markup, each shadow root written with it: a component that draws in its own was an empty tag in the frame.
+    function wholeHTML(box) {
+      var roots = [], find = function (r) { Array.prototype.forEach.call(r.querySelectorAll('*'), function (n) { if (n.shadowRoot) { roots.push(n.shadowRoot); find(n.shadowRoot); } }); };
+      find(box);
+      return roots.length && box.getHTML ? box.getHTML({ shadowRoots: roots }) : Array.prototype.map.call(box.children, function (n) { return n.outerHTML; }).join('');
+    }
     var frameFit = null;   // the frame drawn now, sized again to its width (a handle dragged)
     function renderFrame() {
       frameFit = null;
-      if (!frame || probing) return;
+      if (!frame || probing || checking || drawingVariants) return;
       // Inspecting: the anatomy stands in for both, drawn at the Width chosen.
       // A story at another address cannot be read: Inspect reads the copy, drawn with the same props, in its place.
       if (storyBox) storyBox.hidden = !!(FAR && inspecting);
@@ -922,7 +929,7 @@ var pgSelN = 0;
       var pcs = getComputedStyle(preview).colorScheme; if (/^(light|dark)$/.test(pcs)) own['data-cc-scheme'] = pcs;
       var rootAttrs = Array.prototype.filter.call(document.documentElement.attributes, function (x) { return !(x.name in own); }).map(function (x) { return ' ' + x.name + '="' + esc(x.value) + '"'; }).join('') + Object.keys(own).map(function (k) { return ' ' + k + '="' + esc(own[k]) + '"'; }).join('');
       var html = '<!doctype html><html' + rootAttrs + '><head><meta charset="utf-8">' + head + '</head><body style="margin:0;padding:0">' + (sheet ? sheet.outerHTML : '') +
-        '<div class="pg-frame-stage"' + attrs(preview, /^data-/) + '>' + Array.prototype.map.call(preview.children, function (n) { return n.outerHTML; }).join('') + '</div>' +
+        '<div class="pg-frame-stage"' + attrs(preview, /^data-/) + '>' + wholeHTML(preview) + '</div>' +
         // The system's own scripts run in the frame too, so it works there as in a product (a selection moves, an overlay opens).
         Array.prototype.map.call(document.querySelectorAll('script[data-system-script]'), function (n) { return n.outerHTML; }).join('') + '</body></html>';
       frame.innerHTML = '<div class="pg-frame-device"><div class="pg-frame-label">' + esc(w[1] + ' · ' + w[2] + 'px wide') + '</div><div class="pg-frame-box"><iframe title="' + esc(c.name + ' at ' + w[2] + ' pixels wide') + '"></iframe></div></div>';
@@ -934,7 +941,7 @@ var pgSelN = 0;
       // document yet, so it is drawn on the next frame, once the page is placed.
       var d = ifr.contentDocument;
       if (!d) { if (!frame.isConnected) requestAnimationFrame(function () { if (frame.isConnected) renderFrame(); }); return; }
-      d.open(); d.write(html); d.close();
+      d.open(); d.write(html); d.close(); attachShadows(d.body);
       var st = d.querySelector('.pg-frame-stage');
       // The frame's page see-through: the stage and its checks behind the component, as at Fit.
       [d.documentElement, d.body].forEach(function (n) { if (n) n.style.setProperty('background', 'transparent', 'important'); });
@@ -943,6 +950,8 @@ var pgSelN = 0;
       if (!playNext && st && st.getAnimations) st.getAnimations({ subtree: true }).forEach(function (an) { var tm = an.effect && an.effect.getComputedTiming ? an.effect.getComputedTiming() : null; if (tm && isFinite(tm.endTime)) an.finish(); });
       selectionMoves(st);   // a click moves a selection here too, as in the live preview
       function fit() {
+        // Measured in a window of one height: one as tall as its window (a dialog's overlay) grew with each measure, without end.
+        ifr.style.height = Math.min(window.innerHeight, 900) + 'px';
         var h = Math.max(1, Math.ceil(st.getBoundingClientRect().height))   /* its own height, so what it holds sits where the live preview put it */, fcs = getComputedStyle(frame);
         var room = (frame.clientWidth - parseFloat(fcs.paddingLeft) - parseFloat(fcs.paddingRight)) / anatZoom, k = Math.min(1, (room > 0 ? room : w[2]) / w[2]);
         ifr.style.height = h + 'px'; ifr.style.transform = 'scale(' + k + ')'; box.style.width = w[2] * k + 'px'; box.style.height = h * k + 'px';
@@ -1002,39 +1011,79 @@ var pgSelN = 0;
       });
       grip.addEventListener('keydown', function (e) { var d = e.key === 'ArrowDown' ? 24 : e.key === 'ArrowUp' ? -24 : 0; if (!d) return; e.preventDefault(); set(card.getBoundingClientRect().height + d, true); });
     })();
-    var widthBar = null;
     var compareBtn = null, compareOn = false;
+    // The size chosen on the stage (SM, LG) draws a component the system lays out by the window's width in a window that
+    // wide, as a product shows it there: at the stage's own width its desktop layout was squeezed into a phone's room. One
+    // no width query reaches stays live. A width the person set (dragged, or in the address) is theirs, and a size the page
+    // opens at is left alone in a window narrower than it (the owner's, 25 December 2026).
+    var sizeChosen = false, sizeAxis = ALL ? null : AXES.find(function (a) { return a.scoped && a.attr === 'data-size'; });
+    function followSize() {
+      if (!sizeAxis || STORY || probing || checking || drawingVariants || WIDTH !== 'fit' && WIDTH !== SIZE_W) return;
+      var w = compareOn ? null : sizeWidth(sizeAxis, SGModes.effective(sizeAxis, preview));
+      var want = w && (sizeChosen || w[2] <= window.innerWidth) && answersWidth(preview.children) ? w[0] : 'fit', was = WIDTH;
+      WIDTH = want; SIZE_W = want === 'fit' ? null : want;
+      if (want === 'fit' && was !== 'fit') renderFrame();
+      if (want !== was && typeof wSay === 'function') wSay();
+    }
     function showWidth(v) {
-      WIDTH = v; writeLink();
+      WIDTH = v; if (v === 'fit') followSize(); writeLink();
       if (v !== 'fit' && compareOn) { compareOn = false; if (compareBtn) compareBtn.setAttribute('aria-pressed', 'false'); }
-      if (wSel) { wSel.value = v; if (wApi) wApi.sync(); }
+      if (wFly) wFly._set(v);
       renderFrame(); if (typeof wSay === 'function') { wSay(); placeW(); }
     }
-    var wSel = widthBar && widthBar.querySelector('select'), wApi = null;
+    // The system's breakpoints in the stage's tools, for one whose tokens have no mode a breakpoint (whose own switch is
+    // drawn there otherwise): each draws the component in a frame that wide, where the system's media queries apply.
+    var wFly = null, wFlyAt = sec.querySelector('.pg-stage-size');
+    if (!ALL && wFlyAt && (DATA.widths || []).length && !AXES.some(function (a) { return a.scoped && a.attr === 'data-size'; })) {
+      wFly = toolFlyout('Breakpoint', WIDTHS.map(function (w) { return { v: w[0], label: w[1], mark: markOf(null, w[1]), note: w[2] ? w[2] + 'px' : '' }; }).concat([{ v: 'custom', label: 'Custom', mark: RESIZE_SVG, off: 'Resize sets it' }]), WIDTH, function (v) { showWidth(v); });
+      wFlyAt.appendChild(wFly);
+    }
     // Width on the component itself (the owner's, 8 December 2026): a handle on each side of what is drawn, dragged to
     // make it wider or narrower about its middle, its width in pixels in the chip under it, the named widths (Fit, and
     // each breakpoint) in the chip's list. A drag near a named width lands on it.
     var wBox = sec.querySelector('.pg-wsize'), wCol = sec.querySelector('.pg-preview-col');
-    var wCustom = wSel && wSel.querySelector('option[value="custom"]');
     // The width is changed only with the handles, shown by the dock's Resize (the owner's, 8 December 2026: never always
     // there); once changed, Reset width under it, and nothing else, puts it back to Fit.
     var wReset = wBox && wBox.querySelector('[data-w-reset]'), resizing = false, resizeBtn = null;
     function wSay() {
       var now = widthNow();
-      if (wReset) { wReset.hidden = WIDTH === 'fit'; wReset.title = now ? 'Now ' + now[2] + 'px: back to Fit' : 'Back to Fit'; }
+      if (wReset) { wReset.hidden = WIDTH === 'fit' || WIDTH === SIZE_W; wReset.title = now ? 'Now ' + now[2] + 'px: back to Fit' : 'Back to Fit'; }
       if (wBox) wBox.classList.toggle('pg-wsize--on', resizing);
       Array.prototype.forEach.call(wBox ? wBox.querySelectorAll('.pg-wgrip') : [], function (g) { g.hidden = !resizing; if (now) g.setAttribute('aria-valuenow', now[2]); else g.removeAttribute('aria-valuenow'); });
     }
     // Inspecting, the handles sit on the anatomy, drawn at the width they set (the owner's, 8 December 2026: Resize and
     // Inspect work together).
     function wTarget() { if (inspecting) return (anatBox && !anatBox.hidden && anatBox.querySelector('.pg-anat-stage')) || null; var fb = !frame.hidden && frame.querySelector('.pg-frame-box'); return fb || (!preview.hidden && preview.firstElementChild) || null; }
+    // What an element draws: its own box when it paints one (a fill, a border, a shadow, a control, a picture) or holds
+    // words over several lines, else the room what is inside it takes. A component whose parts have a width of their own
+    // (two date fields side by side) stands in a box as wide as the stage and paints none of it: the handles stood at
+    // the stage's sides, far from it, and a drag did nothing until it reached the component.
+    function drawnRect(el) {
+      var box = el.getBoundingClientRect(), win = el.ownerDocument.defaultView, cs = win && win.getComputedStyle(el);
+      if (!cs || !box.width || !box.height) return box;
+      var clear = function (c) { return !c || c === 'transparent' || /[,/] *0(\.0+)?\)$/.test(c) && /rgba|\//.test(c); };
+      var edge = ['Top', 'Right', 'Bottom', 'Left'].some(function (s) { return parseFloat(cs['border' + s + 'Width']) > 0 && cs['border' + s + 'Style'] !== 'none' && !clear(cs['border' + s + 'Color']); });
+      if (edge || !clear(cs.backgroundColor) || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none' || /^(input|select|textarea|button|img|svg|canvas|video|iframe|hr|table)$/i.test(el.tagName)) return box;
+      var rs = [], out = [], lines = false;
+      Array.prototype.forEach.call(el.childNodes, function (n) {
+        if (n.nodeType === 3 && n.nodeValue.trim()) { var g = el.ownerDocument.createRange(); g.selectNodeContents(n); var ls = g.getClientRects(); if (ls.length > 1) lines = true; if (ls.length) rs.push(g.getBoundingClientRect()); return; }
+        if (n.nodeType !== 1) return;
+        var ncs = win.getComputedStyle(n), r = ncs.display === 'contents' ? null : n.getBoundingClientRect();
+        if (r && (r.width <= 1 || r.height <= 1 && !n.children.length) || ncs.visibility === 'hidden' || ncs.display === 'none') return;
+        (/absolute|fixed/.test(ncs.position) ? out : rs).push(r ? drawnRect(n) : r);
+      });
+      rs = (rs.filter(Boolean).length ? rs : out).filter(Boolean);
+      if (lines || !rs.length) return box;
+      var l = Math.min.apply(null, rs.map(function (q) { return q.left; })), rt = Math.max.apply(null, rs.map(function (q) { return q.right; })), tp = Math.min.apply(null, rs.map(function (q) { return q.top; })), bt = Math.max.apply(null, rs.map(function (q) { return q.bottom; }));
+      return { left: l, right: rt, top: tp, bottom: bt, width: rt - l, height: bt - tp };
+    }
     // Where the handles go: on the component as drawn, in the width's frame too (what it holds, never the frame's edge),
     // so a grab never moves them (the owner's, 8 December 2026).
     function wRect(t) {
       if (!t) return null;
       var ifr = t.classList && t.classList.contains('pg-frame-box') && t.querySelector('iframe'), d = ifr && ifr.contentDocument;
-      var kids = d ? Array.prototype.slice.call(d.querySelectorAll('.pg-frame-stage > *')).map(function (k) { return k.getBoundingClientRect(); }).filter(function (q) { return q.width || q.height; }) : [];
-      if (!kids.length) return t.getBoundingClientRect();
+      var kids = d ? Array.prototype.slice.call(d.querySelectorAll('.pg-frame-stage > *')).map(drawnRect).filter(function (q) { return q.width || q.height; }) : [];
+      if (!kids.length) return inspecting ? t.getBoundingClientRect() : drawnRect(t);
       var fr = ifr.getBoundingClientRect(), k = fr.width / (ifr.offsetWidth || fr.width);
       var l = Math.min.apply(null, kids.map(function (q) { return q.left; })), rt = Math.max.apply(null, kids.map(function (q) { return q.right; }));
       var tp = Math.min.apply(null, kids.map(function (q) { return q.top; })), bt = Math.max.apply(null, kids.map(function (q) { return q.bottom; }));
@@ -1044,7 +1093,7 @@ var pgSelN = 0;
       if (!wBox || !wCol) return;
       var t = wTarget();
       var r = wRect(t);
-      wBox.hidden = !t || !r.width || compareOn || !!STORY || (!resizing && WIDTH === 'fit');
+      wBox.hidden = !t || !r.width || compareOn || !!STORY || (!resizing && (WIDTH === 'fit' || WIDTH === SIZE_W));
       if (wBox.hidden) return;
       var cr = wCol.getBoundingClientRect();
       wBox.style.left = (r.left - cr.left) + 'px'; wBox.style.top = (r.top - cr.top) + 'px'; wBox.style.width = r.width + 'px'; wBox.style.height = r.height + 'px';
@@ -1055,7 +1104,7 @@ var pgSelN = 0;
     function wRoom() { var cs = getComputedStyle(frame); return Math.max(120, ((frame.hidden ? wCol.clientWidth : frame.clientWidth) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) / anatZoom); }   // in the component's own pixels: zoomed, it may be wider than the stage
     function wStart() {
       var t = wTarget(), now = widthNow();
-      var w0 = now ? now[2] : Math.round(t ? t.getBoundingClientRect().width / anatZoom : 320);   // its own width, not as zoomed (the live component is zoomed too)
+      var w0 = now ? now[2] : Math.round(t ? wRect(t).width / anatZoom : 320);   // its own width, not as zoomed (the live component is zoomed too)
       w0 = Math.min(w0, wRoom());
       var fromFit = !now;
       if (WIDTH !== 'custom' || CUSTOM_W[2] !== w0) { CUSTOM_W[2] = w0; showWidth('custom'); }
@@ -1068,7 +1117,7 @@ var pgSelN = 0;
         var pad = fcs ? parseFloat(fcs.paddingLeft) + parseFloat(fcs.paddingRight) : 0;
         w0 = Math.min(wRoom(), Math.max(120, Math.round(want + pad))); CUSTOM_W[2] = w0; if (ifr) ifr.style.width = w0 + 'px'; if (frameFit) frameFit();
         for (var i = 0; i < 4 && ifr && ifr.contentDocument; i++) {
-          var inner = ifr.contentDocument.querySelector('.pg-frame-stage > *'), got = inner ? inner.getBoundingClientRect().width : want;
+          var inner = ifr.contentDocument.querySelector('.pg-frame-stage > *'), got = inner ? drawnRect(inner).width : want;
           if (Math.abs(want - got) < 1 || w0 >= wRoom()) break;
           w0 = Math.min(wRoom(), Math.round(w0 + want - got)); CUSTOM_W[2] = w0; ifr.style.width = w0 + 'px'; if (frameFit) frameFit();
         }
@@ -1108,7 +1157,7 @@ var pgSelN = 0;
       // follow it at once and again as it settles.
       var wSoon = function () { placeW(); setTimeout(placeW, 250); setTimeout(placeW, 700); };
       if (window.MutationObserver) {
-        watchG(new MutationObserver(wSoon)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-brand', 'data-color', 'data-size', 'data-cc-scheme'] });
+        watchG(new MutationObserver(wSoon)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-brand', 'data-color', 'data-size', 'data-cc-content'] });
         var wCard = sec.querySelector('.pg-preview-card'); if (wCard) new MutationObserver(wSoon).observe(wCard, { attributes: true, attributeFilter: ['style', 'class'] });
         new MutationObserver(wSoon).observe(preview, { attributes: true, attributeFilter: ['style', 'class'] });
       }
@@ -1128,7 +1177,6 @@ var pgSelN = 0;
       });
       wSay();
     }
-    if (wSel) { wSel.value = WIDTH; wSel.addEventListener('change', function () { if (wSel.value !== WIDTH) showWidth(wSel.value); }); setTimeout(function () { wApi = customSelect(wSel, widthBar.querySelector('.pg-ctl-label').id); wSay(); offs.push(pinList(wSel.parentElement) || function () {}); }, 0); }   // the width last chosen
     docCards(sec);
     labelCells(sec);
     var tTokens = sec.querySelector('.pg-tokens');
@@ -1571,7 +1619,7 @@ var pgSelN = 0;
           if (inMix.indexOf(p.label) >= 0) return;
           var items = [];
           (p.options || []).forEach(function (o) {
-            var val = 'value' in o ? o.value : o.label, name = val === true ? 'On' : val === false ? 'Off' : o.label === '' ? 'Not set' : o.label, sets = {}; sets[p.label] = val;
+            var val = 'value' in o ? o.value : o.label, name = val === true ? 'On' : val === false ? 'Off' : optionName(o.label), sets = {}; sets[p.label] = val;
             if (o.unbuilt) { items.push({ name: name, sets: sets, unbuilt: true }); return; }
             items.push({ name: name, sets: sets });
           });
@@ -2292,7 +2340,7 @@ var pgSelN = 0;
       var slots = stageCol.querySelectorAll('.pg-stage-mode');
       [function (a) { return a.scoped && a.attr === 'data-size'; }, function (a) { return a.scoped && a.attr !== 'data-size'; }].forEach(function (which, i) {
         if (!AXES.some(which)) return;
-        var row = SGModes.controls(preview, function () { refresh(); if (inspecting) requestAnimationFrame(drawAnatomy); }, which);
+        var row = SGModes.controls(preview, function (axis) { if (axis && axis === sizeAxis) { sizeChosen = true; SIZE_W = WIDTH === 'fit' ? null : WIDTH; } refresh(); if (inspecting) requestAnimationFrame(drawAnatomy); }, which);
         slots[i].appendChild(row); offs.push(SGModes.register(row));   // let go with its page
         // In the dock's field: a select drawn without a frame of its own (the shared in-field look).
         if (!slots[i].classList.contains('pg-stage-size')) Array.prototype.forEach.call(row.querySelectorAll('.cc-select-wrap'), function (w) { w.classList.add('cc-select-wrap--in-field'); });   // the size, at the top left, a select of its own (the owner's, 8 December 2026)
@@ -2378,21 +2426,24 @@ var pgSelN = 0;
     function refresh() {
       if (anatZoom !== 1) zoomWidth();   // zoomed: its own width as this mode and these props draw it
       setTimeout(placeW, 0);   // the width handles follow what is drawn
-      setTimeout(sayBare, 0);   // and whether anything shows
+      setTimeout(function () { sayBare(); }, 0);   // and whether anything shows
       // The stage takes the colour mode set here, its surface and checker light or dark with the component on it.
       var stageBg = sec.querySelector('.pg-preview-col'); if (stageBg) stageBg.style.colorScheme = '';   // read as the system says it, never as it was set here before
       var stageCs = drawnScheme(preview);   // a system that names no colour scheme too: its own text colour says which
       if (stageBg) stageBg.style.colorScheme = stageCs;
       // What sits on the stage in the stage's own mode, so it reads on it whatever the page's: its tools, its corners and
       // the zoom too (the owner's, 8 December 2026: a mode changed, the buttons on the stage change with it).
-      var stageSch = /dark/.test(stageCs) && !/light/.test(stageCs) ? 'dark' : /light/.test(stageCs) && !/dark/.test(stageCs) ? 'light' : (document.documentElement.getAttribute('data-cc-scheme') || 'light');
+      var stageSch = /dark/.test(stageCs) && !/light/.test(stageCs) ? 'dark' : /light/.test(stageCs) && !/dark/.test(stageCs) ? 'light' : (document.documentElement.getAttribute('data-cc-content') || 'light');
       if (stageBg) stageBg.classList.toggle('pg-stage-light', stageSch === 'light');   // a light stage beside the page's column needs no line between them (the owner's, 8 December 2026)
       Array.prototype.forEach.call(sec.querySelectorAll('.pg-preview-col > :is(.pg-wsize, .pg-anat-dim, .pg-stage-bar, .pg-stage-corner, .pg-zoom)'), function (n) { n.setAttribute('data-cc-scheme', stageSch); });
       var used = !drawingVariants && !probing && !checking && cur && preview.contains(cur) ? usedState(cur) : null;
       preview.innerHTML = '';
-      var drawn = drawFor(c, state), e = baseElement(c, drawn.markup);
+      var inIt = fills.filter(function (f) { return put[f.label]; });
+      var drawn = drawFor(c, state, inIt.length === 1 && put[inIt[0].label] !== 'empty' && inIt[0].slot, inIt.length === 1 && put[inIt[0].label] === 'text'), e = baseElement(c, drawn.markup);
+      var filledSo = !!drawn.filled;
       preview.appendChild(e);
-      sayMix(!!drawn.added);
+      attachShadows(preview);   // its own styles now, not a moment later: what follows reads where it sits (a dialog fixed to the window)
+      sayMix(!!(drawn && drawn.added));
       // A component that takes its width from where it is placed (a divider line) draws nothing in a centred stage:
       // it gets the stage's width, as it would in a product's row.
       if (!e.children.length && !e.textContent.trim() && e.getBoundingClientRect().width < 1) e.style.width = '100%';
@@ -2409,7 +2460,17 @@ var pgSelN = 0;
       // (a tooltip at the pointer), not an overlay: drawn in place in the playground.
       var ecs = getComputedStyle(e);
       if (c.cls && (ecs.opacity === '0' || ecs.visibility === 'hidden')) { var sc = showClass(c); if (sc) { e.classList.add(sc); e.style.transition = 'none'; } }
-      if (ecs.position === 'fixed' && !(c.motion && c.motion.overlay)) { e.style.position = 'relative'; e.style.inset = 'auto'; }
+      // It is then the window of whatever is fixed inside it (a dialog's box, on a phone), which would else cover the page.
+      if (ecs.position === 'fixed' && !(c.motion && c.motion.overlay)) { e.style.position = 'relative'; e.style.inset = 'auto'; e.style.contain = 'layout'; }
+      // So is one that holds something fixed to the window (a side navigation and the shade behind it): the stage is its
+      // window, as tall as the stage has room for, or it would cover the page.
+      else if (ecs.position !== 'fixed') {
+        var pinned = [e, e.shadowRoot].filter(Boolean).reduce(function (l, at) { return l.concat(Array.prototype.slice.call(at.querySelectorAll('*'))); }, []).filter(function (k) { return getComputedStyle(k).position === 'fixed'; });
+        if (pinned.length) {
+          e.style.contain = 'layout';
+          if (pinned.some(function (k) { var kcs = getComputedStyle(k); return k.style.position !== 'fixed' && (kcs.visibility !== 'hidden' || getComputedStyle(e).visibility === 'hidden') && kcs.display !== 'none'; })) { e.style.width = '100%'; e.style.minHeight = 'calc(var(--pg-stage-h, 360px) - 2 * var(--pg-stage-room, 0px))'; }
+        }
+      }
       // A component that lives inside another (one segment of a segmented control): drawn once, inside its parent,
       // and its props act on it, not on the parent.
       // A part that is not a selector the browser parses draws the whole, so one bad name never stops the page.
@@ -2422,22 +2483,24 @@ var pgSelN = 0;
         var v = state[p.label];
         // Disabled on: the native controls in it are disabled too, as a product sets them, so Tab passes them by and a
         // screen reader says so; a look of disabled alone leaves them working.
-        if (/^\s*disabled\s*$/i.test(p.label) && (p.type === 'BOOLEAN' || p.type === 'VARIANT')) {
+        // One its own build drew disabled is as that drawing has it (a file button that only says so).
+        if (/^\s*disabled\s*$/i.test(p.label) && (p.type === 'BOOLEAN' || p.type === 'VARIANT') && ((drawn && drawn.added) || !renderedWith(c, p, p.type === 'BOOLEAN' ? true : v))) {
           var off = p.type === 'BOOLEAN' ? !!v : /^(true|yes|on)$/i.test(String(v));
           // Off, what it drew disabled of its own (the first page's "Previous") stays so: only a component disabled whole is let go.
           var ctls = [e].concat(Array.prototype.slice.call(e.querySelectorAll('input, button, select, textarea'))).filter(function (k) { return /^(INPUT|BUTTON|SELECT|TEXTAREA)$/.test(k.tagName); });
           if (off || ctls.every(function (k) { return k.disabled; })) ctls.forEach(function (k) { k.disabled = off; });
         }
-        if (p.type === 'VARIANT') (p.options || []).forEach(function (o) { applyEffect(e, o, o.label === v); });
+        if (p.type === 'VARIANT') (p.options || []).forEach(function (o) { applyEffect(e, o, o.label === v, c.built); });
         else if (p.type === 'BOOLEAN') {
           if (p.on || p.off) {
-            applyEffect(e, p.on, !!v); applyEffect(e, p.off, !v);
+            applyEffect(e, p.on, !!v, c.built); applyEffect(e, p.off, !v, c.built);
             if (v && p.part && !partsOf(e, p.part).some(function (k) { return k !== e; })) addPart(e, p);   // an off modifier's part no instance holds
           }
+          else if (p.part && !(drawn && drawn.added) && renderedWith(c, p, !!v)) { /* its build drew it so: with its part, or without */ }
           else if (p.part) {
             var have = v ? partsOf(e, p.part).filter(function (k) { return k !== e; }) : wordsOff(e, p, props) || partsOf(e, p.part).filter(function (k) { return k !== e; });
             if (!v) { have.forEach(function (k) { if (/^hide[A-Z]/.test(p.prop || '')) unseen(k); else k.remove(); }); hidden = hidden.concat(lastCompound(p.part)); }
-            else if (!have.length) addPart(e, p);   // no instance in the products has it: drawn from the code's own CSS
+            else if (!have.length && !(c.built && !!v === !!p.default)) addPart(e, p);   // no instance in the products has it: drawn from the code's own CSS
           }
         } else if (p.type === 'TEXT' && p.fromCode) {
           // A text only its build draws (no part in the contract): written where the build drew its default words.
@@ -2446,9 +2509,13 @@ var pgSelN = 0;
           else saidAt(e, was).forEach(function (x) { x[0].setAttribute(x[1], v); });
         } else if (p.type === 'TEXT' && v) {
           if (lastCompound(p.part).some(function (x) { return hidden.indexOf(x) >= 0; })) return;   // its show prop is off
+          if (filledSo && !wordsAt(e, String(p.default))) return;   // what fills it stands where these words were
+          if (c.built && p.prop === p.label && unsaidIn(c, state, p, 'default')) return;   // the code writes no words here now
           var shown = leaves[p.label] && e.contains(leaves[p.label]) ? leaves[p.label] : drawnText(c, e, p);
           if (shown === false) return;
-          if (shown) { if (/^(INPUT|TEXTAREA)$/.test(shown.tagName)) { if (shown.getAttribute('value') === String(p.default)) { shown.value = v; shown.setAttribute('value', v); } else shown.placeholder = v; } else setText(shown, v); written.push(shown); return; }
+          if (shown) { if (/^(INPUT|TEXTAREA)$/.test(shown.tagName)) { if (shown.getAttribute('value') === String(p.default)) { shown.value = v; shown.setAttribute('value', v); } else if (shown.placeholder !== String(p.default)) { if (shown.value === String(p.default)) shown.value = v; } else shown.placeholder = v; } else setText(shown, v); written.push(shown); return; }
+          // Its default words, given to its build, are nowhere in what it drew: the component says none of them here.
+          if (c.built && String(v) === String(p.default)) return;
           // Its own part missing from the instance (a class the code styles): drawn, never written into another part.
           if (/^\.[\w-]+$/.test(lastCompound(p.part)[0]) && !partsInOrder(e, p.part).some(function (k) { return k !== e && written.indexOf(k) < 0; })) { addPart(e, p); return; }
           var leaf = textLeaf(e, p.part, written);   // a part another text prop already wrote is not this one's
@@ -2457,10 +2524,10 @@ var pgSelN = 0;
           written.push(leaf); leaves[p.label] = leaf;
         }
       });
-      applyFills(e);
+      if (!drawn.filled) applyFills(e);
       // A control the instance named by aria-label (an icon-only button in a product) that the props now give visible
       // words: its words name it, as voice control expects (WCAG 2.5.3), so the old name goes.
-      [e].concat(Array.prototype.slice.call(e.querySelectorAll('[aria-label]'))).forEach(function (k) {
+      if (!drawn.filled && !c.built) [e].concat(Array.prototype.slice.call(e.querySelectorAll('[aria-label]'))).forEach(function (k) {
         var given = k.getAttribute('aria-label'), shown = (k.textContent || '').replace(/\s+/g, ' ').trim();
         if (given && shown && /^(BUTTON|A)$/.test(k.tagName) && given.toLowerCase().indexOf(shown.toLowerCase()) < 0) k.removeAttribute('aria-label');
       });
@@ -2603,7 +2670,7 @@ var pgSelN = 0;
     }
     // One that shows nothing as it is set (a panel closed until something opens it, a menu with nothing in it): said, so
     // an empty stage is not taken for a drawing that failed. Read once it is laid out.
-    var bareEl = null;
+    var bareEl = null, bareAgain = 0;
     function drawsNothing(root) {
       return ![root].concat(Array.prototype.slice.call(root.querySelectorAll('*'))).some(function (n) {
         if (n.tagName === 'STYLE' || n.checkVisibility && !n.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
@@ -2612,15 +2679,27 @@ var pgSelN = 0;
         return true;
       });
     }
-    function sayBare() {
+    function sayBare(again) {
       if (drawingVariants || probing || checking || !cur || !controlsEl || !preview.getClientRects().length) return;
       var on = cur.isConnected && !cur.shadowRoot && drawsNothing(cur);
+      // Read while the page was still coming in, everything is unseen for a moment: asked again before it stands.
+      if (again !== true) bareAgain = 0;
+      if (on && bareAgain++ < 4) setTimeout(function () { sayBare(true); }, 250);
       if (!on && !bareEl) return;
       if (!bareEl) { bareEl = document.createElement('p'); bareEl.className = 'pg-ctl-none pg-bare'; bareEl.setAttribute('role', 'status'); controlsEl.parentNode.insertBefore(bareEl, controlsEl.nextSibling); }
       bareEl.textContent = on ? 'Nothing shows as it is set now. ' + c.name + ' is closed, or empty, until something opens or fills it.' : '';
       bareEl.hidden = !on;
     }
-    if (window.ResizeObserver) new ResizeObserver(sayBare).observe(preview);   // once its page is opened, the first time it is laid out
+    // What a component draws past its own box (a row whose cells need more than it has) ends flush with the stage's
+    // scroll: a little room is kept after it, so its last control and its focus ring are seen whole.
+    function roomPast() {
+      preview.classList.remove('pg-preview--past'); if (preview.scrollWidth <= preview.clientWidth + 1) return;
+      var from = preview.getBoundingClientRect().left + preview.clientLeft - preview.scrollLeft, end = 0;
+      Array.prototype.forEach.call(preview.querySelectorAll('*'), function (x) { var r = x.getBoundingClientRect(); if (r.width && r.height) end = Math.max(end, r.right - from); });
+      if (preview.scrollWidth - end >= 12 || end > preview.scrollWidth + 1) return;
+      preview.style.setProperty('--pg-end', Math.ceil(end) + 'px'); preview.classList.add('pg-preview--past');
+    }
+    if (window.ResizeObserver) new ResizeObserver(function () { sayBare(); roomPast(); }).observe(preview);   // once its page is opened, the first time it is laid out
     // A component that draws in its shadow root wears its look on the element inside it, never on its own tag, which is
     // drawn with nothing of its own: that element is the one read, unless the tag has a look of its own.
     function drawnIn(e) {
@@ -2630,16 +2709,20 @@ var pgSelN = 0;
       var inside = deepAll(e).slice(1).filter(function (k) { return k.getRootNode() === e.shadowRoot && !/^(STYLE|SCRIPT|TEMPLATE|LINK|SLOT)$/.test(k.tagName); });
       return (c.cls && inside.find(function (k) { return k.classList.contains(clsName(c)); })) || inside[0] || e;
     }
-    function inspect(e) {
+    function inspect(e, again) {
       if (inspecting && !anatQueued) { anatQueued = true; requestAnimationFrame(function () { anatQueued = false; drawAnatomy(); }); }
       var el = (c.cls && (e.classList.contains(clsName(c)) ? e : e.querySelector(clsSel(clsName(c))))) || drawnIn(e);
+      // Read on its way (a fill that eases in), a value is neither of its two: read again once it has arrived.
+      var easing = again === true || !e.getAnimations ? [] : e.getAnimations({ subtree: true }).filter(function (a) { return window.CSSTransition && a instanceof CSSTransition && a.playState === 'running'; });
+      if (easing.length) Promise.all(easing.map(function (a) { return a.finished.catch(function () {}); })).then(function () { if (lastShown === e && e.isConnected) inspect(e, true); });
       wholeTokens = '<thead><tr><th scope="col">Property</th><th scope="col">Value</th></tr></thead><tbody>' + rowsHTML(lookRows(el, true).concat(partRows(el, c.name))) + '</tbody>';
       lastShown = e;
       if (!(inspecting && anatPicked)) tTokens.innerHTML = wholeTokens;   // a part picked in Inspect keeps its own   // a table with its columns named, its head in view as it scrolls (the owner's, 1 December 2026)
       writeLink(); checkLive(); codeHeight();
       if (!(inspecting && anatPicked)) showCode(e);
       if (!inspecting) drawLayers();
-      nudge();
+      nudge(); roomPast();
+      followSize();
       if (WIDTH !== 'fit') renderFrame();
       if (compareOn) requestAnimationFrame(drawCompare);
     }
@@ -3000,6 +3083,8 @@ var pgSelN = 0;
       off: function (p) { return p.type === 'VARIANT' ? (p.options || []).filter(optionOff).map(function (o) { return String(o.label); }) : p.type === 'BOOLEAN' && onOff(p) ? ['true'] : []; },
       at: function (set, filled) {
         if (!kept) { kept = { state: {}, put: {} }; Object.keys(state).forEach(function (k) { kept.state[k] = state[k]; }); fills.forEach(function (f) { kept.put[f.label] = put[f.label]; }); }
+        // Asked of the frame, never of the width: the width is every component's, and one built behind this one sets it.
+        if (!STORY && !inspecting && frame && !frame.hidden) { preview.hidden = false; frame.hidden = true; }
         probing = true;
         props.forEach(function (p) { state[p.label] = set && p.label in set ? set[p.label] : asOpens(p); });
         fills.forEach(function (f) { put[f.label] = (filled || {})[f.label] || ''; });
@@ -3068,7 +3153,7 @@ var pgSelN = 0;
           sync = function () { sw.setAttribute('aria-checked', String(state[p.label]) === 'true' ? 'true' : 'false'); };
           sw.addEventListener('click', function () { if (sw.disabled) return; choose(String(state[p.label]) === 'true' ? 'false' : 'true'); });
         } else {
-          sync = selectRow(ctl, label, opts.map(function (o) { return { v: o.v, name: o.v === '' ? 'Not set' : o.v, off: o.off ? titleOf(o) : '' }; }), function () { return String(state[p.label]); }, choose);
+          sync = selectRow(ctl, label, opts.map(function (o) { return { v: o.v, name: optionName(o.v), off: o.off ? titleOf(o) : '' }; }), function () { return String(state[p.label]); }, choose);
         }
         syncs[p.label] = sync;
         sync();

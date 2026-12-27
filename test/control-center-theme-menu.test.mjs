@@ -1,0 +1,103 @@
+// The control center's own light and dark, and the colour modes of the system it shows: two things that never touch each
+// other. The control center has its button on every page whatever modes the system has, and pressing it leaves what is drawn
+// from the system as it was. The system's modes are a menu on the pages that draw the system, and picking one leaves every
+// colour of the control center as it was.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fixtureProject, budget, inPage } from './helpers.mjs';
+import { findChrome, launchChrome, connectCDP, openPage, waitForTrue } from '../lib/cdp.mjs';
+
+const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
+const CHROME = findChrome({ playwright: true });
+const skip = CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome available';
+
+// The demo system with other colour modes: [name, cssSelector, its page background, its CSS selector].
+function themed(modes, collection) {
+  const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'demo-ds'), 'cc-theme-menu-');
+  const key = (n) => n.toLowerCase().replace(/ /g, '-'), at = (p) => join(dir, p), json = (p, fn) => writeFileSync(at(p), JSON.stringify(fn(JSON.parse(readFileSync(at(p), 'utf8')))));
+  json('ds-config.json', (c) => ({ ...c, figma: { ...c.figma, colorCollection: collection, modes: modes.map(([name, cssSelector]) => ({ name, snapshotKey: key(name), cssSelector })) } }));
+  json('src/figma-vars.snapshot.json', (v) => { const { light } = v.color; delete v._modeOrder; delete v.figmaTokens; return { ...v, color: Object.fromEntries(modes.map(([n, , bg]) => [key(n), { ...light, 'app-background': bg }])) }; });
+  appendFileSync(at('src/theme.css'), modes.map(([, , bg, sel]) => `\n${sel} { --app-background: ${bg}; }`).join('') + '\n');
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', timeout: budget(250000), env: { ...process.env, NO_COLOR: '1' } });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  return pathToFileURL(join(dir, '.design-system-engine-out', 'control-center', 'index.html')).href;
+}
+
+async function withPage(url, scheme, fn) {
+  const browser = await launchChrome(CHROME, { tmpPrefix: 'cc-theme-menu-' });
+  const { send, close } = await connectCDP(browser.wsUrl);
+  try {
+    const { sessionId } = await openPage(send, 'about:blank');
+    await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false }, sessionId);
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] }, sessionId);
+    await send('Page.navigate', { url: url + '#status' }, sessionId);
+    const until = async (e) => assert.ok(await waitForTrue(send, sessionId, e, { attempts: 400, intervalMs: 50, tolerateErrors: true }), e);
+    const run = async (expression) => { const a = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId); assert.ok(!a.exceptionDetails, JSON.stringify(a.exceptionDetails)); return a.result.value; };
+    await until('document.readyState === "complete" && !!document.querySelector(".cc-theme-ctl") && !!document.querySelector("#status thead th")');
+    await fn({ run, until, go: async (h) => { await run(`location.hash = ${inPage(h)}`); await until(`document.documentElement.classList.contains('cc-top-theme') === ${h !== 'status'}`); },
+      pick: async (name) => { await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click()`); await run(`[...document.querySelectorAll('.cc-theme-ctl [role="option"]')].find((o) => o.textContent === ${inPage(name)}).click()`); } });
+  } finally { close(); browser.kill(); }
+}
+const SHOWN = `!!document.querySelector('.cc-theme-ctl').getClientRects().length`;
+// The system's mode: its name in the menu, and whether its stages are drawn light or dark. The control center: its scheme and
+// the colours of its menu, its page and its words, each as its transition ends.
+const SYSTEM = `[document.querySelector('.cc-theme-ctl .cc-dd-value').textContent, document.documentElement.getAttribute('data-cc-content')]`;
+const CHROME_LOOK = `(() => { for (const t of document.getAnimations()) { try { t.finish(); } catch { t.cancel(); } } const c = (s, p) => getComputedStyle(document.querySelector(s))[p]; return [document.documentElement.getAttribute('data-cc-scheme'), c('.cc-sidebar', 'backgroundColor'), c('body', 'backgroundColor'), c('#cc-main', 'backgroundColor'), c('.cc-rail-btn', 'color'), c('.cc-theme-ctl .cc-select-trigger', 'color'), c('.cc-theme-ctl .cc-select-trigger', 'backgroundColor')]; })()`;
+const press = `document.querySelector('.cc-rail-mode').click()`, RAIL = `!!(document.querySelector('.cc-rail-mode') || { getClientRects: () => [] }).getClientRects().length`;
+const stage = `(() => { const p = document.querySelector('#c-chip .pg-preview'), cs = getComputedStyle(p); return [cs.colorScheme, cs.getPropertyValue('--app-background').trim()]; })()`;
+
+test('a system\'s themes change what is drawn from it and nothing of the control center, whose own light and dark changes nothing of theirs', { skip, timeout: budget(600000) }, async () => {
+  const url = themed([['Paper', 'class:t-paper', '#ffffff', '.t-paper'], ['Sand', 'class:t-sand', '#eeeeee', '.t-sand'], ['Slate', 'class:t-slate', '#262626', '.t-slate'], ['Ink', 'class:t-ink', '#111111', '.t-ink']], 'Paper stock');
+  await withPage(url, 'light', async ({ run, until, go, pick }) => {
+    assert.equal(await run(SHOWN), false, 'Status draws nothing of the system');
+    assert.equal(await run(RAIL), true, 'the control center\'s own light and dark is on every page');
+    await go('c-chip'); await until(`!!document.querySelector('#c-chip .pg-preview > *')`);
+    assert.equal(await run(SHOWN), true); assert.equal(await run(RAIL), true);
+    assert.equal(await run(`document.querySelector('.cc-theme-ctl .cc-dd-label').textContent`), 'Paper stock', 'the team\'s own word for them');
+    assert.deepEqual(await run(SYSTEM), ['Paper', 'light']);
+    const light = await run(CHROME_LOOK); assert.equal(light[0], 'light');
+    for (const [name, scheme, bg] of [['Slate', 'dark', '#262626'], ['Ink', 'dark', '#111111'], ['Sand', 'light', '#eeeeee'], ['Slate', 'dark', '#262626']]) {
+      await pick(name);
+      assert.deepEqual(await run(SYSTEM), [name, scheme]);
+      assert.deepEqual(await run(stage), [scheme, bg], `${name} on its stage`);
+      assert.deepEqual(await run(CHROME_LOOK), light, `${name} changes no colour of the control center`);
+    }
+    await run(press);
+    const dark = await run(CHROME_LOOK); assert.equal(dark[0], 'dark'); assert.notEqual(dark[2], light[2]);
+    assert.deepEqual([await run(SYSTEM), await run(stage)], [['Slate', 'dark'], ['dark', '#262626']]);
+    await pick('Paper');
+    assert.deepEqual([await run(SYSTEM), await run(stage), await run(CHROME_LOOK)], [['Paper', 'light'], ['light', '#ffffff'], dark], 'a light theme in a dark control center');
+  });
+  await withPage(url, 'dark', async ({ run }) => assert.deepEqual([await run(SYSTEM), (await run(CHROME_LOOK))[0]], [['Slate', 'dark'], 'dark'], 'each opens as this device asks'));
+});
+
+test('a system with a light and a dark has them in a menu of its own, apart from the control center\'s', { skip, timeout: budget(600000) }, async () => {
+  const url = themed([['Light', 'root', '#ffffff', ':root'], ['Dark', 'data:theme=dark', '#111111', ':root[data-theme="dark"]']]);
+  await withPage(url, 'light', async ({ run, until, go, pick }) => {
+    await go('c-chip'); await until(`!!document.querySelector('#c-chip .pg-preview > *')`);
+    assert.deepEqual(await run(`[document.querySelector('.cc-theme-ctl .cc-dd-label').textContent, ...[...document.querySelectorAll('.cc-theme-ctl [role="option"]')].map((o) => o.textContent)]`), ['Mode', 'Light', 'Dark']);
+    const light = await run(CHROME_LOOK);
+    await pick('Dark');
+    assert.deepEqual([await run(SYSTEM), await run(stage), await run(CHROME_LOOK)], [['Dark', 'dark'], ['dark', '#111111'], light]);
+    await pick('Light'); await run(press);
+    assert.deepEqual([await run(SYSTEM), await run(stage), (await run(CHROME_LOOK))[0]], [['Light', 'light'], ['light', '#ffffff'], 'dark']);
+  });
+});
+
+test('a page written long after it was asked for has its i beside its title, never under the theme', { skip, timeout: budget(300000) }, async () => {
+  const url = themed([['Paper', 'class:t-paper', '#ffffff', '.t-paper'], ['Ink', 'class:t-ink', '#111111', '.t-ink']], 'Paper stock');
+  await withPage(url, 'light', async ({ run, until }) => {
+    // Every wait the page set is over, then its i is made again, as on a page that took longer to draw than those waits.
+    const id = await run(`(() => { const s = [...document.querySelectorAll('#cc-main > section')].find((e) => e.id !== 'status' && e.querySelector('.cc-about-btn')); return s && s.id; })()`);
+    await run(`location.hash = ${JSON.stringify(id)}`);
+    await until(`!document.getElementById(${JSON.stringify(id)}).hidden`);
+    await run(`new Promise((r) => setTimeout(r, 1600))`);
+    await run(`document.querySelector('#' + CSS.escape(${JSON.stringify(id)}) + ' .cc-about-btn').remove(); window.dispatchEvent(new Event('cc-drawn')); document.getElementById('cc-main').appendChild(document.createElement('i')).remove()`);
+    await until(`!!document.querySelector('#' + CSS.escape(${JSON.stringify(id)}) + ' .cc-about-btn')`);
+    assert.ok(await run(`document.querySelector('#' + CSS.escape(${JSON.stringify(id)}) + ' .cc-about-btn').classList.contains('cc-top-i')`), 'put beside the title as it is made');
+  });
+});
