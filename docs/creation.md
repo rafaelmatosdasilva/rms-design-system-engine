@@ -14,24 +14,24 @@ How the engine makes new themes of your system, and builds prototypes with your 
 
 ## Design themes over your system
 
-The theme editor is built into every control center the engine builds, and needs no extra install. While it is Coming soon on the [features page](features.md#design-themes-over-your-system), a built page does not show it: its New theme button and Create new theme… stay hidden. A page built for showing it turns it on in the page's own data (`enabled: true` in the `cc-theme-editor-data` block).
+The theme editor is on in every control center the engine builds, and needs no extra install.
 
 ### Where it opens
 
 - In a system with themes of its own, the Theme choice lists **Create new theme…** last. It unfolds into its four starts.
-- In a system with no themes, a **+** button beside the mode switches opens the same four starts.
+- In a system with no themes of its own, a **+** button beside the mode switches opens the same four starts.
 - Each theme you made is listed in the Theme choice too, with a pencil to edit it and a bin to delete it.
 
 ### The Themes page
 
-**Brand › Themes** lists every theme of the system, as a grid or a table, as soon as there is more than one.
+**Brand › Themes** lists every theme of the system, as a grid or a table. A system with one theme shows that one, to start others from, and a system with no tokens yet says so.
 
 - **A picture of each.** Drawn from the theme's own tokens: its main colour, secondary and neutrals, letters, corners, shadow, selected state, and the colours for yes and no. It turns with the page's light and dark. A line, a shadow or a corner shows only where your system has a token for it.
 - **What it changes.** The number of tokens that differ from the system's own. Click it for the list, each value before and after.
 - **Its products.** The products that use it, when they say their theme.
 - **Its tokens as files.** Any theme's, without choosing it first, in the formats the Tokens page gives.
 
-Where the theme editor is on, the page also makes and keeps themes:
+The page also makes and keeps themes:
 
 - **New theme** (the **+** button) starts from a theme you have, or from one of the four starts.
 - **Rename** and **Delete** are for the themes made here, never for the ones your system's code gives. **Undo** brings back a theme you deleted.

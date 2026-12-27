@@ -16,8 +16,8 @@ What the engine does for design and product teams. Every part reads the same kno
 | [Follow your team's activity](#follow-your-teams-activity) | Every change to Figma, code, docs and products, with its author, date and release, and every decision with its reason, checked for being still true, followed and without contradiction. | Ready to use |
 | [Try components in a playground](#try-components-in-a-playground) | A component's props changed live, in every state and theme, as the code draws it, for design review and visual and functional QA. | Ready to use |
 | [Ask your system in plain language](#ask-your-system-in-plain-language) | Questions about your components, tokens, status and the engine, asked in the control center or your terminal and answered on the spot, with nothing sent. | Ready to use |
+| [Design themes over your system](#design-themes-over-your-system) | A new theme over your system's tokens, its colours, type, corners and spacing, set live in light and dark and kept readable. | Ready to use |
 | [Track adoption across your products](#track-adoption-across-your-products) | Which components and tokens your products use, change or rebuild, day by day, with the version each product is on and what it asks of your system. | Early development |
-| [Design themes over your system](#design-themes-over-your-system) | A new theme over your system's tokens, its colours, type, corners and spacing, set live in light and dark and kept readable. | Coming soon |
 | [Turn Figma into code](#turn-figma-into-code) | A Figma-only system turned into code, piece by piece, from Figma's exact names and values, with each piece checked once built. | Coming soon |
 | [Turn code into Figma](#turn-code-into-figma) | A component, pattern or template that exists only in your code, drawn in Figma from your own variables and components, for review. | Coming soon |
 | [Build from your documentation](#build-from-your-documentation) | Your variables, text styles and components with their variants, built in Figma and in code from your docs, the same every time. | Coming soon |
@@ -449,6 +449,28 @@ Name a component the way your system does (button primary, Button Primary and pr
 - In English and in Portuguese, as you type it.
 - Runs in the page, with no model and no account: nothing you ask leaves your computer. The questions it could not answer stay in your browser, for you to clear.
 
+## Design themes over your system
+
+**Ready to use** · **Why it matters:** A team can see its system as a new brand, or a product's own theme, before anyone writes a token.
+
+[How it works](creation.md#design-themes-over-your-system)
+
+*Today: a theme starts from scratch. Starting from a Figma file, a file of tokens or pictures is on its menu, and comes next.*
+
+- Opens from the **+** on the control center's Themes page, or from its Theme choice as **Create new theme…**, under the system's own themes.
+- Sets the colours, the font, the corners, the spacing, the borders and the shadows, with a preview beside them taking each change live.
+- Previews every system on a specimen of its own components, as your code renders them, each checked against the catalog so nothing is invented.
+- Works out dark from light the way your system does, so a new colour keeps each step of a scale as light as yours, and every text it sits under stays readable (WCAG AA).
+- Click a component on the screen to see the tokens it really draws with, then change one of them alone.
+- A theme you make is applied across the whole guide, kept as a file in your own themes folder, and named in the link, so the link opens it.
+- It changes no code: a theme is tokens over your system, and the team's themes store shares it with everyone.
+
+### What to ask
+
+| Ask in Claude Code | What you get |
+|---|---|
+| `/rms-design-system-engine make a new theme in the control center` | The control center built, with Create new theme… in its Theme choice and on its Themes page |
+
 ## Track adoption across your products
 
 **Early development** · **Why it matters:** The team works on what products use most, and hears what is missing before a product builds its own.
@@ -476,28 +498,6 @@ Name a component the way your system does (button primary, Button Primary and pr
 | `/rms-design-system-engine what do the products ask of the system?` | Every need the products share, the most shared first, each waiting for your team's answer |
 | `/rms-design-system-engine how is shop doing?` | That product's own health report, each answer with its evidence |
 | `/rms-design-system-engine add a product from its repository: github.com/acme/shop` | The product on the Products page, its code fetched and kept up to date |
-
-## Design themes over your system
-
-**Coming soon** · **Why it matters:** A team can see its system as a new brand, or a product's own theme, before anyone writes a token.
-
-[How it works](creation.md#design-themes-over-your-system)
-
-*Today: a theme starts from scratch. Starting from a Figma file, a file of tokens or pictures is on its menu, and comes next.*
-
-- Opens from the control center's Theme choice, as **Manage themes**, under the system's own themes.
-- Sets the colours, the font, the corners, the spacing, the borders and the shadows, with the screen on the right taking each change live.
-- Previews every system on a specimen of its own components, as your code renders them, each checked against the catalog so nothing is invented.
-- Works out dark from light the way your system does, so a new colour keeps each step of a scale as light as yours, and every text it sits under stays readable (WCAG AA).
-- Click a component on the screen to see the tokens it really draws with, then change one of them alone.
-- A theme you make is applied across the whole guide, kept as a file in your own themes folder, and named in the link, so the link opens it.
-- It changes no code: a theme is tokens over your system, and the team's themes store shares it with everyone.
-
-### What to ask
-
-| Ask in Claude Code | What you get |
-|---|---|
-| `/rms-design-system-engine make a new theme in the control center` | The control center built, with Manage themes in its Theme choice |
 
 ## Turn Figma into code
 

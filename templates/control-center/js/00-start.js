@@ -555,7 +555,7 @@
     { id: 'history', label: 'activity', area: 'audit', when: 'always: empty until something changed' },
     { id: 'identity', label: 'visuals', area: 'brand', when: 'always: empty until the system has tokens' },
     { id: 'personality', label: 'personality', area: 'brand', when: 'always' }, { id: 'voice', label: 'voice', area: 'brand', when: 'always: Coming soon' },
-    { id: 'themes', label: 'themes', area: 'brand', when: 'always: Coming soon until the system has a second theme, and opened from the Theme choice\'s Manage themes' },
+    { id: 'themes', label: 'themes', area: 'brand', when: 'always: empty until the system has tokens' },
     { id: 'tokens', label: 'tokens', area: 'foundations', when: 'always: empty until the system has tokens' },
     { id: 'components', label: 'components', area: 'foundations', when: 'the system has a component' },
     { id: 'templates', label: 'templates', area: 'foundations', when: 'always: Coming soon until the system lists the frames its pages are made of' },

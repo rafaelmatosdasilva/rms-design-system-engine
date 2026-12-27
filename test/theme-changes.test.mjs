@@ -20,15 +20,12 @@ test('a theme of the system, changed on the page, is counted, handed back as a p
   writeFileSync(at, JSON.stringify({ ...JSON.parse(readFileSync(at, 'utf8')), brands: { css: ['Harbor.css'] } }));
   const engine = (...a) => { const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), ...a], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } }); assert.equal(r.status, 0, r.stdout + r.stderr); };
   engine('--brands-css'); engine('--control-center', '--no-a11y-bake');
-  const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html'), on = join(dirname(page), 'on.html');
-  const off = 'id="cc-theme-editor-data">{"enabled":false,', html = readFileSync(page, 'utf8');
-  assert.ok(html.includes(off));
-  writeFileSync(on, html.replace(off, () => off.replace('false', 'true')));
+  const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   const c = await launchChrome(chromePath);
   try {
     const { send, on: when, close } = await connectCDP(c.wsUrl);
     const errors = []; when('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
-    const { sessionId } = await openPage(send, `file://${on}#themes`);
+    const { sessionId } = await openPage(send, `file://${page}#themes`);
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId)).result.value;
     const until = async (expr) => { const end = Date.now() + budget(30000); let v; while (Date.now() < end) { v = await run(expr); if (v) return v; await new Promise((r) => setTimeout(r, 100)); } assert.fail(`never ready: ${expr}`); };

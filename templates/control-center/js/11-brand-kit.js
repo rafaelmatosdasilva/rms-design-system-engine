@@ -1892,14 +1892,10 @@
   }
   if (!document.getElementById('personality')) emptyPage('personality', null, 'Brand', 'Personality', 'No personality yet', 'What your brand looks and feels like, read from its tokens, shows here once the system has them.', askHTML(ENGINE + ' refresh the Figma data', 'Copy the request').replace('…</code>', '</code>'), true);
   if (!document.getElementById('identity')) emptyPage('identity', null, 'Brand', 'Visuals', 'No visuals yet', 'The system at a glance, its colours, type, shapes, icons and motion, shows here once the system has its tokens.', askHTML(ENGINE + ' refresh the Figma data', 'Copy the request').replace('…</code>', '</code>'), true);
-  // Themes, last in Brand: coming soon (the owner's, 3 December 2026).
-  // What the Themes page says until it is built.
-  function themesSoon() { return soonPage('themes', 'Make a theme from your own tokens', ['Choose a start|A file, your tokens or blank', 'Change its values|Colours, type, corners, spacing', 'Save and share|Ready for your products'], 'Give your tokens new values to make a theme of your own, and see every component take it at once.'); }
-  (function () {
-    // In the menu again, last in Brand, and opened by the Theme choice's Manage themes: it says what is coming.
-    hr(); foundationLink('themes'); var sec = section('themes', 'Brand', 'Themes', null);
-    sec.insertAdjacentHTML('beforeend', themesSoon());
-  })();
+  // Themes, last in Brand: its list is drawn after the theme editor (36-b-themes-page.js).
+  // A system with no token has nothing a theme could change: it says so, and no theme is listed or made (data-none).
+  if (ALL_TOKENS.length || ['colors', 'spacing', 'radii', 'sizing', 'typography'].some(function (k) { return (TOKENS[k] || []).length; })) { hr(); foundationLink('themes'); section('themes', 'Brand', 'Themes', null); }
+  else { emptyPage('themes', null, 'Brand', 'Themes', 'No themes yet', 'Every theme of your system, and the ones you make from it, shows here once the system has its tokens.', askHTML(ENGINE + ' refresh the Figma data', 'Copy the request').replace('…</code>', '</code>'), true); document.getElementById('themes').setAttribute('data-none', ''); }
   // Typography, after Tokens (the owner's, 3 December 2026): every text style the system has, largest first, each
   // drawn in its own tokens, with what it is made of; its family above. With no text style read yet, Coming soon.
   var typoSoon = function () {
