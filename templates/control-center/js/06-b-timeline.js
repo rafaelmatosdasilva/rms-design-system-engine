@@ -20,7 +20,7 @@
     requests: '<path d="M8 1.5a4.75 4.75 0 0 0-2.75 8.6v1.65h5.5V10.1A4.75 4.75 0 0 0 8 1.5Z"/><path d="M5.75 14.25h4.5"/>',
     audit: '<circle cx="8" cy="8" r="6.25"/><path d="m5.4 8.15 1.85 1.85 3.4-3.75"/>',
     products: '<path d="M2.5 3h11v2.5h-11z"/><path d="M3.25 5.5v7a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1v-7"/><path d="M6.5 8.25h3"/>',
-    themes: '<circle cx="8" cy="8" r="6.25"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z"/>'
+    themes: NAV_MARK.themes   // the menu's own
   };
   function logMark(k) { return '<svg class="tl-ic" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + LOG_MARKS[k] + '</svg>'; }
   function logTag(k) { return '<span class="cc-status tl-pt tl-pt--in tl-pt--' + k + '">' + logMark(k) + '<span class="tl-what">' + esc(LOG_SOURCE[k]) + '</span></span>'; }
