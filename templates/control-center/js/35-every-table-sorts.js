@@ -137,7 +137,7 @@
     { sel: '.cc-cards-table table', title: ['Component', 'Template', 'Name'], key: ['Updated'], order: ['Status', 'Version'], phone: true },   // Components and Templates as a list (the owner's, 3 December 2026), a phone's its name and its day alone (26 December 2026)
     { sel: '.cc-usage-most', title: ['Name'], key: ['Times used'], order: ['Version', 'Changed by', 'Used by', 'Type'] },   // Usage: its kind goes first, never which products change it
     { sel: '.cc-issues', title: ['What to do', 'What happens', 'When', 'Type', 'Where'], key: ['Status'], order: ['Where', 'WCAG', 'Level', 'Figma', 'Code', 'What changes', 'Who acts', 'Open since', 'Task nr', 'Last checked'] },
-    { sel: '.cc-token-card:not(.cc-tk-table) table', title: ['Name'], key: ['Preview', 'Value'], order: [] },   // the Tokens table keeps every mode (the owner's, 1 December 2026: a mode was dropped)
+    { sel: '.cc-token-card:not(.cc-tk-table) table', title: ['Name'], key: ['Preview', 'Value'], order: [] },   // the Tokens table keeps every mode (the owner's, 1 December 2026: a mode was dropped), and past four says the one the page is in and whether the others differ (tkShort)
     { sel: '.cc-motion-table, #motion table', title: ['Timing'], key: ['Tokens'], order: ['For', 'Used by', 'Figma', 'For the system'] },
     { sel: 'table', title: [], key: [], order: [] }
   ];

@@ -85,6 +85,14 @@ export class AcmeRemark extends LitElement {
     const BRAND = `document.getElementById('personality').textContent`;
     assert.ok(await waitForTrue(send, sessionId, `/read from/.test(${BRAND})`, { attempts: 600, intervalMs: 50, tolerateErrors: true }), 'the personality is read');
     const brand = (await send('Runtime.evaluate', { returnByValue: true, expression: BRAND }, sessionId)).result.value;
+    // The tokens of a system with more themes than a table has room for: the theme the page is in, and whether the others
+    // differ, changing with the theme chosen. The map links each token to the component whose own styles name it.
+    await send('Runtime.evaluate', { expression: "location.hash = '#tokens?view=table'" }, sessionId);
+    const TOKENS = `[...document.querySelectorAll('.cc-tk-table table')].find((x) => x.offsetWidth)`;
+    assert.ok(await waitForTrue(send, sessionId, `!!(${TOKENS} || { querySelector: () => 0 }).querySelector('tr[data-token]')`, { attempts: 600, intervalMs: 50, tolerateErrors: true }), 'the tokens are listed');
+    const tokensSay = `(() => { const t = ${TOKENS}; return { words: t.innerText, row: ([...t.querySelectorAll('tr[data-token]')].find((r) => /accent/.test(r.textContent)) || {}).textContent }; })()`;
+    const tokens = (await send('Runtime.evaluate', { returnByValue: true, expression: tokensSay }, sessionId)).result.value;
+    const uses = (await send('Runtime.evaluate', { returnByValue: true, expression: `(window.CC.components || []).filter((x) => x.name === 'acme-flag').map((x) => (x.allTokens || []).map((t) => t.var)).flat()` }, sessionId)).result.value;
     // The list of components on a phone: nothing a cell says runs into the next column.
     const LIST = `[...document.querySelectorAll('.cc-cards-table table')].find((x) => x.offsetWidth)`;
     await send('Runtime.evaluate', { expression: "location.hash = '#components'" }, sessionId);
@@ -96,6 +104,11 @@ export class AcmeRemark extends LitElement {
     close();
     assert.equal(r.exceptionDetails, undefined, r.exceptionDetails?.exception?.description);
     const v = r.result.value, said = JSON.stringify(v);
+    assert.match(tokens.words, /canyon/i, tokens.words);
+    assert.match(tokens.words, /other themes/i, tokens.words);
+    assert.doesNotMatch(tokens.words, /glacier|lantern/i, 'one column for the theme chosen, never one each');
+    assert.match(tokens.row, /304053.*Differs in 6/i, tokens.row);
+    assert.ok(['--acme-field', '--acme-line', '--acme-pad', '--acme-duration'].every((x) => uses.includes(x)), `a component's own styles name its tokens: ${uses}`);
     assert.equal(v.options?.length, 7, said);
     assert.equal(v.now, 'canyon', said);
     assert.ok(!/undefined/.test(v.words), said);
