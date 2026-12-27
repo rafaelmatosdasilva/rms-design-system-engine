@@ -994,9 +994,10 @@
         f.srcdoc = html.replace(/<head[^>]*>/i, function (m) { return m + PROD_RUN(prodCss()); });
         box.parentNode.appendChild(f);
       };
-      if (PROD.pages) return go(); var got = function () { PROD.pages = window.CC_LATER.productPages(); go(); };
-      if (window.CC_LATER && typeof window.CC_LATER.productPages === 'function') return got();
-      var sc = document.createElement('script'); sc.src = 'assets/index-productPages.later.f41c8ae957.js'; sc.onload = got; document.head.appendChild(sc);
+      // Each product's own page is in a later file, named by what it holds: asked for by the name this build gave it.
+      var got = function (ok) { PROD.pages = {}; (CC.products || []).forEach(function (x) { if (x && x.page) PROD.pages[x.key] = x.page; }); if (ok !== false && PROD.pages[key]) return go(); if (PROD.key === key) { wait.firstChild.textContent = called + ' could not be opened'; } };
+      if (PROD.pages && PROD.pages[key]) return go();
+      if (!CC.needLater('productPages', got)) got();
     };
     root.addEventListener('change', function (e) { if (e.target.id !== 'cc-te-show') return; e.stopImmediatePropagation(); PROD.leave = picked && picked !== ALL ? picked : null; if (!e.target.value && PROD.leave) { PROD.leave = null; var dn = pickCard.querySelector('[data-tok-done]'); if (dn) dn.click(); } prodShow(e.target.value); if (e.target._dd) e.target._dd.sync(); }, true);   // a component picked in one product is not one of the next
     window.addEventListener('resize', prodSoon);
