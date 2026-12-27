@@ -2,9 +2,9 @@
 // an icon chosen from the system's, a slot filled where the component itself puts it, and a reason for each prop left.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { playgroundFills, openAsDrawn, drawnValues, caseCode, neverGiven, unsetCases, propsAnswered, slotFor, iconNamed, stillControls, onElement, handedOn, unsetChoices, reachablePairs, pairsAsGiven } from '../lib/playground-controls.mjs';
+import { playgroundFills, openAsDrawn, declaredNames, drawnValues, caseCode, neverGiven, unsaidWords, unsetCases, propsAnswered, slotFor, iconNamed, stillControls, onElement, handedOn, unsetChoices, reachablePairs, pairsAsGiven } from '../lib/playground-controls.mjs';
 import { apiView, codeControls } from '../lib/control-center-data.mjs';
-import { asCode, codeCases, optionCases, offCases, asideOut, pairCases, pairLimit, playgroundCases, slotMark, slotChanges, wordsChange, SLOT_CASE } from '../lib/component-harness.mjs';
+import { asCode, codeCases, optionCases, offCases, asideOut, pairCases, pairLimit, playgroundCases, slotMark, slotChanges, wordsChange, givenMore, saidIn, SLOT_CASE } from '../lib/component-harness.mjs';
 import { playgroundRead, playgroundLines } from '../lib/playground-check.mjs';
 
 const ICONS = ['icon-spark', 'icon-shut'];
@@ -420,7 +420,7 @@ test('two options drawn together say the switch their story turned on, and never
 test('a word its file writes that the code lists nowhere is an option, and opens the control', () => {
   const size = { label: 'Size', prop: 'size', type: 'VARIANT', fromCode: true, default: '', options: [{ label: '' }, { label: 'sm' }] };
   const [k] = openAsDrawn([size], [{ label: 'default', props: { Size: 'md' } }], { size: 'md' });
-  assert.deepEqual([k.default, k.options.map((o) => o.label)], ['md', ['md', '', 'sm']]);
+  assert.deepEqual([k.default, k.options.map((o) => o.label)], ['md', ['md', 'sm']]);
 });
 
 test("a word of Figma's the code's own choice has not is never handed to it, however Figma spells the property", () => {
@@ -436,4 +436,42 @@ test('a place its code names twice is offered once, and a bare attribute on the 
   const c = { api: { slots: ['default', 'end', 'default'], props: [] }, controls: [], markup: '<acme-shelf></acme-shelf>' };
   assert.deepEqual(playgroundFills(c, { drawn: `<acme-shelf><p>Own</p>${slotMark('default')}${slotMark('end')}</acme-shelf>` }).fills.map((f) => f.slot), ['default', 'end']);
   assert.deepEqual([onElement('<acme-shelf rail-mode="">', 'rail-mode', true), onElement('<acme-shelf><i rail-mode=""></i></acme-shelf>', 'rail-mode', true)], [true, false]);
+});
+
+test("words drawn with a property only the example gives are placed by the page instead, and a slot called children is the default one", () => {
+  const rest = '<acme-rows style="margin: 0px;"><template shadowrootmode="open"><ul aria-label=""></ul></template>Rows</acme-rows>';
+  assert.equal(givenMore(rest, rest.replace('<acme-rows', '<acme-rows label="Share with"').replace('Rows<', 'Sample text<'), ['label']), true);
+  assert.equal(givenMore(rest, rest.replace('<acme-rows', '<acme-rows data-filled=""'), ['label']), false, 'what the component says of itself is no property');
+  assert.equal(givenMore(rest, rest.replace('<acme-rows', '<acme-rows help-text="A"'), ['helpText']), true);
+  assert.equal(givenMore('<acme-row label="">', '<acme-row label="Bold">', ['label']), true, 'empty at rest');
+  assert.equal(saidIn('<acme-tick><template><style>a{}</style><b>Name</b></template>Tick <i>me</i> &amp; go</acme-tick>', 'Tick me & go'), true);
+  assert.equal(saidIn('<acme-tick><template><b>Name</b></template></acme-tick>', 'Tick me'), false);
+  const c = { api: { props: [], slots: ['default', 'children'] } }, drawn = '<acme-pile><b data-dse-slot="default"></b><b data-dse-slot="children"></b></acme-pile>';
+  assert.deepEqual(playgroundFills(c, { drawn }).fills.map((f) => f.slot), ['default']);
+  assert.deepEqual(playgroundFills({ api: { props: [], slots: ['children'] } }, { drawn }).fills.map((f) => f.slot), ['children'], 'alone, it is a place of its own');
+});
+
+test('words written between the tags that the component drew without are left out of its code', () => {
+  const c = { api: { syntax: 'html' }, codeConnect: { props: [{ figma: 'Value text', code: 'default', slot: true, kind: 'string', role: 'value' }] }, controls: [{ label: 'Value text', type: 'TEXT', default: 'Tick me' }, { label: 'Hint', type: 'TEXT', default: 'Hint' }] };
+  assert.deepEqual(unsaidWords(c, { props: {} }, () => false), ['Value text']);
+  assert.deepEqual(unsaidWords(c, { props: {} }, () => true), [], 'drawn with them');
+  assert.deepEqual(unsaidWords(c, { props: {}, text: 'Tick me' }, () => false), []);
+  assert.deepEqual(unsaidWords({ ...c, api: { syntax: 'jsx' } }, { props: {} }, () => false), []);
+});
+
+test('a choice the drawing opened loses its Not set, and a prop given under a name of its own is not taken for its twin', () => {
+  const size = { label: 'size', prop: 'size', fromCode: true, type: 'VARIANT', default: '', options: ['', 'sm', 'md'].map((label) => ({ label })) };
+  const old = { label: 'ariaLabel', prop: 'ariaLabel', fromCode: true, type: 'TEXT', default: '' };
+  const renders = [{ label: 'default', props: {}, markup: '<button aria-label="Open the shelf"></button>' }], given = { size: 'md', 'aria-label': 'Open the shelf' };
+  const [a, b] = openAsDrawn([size, old], renders, given, ['size', 'ariaLabel', 'aria-label']);
+  assert.equal(a.default, 'md');
+  assert.deepEqual(a.options.map((o) => o.label), ['sm', 'md']);
+  assert.equal(b.default, '', 'the words are aria-label\'s');
+  assert.deepEqual(declaredNames({ props: [{ name: 'ariaLabel' }, { name: 'ariaTitle', attr: 'aria-title' }, { name: 'size' }] }), ['ariaLabel', 'aria-label', 'ariaTitle', 'size'], 'every element takes aria-label, whether or not the code lists it');
+  assert.equal(openAsDrawn([old], renders, given, ['ariaLabel'])[0].default, 'Open the shelf', 'with no such twin, they are its own');
+  assert.deepEqual(openAsDrawn([size], renders, {}, ['size'])[0], size, 'nothing said: Not set stays');
+  const api = { props: [{ name: 'size' }, { name: 'ariaLabel' }, { name: 'aria-label' }] };
+  assert.deepEqual(neverGiven([size, old], api, { props: given }), ['ariaLabel']);
+  assert.deepEqual(neverGiven([old], { props: [{ name: 'ariaLabel', attr: 'aria-label' }] }, { props: given }), [], 'its own attribute');
+  assert.deepEqual(neverGiven([old], { props: [{ name: 'ariaLabel' }] }, { props: given }), ['ariaLabel'], 'the one every element takes, never this prop');
 });

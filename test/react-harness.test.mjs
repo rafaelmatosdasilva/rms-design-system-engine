@@ -482,6 +482,16 @@ test('a dialog its story opens by its own hand is drawn closed too, by the compo
   assert.equal(of('open=false'), '<div class="bc-sheet" aria-hidden="true"><b>Atlas</b></div>');
 });
 
+test('a choice its story writes on the tag by its own hand still draws each of its options', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-wrote-'), put = (n, t) => writeFileSync(join(dir, 'src', 'components', n), t);
+  put('Tone.jsx', "/** @param {{ tone?: 'day' | 'night', children?: any }} props */\nexport function Tone({ tone, children }) { return <div className={'bc-tone--' + tone}>{children}</div>; }");
+  put('Tone.stories.jsx', "import { Tone } from './Tone.jsx';\nexport default { component: Tone };\nexport const Default = () => <><Tone tone=\"night\"><p>Atlas</p></Tone><Tone tone=\"day\"><p>Other</p></Tone></>;\n");
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Tone'], { locate: locate(dir), chromePath: CHROME, max: 6, playground: { max: 0 } });
+  const got = Object.fromEntries((r.cases?.Tone ?? []).map((c) => [c.label, c.markup]));
+  assert.deepEqual(got, { default: '<div class="bc-tone--night"><p>Atlas</p></div>', 'tone=day': '<div class="bc-tone--day"><p>Atlas</p></div>', 'tone=night': '<div class="bc-tone--night"><p>Atlas</p></div>' }, JSON.stringify(r.failed ?? r.why));
+  assert.equal(r.given.Tone['tone=day'].props.tone, 'day');
+});
+
 test('a component its own story shows by its parts alone is drawn from a story that uses it', { skip: READY, timeout: budget(300000) }, async () => {
   const dir = beacon('react-absent-'), put = (n, t) => writeFileSync(join(dir, 'src', 'components', n), t);
   for (const n of ['Grid', 'Lone']) put(`${n}.jsx`, `export function ${n}({ rows, children }) { return <section className="bc-${n.toLowerCase()}">{children(rows.map((r) => r.name))}</section>; }`);
