@@ -723,7 +723,7 @@
       '</div></div>' +
       '<div class="pg-inspect cc-token-card cc-ts-pick" data-pane="scratch"' + (source === 'scratch' ? '' : ' hidden') + '></div>' +
       '<div class="pg-inspect cc-token-card" data-pane="scratch"' + (source === 'scratch' ? '' : ' hidden') + '><div class="pg-inspect-head cc-ts-pick-head">' + viewTabs('base') + '</div><div class="pg-controls">' +
-        row('Name', 'ts-name', '<input type="text" class="cc-input" id="ts-name" maxlength="60" value="' + esc(brief.name || (madeFrom ? '' : draft.name) || '') + '" placeholder="Name this theme">') +
+        row('Name', 'ts-name', '<input type="text" class="cc-input" id="ts-name" maxlength="60"' + (editing && editing.of != null ? ' readonly' : '') + ' value="' + esc(brief.name || (madeFrom ? '' : draft.name) || '') + '" placeholder="Name this theme">') +
         row('Font family', 'ts-font', select('ts-font', families.slice().sort(function (x, y) { return x.localeCompare(y, 'en', { sensitivity: 'base' }); }).map(function (f) { return [f, f]; })   /* A to Z (the owner's, 16 November 2026), Other… after them all */.concat([['other', 'Other…']]), famKnown ? brief.fontFamily : 'other', 'Font family') +
           '<input type="text" class="cc-input" id="ts-font-other" value="' + esc(famKnown ? '' : brief.fontFamily) + '" placeholder="Name the font family"' + (famKnown ? ' hidden' : '') + '>') +
         row('Primary colour', 'ts-primary', colour('ts-primary', brief.primary, (brief.dark || {}).primary)) +
@@ -1897,7 +1897,7 @@
     };
     if (box) {
       draw(box.getAttribute('data-screen'));
-      seed(like ? !like.brief : !draft.brief && !editing);   // a theme being edited keeps its own colours
+      seed(like ? !like.brief : editing ? !editing.brief : !draft.brief);   // a theme being edited keeps its own colours
       // Each light colour remembers where it started, so its reset arrow can take it back there.
       Array.prototype.forEach.call(root.querySelectorAll('[data-undo]'), function (u) { var hx = $(u.getAttribute('data-undo') + '-hex'), nm = $(u.getAttribute('data-undo') + '-num'); if (hx) hx.dataset.orig = hx.value; if (nm) nm.dataset.orig = nm.value; });
       paint(); drawnOnce = true; if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(box.parentNode); }
@@ -2027,9 +2027,9 @@
       if (req.brief) brief = Object.assign({}, start, req.brief, { name: req.name });
       var done = root.querySelector('.cc-ts-done');
       if (source === 'scratch') {
-        var saved = saveTheme(req.name, baseTheme, req.brief, editing && editing.id);
+        var saved = saveTheme(req.name, baseTheme, req.brief, editing && editing.id, editing && editing.of);
         if (saved) { panel.close(); return; }
-        done.textContent = 'This browser could not keep the theme.';
+        done.textContent = saved === '' ? 'Nothing to save: no token of this system takes what you changed.' : 'This browser could not keep the theme.';
       } else done.textContent = 'Saved as a draft: ' + req.name + '. Reading ' + (source === 'figma' ? 'a Figma file' : source === 'references' ? 'pictures' : 'a file') + ' comes next.';
       done.hidden = false;
       try { document.dispatchEvent(new CustomEvent('cc-theme-request', { detail: req })); } catch (e) { /* an old browser: the draft is kept */ }
@@ -2133,7 +2133,7 @@
     document.dispatchEvent(new CustomEvent('cc-themes'));   // the Themes page draws its list again
     if (!CHOICE) return;
     Array.prototype.forEach.call(CHOICE.select.querySelectorAll('option[data-ts]'), function (o) { o.remove(); });
-    savedThemes().forEach(function (t) { var o = document.createElement('option'); o.value = 'ts:' + t.id; o.textContent = t.name; o.setAttribute('data-ts', ''); CHOICE.select.appendChild(o); });
+    savedThemes().forEach(function (t) { var o = document.createElement('option'); o.value = 'ts:' + t.id; o.textContent = t.name + (t.of != null ? ' (changed here)' : ''); o.setAttribute('data-ts', ''); CHOICE.select.appendChild(o); });
     newThemeOption(CHOICE.select);
     var on = document.documentElement.getAttribute('data-ts-theme');   // the list drawn again keeps the theme in use chosen
     if (on && CHOICE.select.querySelector('option[value="ts:' + on + '"]')) CHOICE.select.value = 'ts:' + on;
@@ -2170,11 +2170,11 @@
   var TRASH = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 8.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L12 4.5"/></svg>';
   // Resetting asks first, as deleting does: every change since the editor opened goes.
   var confirmReset = function (back, yes) { CC.ask({ title: 'Reset changes?', text: 'Everything you changed since you opened the editor goes back to how it was. This cannot be undone.', yes: 'Reset changes', danger: true, then: yes }, back); };
-  var confirmDelete = function (t, back) { CC.ask({ title: 'Delete ' + t.name + '?', text: 'It is removed from the Theme list and from its theme file. This cannot be undone.', yes: 'Delete theme', icon: TRASH, danger: true, then: function () { deleteTheme(t.id); } }, back); };
+  var confirmDelete = function (t, back) { if (t.of != null) return CC.ask({ title: 'Discard the changes to ' + t.name + '?', text: 'The theme goes back to what the system says. This cannot be undone.', yes: 'Discard changes', icon: TRASH, danger: true, then: function () { deleteTheme(t.id); } }, back); CC.ask({ title: 'Delete ' + t.name + '?', text: 'It is removed from the Theme list and from its theme file. This cannot be undone.', yes: 'Delete theme', icon: TRASH, danger: true, then: function () { deleteTheme(t.id); } }, back); };
   var deleteTheme = function (id) {
     var t = savedThemes().filter(function (x) { return x.id === id; })[0];
     try { localStorage.setItem(SAVED_KEY, JSON.stringify(savedThemes().filter(function (x) { return x.id !== id; }))); } catch (e) { return; }
-    unpersist(t);
+    if (!t || t.of == null) unpersist(t);
     var html = document.documentElement;
     if (html.getAttribute('data-ts-theme') === id) {   // the one in use: the page goes back to the theme it was based on
       html.removeAttribute('data-ts-theme'); try { localStorage.removeItem(ACTIVE_KEY); } catch (e) {} themeParam(null);
@@ -2288,14 +2288,18 @@
     };
     old.forEach(function (t) { readBase(t.base, function () { t.css = ['light', 'dark'].map(function (md) { return themeCss(t.brief, pageScope(t.id, md), md); }).join('\n'); t.v = THEME_V; done(); }); });
   };
-  var saveTheme = function (name, base, b, over) {
+  // of: the key of a theme the system has ('' its own), when this is that theme changed here and not one of its own. Its
+  // changes stay in this browser until the code has them, and no theme file is written.
+  var declsIn = function (css) { var o = {}; String(css).replace(/(--[\w-]+)\s*:\s*([^;}]+)/g, function (_, n, v) { o[n] = v.replace(/\s*!important\s*$/, '').trim(); }); return o; };
+  var saveTheme = function (name, base, b, over, of) {
     var id = over || 'ts' + Date.now().toString(36), css = ['light', 'dark'].map(function (md) { return themeCss(b, pageScope(id, md), md); }).join('\n');
     var list = savedThemes(), at = list.map(function (t) { return t.id; }).indexOf(over), was = at >= 0 ? list[at] : null;
     var entry = { id: id, v: THEME_V, name: name, base: base || '', brief: b, css: css, at: (was && was.at) || new Date().toISOString(), changed: new Date().toISOString() };
     if ((was && was.from) || madeFrom) entry.from = (was && was.from) || madeFrom;   // the theme it was started from, said beside its name: it follows nothing of that theme
+    if (of != null) { entry.of = of; entry.sets = { light: declsIn(themeCss(b, 'x', 'light')), dark: declsIn(themeCss(b, 'x', 'dark')) }; delete entry.from; if (!Object.keys(entry.sets.light).length && !Object.keys(entry.sets.dark).length) return ''; }
     if (was) list[at] = entry; else list.push(entry);   // edited: in its own place in the list
     try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); } catch (e) { return null; }
-    persist(entry, was);
+    if (of == null) persist(entry, was);
     paintSaved(); listSaved(); useTheme(id);
     return id;
   };
@@ -2314,6 +2318,11 @@
       try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); } catch (e) { return; }
       persist(t, was); listSaved(); if (document.documentElement.getAttribute('data-ts-theme') === id) themeParam(t);
     },
+    // A theme the system has, changed here: opened with the changes it already has, or with none yet.
+    change: function (t, from) { var had = savedThemes().filter(function (x) { return x.of === t.key; })[0]; open(from, 'scratch', had || { name: t.name, base: t.key, of: t.key }); },
+    // One the code has caught up with: it goes with nothing said, the theme being the same without it.
+    settle: function (id) { var on = document.documentElement.getAttribute('data-ts-theme') === id, t = savedThemes().filter(function (x) { return x.id === id; })[0]; if (!t) return; if (on) return deleteTheme(id); try { localStorage.setItem(SAVED_KEY, JSON.stringify(savedThemes().filter(function (x) { return x.id !== id; }))); } catch (e) { return; } paintSaved(); listSaved(); },
+    sheets: EDITOR.sheets || {},
     remove: function (id) { deleteTheme(id); },
     putBack: function (t, at) {
       var list = savedThemes(); list.splice(at, 0, t);

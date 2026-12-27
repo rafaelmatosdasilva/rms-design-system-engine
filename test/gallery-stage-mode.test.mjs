@@ -68,12 +68,15 @@ test('a page opened straight from its file shows its own drawing, never the empt
 test('a rule that sets nothing for the property asked about is never matched against the element, however many there are', () => {
   const src = readFileSync(new URL('../templates/control-center/js/17-token-reverse-lookup.js', import.meta.url), 'utf8');
   const code = src.slice(src.indexOf('  var SHEETS_OF ='), src.indexOf('  // The element a value is inherited from:')) + src.slice(src.indexOf('  function specificity(sel)'), src.indexOf('  // The names a property goes by in a rule'));
-  let asked = 0;
-  const rule = (selectorText, color) => ({ selectorText, style: { color } });
+  let asked = 0, read = 0;
+  const rule = (selectorText, color) => ({ selectorText, style: { get color() { read++; return color; } } });
   const rules = [...Array.from({ length: 500 }, (_, i) => rule(`.other-${i}, .more-${i}`)), rule('.tile, .card', 'var(--ink)')];
   const doc = {}, el = { getRootNode: () => doc, matches: (sel) => { asked++; return sel === '.tile'; } };
   const rulesOn = new Function('document', 'styleRules', `${code}; return rulesOn;`)(doc, () => rules);
-  const hits = rulesOn(el, (r) => r.style.color);
+  const hits = rulesOn(el, 'color', (r) => r.style.color);
   assert.deepEqual(hits.map((h) => h.value), ['var(--ink)']);
   assert.equal(asked, 2, 'only the two selectors of the rule that sets a colour');
+  assert.equal(read, 501, 'each rule read once');
+  assert.deepEqual(rulesOn({ ...el }, 'color', (r) => r.style.color).map((h) => h.value), ['var(--ink)'], 'another element finds the same');
+  assert.equal(read, 501, 'and no rule is read again for it');
 });

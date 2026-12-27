@@ -2,6 +2,26 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-12: Declaring which themes belong to which brand (continuous evaluation)
+
+What changed since the entry below (engine 98f23a25): The config reference gained brands.tree, the setting that says which themes belong to which brand. The guide changed in `reference/config.md`, `reference/usage.md`.
+
+Guide set measured: `15f7026ed9d4` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md 624ce695` `cookbook/ask-the-system.md c6db276e` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md ccfabd38` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md ce2604ed` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 5fa37e02` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md c7b635be` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md 1ab66085` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 86c1c3d4` `reference/gates.md d76676f0` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md c8da5963` `rms-design-system-engine.md 33fef675`
+
+**The agent changed.** The runs of this evaluation did not all have the same bundled skills: a change in the results may come from them, not from the guide.
+
+| Haiku, engine 31a1faf6 | Entry below | This version |
+|---|---|---|
+| The 26 guide tasks (`new-ui-saved` at 10 runs) | 84/85 | 85/85 |
+| Mean cost a run | 0.049 | 0.055 |
+| Input a run | 80k | 99k |
+| Turns a run | 3.2 | 3.4 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 99k a run against 80k, in 3.4 turns against 3.2. no task changed state; 1 run moved inside tasks that pass sometimes, which is noise, not a difference. Records: `records/2026-12-27-the-config-reference-says-how`.
+
 ## 2026-12: Figma Console MCP is found where Gemini CLI keeps it (continuous evaluation)
 
 What changed since the entry below (engine e8737316): The configuration reference names Gemini CLI's settings among the places Figma Console MCP is looked for. The guide changed in `reference/config.md`.

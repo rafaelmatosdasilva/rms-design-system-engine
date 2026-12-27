@@ -111,3 +111,49 @@ test('can one colour stand in for another at the same step: from the steps that 
   assert.match(bad.evidence[1], /^3 steps split: 600, under 4\.5:1 in yellow · 500, under 4\.5:1 in yellow and orange/);
   assert.match(bad.evidence[2], /2 semantic colours would fall under its ratio/);
 });
+
+test('a published package is not marked down for the tests it does not carry, and its built Storybook is read', async () => {
+  const { readEvidence } = await import('../lib/system-health.mjs');
+  const { makeFixture } = await import('./helpers.mjs');
+  const part = (n) => `export class ${n} extends HTMLElement { connectedCallback() { this.innerHTML = '<b>x</b>'; } }\ncustomElements.define('acme-${n.toLowerCase()}', ${n});\n`;
+  const base = {
+    'package.json': '{"name":"trial","private":true}', 'ds-config.json': '{}',
+    'packages/ui/package.json': '{"name":"@acme/ui"}', 'packages/tokens/package.json': '{"name":"@acme/tokens"}',
+    ...Object.fromEntries(['Tile', 'Note'].flatMap((n) => [[`packages/ui/${n.toLowerCase()}.js`, part(n)], [`packages/ui/${n.toLowerCase()}.d.ts`, `export declare class ${n} extends HTMLElement {}\n`]])),
+    'packages/tokens/tile.test.js': "import { test } from 'node:test'; test('tile colours', () => read('acme-tile'));",
+  };
+  const read = async (files) => { const ev = await readEvidence(makeFixture(files), {}); return { ev, row: at(health(ev), 'proof') }; };
+  const bare = await read(base);
+  assert.deepEqual([bare.ev.tests.components, bare.ev.tests.published], [2, true]);
+  assert.equal(bare.row.rating, null);
+  assert.match(bare.row.unseen.join(' '), /the tests, which a published package does not carry.*the stories, which a published package does not carry/);
+  assert.match(bare.row.needs, /own source/);
+  const story = { type: 'story', id: 'tile--plain', name: 'Plain', title: 'Parts/Tile' };
+  const shown = await read({ ...base, 'storybook-static/iframe.html': '<p></p>', 'storybook-static/index.json': JSON.stringify({ v: 5, entries: { [story.id]: story } }) });
+  assert.deepEqual(shown.row.evidence, ['1 of 2 are drawn in a story']);
+  // The system's own source, with no declarations beside it: no test there is a fact about the system.
+  const source = await read(Object.fromEntries(Object.entries(base).filter(([f]) => !f.endsWith('.d.ts'))));
+  assert.equal(source.row.rating, 'poor');
+  assert.match(source.row.evidence[0], /^0 of 2 components have a test/);
+});
+
+test('a question that waits for something not given says what, and is not counted as one the engine could answer', () => {
+  const given = { figma: false, repository: false, products: false, published: true };
+  const rows = health({ given, a11y: { blockers: 0, warnings: 0 } });
+  assert.match(at(rows, 'agree').needs, /Figma file/);
+  assert.match(at(rows, 'rules').needs, /full check, which starts from .*Figma file/);
+  assert.match(at(rows, 'releases').needs, /repository/);
+  assert.equal(at(rows, 'built').needs, null, 'a command answers it');
+  assert.equal(at(rows, 'access').needs, null, 'answered');
+  const cannot = rows.filter((r) => r.needs).length;
+  assert.match(healthLines(rows)[0], new RegExp(`1 of ${16 - cannot} questions answered .*${cannot} more need something it was not given\\.$`));
+  assert.match(healthMarkdown(rows), /- It needs the design system's Figma file/);
+  assert.equal(at(health({ given: { figma: true, repository: true, products: true } }), 'agree').needs, null);
+});
+
+test('what the accessibility check did not reach is named, never said as the check having stopped', () => {
+  const unseen = (a) => at(health({ a11y: { blockers: 1, warnings: 0, partial: true, ...a } }), 'access').unseen;
+  assert.deepEqual(unseen({ notRead: ['tile (drew nothing with the properties it was given, in 1 of its 8 cases) (not drawn from its code)'] }), ['1 part of it not checked: tile']);
+  assert.deepEqual(unseen({ leftOut: ["axe-core's rules (--no-axe or a11y.axe: false)"] }), ["left out of the run: axe-core's rules"]);
+  assert.deepEqual(unseen({}), ['part of it, which the check did not measure']);
+});

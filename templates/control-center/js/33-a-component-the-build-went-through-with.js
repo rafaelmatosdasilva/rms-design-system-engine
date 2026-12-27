@@ -1212,9 +1212,13 @@ var pgSelN = 0;
     // More areas than the row has room for: an arrow at each side where more of them are, since a row cut between two
     // tabs reads as all there is (the owner's, 26 December 2026). It slides the row on. The keys reach every tab already.
     var tabStrip = areaBar && areaBar.querySelector('.pg-areas-scroll');
+    // The row is the person's once they move it (an arrow, a swipe, the wheel): what still waits to centre the tab chosen
+    // is dropped, or it took the row back from under them.
+    var stripLater = 0, stripTaken = function () { clearTimeout(stripLater); };
     if (tabStrip) {
+      ['pointerdown', 'wheel'].forEach(function (k) { tabStrip.addEventListener(k, stripTaken, { passive: true }); });
       tabStrip.insertAdjacentHTML('afterend', [-1, 1].map(function (d) { return '<button type="button" class="cc-btn cc-btn--icon pg-areas-more pg-areas-more--' + (d < 0 ? 'back' : 'on') + '" data-areas-more="' + d + '" tabindex="-1" aria-hidden="true" title="' + (d < 0 ? 'Earlier tabs' : 'More tabs') + '"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="' + (d < 0 ? 'M10 3.5 5.5 8l4.5 4.5' : 'M6 3.5 10.5 8 6 12.5') + '"/></svg></button>'; }).join(''));
-      areaBar.addEventListener('click', function (e) { var b = e.target.closest('[data-areas-more]'); if (b) tabStrip.scrollBy({ left: +b.getAttribute('data-areas-more') * tabStrip.clientWidth * 0.7, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
+      areaBar.addEventListener('click', function (e) { var b = e.target.closest('[data-areas-more]'); if (!b) return; stripTaken(); tabStrip.scrollBy({ left: +b.getAttribute('data-areas-more') * tabStrip.clientWidth * 0.7, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
     }
     function showArea(v, kept) {
       // The area last chosen, kept for the next component only when that one has it (not every one is built with others).
@@ -1236,7 +1240,7 @@ var pgSelN = 0;
         var mid = function () { var sr = strip.getBoundingClientRect(), br = on.getBoundingClientRect(); return Math.max(0, Math.min(strip.scrollWidth - strip.clientWidth, strip.scrollLeft + (br.left + br.width / 2) - (sr.left + sr.width / 2))); };
         strip.scrollTo({ left: mid(), behavior: kept || still ? 'auto' : 'smooth' });
         // There for sure once the glide's time is up: a browser in the background never glides.
-        setTimeout(function () { var to = mid(); if (Math.abs(strip.scrollLeft - to) > 1) strip.scrollLeft = to; }, 450);
+        stripTaken(); stripLater = setTimeout(function () { var to = mid(); if (Math.abs(strip.scrollLeft - to) > 1) strip.scrollLeft = to; }, 450);
       }
       if (v === 'play') { nudge(); codeHeight(); if (inspecting) requestAnimationFrame(drawAnatomy); else drawLayers(); }   // its layers read again now it is laid out: drawn while hidden, they had no parts
       if (v === 'variants') requestAnimationFrame(drawVariants);
