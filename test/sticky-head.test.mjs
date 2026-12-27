@@ -34,6 +34,8 @@ test('no style takes a page\'s title or its filters off the top', () => {
   for (const ok of ['.cc-section > h2, .cc-todo-head { position: sticky; }', '.cc-section > h2 > .cc-section-actions { position: static; }', '.cc-todo-head .cc-todo-sum { position: static; }', '.cc-todo-head::before { position: absolute; }', '.cc-todo-head { background-position: 0 0; }']) assert.deepEqual(unstuck(ok), [], ok);
 });
 
+// A value written into the code the page runs, with what could end the string or the script escaped.
+const asCode = (v) => JSON.stringify(v).replace(/[<>/\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 const faultsOf = ({ title, bar, scrolled }) => {
   if (!title) return [];   // a page that draws its own head
   const kept = [...(title.sticky ? [] : ['its title is not kept']), ...(!bar || bar.sticky ? [] : ['its filters are not kept'])];
@@ -75,9 +77,9 @@ test('on every page the title stays at the top and the filters right under it as
     for (const width of [1440, 800, 360]) {
       await send('Emulation.setDeviceMetricsOverride', { width, height: 640, deviceScaleFactor: 1, mobile: false }, sessionId);
       for (const page of [...pages, '#tokens?view=map']) {
-        await run(`location.hash = ${JSON.stringify(page)}`);
+        await run(`location.hash = ${asCode(page)}`);
         const map = page.endsWith('map');
-        await until(`(() => { const s = document.querySelector('#cc-main > section:not([hidden])'); return !!s && s.id === ${JSON.stringify(page.slice(1).split('?')[0])}${map ? ` && !!s.querySelector('.cc-tk-map:not([hidden]) .cc-dep-col')` : ''}; })()`, `${page} opens at ${width}px`);
+        await until(`(() => { const s = document.querySelector('#cc-main > section:not([hidden])'); return !!s && s.id === ${asCode(page.slice(1).split('?')[0])}${map ? ` && !!s.querySelector('.cc-tk-map:not([hidden]) .cc-dep-col')` : ''}; })()`, `${page} opens at ${width}px`);
         // The title eases to its small size, and what sticks under it follows: read until it stands right, or never does.
         let at, faults; for (let i = 0; i < 40; i++) { at = await read(); faults = faultsOf(at); if (!faults.length) break; await new Promise((r) => setTimeout(r, 50)); }
         if (at.bar) withBar.add(page);
