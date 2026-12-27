@@ -33,9 +33,11 @@ test('a theme of the system, changed on the page, is counted, handed back as a p
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId)).result.value;
     const until = async (expr) => { const end = Date.now() + budget(30000); let v; while (Date.now() < end) { v = await run(expr); if (v) return v; await new Promise((r) => setTimeout(r, 100)); } assert.fail(`never ready: ${expr}`); };
     const names = `[...document.querySelectorAll('#themes [data-th-card] .cc-cgrid-name a')].map((x) => x.textContent.trim()).join('|')`;
+    // A value put into the page's code, with nothing in it that could end a string or a script.
+    const asCode = (x) => JSON.stringify(x).replace(/[<>/\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
     const pick = async (name, key) => {
       const menu = `[...document.querySelectorAll('[role="menu"]')].find((x) => !x.hidden && x.offsetWidth)`;
-      await run(`[...document.querySelectorAll('#themes [data-th-card]')].find((x) => x.querySelector('.cc-cgrid-name a').textContent.trim() === ${JSON.stringify(name)}).querySelector('[data-menu-open]').click()`);
+      await run(`[...document.querySelectorAll('#themes [data-th-card]')].find((x) => x.querySelector('.cc-cgrid-name a').textContent.trim() === ${asCode(name)}).querySelector('[data-menu-open]').click()`);
       await until(`!!${menu}`);
       await run(`[...${menu}.querySelectorAll('[role^="menuitem"]')].find((x) => x.outerHTML.includes('"${key}"')).click()`);
     };
