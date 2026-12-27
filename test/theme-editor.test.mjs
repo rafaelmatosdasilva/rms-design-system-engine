@@ -3,7 +3,7 @@
 // themes folder (controlCenter.themes: <folder>/<system>/), never the system's project.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { homedir } from 'node:os';
 import { spawnSync } from 'node:child_process';
@@ -241,4 +241,15 @@ test('the two editors share one frame and one field, and a breakpoint\'s field i
   const js = (f) => readFileSync(join(ENGINE, 'templates', 'control-center', 'js', f), 'utf8');
   assert.match(js('36-theme-editor.js'), /CC\.editorFrame\(panel\.el\)/);
   assert.match(js('12-dependencies.js'), /editorFrame\(panel\.el\)/);
+});
+
+test('a file of a build is never named in the page\'s own source: its name is what it holds, another in every build', () => {
+  const dir = join(ENGINE, 'templates', 'control-center', 'js');
+  for (const f of readdirSync(dir)) assert.doesNotMatch(readFileSync(join(dir, f), 'utf8'), /\.(?:later|part|data)\.[0-9a-f]{10}\.js/, f);
+  const js = readFileSync(join(dir, '36-theme-editor.js'), 'utf8'), at = js.indexOf('var got = function (ok)'), src = js.slice(at, js.indexOf('\n    };', at));
+  const run = (loads) => { const products = [{ key: 'shop', page: '' }], said = [], wait = { firstChild: { textContent: '' } };
+    new Function('PROD', 'CC', 'key', 'wait', 'called', 'go', src)({ key: 'shop', pages: null }, { products, needLater: (k, done) => { said.push(k); if (loads) products[0].page = '<p>Shop</p>'; done(loads); return true; } }, 'shop', wait, 'Shop', () => said.push('opened'));
+    return [...said, wait.firstChild.textContent]; };
+  assert.deepEqual(run(true), ['productPages', 'opened', '']);
+  assert.deepEqual(run(false), ['productPages', 'Shop could not be opened']);
 });
