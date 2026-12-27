@@ -2,7 +2,7 @@
 // an icon chosen from the system's, a slot filled where the component itself puts it, and a reason for each prop left.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { playgroundFills, openAsDrawn, drawnValues, caseCode, neverGiven, unsetCases, propsAnswered, slotFor, iconNamed, stillControls, onElement, handedOn, unsetChoices, reachablePairs, pairsAsGiven } from '../lib/playground-controls.mjs';
+import { playgroundFills, openAsDrawn, drawnValues, caseCode, neverGiven, unsaidWords, unsetCases, propsAnswered, slotFor, iconNamed, stillControls, onElement, handedOn, unsetChoices, reachablePairs, pairsAsGiven } from '../lib/playground-controls.mjs';
 import { apiView, codeControls } from '../lib/control-center-data.mjs';
 import { asCode, codeCases, optionCases, offCases, asideOut, pairCases, pairLimit, playgroundCases, slotMark, slotChanges, wordsChange, givenMore, saidIn, SLOT_CASE } from '../lib/component-harness.mjs';
 import { playgroundRead, playgroundLines } from '../lib/playground-check.mjs';
@@ -449,4 +449,12 @@ test("words drawn with a property only the example gives are placed by the page 
   const c = { api: { props: [], slots: ['default', 'children'] } }, drawn = '<acme-pile><b data-dse-slot="default"></b><b data-dse-slot="children"></b></acme-pile>';
   assert.deepEqual(playgroundFills(c, { drawn }).fills.map((f) => f.slot), ['default']);
   assert.deepEqual(playgroundFills({ api: { props: [], slots: ['children'] } }, { drawn }).fills.map((f) => f.slot), ['children'], 'alone, it is a place of its own');
+});
+
+test('words written between the tags that the component drew without are left out of its code', () => {
+  const c = { api: { syntax: 'html' }, codeConnect: { props: [{ figma: 'Value text', code: 'default', slot: true, kind: 'string', role: 'value' }] }, controls: [{ label: 'Value text', type: 'TEXT', default: 'Tick me' }, { label: 'Hint', type: 'TEXT', default: 'Hint' }] };
+  assert.deepEqual(unsaidWords(c, { props: {} }, () => false), ['Value text']);
+  assert.deepEqual(unsaidWords(c, { props: {} }, () => true), [], 'drawn with them');
+  assert.deepEqual(unsaidWords(c, { props: {}, text: 'Tick me' }, () => false), []);
+  assert.deepEqual(unsaidWords({ ...c, api: { syntax: 'jsx' } }, { props: {} }, () => false), []);
 });
