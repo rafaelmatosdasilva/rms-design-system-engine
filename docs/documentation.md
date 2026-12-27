@@ -952,7 +952,7 @@ Every choice, exception and ruled-out option is kept in your own docs as a decis
 | Decisions | What your team decided, and the rules it answered. |
 | Requests | A request made of the system, and the day it was built. |
 | Products | The versions each product took, a row a day (Adopted the first time, Updated after it), and the first time it used a component. |
-| Themes | A theme added or removed, and each value it changed. |
+| Themes | A brand or a theme made, renamed, taken out or moved to another brand, and each token whose value changed in one: which theme, which brand, which mode, and the value before and after. |
 
 - **A commit that wrote pages and code is two rows,** one under Code and one under Documentation or Intent layer. One that only wrote pages is a single row.
 - **What an audit finds is not listed.** It is no change anyone made: the checks and the open tasks are on the Status and Rules pages.
@@ -967,6 +967,14 @@ Most of it is read from records that were already there, so the first build show
 - **Only from the first build on:** a change to a contract, a theme, a request, or a token in code that no commit holds. That build records what it read, and the next one can say what moved.
 - **From a GitLab store:** the last 10 releases, since each one is asked for over the network.
 
+### Brands and themes
+
+- **A theme kept as a stylesheet** is read from that file's commits: the day it was made, renamed, changed or taken out, and who did it.
+- **A theme made or changed on the Themes page** is listed as soon as it is saved, renamed or deleted, and so is one token edited alone. What happened to it is kept with the theme, in its theme file. Undo takes the deletion back out.
+- **A theme of the system changed in place** is listed under that theme, and so is discarding those changes. They stay in the browser they were made in until the code has them.
+- **Who did it** is the Git user of the computer the page was built and opened on. On a published page nobody can be told, so nobody is named.
+- **The Brand filter** works in the table and in the timeline. A theme taken out is still found under the brand it had.
+
 ### When a change does not show
 
 - **It is not committed or read yet.** Code shows once it is committed, and Figma once it is read again.
@@ -978,6 +986,7 @@ Most of it is read from records that were already there, so the first build show
 
 - **A token in Figma,** under Figma, dated by the read that brought it in: `text/default/color` in Dark `#e7edf3` → `#fafafa`, one added, one removed. A component's own variables are on that component's rows, where your project keeps its Figma reads in git or in a store.
 - **A token in the code,** under Code, on the commit that moved it. One no commit explains is said by the build that found it, followed to the value it comes to in each mode.
+- **A token in a theme,** under Themes, one line a mode: `--button-background` in Light `#c2410c` → `#d9480f`, in the *Harbor · Summer* theme. A token a theme starts to set shows the value the theme drew it with before. The system's own tokens say the base theme's name when the system has other themes.
 
 A change a read of Figma brought in names its author when one person alone saved the file between that read and the one before. When several did, it says how many and names nobody.
 

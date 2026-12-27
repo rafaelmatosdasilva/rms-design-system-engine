@@ -60,3 +60,21 @@ test('a request says when it was built, once', () => {
   assert.deepEqual(build('2026-11-02T10:00:00Z', true), [{ at: '2026-11-02T10:00:00Z', source: 'requests', kind: 'built', name: 'A date picker' }]);
   assert.equal(build('2026-11-03T10:00:00Z', true).length, 1);
 });
+
+test('a theme given another name or another brand, and a brand made or taken out, are each said as what they are', () => {
+  const file = join(tempDir('value-history-brands-'), 'values-history.json');
+  const theme = (key, v) => ({ key, name: key.toUpperCase(), own: 1, ownOverrides: { 'text/color': { Light: v } } });
+  const build = (at, l, brands) => withValueHistory(file, at, { code: { tokens: { 'text/color': { Light: '#000' } } }, themes: themeTokens(l, { tree: { brands: brands.map(([key, ...themes]) => ({ key, name: key.toUpperCase(), from: 'declared', themes: themes.map((k) => ({ key: k })) })) } }), brands: Object.fromEntries(brands.map(([key, ...themes]) => [key, { name: key.toUpperCase(), themes }])) });
+  build('2026-11-01T10:00:00Z', [theme('coast', '#111'), theme('north', '#222')], [['sea', 'coast'], ['land', 'north']]);
+  const log = build('2026-11-02T10:00:00Z', [theme('shore', '#111'), theme('north', '#222'), theme('reef', '#333')], [['sea', 'north', 'reef', 'shore']]);
+  assert.deepEqual(log.map((e) => [e.kind, e.name, e.brand?.name, e.change, e.from ?? null, e.to ?? null]), [
+    ['theme', 'NORTH', 'SEA', 'moved', 'LAND', 'SEA'], ['theme', 'REEF', 'SEA', 'added', null, null], ['theme', 'SHORE', 'SEA', 'renamed', 'COAST', null], ['brand', 'LAND', 'LAND', 'removed', null, null]]);
+  assert.deepEqual(log[1].items.map((x) => [x.name, x.from, x.to]), [['text/color', '#000', '#333']], 'what it draws a token with, over the system\'s own value');
+});
+
+test('a theme made on the page whose file is gone leaves what happened to it', () => {
+  const file = join(tempDir('value-history-made-'), 'values-history.json'), build = (at, made) => withValueHistory(file, at, { made });
+  build('2026-11-01T10:00:00Z', { ts1: { name: 'Dune', base: '', log: [{ at: '2026-10-30T10:00:00Z', by: 'Quokka', change: 'added' }] } });
+  build('2026-11-02T10:00:00Z', null);   // a computer without the folder says nothing is gone
+  assert.deepEqual(build('2026-11-03T10:00:00Z', {}).map((e) => [e.at.slice(0, 10), e.name, e.made, e.change, e.by ?? null]), [['2026-10-30', 'Dune', 'ts1', 'added', 'Quokka'], ['2026-11-03', 'Dune', 'ts1', 'removed', null]]);
+});

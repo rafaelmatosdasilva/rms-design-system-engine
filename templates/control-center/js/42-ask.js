@@ -705,7 +705,7 @@
     if (b.kind === 'asked') return 'Asked of the system: ' + b.name;
     if (b.kind === 'adopted') return list(b.names || []) + ' moved to ' + b.to + (b.from ? ', from ' + b.from : '');
     if (b.kind === 'using') return b.name + ' uses ' + (n === 1 ? l[0] : n + ' components') + ' for the first time';
-    if (b.change) return 'The ' + b.name + ' theme ' + b.change;
+    if (b.change) return window.CC && window.CC.themeSaid ? window.CC.themeSaid(b) : 'The ' + b.name + ' theme ' + b.change;
     return (b.kind === 'theme' ? 'The ' + b.name + ' theme: ' : '') + (n === 1 && l[0] && l[0].change === 'changed' ? l[0].name + ' ' + l[0].from + ' → ' + l[0].to : (b.kind === 'theme' ? many(n, 'value', 'values') : many(n, 'token', 'tokens')) + ' changed');
   }
   // The products' rows of Activity: what a product took changes nothing in the system, so it is told when it is asked
