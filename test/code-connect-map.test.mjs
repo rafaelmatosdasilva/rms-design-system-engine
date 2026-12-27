@@ -74,7 +74,7 @@ export default {
   assert.deepEqual(m.props.map(say), [
     'revealCaption→label if', 'revealCaption→icon if not',
     'captionWords→label',
-    'tone→tone', 'tone→shout if =loud',
+    'tone→tone', 'tone→shout if =Loud',
     'outlined→outlined',
     'showLink→href if', 'showLink→opened if event',
     'iconContent→icon',
@@ -322,4 +322,177 @@ test('a condition that picks between two fixed texts gives each side its own wor
   const of = (code) => parseConnectFile(text, 'tileMenu.figma.ts').flatMap((m) => m.props).find((x) => x.code === code);
   assert.deepEqual(of('label').values, { true: 'Close menu', false: 'Open menu' });
   assert.equal(of('isOpen').values, undefined, 'the on or off itself, where the code takes it');
+});
+
+test('in a copy of the Figma file, whose ids are its own, a component is found by its words, and only when one alone has them', () => {
+  const map = (id) => ({ id, tag: id, nodeId: '1:2', slug: null, props: [] });
+  assert.equal(codeConnectFor([map('OpenShelf'), map('Shelf')], 'Shelf - Open', '9:9')?.id, 'OpenShelf');
+  assert.equal(codeConnectFor([map('OpenShelf'), map('OpenShelf')], 'Shelf - Open', '9:9'), null);
+  assert.equal(codeConnectFor([map('OpenShelf')], 'Shelf - Closed', '9:9'), null);
+});
+
+test('attributes written by functions of a file it imports are read as the attributes they write', () => {
+  const helpers = `import figma from 'figma';
+export function yes(name: string, value: unknown) {
+  return value === true ? figma.code\` \${name}\` : null;
+}
+
+export function text(name: string, value: unknown) {
+  if (typeof value !== 'string') {
+    return null;
+  }
+
+  const safe = value.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
+
+  return figma.code\` \${name}="\${safe}"\`;
+}
+`;
+  const file = `// url=https://www.figma.com/design/x/?node-id=1-2
+// component=acme-tile
+import figma from 'figma';
+import {
+  yes,
+  text,
+} from '../writers';
+
+const instance = figma.selectedInstance;
+const size = instance.getEnum('Size', { Large: 'lg', Small: 'sm' });
+const off = instance.getEnum('State', {
+  Disabled: true,
+});
+const wrong = instance.getEnum('State', { Error: true });
+const wrongText = wrong ? instance.getString('Error text') : undefined;
+const hideTitle = !instance.getBoolean('Show title');
+
+export default {
+  example: figma.code\`<acme-tile\${text(
+    'size',
+    size
+  )}\${yes('disabled', off)}\${yes('hide-title', hideTitle)}\${text('error-text', wrongText)}></acme-tile>\`,
+};
+`;
+  const asked = [];
+  const [{ props }] = parseConnectFile(file, 'tile.figma.ts', { read: (p) => { asked.push(p); return helpers; } });
+  assert.deepEqual(asked, ['../writers']);
+  const at = (figma, code) => props.find((p) => p.figma === figma && p.code === code);
+  assert.deepEqual(at('Size', 'size')?.values, { Large: 'lg', Small: 'sm' });
+  assert.deepEqual([at('State', 'disabled')?.role, at('State', 'disabled')?.values], ['value', { Disabled: 'true' }]);
+  assert.equal(at('Show title', 'hideTitle')?.negated, true);
+  assert.equal(at('Error text', 'errorText')?.role, 'value');
+  assert.equal(at('State', 'errorText')?.role, 'condition', 'the state decides whether the words are written, and is never the words');
+  // With the imported file out of reach, the same file is read as before, and nothing fails.
+  assert.equal(parseConnectFile(file, 'tile.figma.ts')[0].props.some((p) => p.code), false);
+});
+
+test('the template form: a yes or a no per option, written bare, and a condition that holds on its yeses alone', () => {
+  const [m] = parseConnectFile(`// url=https://www.figma.com/design/AbC/tileOne?node-id=56-79
+import figma from 'figma'
+const inline = figma.selectedInstance.getEnum('Look', { Inline: true, Alone: false })
+const starred = figma.selectedInstance.getEnum('Mark', { Star: true, Plain: false })
+export default {
+  example: figma.html\`<tile-one \${inline ? 'inline' : ''}>\${starred ? figma.html\`<b slot="mark"></b>\` : ''}</tile-one>\`,
+}`, 'Tile.figma.js');
+  assert.deepEqual(m.props.find((p) => p.code === 'inline')?.values, { Inline: 'true', Alone: 'false' });
+  assert.deepEqual(m.props.find((p) => p.code === 'mark')?.values, { Star: 'true' });
+});
+
+test('a yes or no that gives words, or one of two examples, decides them: it is never the words itself', async () => {
+  const { readTemplateForm } = await import('../lib/code-connect-template.mjs');
+  const { props } = readTemplateForm([
+    'const instance = figma.selectedInstance;',
+    'const heading = instance.getBoolean(\'Heading\', { true: instance.getString(\'Heading text\'), false: \'\' });',
+    'const bare = instance.getBoolean(\'Show label\', { true: false, false: true });',
+    'const shown = instance.getEnum(\'Show state\', { True: true });',
+    'const words = shown ? instance.getString(\'State text\') : undefined;',
+    'const { renderProp } = figma.helpers.react;',
+    'export default { example: figma.code`<Tile${renderProp(\'heading\', heading)}${renderProp(\'hideLabel\', bare)}${shown ? figma.code`${renderProp(\'onText\', words)}${renderProp(\'offText\', words)}` : figma.code` onText="" offText=""`} />` };',
+  ].join('\n'), 'Tile');
+  const of = (f) => props.filter((p) => p.figma === f).map((p) => [p.code, p.role, !!p.negated]);
+  assert.deepEqual(of('Heading'), [['heading', 'condition', false]]);
+  assert.deepEqual(of('Heading text'), [['heading', 'value', false]]);
+  assert.deepEqual(of('Show label'), [['hideLabel', 'value', true]]);
+  assert.deepEqual(of('Show state'), [['onText', 'condition', false], ['offText', 'condition', false]]);
+  assert.deepEqual(of('State text'), [['onText', 'value', false], ['offText', 'value', false]]);
+});
+
+test('a property whose value another one chooses is read with both, in either form, and given to the code as the two say', async () => {
+  const { asCode } = await import('../lib/component-harness.mjs');
+  const files = { template: `// url=https://www.figma.com/design/x/?node-id=1-2
+// component=Tip
+import figma from 'figma';
+const instance = figma.selectedInstance;
+const align = instance.getEnum('Position', {
+  Top: instance.getEnum('Alignment', { Start: 'top-start', Center: 'top', End: 'top-end' }),
+  Left: 'left',
+});
+export default { id: 'Tip', example: figma.code\`<><TipLabel>Label</TipLabel><Tip align="\${align}"><b>Words</b></Tip></>\` };`,
+  classic: `figma.connect(Tip, 'https://www.figma.com/design/x/?node-id=1-2', { props: { align: figma.enum('Position', { Top: figma.enum('Alignment', { Start: 'top-start', Center: 'top', End: 'top-end' }), Left: 'left' }) }, example: ({ align }) => <Tip align={align} /> })` };
+  for (const [form, text] of Object.entries(files)) {
+    const [m] = parseConnectFile(text, 'Tip.figma.ts');
+    assert.equal(m.tag, 'Tip', `${form}: the component the file is for, never the label written before it`);
+    const p = m.props.find((x) => x.code === 'align');
+    assert.deepEqual([p.figma, p.values, p.by], ['Position', { Top: 'top', Left: 'left' }, { figma: 'Alignment', values: { Top: { Start: 'top-start', Center: 'top', End: 'top-end' } } }], form);
+    const api = { props: { align: { options: ['top', 'top-start', 'top-end', 'left'] } } };
+    assert.deepEqual(asCode({ Position: 'Top', Alignment: 'End' }, api, m.props), { align: 'top-end' });
+    assert.deepEqual(asCode({ Position: 'Left', Alignment: 'End' }, api, m.props), { align: 'left' });
+  }
+});
+
+test('two contents of one place keep the conditions apart: the words are not lost while what is swapped in is off', async () => {
+  const { asCode } = await import('../lib/component-harness.mjs');
+  const [m] = parseConnectFile(`// url=https://www.figma.com/design/KEY/?node-id=5-7
+// component=Shelf
+import figma from 'figma';
+const inside = figma.selectedInstance.getBoolean('Slot', { true: figma.selectedInstance.getInstanceSwap('Swap slot')?.executeTemplate().example });
+const text = figma.selectedInstance.getBoolean('Show text', { true: figma.selectedInstance.getString('Shelf text') });
+export default { id: 'Shelf', example: figma.code\`<Shelf>\${figma.helpers.react.renderChildren(text)}\${figma.helpers.react.renderChildren(inside)}</Shelf>\` };
+`, 'Shelf.figma.ts');
+  const conds = m.props.filter((p) => p.role === 'condition');
+  assert.deepEqual(conds.map((c) => [c.figma, c.of]).sort(), [['Show text', ['Shelf text']], ['Slot', ['Swap slot']]]);
+  assert.equal(asCode({ Slot: false, 'Show text': true, 'Shelf text': 'Hello' }, { props: { children: {} } }, m.props, { children: true }).children, 'Hello');
+  assert.equal(asCode({ Slot: true, 'Show text': false, 'Shelf text': 'Hello' }, { props: { children: {} } }, m.props, { children: true }).children, undefined);
+});
+
+test('words written while a property is on, or off, are read with the property, by a variable of their own too', () => {
+  const [m] = parseConnectFile(`// url=https://www.figma.com/design/KEY/?node-id=9-1
+// component=Shelf
+import figma from 'figma';
+const instance = figma.selectedInstance;
+const layout = instance.getBoolean('Wide') ? 'row' : undefined;
+const edge = instance.getBoolean('Framed', { false: 'none' });
+export default { example: figma.code\`<Shelf\${figma.helpers.react.renderProp('layout', layout)}\${figma.helpers.react.renderProp('edge', edge)} />\` };
+`, 'Shelf.figma.ts');
+  assert.deepEqual(m.props, [
+    { figma: 'Wide', kind: 'boolean', code: 'layout', role: 'condition', fixed: 'row' },
+    { figma: 'Framed', kind: 'boolean', code: 'edge', role: 'condition', negated: true, fixed: 'none' },
+  ]);
+});
+
+test('a comment after a value ends it, so its options are read whole', () => {
+  const [m] = parseConnectFile(`// url=https://www.figma.com/design/KEY/?node-id=9-3
+// component=shelf
+import figma from 'figma'
+const edge = figma.selectedInstance.getEnum('Side', {
+  Up: 'top',
+  Down: 'bottom',
+})
+
+/* A note about what follows, with (words) in it. */
+const other = 1
+export default { example: figma.html\`<acme-shelf \${edge !== 'top' ? \`edge="\${edge}"\` : ''} />\` }
+`, 'Shelf.figma.js');
+  assert.deepEqual(m.props, [{ figma: 'Side', kind: 'enum', values: { Up: 'top', Down: 'bottom' }, code: 'edge', role: 'value' }]);
+});
+
+test('a bound attribute names a variable of whoever writes it, never words to give the component', () => {
+  const [m] = parseConnectFile(`// url=https://www.figma.com/design/KEY/?node-id=9-2
+// component=shelf
+import figma from 'figma'
+const more = figma.selectedInstance.getBoolean('More')
+export default { example: figma.html\`<acme-shelf \${more ? ':busy="busy"' : ''} \${more ? 'edge="none"' : ''} \${more ? ':side="\\'left\\'"' : ''} />\` }
+`, 'Shelf.figma.js');
+  const of = (code) => m.props.find((p) => p.code === code);
+  assert.deepEqual([of('busy').bound, of('busy').fixed], [true, undefined]);
+  assert.deepEqual([of('edge').bound, of('edge').fixed], [undefined, 'none']);
+  assert.deepEqual([of('side')?.bound, of('side')?.fixed], [undefined, 'left']);
 });

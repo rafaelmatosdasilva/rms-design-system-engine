@@ -115,3 +115,10 @@ test('a property that turns the focus on is a focus state, and a read-only tag o
   assert.equal(nofocus('Shelf table body row item', state), 0);
   assert.equal(nofocus('Shelf menu item', state), 1);
 });
+
+test('a layer painted behind a control is no control, and a state only Figma lacks is never said to be drawn by the code', () => {
+  const st = (...o) => ({ properties: { State: { type: 'VARIANT', variantOptions: ['Default', ...o] } } });
+  const f = designA11yGaps({ props: { 'Glow layer - Field': st('Hover'), addLayerButton: st('Hover', 'Focus', 'Disabled') } });
+  assert.deepEqual([...new Set(f.map((x) => x.component))], ['addLayerButton'], 'a button that adds a layer is still one');
+  assert.match(f.find((x) => x.kind === 'states').text, /has no pressed state in Figma, so nobody designed it if the code draws it$/);
+});

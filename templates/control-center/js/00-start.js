@@ -12,6 +12,11 @@
   // which a browser attaches only while it parses a page: markup put in later (a case, a thumbnail, a drawing in a
   // panel) keeps it inert, and the component shows its bare text. Each is attached as it arrives, wherever the page
   // puts it, so every place a component is shown draws it as it ships.
+  // A stylesheet many drawings share is in the page once (DATA.sheets), and each drawing names it.
+  function fillSheets(sr) {
+    var sheets = (self.CC_DATA || DATA || {}).sheets, st = sheets ? sr.querySelectorAll('style[data-dse-adopted]') : [];
+    for (var i = 0; i < st.length; i++) { var css = sheets[st[i].getAttribute('data-dse-adopted')]; if (css && !st[i].textContent) st[i].textContent = css; }
+  }
   function attachShadows(root) {
     var ts = root && root.querySelectorAll ? root.querySelectorAll('template[shadowrootmode]') : [];
     for (var i = 0; i < ts.length; i++) {
@@ -21,11 +26,10 @@
         var sr = host.attachShadow({ mode: t.getAttribute('shadowrootmode') === 'closed' ? 'closed' : 'open' });
         sr.appendChild(t.content.cloneNode(true));
         t.remove();
-        attachShadows(sr);
+        fillSheets(sr); attachShadows(sr);
       } catch (e) { /* the element takes no shadow root */ }
     }
   }
-  attachShadows(document);
   if (typeof MutationObserver !== 'undefined') new MutationObserver(function (ms) {
     for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) {
       var n = ms[i].addedNodes[j];
@@ -35,6 +39,9 @@
   // The page's data: set by its data file beside it (control-center-files.mjs), or written in the page itself.
   var DATA_TAG = document.getElementById('cc-data');
   var DATA = self.CC_DATA || JSON.parse(self.CC_DATA_JSON || (DATA_TAG && DATA_TAG.type === 'application/json' && DATA_TAG.textContent) || '{}');
+  attachShadows(document);
+  // Those the browser attached itself, as it read the page.
+  if (DATA.sheets) Array.prototype.forEach.call(document.querySelectorAll('*'), function (e) { if (e.shadowRoot) fillSheets(e.shadowRoot); });
   var TOKENS = DATA.tokens || { colors: [], spacing: [], radii: [], sizing: [], typography: [] };
   var COMPONENTS = DATA.components || [];
   // A component's part (control-center-files.mjs): what only its own page reads, in a file of its own (DATA.ccParts names
@@ -73,6 +80,7 @@
   var LATER_GIVE = {
     productPages: function (m) { (DATA.productList || []).forEach(function (x) { if (x && x.page === '' && Object.prototype.hasOwnProperty.call(m, x.key)) x.page = m[x.key]; }); },
     fonts: function (f) { if (DATA.brands) DATA.brands.faces = f; },
+    pictograms: function (m) { (DATA.pictograms || []).forEach(function (x, i) { if (x && m[i]) x.svg = m[i]; }); },
     tokenMaker: function (c) { if (DATA.tokenMaker) DATA.tokenMaker.code = c; },
     showroom: function (m) { (DATA.showroom || []).forEach(function (x) { if (x && x.markup === '' && Object.prototype.hasOwnProperty.call(m, x.key)) x.markup = m[x.key]; }); },
     intentLayer: function (t) { var il = DATA.intentLayer; if (!il) return; (t.pages || []).forEach(function (x, i) { var p = il.pages && il.pages[i]; if (x && p) Object.keys(x).forEach(function (k) { p[k] = x[k]; }); }); if (t.noPageOthers) il.noPageOthers = t.noPageOthers; }
@@ -156,10 +164,40 @@
     if (!view.clientWidth) return;   // not laid out yet: fitted when it is
     // What it was fitted to: only a change from it fits it again. Nothing painted yet (a panel still opening): tried
     // again on the next frames.
-    if (cgridFitNow(view, k) !== false) { view.__cgridSize = cgridSize(view, k); view.__cgridTries = 0; }
+    if (cgridFitNow(view, k) !== false) {
+      view.__cgridSize = cgridSize(view, k); view.__cgridTries = 0;
+      // A part still easing to its place (a sheet that slides in) is measured on its way: fitted once more where it ends.
+      var moving = k.getAnimations && !view.__cgridEased ? k.getAnimations({ subtree: true }).filter(function (a) { var t = a.effect && a.effect.getComputedTiming(); return a.playState === 'running' && t && isFinite(t.endTime); }) : [];
+      if (moving.length) { view.__cgridEased = true; Promise.all(moving.map(function (a) { return a.finished.catch(function () {}); })).then(function () { if (k.parentNode === view) cgridFit(view, k); view.__cgridEased = false; }); }
+    }
     else if ((view.__cgridTries = (view.__cgridTries || 0) + 1) < 30) requestAnimationFrame(function () { if (k.parentNode === view) cgridFit(view, k); });
+    else if (view.__cgridNext) { view.__cgridTries = 0; view.__cgridNext(); }   // it paints nothing at all: another of its cases, or said
   }
   function cgridSize(v, k) { return [v.clientWidth, v.clientHeight, k.offsetWidth, k.offsetHeight].join(); }
+  // What a drawing really paints: its words, fills, lines and pictures, never a box that only holds them (a part closed, a
+  // row that stretches), and never what a part of it clips away. null when it paints nothing.
+  function paintedBox(k) {
+    var L = Infinity, T = Infinity, R = -Infinity, B = -Infinity, clear = function (c) { return !c || c === 'transparent' || /^rgba\(.*,\s*0(?:\.0+)?\)$|\/\s*0(?:\.0+)?%?\)$/.test(c); };
+    var ink = function (e, cs) {
+      if (/^(svg|img|input|textarea|select|video|canvas|progress|meter|iframe)$/i.test(e.tagName)) return true;
+      if (!clear(cs.backgroundColor) || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none') return true;
+      if (['Top', 'Right', 'Bottom', 'Left'].some(function (x) { return parseFloat(cs['border' + x + 'Width']) && !clear(cs['border' + x + 'Color']); })) return true;
+      if (['::before', '::after'].some(function (x) { var p = getComputedStyle(e, x); return p.content !== 'none' && p.content !== 'normal' && p.display !== 'none' && (!clear(p.backgroundColor) || /[^"'\s]/.test(p.content)); })) return true;
+      return Array.prototype.some.call(e.childNodes, function (x) { return x.nodeType === 3 && x.nodeValue.trim(); });
+    };
+    (function look(e, c) {
+      var cs = getComputedStyle(e); if (cs.display === 'none' || +cs.opacity === 0) return;
+      var r = e.getBoundingClientRect(), q = { l: Math.max(r.left, c.l), t: Math.max(r.top, c.t), r: Math.min(r.right, c.r), b: Math.min(r.bottom, c.b) }, seen = q.r - q.l > 1 && q.b - q.t > 1;
+      if (/inset\(50%|rect\(0/.test(cs.clipPath) || /rect\((?:0|1)px/.test(cs.clip)) return;   // words kept for a screen reader alone
+      if ((seen || (r.width * r.height >= 1 && q.r > q.l && q.b > q.t && !(r.width <= 1 && r.height <= 1))) && cs.visibility !== 'hidden' && ink(e, cs)) { L = Math.min(L, q.l); T = Math.min(T, q.t); R = Math.max(R, q.r); B = Math.max(B, q.b); }
+      if (/^svg$/i.test(e.tagName)) return;
+      var cut = e !== k && (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') && cs.display !== 'contents' ? q : c;
+      if (cut === q && !(q.r > q.l && q.b > q.t)) return;
+      Array.prototype.forEach.call((e.shadowRoot || e).children, function (x) { look(x, cut); });
+      if (e.shadowRoot) Array.prototype.forEach.call(e.children, function (x) { if (x.assignedSlot) look(x, cut); });
+    })(k, { l: -Infinity, t: -Infinity, r: Infinity, b: Infinity });
+    return R > L && B > T ? { L: L, T: T, R: R, B: B } : null;
+  }
   function cgridFitNow(view, k) {
     var tile = view.closest('.cc-cgrid-item'), PAD = 56,   /* room round a component in its tile: 32px more (the owner's, 9 December 2026) */ rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     var Z = +view.__cgridZoom || 0;
@@ -167,7 +205,7 @@
     // the size it has at Fit whatever the zoom, and the zoom draws larger or smaller inside it, panned to see the rest.
     var canvas = !!view.__cgridCanvas, ZS = canvas ? 0 : Z;
     view.scrollLeft = 0; view.scrollTop = 0; view.style.overflow = ''; view.style.removeProperty('--cc-cgrid-ex'); view.style.removeProperty('--cc-cgrid-ey');
-    k.style.flex = 'none'; k.style.transformOrigin = 'center'; k.style.transform = ''; k.style.maxWidth = ''; k.style.width = '';
+    k.style.flex = 'none'; k.style.transformOrigin = 'center'; k.style.transform = tile && !canvas ? 'translate(0px, 0px)' : '';   /* measured as it is drawn: what it pins (a close button) is pinned to it, never to its stage */ k.style.maxWidth = ''; k.style.width = ''; if (!canvas) k.style.height = '';
     // Its own rule first (the owner's, 9 December 2026: respect the component's max size, never force the fill): the
     // least and most width its CSS gives it bound every width set here.
     var kcs = getComputedStyle(k), kMax = parseFloat(kcs.maxWidth), kMin = parseFloat(kcs.minWidth) || 0, own = function (w) { return Math.max(kMin, isNaN(kMax) ? w : Math.min(kMax, w)); };
@@ -182,11 +220,19 @@
     var auto = sized ? 0 : k.offsetWidth; if (!sized) k.style.width = 'max-content'; var need = sized ? 0 : k.offsetWidth;
     var fluid = !sized && (!auto || auto >= view.clientWidth - 1);
     if (given) k.style.width = own(given) + 'px';
-    else if (!fixed) k.style.width = fluid ? own(Math.max(need, 20 * rem)) + 'px' : need > auto + 1 ? own(need) + 'px' : '';
+    // Words that would all stand on one line (a page of text beside a header) wrap at the row's width, never drawn tiny.
+    var row = tile && !canvas ? tile.parentNode.clientWidth - 2 * PAD : 0; if (row > 0 && need > row) need = row;
+    if (given) { /* set above */ } else if (!fixed) k.style.width = fluid ? own(Math.max(need, 20 * rem)) + 'px' : need > auto + 1 ? own(need) + 'px' : '';
     // A part whose words still run past its own box (a label beside a field) widens it the rest.
     for (var tries = 0; tries < 3 && !sized; tries++) {
-      var extra = 0; Array.prototype.forEach.call(k.querySelectorAll('*'), function (e) { var cs = getComputedStyle(e); if (cs.overflowX === 'visible' || !e.clientWidth) return; var d = e.scrollWidth - e.clientWidth; if (d > extra) extra = d; });
+      var extra = 0; Array.prototype.forEach.call(k.querySelectorAll('*'), function (e) { var cs = getComputedStyle(e); if (cs.overflowX === 'visible' || e.clientWidth < 3) return; var d = e.scrollWidth - e.clientWidth; if (d > extra) extra = d; });   // (one pixel wide: words for a screen reader)
+      if (row > 0) extra = Math.min(extra, row - k.offsetWidth);
       if (extra <= 1) break; k.style.width = (k.offsetWidth + extra) + 'px';
+    }
+    // As tall as the stage by its own rule (height: 100%): as tall as what it holds, so there is room round it here too.
+    if (tile && !canvas && !sized) {
+      var tall = function () { var h = k.offsetHeight, was = view.style.height; view.style.height = (view.clientHeight + 100) + 'px'; var up = k.offsetHeight > h + 50; view.style.height = was; return up; };
+      if (tall()) { k.style.height = 'auto'; if (tall() || !paintedBox(k)) k.style.height = (view.clientHeight - 2 * PAD) + 'px'; }
     }
     // Its tile spans as many of the grid's columns as it needs (the owner's, 9 December 2026: a real bento, tiles of
     // more than two sizes): one column for a button, two or three for a field or a bar, the whole row past that.
@@ -198,7 +244,8 @@
       // A stage of several views side by side (Edit value's All: one per mode) needs room for each of them, whichever is
       // fitted last.
       var sibs = Array.prototype.filter.call(view.parentNode.children, function (x) { return x === view || (!x.hidden && x.className === view.className); });
-      var needW = sibs.reduce(function (a, x) { var kk = x === view ? k : x.__cgridK; return a + (kk ? kk.offsetWidth : k.offsetWidth) * (ZS || 1) + 2 * PAD; }, 0);
+      var ink0 = sibs.length === 1 && paintedBox(k), inkW = ink0 ? ink0.R - ink0.L : k.offsetWidth;   // the room what it paints needs, never a closed part's
+      var needW = sibs.length === 1 ? Math.max(inkW, fluid ? 0 : Math.min(inkW, k.offsetWidth)) * (ZS || 1) + 2 * PAD : sibs.reduce(function (a, x) { var kk = x === view ? k : x.__cgridK; return a + (kk ? kk.offsetWidth : k.offsetWidth) * (ZS || 1) + 2 * PAD; }, 0);
       var span = Math.max(1, Math.ceil((needW + gap) / (colW + gap)));
       tile.classList.toggle('is-wide', span >= cols.length && cols.length > 1);
       tile.style.gridColumn = span > 1 && span < cols.length ? 'span ' + span : '';
@@ -208,12 +255,14 @@
     var h0 = k.offsetHeight, vh = view.style.height, stretchesUp = false;
     if (!sized) { view.style.height = (view.clientHeight + 100) + 'px'; stretchesUp = k.offsetHeight > h0 + 50; view.style.height = vh; }   // a screen's height is its content's, never its stage's
     var PADV = PAD + 40;   // above and below it: 40px more than at its sides (the owner's, 9 December 2026)
+    if (tile && !canvas && !sized) { var ink1 = paintedBox(k); h0 = ink1 ? ink1.B - ink1.T : 0; stretchesUp = false; view.style.height = ''; }   // by what it paints: a menu closed takes no room, a dialog past its box takes its own
     if (!stretchesUp && h0 * (ZS || 1) > view.clientHeight - 2 * PADV) view.style.height = (h0 * (ZS || 1) + 2 * PADV) + 'px';   // as tall as it needs, never capped
     // What it paints, wherever its parts are.
     var L = Infinity, T = Infinity, R = -Infinity, B = -Infinity;
     // A screen draws no edge now (the owner's, 21 December 2026): what its component paints is centred, not the screen,
     // so one that hugs sits in the middle of its tile rather than at the screen's left.
-    (function drawn(e) {
+    if (tile && !canvas && !sized) { var ink = paintedBox(k); if (ink) { L = ink.L; T = ink.T; R = ink.R; B = ink.B; } }
+    else (function drawn(e) {
       var cs = getComputedStyle(e); if (cs.display === 'none') return;
       var r = e.getBoundingClientRect();
       // In a screen, a box counts only where it paints (its words, a fill, a line, a picture): a block that only stretches
@@ -242,6 +291,17 @@
     view.__cgridScale = sc; view.__cgridFit = scFit; view.style.setProperty('--cc-cgrid-sc', String(sc));   // a mark drawn over it keeps its own width at any scale   // the scale drawn at and Fit's, for a zoom field that says the real one
     if (view.__onFit) view.__onFit();
     k.style.transform = 'translate(' + tx.toFixed(1) + 'px, ' + ty.toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')';
+    // Placed and sized, it may paint another box (a sheet as tall as its stage, a page whose words wrap anew): its stage and
+    // its place follow what it paints now, so it is always in the middle with its room.
+    for (var more = 0; more < 3 && tile && !canvas && !sized && !overX && !stretchesUp; more++) {
+      var now = paintedBox(k); if (!now) break;
+      var grown = view.style.height; view.style.height = ''; var tallTo = now.B - now.T + 2 * PADV; if (tallTo <= view.clientHeight) tallTo = 0;
+      view.style.height = tallTo ? (grown && Math.abs(parseFloat(grown) - tallTo) <= 1 ? grown : tallTo + 'px') : '';
+      now = paintedBox(k); var va = view.getBoundingClientRect(); if (!now) break;
+      var dx = (va.left + va.right - now.L - now.R) / 2, dy = (va.top + va.bottom - now.T - now.B) / 2;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && view.style.height === grown) break;
+      tx += dx; ty += dy; k.style.transform = 'translate(' + tx.toFixed(1) + 'px, ' + ty.toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')';
+    }
     if (canvas && overX) view.style.setProperty('--cc-cgrid-ex', Math.ceil(PAD + bw * sc) + 'px');
     if (canvas && overY) view.style.setProperty('--cc-cgrid-ey', Math.ceil(PAD + bh * sc) + 'px');
     // Zoomed in, a canvas opens on the middle of what it draws, as a zoom from its middle would show it.
@@ -326,7 +386,7 @@
     apply();
     // Read once the theme's own styles have landed (a brand's are written into the page just after its attribute).
     var later = function () { apply(); setTimeout(apply, 60); };
-    if (typeof MutationObserver !== 'undefined') { var fo = new MutationObserver(later); fo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-brand', 'data-theme', 'data-cc-scheme', 'class'] }); fo.observe(document.head, { childList: true, subtree: true, characterData: true }); }
+    if (typeof MutationObserver !== 'undefined') { var fo = new MutationObserver(later); fo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-brand', 'data-theme', 'data-cc-scheme', 'data-cc-content', 'class'] }); fo.observe(document.head, { childList: true, subtree: true, characterData: true }); }
   })();
   // The room a card lets its stuck head paint past its edge: the page's radius as a plain length, which is all the
   // browser takes there (a system whose radius is calc(12px + 4px) would otherwise get none, and its card borders show).

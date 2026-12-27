@@ -35,9 +35,10 @@ body.cc-page { height: auto; min-height: 100vh; overflow: visible; display: bloc
 
 /* The page's own typeface on every system and theme (the owner's, 1 December 2026): its words in Schibsted Grotesk, whatever font the
    system's page sets. What the page shows of the system (its previews) keeps the system's own font, read from the page's
-   body when it loads (--cc-system-font, 00-start.js). */
+   body when it loads (--cc-system-font, 00-start.js). Two tags weigh it over a system's own reset (div { font: inherit }),
+   which gave a component's words the page's face, and under any rule of a class. */
 .cc-layout, .cc-comp-panel, .cc-dialog, .cc-tip-bubble, .cc-select-list, .cc-menu, .cc-token-pop { font-family: var(--cc-font-text); }
-:where(.cc-layout, .cc-comp-panel) :where(.pg-preview, .pg-frame, .cc-scope) { font-family: var(--cc-system-font, inherit); }
+body div:where(.pg-preview, .pg-frame, .pg-frame-stage, .pg-offstage, .pg-anat-wrap, .cc-thumb, .cc-scope) { font-family: var(--cc-system-font, inherit); }
 /* The page's own words inside an area drawn in the system's font (a variant's name, its Try it, a column's title): the
    page's face, never the theme's (the owner's, 8 December 2026). */
 :is(.pg-variants, .pg-preview, .pg-offstage) :is(.cc-btn, .pg-ctl-label, .pg-variant-head, .pg-all-head):not(#cc-none) { font-family: var(--cc-font-text); }

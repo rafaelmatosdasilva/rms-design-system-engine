@@ -9,7 +9,7 @@ const line = (name) => src.split('\n').find((l) => l.includes('var ' + name + ' 
 
 test('a bare-number size, line height or letter spacing is drawn in px; weight keeps no unit', () => {
   const UNIT = new Function('return ' + line('UNIT').replace(/^\s*var UNIT = /, '').replace(/;\s*$/, ''))();
-  const cssOf = new Function('UNIT', 'return ' + line('cssOf').replace(/^\s*var cssOf = /, '').replace(/;\s*$/, ''))(UNIT);
+  const cssOf = new Function('UNIT', 'TC', 'return ' + line('cssOf').replace(/^\s*var cssOf = /, '').replace(/;\s*$/, ''))(UNIT, null);
   assert.equal(cssOf('font-size', '33'), '33px');
   assert.equal(cssOf('line-height', 37), '37px');
   assert.equal(cssOf('letter-spacing', '-0.5'), '-0.5px');

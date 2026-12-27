@@ -276,10 +276,38 @@
   // The areas of a component's page, and the one last opened (kept from one component to the next).
   // The widths the playground shows a component at: as it fits (live), or in a frame of a phone's, tablet's or desktop's
   // width, where the system's own media queries apply. The one chosen stays for the next component.
-  // The widths Figma sets for each breakpoint mode (a viewport width variable), else the common phone, tablet and desktop.
+  // The widths Figma sets for each breakpoint mode (a viewport width variable), else the breakpoints the code names, else
+  // the common phone, tablet and desktop.
   var WIDTHS = [['fit', 'Fit']].concat((DATA.widths || []).length ? DATA.widths.map(function (w) { return [w.value, w.label, w.px]; }) : [['phone', 'Phone', 375], ['tablet', 'Tablet', 768], ['desktop', 'Desktop', 1280]]), WIDTH = 'fit';
   // A width dragged to with the component's handles: its pixels, kept as one more width (the owner's, 8 December 2026).
   var CUSTOM_W = ['custom', 'Custom', 0];
+  // The width the size chosen on a preview drew it at (SM's 320px), beside one the person set: null when none did.
+  var SIZE_W = null;
+  // The width a size mode stands for: the breakpoint its name gives (LG (1056px)), else the one of the same name. → [value, label, px] | null
+  function sizeWidth(axis, value) {
+    var sq = function (s) { return String(s).toLowerCase().replace(/[^a-z0-9]/g, ''); }, m = (axis && axis.values || []).find(function (v) { return v.value === value; });
+    if (!m || !(DATA.widths || []).length) return null;
+    var px = (/(\d{3,4})\s*px|\((\d{3,4})/.exec(m.label) || []).slice(1).filter(Boolean)[0];
+    return WIDTHS.find(function (w) { return w[2] && (px ? w[2] === +px : sq(w[1]) === sq(m.label) || sq(w[0]) === sq(m.label)); }) || null;
+  }
+  // Whether something drawn is laid out by how wide the window is: a width media query of the system's own reaches it, in
+  // the page's sheets or in its shadow root's. Such a one is right only in a window as wide as the size it is shown at.
+  var WIDE_RULES = null, WIDE_OF = 0;
+  function wideRules(sheets) {
+    var out = [], walk = function (rules, on) { Array.prototype.forEach.call(rules || [], function (r) {
+      if (r.selectorText) { if (on && !/\.(cc|pg)-|#cc-/.test(r.selectorText)) out.push(r.selectorText); }
+      else if (r.cssRules) walk(r.cssRules, on || !!r.media && /width/.test(r.media.mediaText));
+    }); };
+    Array.prototype.forEach.call(sheets || [], function (s) { try { walk(s.cssRules, false); } catch (e) {} });
+    return out;
+  }
+  function answersWidth(els) {
+    if (!WIDE_RULES || WIDE_OF !== document.styleSheets.length) { WIDE_OF = document.styleSheets.length; WIDE_RULES = wideRules(document.styleSheets); }
+    var hits = function (root, sel) { try { return !!root.querySelector(sel); } catch (e) { return false; } };
+    var inside = function (root) { return Array.prototype.some.call(root.querySelectorAll('*'), function (n) { return n.shadowRoot && shadowed(n.shadowRoot); }); };
+    var shadowed = function (sr) { return wideRules(Array.prototype.slice.call(sr.styleSheets).concat(Array.prototype.slice.call(sr.adoptedStyleSheets || []))).some(function (s) { return /:host/.test(s) || hits(sr, s); }) || inside(sr); };
+    return Array.prototype.some.call(els, function (e) { return WIDE_RULES.some(function (s) { try { return e.matches(s) || hits(e, s); } catch (x) { return false; } }) || !!e.shadowRoot && shadowed(e.shadowRoot) || inside(e); });
+  }
   function widthNow() { return WIDTH === 'fit' ? null : WIDTH === 'custom' ? CUSTOM_W : WIDTHS.find(function (x) { return x[0] === WIDTH; }) || null; }
   // What it is built with is said in its Parts, and a product's near copies of it are rows of its Rules (the owner's,
   // 12 December 2026): neither is an area of its own now, and an old address to either opens where it went (AREA_MOVED).
@@ -303,6 +331,8 @@
   var PANE = 'tokens', PANE_PROPS = true;   // Tokens first and open at first (the owner's, 9 December 2026)   // PANE_PROPS: on a narrow page the properties are one of the column's panes, open at first (the owner's, 8 December 2026)   // the properties have a column of their own (the owner's, 8 December 2026)
   // The props whose options are its variants (two or more built), in Figma's order.
   function variantProps(c) { return (c.controls || []).filter(function (p) { return p.type === 'VARIANT' && (p.options || []).filter(function (o) { return !o.unbuilt; }).length > 1; }); }
+  // An option whose value is no text at all (a code's own plain one): said, never an empty line in a menu.
+  function optionName(v) { return String(v == null ? '' : v).trim() === '' ? 'Not set' : v; }
   // What the Variants area shows: each variant prop's options, and each on/off prop the code builds as off and on.
   function variantRows(c) {
     return (c.controls || []).filter(function (p) { return p.type === 'BOOLEAN' ? !!(p.on || p.off || p.part) : variantProps(c).indexOf(p) >= 0; })

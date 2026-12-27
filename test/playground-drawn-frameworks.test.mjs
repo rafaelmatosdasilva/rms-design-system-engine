@@ -6,7 +6,7 @@
 // builds are laid in gitignored folders as CI does (node test/tools.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -37,9 +37,9 @@ export function AcmeNote({ size = 'm', on = false, mark, children }) {
 import { customElement, property } from 'lit/decorators.js';
 @customElement('acme-note')
 export class AcmeNote extends LitElement {
-  static styles = css\`${CSS}\`;
+  static styles = css\`:host { color: var(--acme-ink, #336699); } ${CSS}\`;
   @property() size: 'm' | 'l' = 'm';
-  @property({ type: Boolean }) on = false;
+  @property({ type: Boolean, attribute: 'is-on' }) on = false;
   render() { return html\`<div class="acmeNote \${this.size === 'l' ? 'acmeNote--l' : ''} \${this.on ? 'acmeNote--on' : ''}"><span class="acmeNote__mark"><slot name="mark"></slot></span><p class="acmeNote__body"><slot></slot></p></div>\`; }
 }
 `, named: /<span slot="mark">Sample text<\/span>/ },
@@ -72,13 +72,14 @@ const build = (dir) => new Promise((done) => {
   p.on('close', () => done(out));
 });
 // One page opened at one component, its Playground asked for a drawing and its code.
-const asked = async (file, name, ask) => {
+const asked = async (file, name, ask, ready) => {
   const { launchChrome, connectCDP, openPage, waitForTrue } = await import('../lib/cdp.mjs');
   const c = await launchChrome(CHROME);
   try {
     const { send, close } = await connectCDP(c.wsUrl);
     const { sessionId } = await openPage(send, `file://${file}#c-${name}`);
     assert.ok(await waitForTrue(send, sessionId, `!!(document.getElementById('c-${name}') || {})._play`, { attempts: 1200, intervalMs: 50, tolerateErrors: true }), `${name} opens`);
+    if (ready) assert.ok(await waitForTrue(send, sessionId, ready, { attempts: 400, intervalMs: 50, tolerateErrors: true }), `${name}: ${ready}`);
     const r = await send('Runtime.evaluate', { expression: `(() => { const play = document.getElementById('c-${name}')._play; const out = (${ask})(play); play.back(); return out; })()`, returnByValue: true }, sessionId);
     close();
     assert.equal(r.exceptionDetails, undefined, r.exceptionDetails?.exception?.description);
@@ -111,9 +112,36 @@ for (const [kind, s] of Object.entries(SYSTEMS)) {
     assert.match(seen.text.light, /Sample text/); assert.match(seen.text.code, />\s*Sample text\s*</);
     if (kind !== 'lit') assert.match(seen.text.html, /acmeNote__body[^>]*>\s*Sample text/, 'in the part the component puts its content in');
     if (s.named) { assert.ok(mark, JSON.stringify(c.fills)); assert.match(seen.named.code, s.named); }
+    if (kind === 'lit') {
+      assert.match(seen.both.code, /\sis-on[\s>]/, 'written by the attribute it reads');
+      assert.equal(seen.text.light.trim(), 'Sample text', 'in the place of what was there, never after it');
+      const ink = await asked(file, s.name, "() => [...document.querySelectorAll('#c-acme-note .pg-tokens tbody tr')].map((x) => x.textContent)", "[...document.querySelectorAll('#c-acme-note .pg-tokens tbody tr')].some((x) => /^color/.test(x.textContent.trim()))");
+      assert.ok(ink.some((r) => /^color.*--acme-ink/.test(r.trim())), `the token its own :host rule names: ${ink}`);
+    }
     if (kind === 'angular') assert.match(seen.both.code, /\[on\]="true"/, 'a bare name would give Angular an empty string');
     // A framework that draws something else from the same code is a fault, said on the component's page.
     const planted = await checkPages(file, { widths: [{ name: 'Desktop', px: 1024 }], schemes: ['light'], pages: [`c-${s.name}`], drawCodes: async (by) => ({ cases: Object.fromEntries(Object.entries(by).map(([n, l]) => [n, l.map((x) => ({ label: x.label, markup: '<b>Other</b>' }))])) }) });
     assert.ok(planted.pages[0].findings.some((f) => f.kind === 'code-not-as-drawn'), JSON.stringify(planted.why ?? planted.pages));
+  });
+}
+
+// A code that leaves what goes inside it to the product (<AcmeNote size="l">…</AcmeNote>), drawn with what the team's own
+// story puts there: its own props are still checked, in each framework.
+const EXAMPLES = {
+  vue: ['components/AcmeNote.stories.js', "import AcmeNote from './AcmeNote.vue';\nexport default { component: AcmeNote };\nexport const Default = { render: (args) => ({ components: { AcmeNote }, setup: () => ({ args }), template: '<AcmeNote v-bind=\"args\"><b>From the story</b></AcmeNote>' }) };\n", '../lib/vue-harness.mjs', 'renderedVue'],
+  react: ['src/components/AcmeNote.stories.jsx', "import { AcmeNote } from './AcmeNote';\nexport default { component: AcmeNote };\nexport const Default = (args) => <AcmeNote {...args}><b>From the story</b></AcmeNote>;\n", '../lib/react-harness.mjs', 'renderedReact'],
+  lit: ['src/components/acme-note.stories.ts', "import { html } from 'lit';\nimport './acme-note';\nexport default { title: 'Note' };\nexport const Default = { render: () => html`<acme-note><b>From the story</b></acme-note>` };\n", '../lib/lit-harness.mjs', 'renderedLit'],
+  angular: ['src/components/acme-note.stories.ts', "import { AcmeNoteComponent } from './acme-note.component';\nexport default { component: AcmeNoteComponent };\nexport const Default = { render: (args) => ({ props: args, template: '<acme-note [size]=\"size\" [on]=\"on\"><b>From the story</b></acme-note>' }) };\n", '../lib/angular-harness.mjs', 'renderedAngular'],
+};
+for (const [kind, s] of Object.entries(SYSTEMS)) {
+  test(`${kind}: a code that leaves its content to the product is drawn with its story's`, { skip: !CHROME ? 'no Chrome' : !existsSync(join(ENGINE, 'test', s.tools, 'node_modules')) ? `no build tools (node test/tools.mjs)` : false, timeout: budget(300000) }, async () => {
+    const dir = system(s), [file, text, lib, fn] = EXAMPLES[kind]; writeFileSync(join(dir, file), text);
+    const cfg = JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8'));
+    const holed = { label: 'size l', props: { size: 'l' }, holes: ['children'], bare: true }, alone = { label: 'alone', props: { size: 'l' }, bare: true };
+    const r = await (await import(lib))[fn](dir, cfg, [s.name], { propsSnap: {}, locate: () => join(dir, s.file), cases: { [s.name]: [holed, alone] }, onlyCases: true });
+    const got = Object.fromEntries((r.cases?.[s.name] ?? []).map((c) => [c.label, c.markup]));
+    assert.deepEqual(Object.keys(got), ['size l', 'alone'], JSON.stringify(r.why ?? r.failed));
+    assert.match(got['size l'], /From the story/); assert.match(got['size l'], /acmeNote--l/);
+    assert.doesNotMatch(got.alone, /From the story/, 'one that leaves nothing out is given nothing');
   });
 }

@@ -75,6 +75,11 @@ test('a state Radix sets from a prop the component passes on, and its classes st
   assert.deepEqual(radixStateProps('function X() { return <div className="data-[state=open]:block" {...props} /> }'), {});
   // A class list on a part it renders is never a prop's default (className="…" on its thumb read as className's).
   assert.deepEqual([...extractDefaults('function S({ size = "m", ...props }) { return <P.Root size="l"><P.Thumb className="block size-4" /></P.Root> }')], [['size', 'm']]);
+  // Under another name inside, on unless another is, and given where it is used.
+  assert.deepEqual([...extractDefaults("const props = defineProps({ value: Object, tone: String }); const failed = ref(false); watch(() => props.value.src, () => { failed.value = false })")], [], 'a field set later is no default');
+  assert.deepEqual([...extractDefaults("class S extends LitElement { constructor() { super(); this.size = 'm'; other.tone = 'calm'; } }")], [['size', 'm']]);
+  const more = extractDefaults('function T({ quiet, mark: own = !quiet, tone: t = "calm", ...rest }) { const x = rest.allowed; return use({ allowed: allowed ?? true, wide: rest.wide ?? false }); }');
+  assert.deepEqual(['mark', 'tone', 'allowed', 'wide'].map((k) => more.get(k)), [true, 'calm', true, undefined]);
 });
 
 test('its kebab-case files are its components, by the name each exports', () => {

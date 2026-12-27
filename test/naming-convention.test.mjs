@@ -4,7 +4,7 @@
 // including the `case: "kebab"` knob that resolves the selectedHover ⇄ selected-hover mismatch.
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { tokenToVar, varToToken, resolveNamingSpec, DEFAULT_NAMING } from '../lib/naming-convention.mjs';
+import { tokenToVar, varToToken, resolveNamingSpec, DEFAULT_NAMING, namesInCode } from '../lib/naming-convention.mjs';
 
 // ── Default (zero-config) reproduces the old inline convention exactly ─────────────
 test('[naming] default: slash→hyphen, drops trailing /color and /default', () => {
@@ -78,4 +78,17 @@ test('[naming] each segment is cleaned to what a CSS custom property can hold, c
   assert.equal(tokenToVar('Heading 1/lineHeight', kebab), '--heading-1-line-height');
   // Every name the convention gives is a valid custom property name.
   for (const n of ['a b/c', '✨/x', 'x/(y)', 'é/1.5']) assert.match(tokenToVar(n, DEFAULT_NAMING), /^--[A-Za-z0-9_-]+$/);
+});
+
+test('[naming] a token the code names otherwise is found by its words, only where it can be no other token', () => {
+  const spec = resolveNamingSpec({ figma: { namingConvention: { prefix: '--ac-', case: 'kebab', dropRestatedFolders: true } } });
+  const css = ['--ac-chip-ink-mint', '--ac-soft-glow', '--ac-background', '--ac-gap-04', '--ac-edge-calm', '--ac-lamp-dim'];
+  const of = (...tokens) => Object.fromEntries(namesInCode(tokens, new Set(css), spec));
+  assert.deepEqual(of('Chip/Mint/chip-ink'), { '--ac-mint-chip-ink': '--ac-chip-ink-mint', }, 'the same words in another order');
+  assert.equal(Object.values(of('Extras/Glow/soft-glow'))[0], '--ac-soft-glow', 'without its folders');
+  assert.deepEqual(of('dim/lamp'), {}, 'two words in another order say too little');
+  assert.deepEqual(of('Knob/background'), {}, 'one word says too little');
+  assert.equal(Object.values(of('12px (0_75rem) (gap-04)'))[0], '--ac-gap-04', 'the name in brackets beside a value');
+  assert.deepEqual(of('Edge/edge-calm', 'Extras/edge-calm'), {}, 'one another token is named for is that token\'s');
+  assert.deepEqual(of('Hall/lamp-dim', 'Attic/lamp-dim'), {}, 'two tokens pointing at one: neither');
 });

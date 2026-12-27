@@ -742,3 +742,9 @@ test('a page the layer\'s generator wrote: a titled line keeps its title once, a
   assert.ok(!rules.some((r) => /draft/i.test(r)), 'no draft read as a rule');
   assert.deepEqual(v.drafts.map((d) => `${d.where}: ${d.text}`).sort(), ["Do and don't: Do: keep its label short.", 'Limitations: It takes one choice only.']);
 });
+
+test('a page named for a family is each variant\'s that has none of its own, the closest name first', () => {
+  const page = (name) => ({ layer: 'components', name });
+  const m = matchComponents(['Shelf - Default', 'Shelf - Folding - Fluid', 'Shelf/Open', 'Tile', 'Multi-shelf', 'Tile bar'], [page('Shelf'), page('Shelf - Folding'), page('Tile')]);
+  assert.deepEqual([...m].map(([n, e]) => [n, e.name]), [['Shelf - Default', 'Shelf'], ['Shelf - Folding - Fluid', 'Shelf - Folding'], ['Shelf/Open', 'Shelf'], ['Tile', 'Tile']], 'a hyphen in a word or a longer name is no variant');
+});

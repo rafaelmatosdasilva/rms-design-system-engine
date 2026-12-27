@@ -1,4 +1,6 @@
 import { test } from 'node:test';
+import { mergeApiReadings } from '../lib/component-api.mjs';
+import { apiView } from '../lib/control-center-data.mjs';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { tempDir } from './helpers.mjs';
@@ -257,4 +259,37 @@ export class AcmeAction extends AcmeBase {
     assert.deepEqual(api.slots, { named: ['acmeIcon', 'iconEnd'], default: true }, 'a select list is named by the attribute it asks for, never what it rules out');
     assert.equal(api.tag, 'button[acmeAction]');
   }
+});
+
+test('Lit: a property written as an accessor is read by its name, and one the class keeps private is no prop', () => {
+  const api = classComponentApi('acme-tile.ts', `import { LitElement, html } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
+@customElement('acme-tile')
+export class AcmeTile extends LitElement {
+  @property()
+  get hint(): string { return this._hint; }
+  set hint(v: string) { this._hint = v; }
+  @property({ type: Boolean })
+  set wide(v: boolean) { this._wide = v; }
+  @property({ type: Boolean, reflect: true }) private _open = false;
+  @property() get = 'kept';
+  render() { return html\`<p>\${this.hint}</p>\`; }
+}`);
+  assert.deepEqual(Object.keys(api.props).sort(), ['get', 'hint', 'wide']);
+  assert.equal(api.props.hint.type, 'string');
+  assert.equal(api.props.wide.type, 'boolean');
+});
+
+test('a property is written by the attribute it reads, and one with none only by a script', () => {
+  const t = `import { LitElement } from 'lit';
+import { property } from 'lit/decorators.js';
+export class AcmeShelf extends LitElement {
+  @property({ type: Boolean, reflect: true, attribute: 'hide-label' }) hideLabel = false;
+  @property({ attribute: false }) books = [];
+  @property({ type: String }) tone = 'quiet';
+}
+customElements.define('acme-shelf', AcmeShelf);
+`;
+  const attr = (n) => apiView({ file: 'x', props: mergeApiReadings([{ source: 'text', ...textComponentApi('acme-shelf.ts', t) }], {}).props }).props.find((p) => p.name === n).attr;
+  assert.deepEqual([attr('hideLabel'), attr('books'), attr('tone')], ['hide-label', false, undefined]);
 });

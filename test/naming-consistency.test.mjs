@@ -35,6 +35,9 @@ test('every property and option written otherwise is named, with its rename into
   ]);
   assert.match(namingLine(r.findings[0]), /^buttonPrimary property "label-content" is named differently from the rest of the system: rename it "Label Content" in Figma \(\d+ of the system's \d+ property names are Title Case words\)$/);
   assert.match(r.findings[2].why, /misspelling of "success"/);
+  const of = (...words) => namingFindings({ components: Object.fromEntries(words.map((w, i) => [`tile${i}`, { properties: { Type: { type: 'VARIANT', variantOptions: [w] } } }])) }).findings.map((f) => [f.name, f.want]);
+  assert.deepEqual(of('Line', 'Link', 'Arrow', 'Narrow', 'Outline', 'Outlined'), [], 'two words of their own, a letter apart');
+  assert.deepEqual(of('Compact', 'Compact', 'Compact', 'Compct'), [['Compct', 'Compact']], 'a slip of a word many write');
   assert.deepEqual(namingFindings({ a: { properties: { x: {} } } }).findings, [], 'too few names to say what the system does');
 });
 
