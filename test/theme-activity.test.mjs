@@ -95,7 +95,7 @@ test('every change to a brand or a theme is on Activity, with its theme, its bra
     await brand('all');
     // A row opens what changed, each value with the one before.
     await run(`[...document.querySelectorAll('#history tr[data-log-n]')].find((r) => /Harbor · Summer/.test(r.innerText) && /Updated/.test(r.innerText)).click()`);
-    assert.match(await until(`(([...document.querySelectorAll('[role="dialog"]')].find((x) => x.offsetWidth) || {}).innerText || '').replace(/\\s+/g, ' ')`), /Harbor · Summer theme.*#c2410c → #d9480f/);
+    assert.match(await until(`((document.querySelector('#cc-tl-panel') || {}).innerText || '').replace(/\\s+/g, ' ')`), /Harbor · Summer theme.*#c2410c → #d9480f/);
     assert.deepEqual(errors, [], 'the page threw nothing');
     close();
   } finally { c.kill(); }
