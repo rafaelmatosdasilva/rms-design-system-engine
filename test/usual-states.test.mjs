@@ -76,3 +76,14 @@ test('the command keeps the answer of one component, and names those it can answ
   assert.equal(run('yes', '--component', 'PlayButton').status, 0);
   assert.deepEqual(kept(), { [oneKey(id, 'PlayButton')]: true });
 });
+
+test('the Rules panel says the state to give, and takes the answer of one component alone', () => {
+  const js = readFileSync(new URL('../templates/control-center/js/07-second-in-the-list.js', import.meta.url), 'utf8');
+  const src = js.slice(js.indexOf('var noneOf = function (r) {'), js.indexOf('var applyAll = function (r) {'));
+  const noneOf = new Function('comps', 'cmd', `${src}; return noneOf;`)((r) => r.toFix.map((t) => t.component), 'engine');
+  const r = (status, ...names) => ({ id: 'x', says: 'A button has a loading state', status, toFix: names.map((component) => ({ component })) });
+  assert.match(noneOf(r('decide', 'PlayButton')), /^PlayButton needs none[\s\S]*Run engine --construction x no --component PlayButton\.$/);
+  assert.match(noneOf(r('decide', 'Button', 'PlayButton')), /Ask me which ones[\s\S]*Then ask me if the rest should have it/);
+  assert.doesNotMatch(noneOf(r('fix', 'Button', 'PlayButton')), /the rest/, 'already answered for the rest');
+  assert.match(js, /r\.perComponent \? 'Give ' \+/);
+});
