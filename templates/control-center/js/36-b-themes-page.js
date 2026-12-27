@@ -1,11 +1,10 @@
 // The Themes page: every theme of the system on one page, the system's own first, then the ones its file or its code
 // gives (CC.brands) and the ones made here (CC.themes, the theme editor's), as a grid of pictures or as a table. Each
 // says which tokens it changes and which products use it, gives its tokens as files, and opens on Visuals drawn in it.
-// Its own script, after the theme editor's: with the editor off (Coming soon) it lists the themes and makes none, and a
-// system with no theme but its own keeps the page that says what is coming.
+// Its own script, after the theme editor's. A system with no theme but its own has that one here, to start others from.
 (function () {
-  var CC = window.CC, sec = document.getElementById('themes'), html = document.documentElement; if (!CC || !sec) return;
-  var esc = CC.esc, TK = window.CC_TK || {}, VARS = (CC.allVars || []).filter(function (v) { return v.var; }), soon = sec.querySelector('.cc-soon-page');
+  var CC = window.CC, sec = document.getElementById('themes'), html = document.documentElement; if (!CC || !sec || sec.hasAttribute('data-none')) return;
+  var esc = CC.esc, TK = window.CC_TK || {}, VARS = (CC.allVars || []).filter(function (v) { return v.var; });
   var LIST = (CC.brands && CC.brands.list) || [];
   var saved = function () { return CC.themes ? CC.themes.saved() : []; };
   // key: '' the system's own, a brand's key, 'ts:<id>' one made here.
@@ -110,8 +109,6 @@
   var draw = function () {
     THEMES = all(); VAL = {}; ROLE = null;
     var done = THEMES.filter(function (t) { return t.src && !pending(t).length; })[0]; if (done) return CC.themes.settle(done.made.id);   // drawn again without it
-    if (THEMES.length < 2 && !CC.themes) { sec.hidden = sec.hidden; return; }   // the system's own alone, and none can be made: the page says what is coming
-    if (soon) { soon.remove(); soon = null; }
     if (!box) { box = document.createElement('div'); box.className = 'cc-th'; sec.appendChild(box); }
     Array.prototype.forEach.call(sec.querySelectorAll(':scope > .cc-proto-view, :scope > .cc-todo-head'), function (x) { x.remove(); });
     var some = function (t) { return t.src ? '<span class="pg-dim cc-th-n">' + many(pending(t).length) + '</span>' : ''; };

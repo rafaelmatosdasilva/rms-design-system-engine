@@ -84,12 +84,12 @@ test('the old addresses of the decisions still land on the part they are in now'
 
 // The README's feature list is this page's overview, word for word: the same names, descriptions and stages, in the same
 // order, each name linking here. It is the short index of this page, never a second description that drifts from it.
-// The README draws it its own way, the owner's: one table with no header and one cell a part, each name a heading with
-// its stage above it, a small badge that says the stage in one word (README_STAGE below), above its description. Under
+// The README draws it its own way, the owner's: one table with no header and one cell a part, each name a heading above
+// its description, with a small Soon badge over it only while the part is Coming soon: no other stage has one (the
+// owner's, 27 December 2026, who took Stable and Beta off). Under
 // each description come the line of its check counts (check-counts.mjs) and its badges, none of them part of the
 // description (the owner's, 17 November 2026).
-const README_STAGE = { Stable: 'Ready to use', Beta: 'Early development', Soon: 'Coming soon' };
-const PART = /^<tr><td><dl><dd><h3><img [^>]*alt="([^"]+)" \/><br><a href="[^"]*\/docs\/features\.md#([^"]+)">(.+?)<\/a><\/h3>(.*?)(?=<br>|<p>).*<\/dd><\/dl><\/td><\/tr>$/;
+const PART = /^<tr><td><dl><dd><h3>(?:<img [^>]*alt="([^"]+)" \/><br>)?<a href="[^"]*\/docs\/features\.md#([^"]+)">(.+?)<\/a><\/h3>(.*?)(?=<br>|<p>).*<\/dd><\/dl><\/td><\/tr>$/;
 
 test('the README lists the features exactly as this page does', () => {
   const readme = read('README.md');
@@ -98,10 +98,9 @@ test('the README lists the features exactly as this page does', () => {
   const mine = own.split('\n').filter((l) => l.startsWith('<tr>')).map((l) => {
     const m = l.match(PART);
     assert.ok(m, `a part's row: ${l.slice(0, 80)}`);
-    return [m[3], m[2], m[4], README_STAGE[m[1]] ?? m[1]];
+    return [m[3], m[2], m[4], m[1] ?? null];
   });
   assert.ok(page.length > 0, 'the page has its overview');
-  for (const [, , , stage] of page) assert.ok(Object.values(README_STAGE).includes(stage), `the README has a word for ${stage}`);
-  assert.deepEqual(mine, page);
+  assert.deepEqual(mine, page.map(([name, at, says, stage]) => [name, at, says, stage === 'Coming soon' ? 'Soon' : null]));
   assert.doesNotMatch(own, /^#{2,} |^\| /m, 'one list, with no groups');
 });

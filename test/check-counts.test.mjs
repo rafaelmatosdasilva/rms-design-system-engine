@@ -69,8 +69,7 @@ test('the greys pass WCAG AA on every background GitHub draws in their theme, an
   }
 });
 
-// The owner's rule (30 November 2026): every feature people can use (Ready to use or Early development, Stable or Beta
-// on the README) that runs deterministic checks of its own shows how many, counted from the code. One with none of its
+// The owner's rule (30 November 2026): every feature people can use (Ready to use or Early development) that runs deterministic checks of its own shows how many, counted from the code. One with none of its
 // own (it only runs another feature's, or has none) shows no line.
 test('every feature people can use that runs checks of its own has its count line', async () => {
   const { FEATURE_CHECKS } = await import('../lib/feature-checks.mjs');

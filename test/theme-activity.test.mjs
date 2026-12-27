@@ -28,8 +28,8 @@ test('every change to a brand or a theme is on Activity, with its theme, its bra
   theme('Summer', '#d9480f', 'harbor'); commit('2026-03-04', 'Numbat');
   renameSync(join(dir, 'Fall.css'), join(dir, 'Winter.css')); lists('Harbor', 'Summer', 'Winter', 'Reef'); commit('2026-03-05', 'Wombat');
   const engine = (...a) => { const env = { ...process.env, NO_COLOR: '1' }; for (const k of ['CI', 'GITHUB_ACTIONS', 'GITLAB_CI']) delete env[k]; const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), ...a], { cwd: dir, encoding: 'utf8', env }); assert.equal(r.status, 0, r.stdout + r.stderr); };
-  const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html'), on = join(dirname(page), 'on.html'), off = 'id="cc-theme-editor-data">{"enabled":false,';
-  const build = () => { engine('--brands-css'); engine('--control-center', '--quick', '--no-a11y-bake'); const html = readFileSync(page, 'utf8'); assert.ok(html.includes(off)); writeFileSync(on, html.replace(off, () => off.replace('false', 'true'))); };
+  const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
+  const build = () => { engine('--brands-css'); engine('--control-center', '--quick', '--no-a11y-bake'); };
   build();
   // One gone from the project after a build that knew it: said by the commit that took its file out.
   rmSync(join(dir, 'Reef.css')); lists('Harbor', 'Summer', 'Winter'); commit('2026-03-06', 'Numbat'); build();
@@ -37,7 +37,7 @@ test('every change to a brand or a theme is on Activity, with its theme, its bra
   try {
     const { send, on: when, close } = await connectCDP(c.wsUrl);
     const errors = []; when('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
-    const { sessionId } = await openPage(send, `file://${on}#history`);
+    const { sessionId } = await openPage(send, `file://${page}#history`);
     await send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 1000, deviceScaleFactor: 1, mobile: false }, sessionId);   // every column shown
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId); assert.ok(!r.exceptionDetails, r.exceptionDetails?.exception?.description); return r.result.value; };
