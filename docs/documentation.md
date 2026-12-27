@@ -951,11 +951,11 @@ Every choice, exception and ruled-out option is kept in your own docs as a decis
 | Documentation | The Markdown pages a commit wrote outside the intent layer. |
 | Decisions | What your team decided, and the rules it answered. |
 | Requests | A request made of the system, and the day it was built. |
-| Audit | A check that began to fail or passes again, tasks found, and a difference from Figma fixed. |
-| Products | A product that moved to another version, and the first time it used a component. |
+| Products | The versions each product took, a row a day (Adopted the first time, Updated after it), and the first time it used a component. |
 | Themes | A brand or a theme made, renamed, taken out or moved to another brand, and each token whose value changed in one: which theme, which brand, which mode, and the value before and after. |
 
 - **A commit that wrote pages and code is two rows,** one under Code and one under Documentation or Intent layer. One that only wrote pages is a single row.
+- **What an audit finds is not listed.** It is no change anyone made: the checks and the open tasks are on the Status and Rules pages.
 - **A source with nothing recorded has no filter.** It shows once there is something to list.
 
 ### How far back it goes
@@ -964,7 +964,6 @@ Most of it is read from records that were already there, so the first build show
 
 - **From git:** up to 2,000 commits of the system, the last 100 reads of Figma saved in the repository, and the commits of each product kept beside the system on the same computer.
 - **From Figma's version history:** with `FIGMA_TOKEN`, the day each component was created and who saved that version. It is the first version that holds the component as it is now, so one drawn again from nothing has the later day. One older than the versions Figma keeps says before which day. Each is looked up once and kept in `figma-created.snapshot.json`, beside your other snapshots. Figma takes only a few of these requests a minute, so a file with many versions adds a minute or so to its first audits, and each one finds some more.
-- **From the audits:** each run kept in `design-system-engine-history.json`, and the day each open task was found.
 - **Only from the first build on:** a change to a contract, a theme, a request, or a token in code that no commit holds. That build records what it read, and the next one can say what moved.
 - **From a GitLab store:** the last 10 releases, since each one is asked for over the network.
 
@@ -988,7 +987,6 @@ Most of it is read from records that were already there, so the first build show
 - **A token in Figma,** under Figma, dated by the read that brought it in: `text/default/color` in Dark `#e7edf3` → `#fafafa`, one added, one removed. A component's own variables are on that component's rows, where your project keeps its Figma reads in git or in a store.
 - **A token in the code,** under Code, on the commit that moved it. One no commit explains is said by the build that found it, followed to the value it comes to in each mode.
 - **A token in a theme,** under Themes, one line a mode: `--button-background` in Light `#c2410c` → `#d9480f`, in the *Harbor · Summer* theme. A token a theme starts to set shows the value the theme drew it with before. The system's own tokens say the base theme's name when the system has other themes.
-- **A difference from Figma fixed,** on the component it was on. It is said only when a later full audit, by the same version of the engine and with every check the last one ran, no longer finds it. One you decided to keep is not fixed.
 
 A change a read of Figma brought in names its author when one person alone saved the file between that read and the one before. When several did, it says how many and names nobody.
 
@@ -1030,7 +1028,7 @@ A build finds some changes and does not make them, so their Author is empty, and
 
 ### Ask about it
 
-Ask counts the same sources. Asked what changed last, on a component or in the whole system, it gives the newest change and says where it was made. What an audit found and what a product took change nothing in the system, so Ask tells them when you ask for them: "what did the last audit find?", "which products updated last?".
+Ask counts the same sources. Asked what changed last, on a component or in the whole system, it gives the newest change and says where it was made. What a product took changes nothing in the system, so Ask tells it when you ask for it: "which products updated last?".
 
 ### What it checks
 

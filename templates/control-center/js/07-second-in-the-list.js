@@ -2483,35 +2483,28 @@
       });
     });
     // What moved from one build to the next, with its value before and after (value-history.mjs): the tokens, in Figma or
-    // in the code, a theme, a difference from Figma that is gone, a request that is built. The build finds the change and
+    // in the code, a theme, a request that is built. The build finds the change and
     // does not make it, so no one is named: the commit or the read beside it says who.
     var namesSaid = function (l) { return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1]; };
     var GONE = {};   // the names of the brands themes had, for one the system has no more
-    valuesMoved().forEach(function (b) {
+    versionDays(valuesMoved()).forEach(function (b) {
       var list = saidList;
       var type = LOG_SOURCE[b.source], l = b.items || [], n = b.total || l.length;
       // More values than the entry keeps: how many there were in all.
       var cut = n > l.length && l.length ? line(quiet(esc('The first ' + l.length + ' of ' + n))) : '';
       var from = b.url ? line(quiet('Commit ') + shaLink(b.url, b.short)) : '', compsIn = function (l) { return l.filter(function (n) { return COMPONENTS.some(function (x) { return x.name === n; }); }); };
-      if (b.kind === 'checks') {
-        // An audit whose checks did not all say what they said the time before.
-        var bad = l.filter(function (x) { return x.change === 'fails'; }).length, ok = n - bad, sum = [bad ? plural(bad, 'check', 'checks') + ' began to fail' : '', ok ? plural(ok, 'check passes', 'checks pass') + ' again' : ''].filter(Boolean).join(', ');
-        var say = function (x) { return pill(x.name) + ' ' + x.change; }, score = b.of ? line(quiet(b.pass + ' of ' + b.of + ' checks passed')) : '';
-        add(b.at, 'audit', type, line('<strong>' + esc(sum) + '</strong>') + list(l, say) + score, [], quiet('The whole system'), null, null, null, [], null, { act: bad ? 'Failed' : 'Passed', said: esc(sum), more: list(l, say) + score });
-      } else if (b.kind === 'found') {
-        var who = compsIn(l.map(function (x) { return x.name; })), head0 = plural(n, 'task', 'tasks') + ' found', each = function (x) { return pill(x.name) + ' ' + plural(x.n, 'task', 'tasks'); };
-        add(b.at, 'audit', type, line('<strong>' + esc(head0) + '</strong>') + list(l, each), [], who.length ? pillsHTML(who) : quiet('The whole system'), null, null, null, who, null, { act: 'Found', said: esc(head0), more: list(l, each) });
-      } else if (b.kind === 'adopted') {
-        var up = namesSaid(b.names) + ' moved to ' + b.to + (b.from ? ', from ' + b.from : '');
-        add(b.at, 'products', type, line('<strong>' + esc(up) + '</strong>') + from, [b.by], quiet(esc(b.names.join(', '))), null, null, null, [], null, { act: 'Adopted', said: esc(up), place: from });
+      if (b.kind === 'adopted') {
+        // The first version a product takes is adopted, and each one after it an update of the one it had.
+        var up = namesSaid(b.names) + ' moved to ' + b.to + (b.from ? ', from ' + b.from : ''), took = b.from ? b.from + ' → ' + b.to : b.to;
+        var stepOf = function (s) { return esc((s.from ? s.from + ' → ' : '') + s.to) + (s.names.length < b.names.length ? ' ' + quiet(esc('· ' + namesSaid(s.names))) : '') + (s.url ? ' ' + quiet('· Commit ') + shaLink(s.url, s.short) : ''); };
+        var steps = b.steps.length > 1 ? list(b.steps, stepOf) : '', place = steps ? '' : b.steps[0].url ? line(quiet('Commit ') + shaLink(b.steps[0].url, b.steps[0].short)) : '';
+        var bys = b.steps.map(function (s) { return s.by; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+        add(b.at, 'products', type, line('<strong>' + esc(up) + '</strong>') + steps + place, bys, line(quiet(esc(b.names.join(', ')))) + line(esc(took)), null, null, null, [], null, { act: b.from ? 'Updated' : 'Adopted', said: esc(up), more: steps, place: place });
       } else if (b.kind === 'using') {
         var used = compsIn(l), head1 = b.name + ' uses ' + (n === 1 ? l[0] : n + ' components') + ' for the first time';
-        add(b.at, 'products', type, line('<strong>' + esc(head1) + '</strong>') + from, [b.by], pillsHTML(used), null, null, null, used, null, { act: 'First used', said: esc(head1), place: from });
+        add(b.at, 'products', type, line('<strong>' + esc(head1) + '</strong>') + from, [b.by], pillsHTML(used) + line(quiet(esc('In ' + b.name))), null, null, null, used, null, { act: 'First used', said: esc(head1), place: from });
       } else if (b.kind === 'asked') {
         add(b.at, 'requests', type, line('<strong>' + esc('Asked of the system') + '</strong>') + line(esc(b.name)), [], quiet('The whole system'), null, null, null, [], null, { act: 'Opened', said: esc('Asked of the system: ' + b.name) });
-      } else if (b.kind === 'fixed') {
-        var c = COMPONENTS.filter(function (x) { return x.name === b.name || cid(x.name) === cid(b.name || ''); })[0], head = plural(n, 'difference', 'differences') + ' from Figma fixed';
-        add(b.at, b.source, type, line('<strong>' + esc(head) + '</strong>') + list(l, function (x) { return esc(x); }) + cut, [], c ? pillsHTML([c.name], 'history') : quiet('The whole system'), null, null, null, c ? [c.name] : [], null, { act: 'Fixed', said: esc(head), more: list(l, function (x) { return esc(x); }) + cut });
       } else if (b.kind === 'built') {
         add(b.at, b.source, type, line('<strong>' + esc('A request is built') + '</strong>') + line(esc(b.name)), [], quiet('The whole system'), null, null, null, [], null, { act: 'Built', said: esc('A request is built: ' + b.name) });
       } else {
