@@ -444,6 +444,12 @@ test('data that repeats itself is written once: far smaller, the same data in th
   assert.deepEqual(JSON.parse(JSON.stringify(runInNewContext(`(${ctx.self.CC_DATA_OF})()`))), big);
   ctx.self.CC_DATA.components[0].markup = 'changed by the page';
   assert.deepEqual(JSON.parse(JSON.stringify(ctx.self.CC_DATA_OF())), big);
+  // A shorter text said whole on many components is written once too, and one said once stays where it is.
+  const advice = 'Add the variants its options leave out, or remove the option that makes them';
+  const told = { rules: Array.from({ length: 60000 }, (_, i) => ({ component: `tile-${i}`, say: advice })), once: 'This one is said on a single component and nowhere else' }, toldText = JSON.stringify(told), toldJs = dataScript(toldText);
+  assert.ok(toldJs.length < toldText.length * 0.6, `${toldJs.length} of ${toldText.length}`);
+  assert.equal(toldJs.split(advice).length, 2); assert.match(toldJs, /"once":"This one is said/);
+  assert.deepEqual(JSON.parse(dataOfScript(toldJs)), told);
   // Data that already uses the mark is written as it is.
   const marked = JSON.stringify({ ...big, $said: 1 });
   assert.deepEqual(JSON.parse(dataOfScript(dataScript(marked))), { ...big, $said: 1 });
