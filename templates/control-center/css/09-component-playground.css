@@ -1474,8 +1474,7 @@ table.cc-fit-cut > tbody > tr:focus-visible { outline: 2px solid var(--cc-accent
 .cc-kv-list > li + li { border-top: var(--cc-line); }
 
 /* The rules followed everywhere, above the Rules table: the Status page's tiles, cards and bars (06-health.css), so one
-   change there changes both. Its own: a card a side, half the width each; the ring; each area on a line, name and bar. */
-.cc-health-tiles.cc-cx-scores { grid-template-columns: repeat(var(--cc-cx-cards, 2), minmax(0, 1fr)); }   /* every card on one row */
+   change there changes both, how many a row included (fitTiles). Its own: a card a side, half the width each; the ring; each area on a line, name and bar. */
 @media (max-width: 720px) { .cc-health-tiles.cc-cx-scores { grid-template-columns: minmax(0, 1fr); } }
 .cc-cx-score-body { display: flex; flex-wrap: wrap; gap: var(--cc-space-xl); align-items: center; }   /* the areas beside the ring, under it when the card is too narrow for both */
 
