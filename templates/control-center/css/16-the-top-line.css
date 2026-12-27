@@ -170,3 +170,28 @@ tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-cell-acts > .cc-btn--icon
 .cc-dd-label:has(+ .cc-dd-swatch) { margin-right: var(--cc-space-xs); }   /* the colour nearer to the name it goes with than to the word before it (the owner's, 27 December 2026) */
 .cc-dd-option:not([role="treeitem"]) > .cc-dd-swatch { margin-right: var(--cc-space-s); vertical-align: middle; }
 @media (prefers-reduced-motion: reduce) { .cc-dd-tog > svg { transition: none; } }
+
+/* On a phone: a filter row's first divider stands after nothing, so it goes; between the view switch and the filters it stays */
+@media (max-width: 720px) {
+  .cc-chips:not(.cc-view-switch ~ .cc-chips) > .cc-sep:first-child:not(#cc-none) { display: none; }
+  .cc-chips:not(.cc-view-switch ~ .cc-chips) > .cc-sep:first-child + *:not(#cc-none), .cc-chips:not(.cc-view-switch ~ .cc-chips) > .cc-sep:first-child + .cc-chip-dd > .cc-chip:not(#cc-none) { padding-left: 0; }
+}
+/* A component's page in a side panel has no menu button: its name starts at the margin, its i beside it */
+@media (max-width: 1100px) {
+  .cc-embed .cc-main { --cc-top-at: 0px; }
+  .cc-embed .cc-main .pg-header > .pg-head > h2:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { flex: 1 1 0; }
+}
+/* On a phone the note of a check that runs is one line along the screen's foot, over nothing but its own height */
+.cc-running-short { display: none; }
+@media (max-width: 720px) {
+  .cc-controlbar > .cc-running:not([hidden]):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { left: 0; right: 0; bottom: 0; width: auto; max-width: none; min-height: var(--cc-control-h-l); padding: var(--cc-space-xs) var(--cc-page-x) calc(var(--cc-space-xs) + env(safe-area-inset-bottom, 0px)); border-width: var(--cc-line-width, 1px) 0 0; border-radius: 0; gap: var(--cc-space-s); }
+  .cc-running > .cc-running-text { flex-direction: row; align-items: baseline; gap: var(--cc-space-s); white-space: nowrap; overflow: hidden; }
+  .cc-running:not([hidden]):not(.is-leaving):not(#cc-none) { animation-name: cc-running-up; }   /* it comes from the foot it stands on, and leaves by it */
+  .cc-running.is-leaving:not(#cc-none) { animation-name: cc-running-down; }
+  .cc-running-long { display: none; }
+  .cc-running-short { display: inline; }
+  .cc-testing .cc-main { padding-bottom: calc(var(--cc-control-h-l) + var(--cc-space-m)); }
+}
+@keyframes cc-running-up { from { opacity: 0; transform: translateY(100%); } }
+@keyframes cc-running-down { to { opacity: 0; transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .cc-running:not([hidden]):not(#cc-none):not(#cc-none-2) { animation: none; } }

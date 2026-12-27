@@ -105,7 +105,7 @@
         if (m.target.closest && m.target.closest(SORT_OWN)) return;
         Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) { sortTables(n); fitTables(n); edgeWatch(n); swipeRows(n); } });
         var t = m.target.closest && m.target.closest('table');
-        if (t && t._sortSeen && again.indexOf(t) < 0 && m.addedNodes.length) again.push(t);
+        if (t && t._sortSeen && m.addedNodes.length) { fitDress(t, m.target); if (again.indexOf(t) < 0) again.push(t); }
       });
       again.forEach(function (t) { var was = SORTED[sortKey(t)]; if (was) sortTable(t, was.col, was.dir); if (t._fitSeen && t._fitBatch !== fitBatch) { t._fitW = null; fitTable(t); } });   // one fitted just now, in this batch, already holds these rows: fitting it again restyled the whole table for nothing
       fitFocusable();
@@ -131,13 +131,14 @@
     { sel: '.cc-th-table', title: ['Theme'], key: ['Changed tokens'], order: ['Products', 'Exists in'] },
     { sel: '.cc-prod-table', title: ['Product'], key: ['Release'], order: ['Version', 'Theme', 'Last updated'] },
     { sel: '.cc-matrix', title: ['Component'], key: ['Parity'], order: ['Accessibility', 'Figma', 'Code', 'Documentation', 'Last checked'] },
-    { sel: '.cc-a11y-table', title: ['Affects', 'Component', 'WCAG'], key: ['Status'], order: ['WCAG', 'Who acts', 'Task nr', 'Last checked'] },
+    { sel: '.cc-a11y-table', title: ['WCAG', 'Affects', 'Component'], key: ['Status'], order: ['Affects', 'Who acts', 'Task nr', 'Last checked'] },
     { sel: '.cc-log', title: ['Affects'], key: ['Date'], order: ['Source', 'Action', 'Author'] },
     { sel: '.cc-ty-table table', title: ['Style'], key: ['Preview'], order: ['Size', 'Line height', 'Weight', 'Letter spacing', 'Case'], keepGo: true },   // Typography: on a small screen its style and sample, the row's panel the rest (the owner's, 3 December 2026)
     { sel: '.cc-cards-table table', title: ['Component', 'Template', 'Name'], key: ['Updated'], order: ['Status', 'Version'], phone: true },   // Components and Templates as a list (the owner's, 3 December 2026), a phone's its name and its day alone (26 December 2026)
     { sel: '.cc-usage-most', title: ['Name'], key: ['Times used'], order: ['Version', 'Changed by', 'Used by', 'Type'] },   // Usage: its kind goes first, never which products change it
     { sel: '.cc-issues', title: ['What to do', 'What happens', 'When', 'Type', 'Where'], key: ['Status'], order: ['Where', 'WCAG', 'Level', 'Figma', 'Code', 'What changes', 'Who acts', 'Open since', 'Task nr', 'Last checked'] },
     { sel: '.cc-token-card:not(.cc-tk-table) table', title: ['Name'], key: ['Preview', 'Value'], order: [] },   // the Tokens table keeps every mode (the owner's, 1 December 2026: a mode was dropped), and past four says the one the page is in and whether the others differ (tkShort)
+    { sel: '.cc-tk-table table', title: ['Name'], key: [], order: [], only: true, phone: true },   // Tokens: a phone's its name alone, and the arrow (the owner's, 27 December 2026): every mode's value is in the panel the row opens
     { sel: '.cc-motion-table, #motion table', title: ['Timing'], key: ['Tokens'], order: ['For', 'Used by', 'Figma', 'For the system'] },
     { sel: 'table', title: [], key: [], order: [] }
   ];
@@ -162,7 +163,7 @@
     var title = spec.title.map(named).filter(Boolean)[0] || cols.filter(function (c) { return !c.go; })[0];
     take(title, true);
     var keys = spec.key.map(named).filter(Boolean);
-    if (!spec.key.length || !keys.length) keys = cols.filter(function (c) { return !c.go && c !== title; }).slice(0, spec.key.length ? 1 : 2);
+    if (!spec.key.length || !keys.length) keys = cols.filter(function (c) { return !c.go && c !== title; }).slice(0, spec.only ? 0 : spec.key.length ? 1 : 2);
     keys.forEach(function (c) { take(c, true); });
     spec.order.map(named).forEach(function (c) { take(c, false); });
     cols.forEach(function (c) { if (!c.go) take(c, false); });
@@ -172,6 +173,19 @@
   function fitCells(t, col, fn) {
     Array.prototype.forEach.call(t.rows, function (tr) { var c = sortCellAt(tr, col.i); if (c && (tr.cells.length > 1 || (c.colSpan || 1) === 1)) fn(c); });
     var cg = t.querySelector(':scope > colgroup'); if (cg && cg.children[col.i]) fn(cg.children[col.i]);
+  }
+  // Rows drawn again in a table already fitted (a check that ran again, a filter) take the state of its columns at once,
+  // before they are painted: a new cell of a dropped column showed for a moment, the table grew past the screen, and a
+  // phone widened the whole page for it, what is fixed to the screen (the note of a check that runs) running off its
+  // right edge. A table whose head was drawn again is ranked again.
+  function fitDress(t, at) {
+    var ranks = t._fitRanks; if (!ranks || !t.classList.contains('cc-fit')) return;
+    if (ranks.some(function (c) { return !t.contains(c.th); })) { t._fitRanks = null; t._fitSig = ''; return; }
+    var one = at.closest('tr'), rows = one ? [one] : t.rows;
+    ranks.forEach(function (col) {
+      var has = ['cc-col-off', 'cc-fit-title', 'cc-fit-last'].filter(function (k) { return col.th.classList.contains(k); }); if (!has.length) return;
+      Array.prototype.forEach.call(rows, function (tr) { if (tr.cells.length < 2) return; var c = sortCellAt(tr, col.i); if (c && !c.classList.contains(has[0])) has.forEach(function (k) { c.classList.add(k); }); });
+    });
   }
   function fitLabel(t, ranks) {
     ranks.forEach(function (col) { if (col.name) Array.prototype.forEach.call(t.tBodies, function (tb) { Array.prototype.forEach.call(tb.rows, function (tr) { var c = sortCellAt(tr, col.i); if (c && tr.cells.length > 1 && !c.hasAttribute('data-label')) c.setAttribute('data-label', col.name); }); }); });
@@ -329,7 +343,9 @@
       if (open && scrolls(row)) {
         var r = btn.getBoundingClientRect(); list.classList.add('cc-list-placed');
         list.style.top = (r.bottom + 4) + 'px'; list.style.left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - list.offsetWidth - 8)) + 'px';
-      } else if (list.classList.contains('cc-list-placed')) { list.classList.remove('cc-list-placed'); list.style.top = list.style.left = ''; }
+        var note = document.querySelector('.cc-running:not([hidden])'), foot = note && note.getClientRects().length ? note.getBoundingClientRect().top : window.innerHeight;
+        list.style.setProperty('--cc-list-room', Math.max(160, Math.round(foot - r.bottom - 12)) + 'px');   // it ends over the screen's foot and the note of a check that runs, its last items never under them
+      } else if (list.classList.contains('cc-list-placed')) { list.classList.remove('cc-list-placed'); list.style.top = list.style.left = ''; list.style.removeProperty('--cc-list-room'); }
     });
   }
   var chipLater = function () { setTimeout(function () { chipListsPlace(); }, 0); };

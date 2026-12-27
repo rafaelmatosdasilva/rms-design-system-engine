@@ -202,6 +202,7 @@ Each of the page's own pages is also held to one structure, the same for every s
 
 - **Its parts are all there, in one order.** A part is left out only when your system has nothing to show in it. If your system has motion tokens and Visuals shows no motion, the build says so.
 - **A token never says two things at once.** The token map says a token leads nowhere only when Figma gives no value for it. A token of a library, in a Figma file of its own, is drawn as one and marked From a library.
+- **Every page holds together on a phone.** Each one is opened at a phone's size: nothing runs past the screen's edge, the menu button stands level with the title and clear of it, a filter's list shows all its items, and a table's rows say what they are and that they open.
 - **Every picture on the Components page can be seen.** Each one is measured by what it draws: something to see, nothing cut, room all round, in the middle of its tile, and no button left empty. A component that shows nothing on its own says so in its tile, and the build names it apart, as no fault.
 
 A page with other themes is then read in each of them: the page's own pages and one component's, at a phone's and a desktop's width, in light and dark. The windows are shared out among the themes, and each build starts with the theme and the pages read longest ago, so every theme is read over a few builds. When each was read is kept in `.design-system-engine-out/pages-read.json`: a build that starts from an empty folder each time, as on a CI runner, has to bring that file from the build before.
@@ -605,6 +606,12 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - Two parts of one of the control center's pages out of the order they have on every system.
 - A part of one of the control center's pages drawn with nothing in it.
 - A token the map says leads nowhere though Figma gives its value, or one nothing uses sorted before those in use.
+- Something on one of the control center's own pages drawn past a phone's edge, with no way to scroll to it.
+- The menu button on a phone over a page's title, or not level with it, at the top or once scrolled.
+- A filter's list on a phone with its search over its first item, or running under the foot of the screen or past its edge.
+- Rows of a table that read the same on a phone, because the column that tells them apart is left out.
+- A table's rows that open on a phone with no arrow to say so.
+- A column of a table on a phone with most of its values cut short.
 - A component's picture on the Components page that shows nothing.
 - A component's picture on the Components page cut by the edge of its tile.
 - A component's picture on the Components page with too little room round it.
@@ -613,7 +620,7 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - A menu, title, filter bar, table head or notice that stays in place while one of the control center's own pages scrolls, and is see-through, so the rows are read through it.
 - A colour or size on one of the control center's own pages taken from a variable that has no value there.
 
-The last twenty are read from the pages themselves. A full build (`--control-center`) opens each page its menu links to, as a person does, at a phone's, a tablet's and a desktop's width, in light and dark. Then it reads them again in each other theme the page offers, at a phone's and a desktop's width, with one component's page for them all. The page is served as your team opens it, never read from the disk. Each check is first tried on a page planted with its own fault, and one that misses it is said as not proved on that run rather than read. It needs Chrome, and turning off the browser's checks of the control center (`"a11y": { "controlCenter": false }`) turns these off too.
+The last twenty-six are read from the pages themselves. A full build (`--control-center`) opens each page its menu links to, as a person does, at a phone's, a tablet's and a desktop's width, in light and dark. Then it reads them again in each other theme the page offers, at a phone's and a desktop's width, with one component's page for them all. The page is served as your team opens it, never read from the disk. Each check is first tried on a page planted with its own fault, and one that misses it is said as not proved on that run rather than read. It needs Chrome, and turning off the browser's checks of the control center (`"a11y": { "controlCenter": false }`) turns these off too.
 
 ## Try components in a playground
 

@@ -91,7 +91,13 @@ export class AcmeRemark extends LitElement {
     const TOKENS = `[...document.querySelectorAll('.cc-tk-table table')].find((x) => x.offsetWidth)`;
     assert.ok(await waitForTrue(send, sessionId, `!!(${TOKENS} || { querySelector: () => 0 }).querySelector('tr[data-token]')`, { attempts: 600, intervalMs: 50, tolerateErrors: true }), 'the tokens are listed');
     const tokensSay = `(() => { const t = ${TOKENS}; return { words: t.innerText, row: ([...t.querySelectorAll('tr[data-token]')].find((r) => /accent/.test(r.textContent)) || {}).textContent, dock: ([...document.querySelectorAll('.cc-tk-table tr[data-token]')].find((r) => /acme-dock/.test(r.textContent)) || {}).textContent }; })()`;
+    // On a phone each token is its name alone, and what it is in each theme is in its panel. A wide window has the columns.
+    const COLS = `(() => { const t = ${TOKENS}; return t && t.tHead ? [...t.tHead.rows[0].cells].filter((c) => c.offsetWidth && !c.matches('.cc-tk-open-cell')).length : 0; })()`;
+    assert.ok(await waitForTrue(send, sessionId, `${COLS} === 1`, { attempts: 600, intervalMs: 50, tolerateErrors: true }), 'on a phone, the name alone');
+    await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 812, deviceScaleFactor: 1, mobile: false }, sessionId);
+    assert.ok(await waitForTrue(send, sessionId, `${COLS} === 3`, { attempts: 600, intervalMs: 50, tolerateErrors: true }), 'on a wide window, the theme chosen and the others');
     const tokens = (await send('Runtime.evaluate', { returnByValue: true, expression: tokensSay }, sessionId)).result.value;
+    await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 1, mobile: true }, sessionId);
     const uses = (await send('Runtime.evaluate', { returnByValue: true, expression: `(window.CC.components || []).filter((x) => x.name === 'acme-flag').map((x) => (x.allTokens || []).map((t) => t.var)).flat()` }, sessionId)).result.value;
     // The list of components on a phone: nothing a cell says runs into the next column.
     const LIST = `[...document.querySelectorAll('.cc-cards-table table')].find((x) => x.offsetWidth)`;

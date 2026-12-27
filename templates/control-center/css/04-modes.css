@@ -101,7 +101,7 @@
 .cc-agent-menu-head { padding: var(--cc-space-xs) var(--cc-space-m) var(--cc-space-s); font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-muted); text-transform: uppercase; letter-spacing: 0.05em; }
 .cc-agent-menu-name { margin-right: auto; padding-right: var(--cc-space-l); }
 .cc-agent-menu-key { flex: none; width: 1em; height: 1em; }   /* the tick on the agent in use, drawn in line as the marks are */
-.cc-agent-menu [aria-checked="true"] { background: var(--cc-hover-fill); font-weight: var(--cc-heading-weight); }   /* the agent in use, plainly apart from the rest (the owner's, 8 December 2026) */
+.cc-agent-menu [aria-checked="true"] { background: var(--cc-a2); font-weight: var(--cc-heading-weight); }   /* the agent in use, plainly apart from the rest (the owner's, 8 December 2026) */
 .cc-agent-menu [aria-checked="false"] { color: var(--cc-text-2); }   /* the others quieter: words a little, marks more (the owner's, 8 December 2026) */
 .cc-agent-menu [aria-checked="true"] > svg:first-child { color: var(--cc-text); }   /* each mark placed as the Export menu's are (.cc-menu-item > svg) */
 .cc-agent-menu [aria-checked="false"] > svg:first-child { color: var(--cc-muted); }
@@ -109,7 +109,7 @@
 .cc-dd-icon { display: inline-flex; flex: none; width: 1em; height: 1em; margin-right: var(--cc-space-s); vertical-align: -0.125em; }   /* an agent's mark before its name in the line under the buttons (27-changelog.js → agentLine) */
 .cc-dd-icon svg { width: 100%; height: 100%; }
 .cc-dd-option { border-radius: calc(var(--cc-radius) - var(--cc-space-xxs)); font-size: var(--cc-s); color: var(--cc-text); cursor: pointer; }
-.cc-dd-option.is-active { background: var(--cc-hover-fill); }
+.cc-dd-option.is-active { background: var(--cc-a2); }
 .cc-dd-option + .cc-dd-option { margin-top: var(--cc-space-xxs); }   /* each option a little apart, so two marked ones never touch */
 .cc-dd-option[aria-selected="true"] { background: var(--cc-switch-on); color: var(--cc-text); }
 /* Every dropdown's chosen option outlined, as a segmented control's choice, a list's or a menu's alike, its name full and

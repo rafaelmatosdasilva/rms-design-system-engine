@@ -399,3 +399,37 @@
 /* Compare's and Highlight changes' switches one over the other (the owner's, 22 December 2026): the word before each
    as wide as the wider (Before), set against its switch. */
 #cc-whatif-panel .cc-wi-compare-field > span:first-child { min-width: 3em; text-align: end; }
+
+/* On a phone the map shows one column at a time as wide as the screen, the edge of the next one showing. Nothing chosen,
+   its list has the whole width and what to do is a line over it, never a strip beside it: a name keeps its start. */
+@media (max-width: 1100px) {
+  .cc-tk-main > .cc-todo-head > .cc-dep-reach:not(:has(.cc-dep-say:not(:empty))):not(#cc-none) { display: none; }   /* nothing to say: no gap for it at the filters' end */
+}
+@media (max-width: 720px) {
+  .cc-dep-map:not(#cc-none) { --cc-dep-gap: var(--cc-space-l); }
+  .cc-dep-cols > .cc-dep-col:not(#cc-none):not(#cc-none-2):not(#cc-none-3), .cc-dep-heads > .cc-dep-col-head:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { flex: 0 0 auto; width: calc(100vw - 2 * var(--cc-page-x) - var(--cc-space-xl)); min-width: 0; }
+  .cc-dep-cols:has(> .cc-dep-pick) { flex-direction: column; gap: 0; }
+  .cc-dep-cols:has(> .cc-dep-pick) > .cc-dep-col:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { width: 100%; padding-right: 0; background: none; }
+  .cc-dep-cols > .cc-dep-pick:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { order: -1; flex: none; width: 100%; min-height: 0; justify-content: flex-start; }
+  .cc-dep-pick > .cc-empty:not(#cc-none):not(#cc-none-2) { display: block; min-height: 0; margin: 0; padding: var(--cc-space-m) 0; border: 0; text-align: left; color: var(--cc-muted); }
+  .cc-dep-pick > .cc-empty  .cc-empty-mark:not(#cc-none) { display: none; }
+}
+/* On a phone a text style is its name over its sample, the sample the row's whole width: beside its name it was cut to a word or two */
+@media (max-width: 720px) {
+  .cc-ty-table thead { display: none; }
+  .cc-ty-table :is(table, tbody):not(#cc-none):not(#cc-none-2) { display: block; }
+  .cc-ty-table tbody > tr:not(#cc-none) { height: auto !important; display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .cc-ty-table tbody > tr > td:not(#cc-none) { height: auto; width: auto; max-width: none; }
+  .cc-ty-table tbody > tr > td:first-child:not(#cc-none):not(#cc-none-2) { border-bottom: 0 !important; padding-bottom: 0; color: var(--cc-muted); }
+  .cc-ty-table tbody > tr > .cc-ty-sample:not(#cc-none) { grid-row: 2; grid-column: 1; }
+  .cc-ty-table tbody > tr > .cc-ty-sample > span:not(#cc-none) { width: auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  .cc-ty-table tbody > tr > .cc-row-go:not(#cc-none):not(#cc-none-2) { display: block; grid-row: 1 / 3; grid-column: 2; height: auto !important; width: auto !important; }
+}
+/* A token on a phone, in the table and in the map's list, is its name (the owner's, 27 December 2026): what it is in
+   each mode and its name in Figma are in the panel it opens */
+@media (max-width: 720px) {
+  #tokens .pg-inspect.cc-token-card.cc-tk-table table { table-layout: fixed !important; width: 100% !important; }
+  #tokens :is(.cc-tk-table, .cc-dep-words) .cc-tk-figma:not(#cc-none):not(#cc-none-2) { display: none; }
+  #tokens .cc-tk-table .cc-tk-open-cell:not(#cc-none):not(#cc-none-2) { width: calc(var(--cc-cell-act) + var(--cc-cell-x)); }
+  #tokens .cc-tk-table .cc-tk-open-cell .cc-cell-acts > :not(:last-child) { display: none; }   /* the arrow alone: the panel it opens has the rest */
+}
