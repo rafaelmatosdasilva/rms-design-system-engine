@@ -83,8 +83,8 @@ test('a brand opens onto its themes, a theme is named with its brand, and a them
     const cards = await until(`(() => { const l = [...document.querySelectorAll('#themes [data-th-card] .cc-cgrid-name a')].map((x) => x.textContent.trim()); return l.length && l; })()`);
     assert.deepEqual(cards, ['Base system', 'Harbor · Standard', 'Harbor · Summer', 'Harbor · Winter', 'Reef']);
     // A theme is made there, from its +, which opens the editor's panel; made, the choice lists it and can choose it.
-    await run(`document.querySelector('#themes .cc-th-new [data-menu-open]').click()`);
-    await run(`document.querySelector('#cc-th-start [data-key="scratch"]').click()`);
+    await until(`!!document.querySelector('#themes .cc-th-new [data-menu-open]')?.offsetParent`);   // the page shown, not only its button there
+    await run(`(() => { document.querySelector('#themes .cc-th-new [data-menu-open]').click(); document.querySelector('#cc-th-start:not([hidden]) [data-key="scratch"]').click(); })()`);
     await until(`(() => { const p = document.getElementById('cc-theme-panel'); return p && !p.hidden && !!p.querySelector('#ts-name'); })()`);
     await run(`document.querySelector('#cc-theme-panel .cc-ts-actions [data-ts="cancel"]').click()`);
     await until(`!document.getElementById('cc-theme-panel').classList.contains('is-open')`);
