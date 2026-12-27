@@ -1013,6 +1013,7 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-usage-filters:not(#cc-none) { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--cc-space-s); }
 .cc-usage-filters > .cc-chips:not(#cc-none) { flex: 0 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .cc-usage-filters > .cc-chips > * { flex: none; }
+@media (min-width: 1101px) { .cc-usage-filters > .cc-chips:not(#cc-none) { padding-right: calc(var(--cc-focus-offset) * 2); } }   /* room for the last filter's focus ring, which the row would cut */
 .cc-usage-filters > .cc-chips:has(+ .cc-mx-clear:not([hidden])):not(#cc-none) { margin-right: 0; }
 .cc-usage-filters > .cc-mx-clear { flex: none; white-space: nowrap; }
 .cc-usage-filters .cc-select-list.cc-list-placed { position: fixed; right: auto; z-index: 35; }   /* a list opens over the page on every screen: the row that scrolls would cut it */
