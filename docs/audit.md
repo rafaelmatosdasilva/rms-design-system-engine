@@ -484,6 +484,8 @@ The family rules hold a family to one name and one set of options. These hold ev
 - **What it asks.** A button with no loading state, an upload with no error, a table with nothing for an empty one: a state its kind usually has, and this one has nowhere in its props or its rules.
 - **Where usual comes from.** Most of your own components of that kind have it, or products usually need it of that kind. The line says which.
 - **Your answer decides.** It is a question and never fails. Yes makes it your rule (`--construction code-state-button-loading yes`), and no keeps it from being asked again.
+- **One component can be left out.** A play button never waits, so it needs no loading state: `--construction code-state-button-loading no --component PlayButton` leaves it out, and the others are still held to your answer. `yes` with the same name takes that back.
+- **A yes reaches the component's page.** In your intent layer, the state is drafted under Required states on the page of each component that lacks it. Once your team approves the draft, every audit holds Figma and the code to it.
 
 ### States use the system's state tokens
 
