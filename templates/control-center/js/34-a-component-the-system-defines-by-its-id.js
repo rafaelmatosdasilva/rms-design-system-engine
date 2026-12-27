@@ -583,7 +583,7 @@
     // kind of note (kind), the side panel (panel).
     var qWant = function (k) { return at.q && at.q.get(k); };
     if (qWant('show')) whenThere(function () { return target.querySelector('.pg-area:not([hidden]) .cc-todo-head .cc-chip[data-chip="' + qWant('show') + '"], .cc-todo-head .cc-chip[data-chip="' + qWant('show') + '"], .cc-todo-head .cc-dd-option[data-chip="' + qWant('show') + '"]'); }, function (c) { if (c.getAttribute('aria-pressed') !== 'true' && c.getAttribute('aria-selected') !== 'true') c.click(); });   // a chip, or an option of a bar's list (History's Source)
-    if (qWant('in')) whenThere(function () { return target.querySelector('.cc-todo-head .cc-dd-option[data-pb-in="' + qWant('in') + '"]'); }, function (c) { if (c.getAttribute('aria-selected') !== 'true') c.click(); });   // the Brand filter
+    if (qWant('in')) whenThere(function () { return target.querySelector('.cc-todo-head .cc-dd-option[data-pb-in="' + qWant('in') + '"], .cc-todo-head .cc-dd-option[data-uo="brand"][data-v="' + qWant('in') + '"]'); }, function (c) { if (c.getAttribute('aria-selected') !== 'true') c.click(); });   // the Brand filter
     if (qWant('kind')) whenThere(function () { return target.querySelector('.cc-showroom-filter .cc-chip[data-v="' + qWant('kind') + '"]'); }, function (c) { if (c.getAttribute('aria-pressed') !== 'true') c.click(); });
     var panelWant = qWant('panel'), openPanel = Array.prototype.find.call(document.querySelectorAll('.cc-comp-panel'), function (p) { return p._open; }) || document.querySelector('.cc-comp-panel:not([hidden])');   // the one open, of the page's panels
     // Back from a panel: the address no longer names it, so it closes, the page under it as it was.
