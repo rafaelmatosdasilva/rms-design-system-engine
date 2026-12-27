@@ -299,11 +299,6 @@
 /* The token editor's value (the owner's, 7 December 2026): more room between its rows and inside each colour field, and
    each field's mode (Light, Dark) a little below its value and muted, as the theme editor's are. */
 .cc-wi-form .pg-controls > .pg-ctl:not(#cc-none):not(#cc-none-2) { padding-top: var(--cc-space-m); padding-bottom: var(--cc-space-m); }
-.cc-wi .cc-ts-colour.cc-input:not(#cc-none):not(#cc-none-2) { padding-block: var(--cc-space-xs); padding-left: var(--cc-space-s); row-gap: var(--cc-space-xs); }   /* its value and its mode 4px apart (the owner's, 7 December 2026); the swatch the small control's 32px, so it sits the same 9px from the top, bottom and left edge: 8px left = 4px + half of (40px rows - 32px swatch) */
-.cc-wi .cc-ts-colour input[type="color"]:not(#cc-none):not(#cc-none-2) { width: calc(var(--cc-control-h-s) + var(--cc-space-xs) + var(--cc-space-xxs)); height: calc(var(--cc-control-h-s) + var(--cc-space-xs) + var(--cc-space-xxs)); }   /* 6px over a small control, its foot level with its mode's name (the owner's, 7 and 9 December 2026) */
-.cc-wi .cc-ts-colour.cc-input.cc-wi-mode-field:not(#cc-none):not(#cc-none-2) { min-height: calc(var(--cc-control-h-s) + var(--cc-space-xs) + var(--cc-space-xxs) + 2 * var(--cc-space-s) + 2 * var(--cc-line-width, 1px)); }   /* as much room above and below the swatch as at its left */
-.cc-wi .cc-ts-colour .cc-ts-mode-tag:not(#cc-none):not(#cc-none-2) { margin-top: 0; line-height: var(--cc-space-m); color: var(--cc-muted); }   /* close under its value (the owner's, 7 December 2026) */
-.cc-wi .cc-ts-colour .cc-wi-val:not(#cc-none):not(#cc-none-2) { line-height: var(--cc-lh-tight); }
 .cc-wi .cc-ts-colour.is-before:not(#cc-none) { opacity: 0.72; pointer-events: none; }   /* Before: the value it has, read only, so nothing under the pointer answers (no hover, no picker) (the owner's, 7 December 2026) */
 /* A card's stage: one view, or in Both its Light and Dark halves side by side, each named in its corner. */
 .cc-wi-stage { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); box-sizing: border-box; border: var(--cc-line); border-radius: var(--cc-control-radius); overflow: hidden; }   /* each component's area edged by the page's line, so where one ends and the next begins reads on any page colour (the owner's, 7 December 2026) */
@@ -342,9 +337,6 @@
 /* The value's sections close up: no card padding between them, one step of room (it was 64px of nothing under Compare). */
 .cc-wi-form > .pg-inspect:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { padding-top: 0; padding-bottom: 0; }
 .cc-ts.cc-wi-form:not(#cc-none) { gap: var(--cc-space-l); }
-/* The token editor's Light and Dark one over the other, each the full width, so a value or a token's name reads whole
-   (the owner's, 7 December 2026). */
-.cc-wi .cc-ts-pair:not(#cc-none):not(#cc-none-2) { grid-template-columns: minmax(0, 1fr); }
 /* A colour linked to a token: the page's token pill in the field, where its value was, cut at its start. */
 .cc-wi-link[hidden] { display: none; }
 .cc-wi-link { min-width: 0; display: flex; align-items: center; cursor: pointer; }
