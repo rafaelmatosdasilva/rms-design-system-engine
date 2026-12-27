@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { findChrome, launchChrome, connectCDP, openPage } from '../lib/cdp.mjs';
+import { findChrome, launchChrome, connectCDP, openPage, waitForTrue } from '../lib/cdp.mjs';
 import { budget, tempDir } from './helpers.mjs';
 
 const CHROME = findChrome({ playwright: true });
@@ -20,6 +20,7 @@ test("a preview's words are in the system's font over its own reset, the page's 
       const file = join(dir, `${shown}.html`);
       writeFileSync(file, page(brand));
       const { sessionId } = await openPage(send, pathToFileURL(file).href);
+      assert.ok(await waitForTrue(send, sessionId, "location.protocol === 'file:' && document.readyState === 'complete'", { tolerateErrors: true }), 'the page is there to be read');
       const r = await send('Runtime.evaluate', { expression: "JSON.stringify(['page', 'shown'].map((id) => getComputedStyle(document.getElementById(id)).fontFamily))", returnByValue: true }, sessionId);
       assert.deepEqual(JSON.parse(r.result.value), ['Verdana', shown]);
     }

@@ -95,6 +95,7 @@ test('a size chosen on the stage draws what the window lays out in a window that
     await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false }, sessionId);
     const run = async (expression) => { const a = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId); assert.ok(!a.exceptionDetails, JSON.stringify(a.exceptionDetails)); return a.result.value; };
     const until = (e) => waitForTrue(send, sessionId, e, { attempts: 400, intervalMs: 50 });
+    await until(`location.protocol === 'file:' && document.readyState === 'complete'`);
     await run(`location.hash = '#c-dateRange'`);
     const sec = `document.getElementById('c-dateRange')`, day = `(() => { const f = ${sec} && ${sec}.querySelector('.pg-frame iframe'), d = f && f.contentDocument && f.contentDocument.querySelector('.tp-date-range__day'); return d ? [f.clientWidth, d.clientWidth].join(' ') : ''; })()`;
     await until(`${day} === '400 120'`);   // it opens at the first size, as a window 400px wide draws it
