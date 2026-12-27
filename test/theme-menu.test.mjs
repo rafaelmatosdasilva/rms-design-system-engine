@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { fixtureProject, budget } from './helpers.mjs';
+import { fixtureProject, budget, inPage } from './helpers.mjs';
 import { findChrome, launchChrome, connectCDP, openPage, waitForTrue } from '../lib/cdp.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -39,12 +39,12 @@ test('the theme menu: a tree of themes beside the modes, a search past ten, and 
     const still = `document.getAnimations().forEach((a) => { try { a.finish(); } catch { a.cancel(); } });`;
     const seen = () => run(`(() => { ${still} return [...document.querySelectorAll('.cc-tm-row')].filter((x) => x.checkVisibility({ visibilityProperty: true })).map((x) => x.textContent); })()`);
     const width = () => run(`document.querySelector('.cc-tm').getBoundingClientRect().width`);
-    const press = (q) => run(`document.querySelector(${JSON.stringify(q)}).click()`);
-    const type = (q) => run(`(() => { const i = document.querySelector('[data-tm-find]'); i.focus(); i.value = ${JSON.stringify(q)}; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
-    const key = (k) => run(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(k)}, bubbles: true, cancelable: true }))`);
+    const press = (q) => run(`document.querySelector(${inPage(q)}).click()`);
+    const type = (q) => run(`(() => { const i = document.querySelector('[data-tm-find]'); i.focus(); i.value = ${inPage(q)}; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    const key = (k) => run(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: ${inPage(k)}, bubbles: true, cancelable: true }))`);
     const give = (themes, now) => run(`(() => { const s = CC.brandChoice.select; while (s.options.length > 1) s.lastChild.remove();
-      for (const [k, name, up] of ${JSON.stringify(themes)}) { const o = document.createElement('option'); o.value = k; o.textContent = name; if (up) o.dataset.up = up; s.append(o); }
-      s.value = ${JSON.stringify(now)}; CC.brandChoice.refresh(); })()`);
+      for (const [k, name, up] of ${inPage(themes)}) { const o = document.createElement('option'); o.value = k; o.textContent = name; if (up) o.dataset.up = up; s.append(o); }
+      s.value = ${inPage(now)}; CC.brandChoice.refresh(); })()`);
     const heads = () => run(`[...document.querySelectorAll('.cc-tm-head')].map((x) => x.textContent)`);
     // Every arrow in view: how far a press on it reaches, across and down, before something else takes it.
     const reach = () => run(`(() => { ${still} return [...document.querySelectorAll('.cc-tm-tog[data-tog]')].filter((x) => x.checkVisibility({ visibilityProperty: true })).map((t) => { t.scrollIntoView({ block: 'center' }); const b = t.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2;
