@@ -2070,7 +2070,7 @@
     var tkModesOf = function (rows) { var m = rows.reduce(function (m, r) { return r.labels.length > m.length ? r.labels : m; }, []); return m.length ? m : ['Value']; };
     // What kind of token it is, as Figma marks it: a colour, a number, a string, a boolean, a timing or an easing.
     var tkKind = function (r) {
-      var v = String(r.values[0] == null ? '' : r.values[0]).trim(), n = String(r.t.figma || '');
+      var first = r.values.filter(function (x) { return x != null && x !== ''; })[0], v = String(first == null ? '' : first).trim(), n = String(r.t.figma || '');   // a token only other modes set is still of its kind
       if (/^(true|false)$/i.test(v)) return 'boolean';
       if (/^(#[0-9a-f]{3,8}|rgba?\(.+\))$/i.test(v)) return 'colour';
       if (/easing|timing-?function|timming-?function|bezier/i.test(n) || /cubic-bezier|^\[object/i.test(v)) return 'easing';
@@ -2305,13 +2305,14 @@
       var what = axis && !axis.colour ? low(axis.label) : 'theme';
       return { now: (v && has(v.label)) || ctx[0], others: 'Other ' + (/s$/.test(what) ? what : what + 's') };
     };
+    // What a token is in one of its modes, by its place among them: its value, else the token it points at, else nothing.
+    var tkSet = function (r, i) { var v = tkBrandValue(r, r.labels[i]) || r.values[i]; return String(v == null || v === '' ? (r.aliases || [])[i] || '' : v).toLowerCase(); };
     var tkOthers = function (r, now, attrs) {
       attrs = attrs || ''; if (r.labels.length < 2) return '<td' + attrs + '></td>';
-      var of = function (l, i) { var v = tkBrandValue(r, l) || r.values[i]; return String(v == null || v === '' ? (r.aliases || [])[i] || '' : v).toLowerCase(); };
-      var at = r.labels.indexOf(now), all = r.labels.map(of);
-      if (at < 0) return '<td' + attrs + '>Set in ' + r.labels.length + '</td>';
+      var at = r.labels.indexOf(now), all = r.labels.map(function (l, i) { return tkSet(r, i); }), set = all.filter(Boolean).length;
+      if (at < 0 || !all[at]) return '<td' + attrs + '>Set in ' + set + '</td>';
       var n = all.filter(function (x) { return x !== all[at]; }).length;
-      return '<td' + attrs + '>' + (n ? 'Differs in ' + n : 'Same in all ' + all.length) + '</td>';
+      return '<td' + attrs + '>' + (!n ? 'Same in all ' + all.length : n === all.length - set ? 'Not set in ' + n : 'Differs in ' + n) + '</td>';
     };
     var tkTablesHTML = function (shown, total, flat) {
       var colls = flat ? ['\u0000all'] : TK_COLLS.concat(['']).filter(function (c) { return shown.some(function (r) { return r.coll === c; }); });
@@ -2341,13 +2342,13 @@
           var kind = tkKind(r), mark = '<span class="cc-tk-mark" aria-hidden="true">' + (kind === 'colour' ? TK_PALETTE : TK_MARK[kind]) + '</span>';
           body += '<tr data-token="' + esc(r.t.figma) + '"><td><span class="cc-tk-name">' + mark + '<span class="cc-tk-names"><span class="cc-tk-export cc-trunc-start"><bdi>' + esc(tkExportName(r)) + '</bdi></span>' + (TK_HAS_FIGMA ? '<span class="cc-tk-figma cc-trunc-start"><bdi>' + esc(r.t.figma).replace(/^(.*\/)/, '<span class="cc-tk-figma-g">$1</span>') + '</bdi></span>' : '') + '</span></span>' + '</td>' + modes.map(function (m, i) {
             // A token with one value shows it whatever the mode, as it does under each column of a smaller collection.
-            if (few) { if (i) return tkOthers(r, few.now, span(i)); var fa = r.labels.indexOf(few.now); return fa < 0 && r.labels.length > 1 ? '<td' + span(i) + '>Not set</td>' : tkCell(r, few.now, Math.max(fa, 0), span(i)); }
+            if (few) { if (i) return tkOthers(r, few.now, span(i)); var fa = r.labels.indexOf(few.now); return r.labels.length > 1 && (fa < 0 || !tkSet(r, fa)) ? '<td' + span(i) + '>Not set</td>' : tkCell(r, few.now, Math.max(fa, 0), span(i)); }
             if (!flat) return tkCell(r, modes[i], r.labels.length === modes.length ? i : 0, span(i));
             var fc = FLAT_COLS[i], mine = tkModOf(r);
             if (!mine) return i === 0 ? tkCell(r, r.labels[0], 0, ' colspan="' + FLAT_COLS.length + '"') : '';
             if (fc.m !== mine) return '<td class="cc-tk-na"' + (fc.first ? ' data-mod-start' : '') + '></td>';
             if (fc.now) return tkOthers(r, fc.now);
-            var at = r.labels.indexOf(fc.c); return at < 0 ? '<td></td>' : tkCell(r, fc.c, at, fc.first ? ' data-mod-start' : '');
+            var at = r.labels.indexOf(fc.c); if (FLAT_COLS[i + 1] && FLAT_COLS[i + 1].now === fc.c && FLAT_COLS[i + 1].m === fc.m && (at < 0 || !tkSet(r, at))) return '<td' + (fc.first ? ' data-mod-start' : '') + '>Not set</td>'; return at < 0 ? '<td></td>' : tkCell(r, fc.c, at, fc.first ? ' data-mod-start' : '');
           }).join('') + '<td class="cc-tk-open-cell">' + cellActsHTML((tkMapHost && tkMapHost.canTry && tkMapHost.canTry(r.t.figma) ? [{ icon: EDIT_SVG, label: 'Edit the value of ' + r.t.figma, title: 'Edit value', attrs: ' data-tk-edit="' + esc(r.t.figma) + '" aria-haspopup="dialog"' }] : []).concat([{ icon: USERS_ARROW, label: 'Details of ' + r.t.figma, title: 'Details', attrs: ' data-detail="' + esc(r.t.figma) + '"' }])) + '</td></tr>';
         });
         var headRow = '<tr' + (ci ? ' class="cc-tk-collhead"' : '') + '><th scope="col" class="cc-token-name-col"' + (ci ? '' : ' data-sort-default') + '>' + (many ? '<b>' + esc(c || 'No collection read yet') + '</b> <span class="cc-tk-n">' + rows.length + '</span>' : 'Name') + '</th>' +
