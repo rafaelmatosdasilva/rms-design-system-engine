@@ -485,7 +485,7 @@
     accessibility: '<circle cx="8" cy="8" r="6.5"/><circle cx="8" cy="4.6" r=".9"/><path d="M5 6.6l3 .6 3-.6M8 7.2v2M8 9.2l-1.4 2.6M8 9.2l1.4 2.6"/>',   // a person, arms open, in a circle: the system as everyone uses it
   };
   NAV_MARK.requests = '<path d="M8 1.5a4.75 4.75 0 0 0-2.75 8.6v1.65h5.5V10.1A4.75 4.75 0 0 0 8 1.5Z"/><path d="M5.75 14.25h4.5"/>';   // a lightbulb: what others ask the system for
-  NAV_MARK.themes = '<circle cx="8" cy="8" r="6.25"/><path d="M8 1.75v12.5"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5Z" fill="currentColor" stroke="none"/>';   // a circle half filled: one system, light and dark and every theme
+  NAV_MARK.themes = '<circle cx="8" cy="8" r="6.25"/><path d="M8 1.75v12.5"/><path d="M8 4.75h5.3M8 8h6.25M8 11.25h5.3"/>';   // a circle, one half drawn in three lines (the owner's, 27 December 2026): one system, light and dark and every theme
   // Products: a box, what ships to people built on the system (the owner's, 9 December 2026), never the components' mark.
   NAV_MARK.products = '<path d="M2.5 3h11v2.5h-11z"/><path d="M3.25 5.5v7a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1v-7"/><path d="M6.5 8.25h3"/>';   // a pixel inside the others' frame, to sit as light as they do (the owner's, 9 December 2026)
   NAV_MARK.usage = '<path d="M2 13.5h12"/><path d="M4 13.5V9M8 13.5V4.5M12 13.5V7"/>';   // bars: how much each component is used
