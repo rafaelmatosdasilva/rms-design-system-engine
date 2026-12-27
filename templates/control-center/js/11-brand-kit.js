@@ -2379,10 +2379,10 @@
     var TK_MODES_MAX = 4;
     var tkShort = function (ctx) {
       if (ctx.length <= TK_MODES_MAX) return null;
-      var low = function (x) { return String(x).toLowerCase(); }, has = function (l) { return ctx.filter(function (c) { return low(c) === low(l); })[0]; };
+      var lower = function (x) { return String(x).toLowerCase(); }, has = function (l) { return ctx.filter(function (c) { return lower(c) === lower(l); })[0]; };
       var axis = AXES.filter(function (a) { return (a.values || []).filter(function (v) { return has(v.label); }).length > 1; })[0];
       var now = axis && SGModes.effective(axis, document.documentElement), v = axis && axis.values.filter(function (x) { return x.value === now; })[0];
-      var what = axis && !axis.colour ? low(axis.label) : 'theme';
+      var what = axis && !axis.colour ? lower(axis.label) : 'theme';
       return { now: (v && has(v.label)) || ctx[0], others: 'Other ' + (/s$/.test(what) ? what : what + 's') };
     };
     // What a token is in one of its modes, by its place among them: its value, else the token it points at, else nothing.
