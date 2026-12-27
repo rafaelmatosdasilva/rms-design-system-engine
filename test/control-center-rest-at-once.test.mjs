@@ -26,7 +26,7 @@ test('History opens on its first changes, a moment\'s rows together, and one but
   assert.match(tpl, /if \(e\.target\.closest\('\[data-log-rest\]'\)\) \{ logShown = Infinity; logPage\(false\); return; \}/, 'and it shows them all');
   // A chip or a ticket sets every row's hidden again, so the page counts from there; a sort keeps them, so it takes
   // back only its own rows first. Either way, a filter starts from the first changes again.
-  assert.match(tpl, /wn\.addEventListener\('cc-chip', function \(\) \{ onlyBar\.hidden = true; onlyBar\.innerHTML = ''; logShown = ROWS_SHOWN; logPage\(true\); \}\);/, 'a chip');
+  assert.match(tpl, /hear\('cc-chip', function \(\) \{ onlyBar\.hidden = true; onlyBar\.innerHTML = ''; logShown = ROWS_SHOWN; logPage\(true\); \}\);/, 'a chip');
   assert.match(tpl, /logShown = ROWS_SHOWN; logPage\(true\);\n {4}\};/, 'a ticket');
   assert.match(tpl, /box\.addEventListener\('cc-sorted', function \(\) \{ logPage\(false\); \}\);/, 'a sort');
   assert.match(tpl, /if \(!fresh\) tr\.hidden = false; tr\.removeAttribute\('data-later'\);/, 'only its own rows taken back');
