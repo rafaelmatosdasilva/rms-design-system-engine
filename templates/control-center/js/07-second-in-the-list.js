@@ -191,6 +191,13 @@
       return 'Keep ' + r.keep.map(function (k) { return k.component || k.match; }).join(', ') + ' as ' + (r.keep.length === 1 ? 'it is' : 'they are') + ', on purpose: "' + r.says + '" does not apply to ' + (r.keep.length === 1 ? 'it' : 'them') + '. Ask me why, in my own words, then run '
         + runs.join(' and ') + '.';
     };
+    // A state a kind usually has is also answered for one component alone (usual-states.mjs): one that never needs it is
+    // left out, and the rule holds for the rest. With one component asked about, its No is that component's own.
+    var noneOf = function (r) {
+      var cs = comps(r), run = function (c) { return cmd + ' --construction ' + r.id + ' no --component ' + c; };
+      return cs.length === 1 ? cs[0] + ' needs none, on purpose: "' + r.says + '" does not apply to it. Run ' + run(cs[0]) + '.'
+        : 'Some of these need none, on purpose: "' + r.says + '" (' + cs.join(', ') + '). Ask me which ones, then for each run ' + run('<name>') + '.' + (r.status === 'decide' ? ' Then ask me if the rest should have it, and run ' + cmd + ' --construction ' + r.id + ' yes or no.' : '');
+    };
     var applyAll = function (r) {
       var cs = comps(r), n = cs.length, f = (r.toFix[0] || {}).fix || {};
       var lead = 'Make every ' + (byComponent(r) ? 'component' : 'place') + ' follow the system\'s construction rule "' + r.says + '" (' + n + ' ' + unit(r, n) + ' to change: ' + cs.join(', ') + '). ';
@@ -298,7 +305,7 @@
         var dh = Object.keys(dHeads);
         if (n > 1 && dh.length === 1 && dh[0] !== '\u0000') sharedHead = dh[0];
         lead = wtd('Make this a system rule for ' + (n === 1 ? cs[0] : 'these ' + n + ' ' + u) + '?', sharedHead ? pillNamesIn(sharedHead.replace(/\.?$/, '.'), allNames) : '');
-        actions = decideRow(copyBtn('approve', 'Yes', 'Make it a construction rule of the system: "' + r.says + '". Run ' + cmd + ' --construction ' + r.id + ' yes.') + copyBtn('drop', 'No', 'It is not a construction rule of the system: "' + r.says + '". Run ' + cmd + ' --construction ' + r.id + ' no.'));
+        actions = decideRow(copyBtn('approve', 'Yes', 'Make it a construction rule of the system: "' + r.says + '". Run ' + cmd + ' --construction ' + r.id + ' yes.') + (r.perComponent && n > 1 ? copyBtn('change', 'Only some', noneOf(r)) : '') + copyBtn('drop', 'No', r.perComponent && n === 1 ? noneOf(r) : 'It is not a construction rule of the system: "' + r.says + '". Run ' + cmd + ' --construction ' + r.id + ' no.'));
         see = r.side === 'code' ? '' : seeInFigma(r);
         why = (pct < 50 ? '<p class="pg-par-val">' + esc('Fewer than half do. Make it the rule only if it is how the system should be built.') + '</p>' : '');
       }
@@ -316,8 +323,10 @@
           // handed back as a patch, so its task keeps the button that asks for one.
           ;
         // A Figma task is sent to the person's agent, who shows the change and asks before writing anything there.
-        actions = r.side === 'code' ? decideRow(copyBtn('approve', n === 1 ? 'Apply it' : 'Apply to all ' + n, applyAll(r)) + (r.keep && r.keep.length ? copyBtn('drop', r.keep.every(function (k) { return !k.component; }) ? (r.keep.length === 1 ? 'Keep it as it is' : 'Keep them as they are') : r.keep.length === 1 ? 'Keep its own code' : 'Keep their own code', keepAll(r)) : ''))
+        actions = r.side === 'code' ? decideRow(copyBtn('approve', n === 1 ? 'Apply it' : 'Apply to all ' + n, applyAll(r)) + (r.keep && r.keep.length ? copyBtn('drop', r.keep.every(function (k) { return !k.component; }) ? (r.keep.length === 1 ? 'Keep it as it is' : 'Keep them as they are') : r.keep.length === 1 ? 'Keep its own code' : 'Keep their own code', keepAll(r)) : r.perComponent ? copyBtn('drop', n === 1 ? 'Not needed' : 'Not all need it', noneOf(r)) : ''))
           : '<div class="cc-il-group-actions" role="group" aria-label="Fix">' + copyAction('Send to your agent', 'In Figma, make ' + (n === 1 ? 'this component' : 'these ' + n + ' ' + u) + ' follow the construction rule "' + r.says + '": ' + r.toFix.map(function (t) { return atOf(t) + ': ' + ((t.fix && t.fix.say) || t.value); }).join('. ') + '. Use the figma-edits recipe of rms-design-system-engine: show me each change and ask me before writing anything in Figma.', 'approve', 'Sends the task to your agent') + SAID + '</div>';
+        // A state one component never needs is left out from here too, on Figma's side as on the code's.
+        if (r.side !== 'code' && r.perComponent) actions = actions.replace(SAID, function () { return copyBtn('drop', n === 1 ? 'Not needed' : 'Not all need it', noneOf(r)) + SAID; });
         see = r.side === 'code' ? '' : seeInFigma(r);
       }
       // The draft: every component or place the task changes, as labelled values (kvOne): the components on the

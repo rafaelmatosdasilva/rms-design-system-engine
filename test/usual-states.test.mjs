@@ -1,8 +1,15 @@
 // A state a component's kind usually has and this one has nowhere: asked, never failed, until the team says yes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { usualStates, usualSays, stateRuleId } from '../lib/usual-states.mjs';
+import { usualStates, usualSays, stateRuleId, oneKey } from '../lib/usual-states.mjs';
 import { codeGrammarOf } from '../lib/code-grammar.mjs';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { tempDir } from './helpers.mjs';
+
+const AUDIT = fileURLToPath(new URL('../audit.mjs', import.meta.url));
 
 const of = (name, ...states) => ({ name, has: (s) => states.includes(s) });
 const seen = (list) => usualStates(list).map((u) => [u.kind, u.state, u.from, u.items.filter((i) => !i.fits).map((i) => i.component)]);
@@ -36,4 +43,36 @@ test('in Figma the same question is asked of its properties', async () => {
   assert.deepEqual([read({ Disabled: bool }).status, read({ Disabled: bool }).says], ['decide', 'A text input has an error state']);
   assert.equal(read({ State: { type: 'VARIANT', variantOptions: ['Default', 'Disabled', 'Error'] } }), undefined);
   assert.equal(read({ Disabled: bool }, { [id]: false }), undefined);
+});
+
+test('one component that needs none is left out alone, and a yes takes that back', () => {
+  const button = (name) => ({ name, file: `src/${name}.tsx`, text: 'export const X = ({ disabled }) => <button disabled={disabled} className="btn" />;', api: { props: { disabled: { type: 'boolean' } } } });
+  const id = stateRuleId('code', 'button', 'loading');
+  const rule = (answers) => codeGrammarOf({ components: [button('Button'), button('PlayButton')] }, { answers }).code.rules.find((r) => r.id === id);
+  const asks = (answers) => rule(answers)?.toFix.map((t) => t.component);
+  assert.deepEqual(asks({}), ['Button', 'PlayButton']);
+  assert.deepEqual(asks({ [oneKey(id, 'PlayButton')]: false }), ['Button']);
+  assert.equal(rule({ [id]: true, [oneKey(id, 'PlayButton')]: false }).status, 'fix', 'the rule still holds for the rest');
+  assert.deepEqual(asks({ [oneKey(id, 'PlayButton')]: true }), ['Button', 'PlayButton']);
+  assert.equal(rule({ [oneKey(id, 'PlayButton')]: false, [oneKey(id, 'Button')]: false }), undefined);
+  assert.deepEqual([rule({}).perComponent, rule({}).state], [true, 'loading']);
+});
+
+test('the command keeps the answer of one component, and names those it can answer for', () => {
+  const dir = tempDir('one-state-');
+  mkdirSync(join(dir, 'src'), { recursive: true });
+  for (const n of ['Button', 'PlayButton']) writeFileSync(join(dir, 'src', `${n}.tsx`), `export interface ${n}Props { disabled?: boolean }\nexport function ${n}({ disabled }: ${n}Props) { return <button disabled={disabled} className="btn" />; }\n`);
+  writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ framework: 'react', paths: { components: 'src' } }));
+  const id = stateRuleId('code', 'button', 'loading');
+  const run = (...a) => spawnSync(process.execPath, [AUDIT, '--construction', id, ...a, '--offline', '--no-publish'], { cwd: dir, encoding: 'utf8' });
+  const kept = () => JSON.parse(readFileSync(join(dir, 'contract.authored.json'), 'utf8')).construction;
+  const no = run('no', '--component', 'play-button');
+  assert.equal(no.status, 0, no.stdout + no.stderr);
+  assert.match(no.stdout, /PlayButton needs no such state[\s\S]*ask about the others: Button\./);
+  assert.deepEqual(kept(), { [oneKey(id, 'PlayButton')]: false });
+  const wrong = run('no', '--component', 'Card');
+  assert.equal(wrong.status, 2);
+  assert.match(wrong.stdout, /Here: Button\./);
+  assert.equal(run('yes', '--component', 'PlayButton').status, 0);
+  assert.deepEqual(kept(), { [oneKey(id, 'PlayButton')]: true });
 });

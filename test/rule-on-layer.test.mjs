@@ -54,3 +54,27 @@ test('a lesson sends only the way the person named, and a run that sends nothing
   assert.equal(l.sent.length, 0);
   assert.deepEqual(await ruleOnLayer(tempDir('rule-'), {}, { text: 'x', what: 'lesson L1', slug: 'lesson', argv: [], log: () => {}, deps: l.deps }), { none: true }, 'no intent layer here');
 });
+
+test('a state a rule asks for is drafted once on each component\'s own page, and owed only once approved', async () => {
+  const ch = await import('../lib/intent-changes.mjs');
+  const { entityView } = await import('../lib/doc-source-dsds.mjs');
+  const page = (name, sections = []) => JSON.stringify({ kind: 'component', id: name, name, sections });
+  const files = new Map([['a.dsds.json', page('Button')], ['b.dsds.json', page('PlayButton', [{ kind: 'section', title: 'Required states', freeform: [{ title: 'Required states', body: '- loading' }] }])]]);
+  const view = (f) => ({ ...entityView(JSON.parse(files.get(f))), file: f });
+  const l = layer('commit'), o = said();
+  Object.assign(l.deps.ch, { layerFiles: async () => files, draftLinesPlan: ch.draftLinesPlan });
+  l.deps.il.readIntentLayer = () => ({ _source: { sha: 'abc', ref: 'main' }, entities: [view('a.dsds.json'), view('b.dsds.json')] });
+  const run = () => ruleOnLayer(tempDir('rule-'), cfg, { text: 'A button has a loading state.', owes: ['Button', 'PlayButton', 'IconButton'].map((component) => ({ component, state: 'loading' })), what: 'construction rule x', slug: 'construction', argv: [], log: o.log, deps: l.deps });
+  const r = await run();
+  assert.deepEqual(r.plan.owed.map((x) => [x.page, x.state]), [['Button', 'loading']], 'not on a page that names it already');
+  assert.ok(o.lines.some((x) => /No page in the intent layer for IconButton/.test(x)));
+  assert.match(l.sent[0][1].message, /Button owes: loading/);
+  files.set('a.dsds.json', r.plan.files.get('a.dsds.json'));
+  const drafted = view('a.dsds.json');
+  assert.equal(drafted.states, undefined, 'a draft is not owed yet');
+  assert.deepEqual(drafted.drafts.map((d) => [d.where, d.text]), [['Required states', 'loading']]);
+  assert.equal((await run()).plan?.owed, undefined, 'never drafted twice');
+  const approved = ch.reviewPlan({ entities: [drafted] }, [{ page: 'Button', do: 'approve', line: 'loading' }], files);
+  files.set('a.dsds.json', approved.files.get('a.dsds.json'));
+  assert.deepEqual(view('a.dsds.json').states, ['loading']);
+});
