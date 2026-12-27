@@ -55,31 +55,31 @@ test('the layer\'s changes on History: a row each in its one table, linked to th
     const { sessionId } = await openPage(send, `file://${page}#history`);
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
-    assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#history tr[data-chip="intent"]')`, { attempts: 200 }), true, 'History has its rows');
+    assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#history tr[data-chip="docs"]')`, { attempts: 200 }), true, 'History has its rows');
     // One table, a row each: its date and time, its source, what it did, what it affects, who did it.
     // What was done is said again above Affects only where its own column finds no room, which goes by the machine's fonts: left out here.
     await run(`document.head.insertAdjacentHTML('beforeend', '<style>.tl-both { display: none !important; }</style>')`);
     assert.deepEqual(await run(`[...document.querySelectorAll('#history table.cc-log thead th')].map((th) => th.textContent)`), ['Date', 'Source', 'Action', 'Affects', 'Author', 'Open']);
-    const rows = await run(`[...document.querySelectorAll('#history tr[data-chip="intent"]')].map((tr) => [...tr.cells].map((c) => c.innerText.replace(/\\s+/g, ' ').trim()))`);
+    const rows = await run(`[...document.querySelectorAll('#history tr[data-chip="docs"]')].map((tr) => [...tr.cells].map((c) => c.innerText.replace(/\\s+/g, ' ').trim()))`);
     assert.equal(rows.length, 2);
     assert.match(rows[0][0], /^3[01] Oct, \d\d:\d\d$/, 'its day and time, as the reader\'s clock says it, in the page\'s short form (whenShort)');
-    assert.deepEqual(rows[0].slice(1), ['Intent layer', 'Updated', 'button', 'Quokka · pushed by Wombat', '']);
-    assert.deepEqual(rows[1].slice(1), ['Intent layer', 'Updated', 'The whole system', '', '']);
+    assert.deepEqual(rows[0].slice(1), ['Documentation', 'Intent layer updated', 'button', 'Quokka · pushed by Wombat', '']);
+    assert.deepEqual(rows[1].slice(1), ['Documentation', 'Intent layer updated', 'The whole system', '', '']);
     // What changed is said in the panel its row opens, with its commit.
     const opened = async (row) => { await run(`document.querySelector('${row} .tl-go').click()`); await waitForTrue(send, sessionId, `!!document.querySelector('#cc-tl-panel .pg-par-card, #cc-tl-panel .cc-lead-card, #cc-tl-panel .cc-il-line')`); const said = await run(`document.querySelector('#cc-tl-panel').innerText.replace(/\\s+/g, ' ')`); const commit = await run(`!!document.querySelector('#cc-tl-panel a[href^="https://github.com/acme/guidelines/commit/"]')`); await run(`document.querySelector('#cc-tl-panel')._shut()`); return [said, commit]; };
-    const [said, commit] = await opened('#history tr[data-chip="intent"]');
+    const [said, commit] = await opened('#history tr[data-chip="docs"]');
     assert.match(said, /2 pages changed/); assert.match(said, /Saving/); assert.equal(commit, true, 'its commit linked');
     assert.equal(await run(`document.querySelectorAll('#history .pg-par-card').length`), 1, 'one table, never a card per change, in the card every table of the guide has');
-    assert.equal(await run(`document.querySelector('#history tr[data-chip="intent"] a[href="#c-button/documentation"]') !== null`), true, 'the component its page documents');
+    assert.equal(await run(`document.querySelector('#history tr[data-chip="docs"] a[href="#c-button/documentation"]') !== null`), true, 'the component its page documents');
     // A chip of its own when History has another kind beside it (one kind alone needs none).
     assert.match(templateText(), /var kinds = Object\.keys\(LOG_SOURCE\)\.map/, 'the one list of sources');
     assert.deepEqual(await run(`[...document.querySelectorAll('#history .cc-chip')].filter((c) => c.getClientRects().length).map((c) => c.querySelector('.cc-chip-label').textContent)`), [], 'one kind alone: no filter shows');
     // The button's own History: the change to its page.
     await run(`location.hash = '#c-button/history'`);
     // The History page's own table, its heads and its row, filtered to the button: the change to its page alone.
-    assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#c-button [data-area="log"] table.cc-log tr[data-chip="intent"]')`, { attempts: 200 }), true, 'the button\'s History has its row');
+    assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#c-button [data-area="log"] table.cc-log tr[data-chip="docs"]')`, { attempts: 200 }), true, 'the button\'s History has its row');
     assert.deepEqual(await run(`[...document.querySelectorAll('#c-button [data-area="log"] table.cc-log thead th')].map((th) => th.textContent)`), ['Date', 'Source', 'Action', 'Affects', 'Author', 'Open']);
-    const own = await run(`[...document.querySelectorAll('#c-button [data-area="log"] tr[data-chip="intent"]')].map((tr) => [...tr.cells].map((c) => c.innerText.replace(/\\s+/g, ' ').trim()))`);
+    const own = await run(`[...document.querySelectorAll('#c-button [data-area="log"] tr[data-chip="docs"]')].map((tr) => [...tr.cells].map((c) => c.innerText.replace(/\\s+/g, ' ').trim()))`);
     assert.equal(own.length, 1, 'only the change that affects it');
     assert.deepEqual(own[0].slice(1), rows[0].slice(1), 'the same row as History\'s');
     assert.deepEqual(errors, []);
@@ -228,7 +228,7 @@ test('History filters by what a change affects', { timeout: budget(300000) }, as
     await run(`document.querySelector('#history .cc-about-btn').click()`);
     assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('.cc-about-list')`), true);
     const info = await run(`[...document.querySelectorAll('.cc-about-list > li')].map((l) => [l.querySelector('.cc-status').textContent, !!l.querySelector('.cc-about-none')])`);
-    assert.deepEqual(info.map((x) => x[0]), ['Code', 'Figma', 'Intent layer', 'Contracts', 'Documentation', 'Decisions', 'Requests', 'Products', 'Themes']);
+    assert.deepEqual(info.map((x) => x[0]), ['Code', 'Figma', 'Documentation', 'Decisions', 'Requests', 'Products', 'Themes']);
     assert.equal(info[0][1], false, 'the code has changes'); assert.equal(info.at(-1)[1], true, 'no theme has');
     assert.deepEqual(errors, []);
     close();
