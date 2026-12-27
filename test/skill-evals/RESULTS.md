@@ -2,6 +2,24 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-12: A colour whose opacity is a variable (continuous evaluation)
+
+What changed since the entry below (engine 452721e9): The capture scripts follow a colour's opacity when it is a variable, the file's own or a library's, in the mode being read. The guide changed in `cookbook/refresh-figma.md`.
+
+Guide set measured: only `cookbook/refresh-figma.md` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/refresh-figma.md 1987c2eb`
+
+| Haiku, engine 9684f9b3 | Entry below | This version |
+|---|---|---|
+| The 2 guide tasks | 6/6 | 6/6 |
+| Mean cost a run | 0.176 | 0.078 |
+| Input a run | 296k | 165k |
+| Turns a run | 5.8 | 5.5 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 165k a run against 296k, in 5.5 turns against 5.8. no task changed state, and no run moved: the same result. Records: `records/2026-12-27-opacity-variable`.
+
 ## 2026-12: Activity's Documentation is one source (continuous evaluation)
 
 What changed since the entry below (engine 35a1e694): The usage reference says Activity lists the intent layer, the Markdown pages and the contracts under one source, Documentation. The guide changed in `reference/usage.md`.
