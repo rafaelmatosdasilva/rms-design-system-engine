@@ -698,29 +698,27 @@
     (D.releaseLog || []).forEach(function (g) { (g.commits || []).forEach(function (r) { if (r.wroteOnly && String(r.sha || '').slice(0, 7) === String(sha).slice(0, 7)) hit = r.docs ? 'docs' : 'intent'; }); });
     return hit;
   }
-  // What a build found moved, in a sentence: a token, a theme, a request, a check, a product's version.
+  // What a build found moved, in a sentence: a token, a theme, a request, a product's version.
   function movedSaid(b) {
     var l = b.items || [], n = b.total || l.length, many = function (k, one, more) { return k + ' ' + (k === 1 ? one : more); }, list = function (a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; };
     if (b.kind === 'built') return 'A request is built: ' + b.name;
     if (b.kind === 'asked') return 'Asked of the system: ' + b.name;
-    if (b.kind === 'checks') return l.slice(0, 3).map(function (x) { return x.name + ' ' + x.change; }).join(', ') + (n > 3 ? ' and ' + many(n - 3, 'other', 'others') : '');
-    if (b.kind === 'found') return many(n, 'task', 'tasks') + ' found';
     if (b.kind === 'adopted') return list(b.names || []) + ' moved to ' + b.to + (b.from ? ', from ' + b.from : '');
     if (b.kind === 'using') return b.name + ' uses ' + (n === 1 ? l[0] : n + ' components') + ' for the first time';
     if (b.change) return window.CC && window.CC.themeSaid ? window.CC.themeSaid(b) : 'The ' + b.name + ' theme ' + b.change;
     return (b.kind === 'theme' ? 'The ' + b.name + ' theme: ' : '') + (n === 1 && l[0] && l[0].change === 'changed' ? l[0].name + ' ' + l[0].from + ' → ' + l[0].to : (b.kind === 'theme' ? many(n, 'value', 'values') : many(n, 'token', 'tokens')) + ' changed');
   }
-  // The audit's and the products' rows of Activity: what a check found and what a product took changes nothing in the
-  // system, so each is told when it is asked for by name, never as the system's last change.
+  // The products' rows of Activity: what a product took changes nothing in the system, so it is told when it is asked
+  // for by name, never as the system's last change.
   function besideAnswer(lq) {
     if (!/\b(last|latest|newest|recent\w*|changed?|when|new)\b/.test(lq) || /\bengine\b|\bhow (do|can|to)\b/.test(lq)) return '';
-    var src = /\baudits?\b|\bchecks?\b.*\b(fail\w*|began|turned|pass(es|ed)? again)\b/.test(lq) ? 'audit' : /\bproducts?\b/.test(lq) && /\b(adopt\w*|mov(e|ed)|upgrad\w*|updat\w*|took)\b/.test(lq) ? 'products' : ''; if (!src) return '';
-    var l = (D.valueChanges || []).filter(function (b) { return b.source === src && b.kind !== 'fixed'; }).sort(function (a, b) { return (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0); }).slice(0, 5); if (!l.length) return '';
+    if (!/\bproducts?\b/.test(lq) || !/\b(adopt\w*|mov(e|ed)|upgrad\w*|updat\w*|took)\b/.test(lq)) return '';
+    var l = window.CC.versionDays(D.valueChanges || []).filter(function (b) { return b.source === 'products'; }).sort(function (a, b) { return (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0); }).slice(0, 5); if (!l.length) return '';
     var PT = LANG === 'pt';
-    return '<p class="cc-ask-lead">' + (src === 'audit' ? (PT ? 'O que as últimas auditorias encontraram.' : 'What the latest audits found.') : (PT ? 'O que os produtos adotaram por último.' : 'What the products took last.')) + '</p><ul class="cc-ask-key">' + l.map(function (b) { return '<li>' + esc(dayOf(b.at)) + ' · ' + esc(movedSaid(b)) + '</li>'; }).join('') + '</ul><div class="cc-about-links cc-ask-key"><a class="cc-btn" href="#history" data-ask-go-page>' + (PT ? 'Abrir a página Activity' : 'Open the Activity page') + '</a></div>';
+    return '<p class="cc-ask-lead">' + (PT ? 'O que os produtos adotaram por último.' : 'What the products took last.') + '</p><ul class="cc-ask-key">' + l.map(function (b) { return '<li>' + esc(dayOf(b.at)) + ' · ' + esc(movedSaid(b)) + '</li>'; }).join('') + '</ul><div class="cc-about-links cc-ask-key"><a class="cc-btn" href="#history" data-ask-go-page>' + (PT ? 'Abrir a página Activity' : 'Open the Activity page') + '</a></div>';
   }
   // Every change to a component, newest first, from every source Activity counts: the code's commits, what a read of Figma
-  // changed, the intent layer's pages, its contract, what the team decided, a difference from Figma fixed. Each in the
+  // changed, the intent layer's pages, its contract, what the team decided. Each in the
   // changelog's own shape ({ date, subject, by, release, url }), with src: the source it comes from.
   function changesTo(c) {
     var out = [], put = function (src, date, subject, by, e) { if (date) out.push(Object.assign({}, e || {}, { src: src, date: String(date), subject: subject || '', by: by || '' })); };
@@ -740,7 +738,6 @@
       put('contracts', b.at, items.length ? few(items) : 'Contract ' + x.change, b.by || (b.run ? 'the ' + b.run : ''));
     }); });
     (D.decisions || []).forEach(function (d) { if (d.component === c.name || ofIt(d.components)) put('decisions', d.at, d.what || d.title, d.by); });
-    (D.valueChanges || []).forEach(function (b) { if (b.kind === 'fixed' && b.name === c.name) put(b.source, b.at, 'A difference from Figma fixed: ' + few(b.items || [])); });
     return out.sort(function (a, b) { return (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0); });
   }
   // The same over the whole system: every component's, and what is about no component alone, one entry a change.
@@ -752,13 +749,13 @@
     (D.decisions || []).forEach(function (d) { if (d.at && !d.component && !(d.components || []).length) one('', { src: 'decisions', date: String(d.at), subject: d.what || d.title || '', by: d.by || '' }); });
     (D.releaseLog || []).forEach(function (g) { (g.commits || []).forEach(function (r) { var w = r.docs || r.intent; if (r.wroteOnly && w && !(w.components || []).length) one('', { src: r.docs ? 'docs' : 'intent', date: String(r.date), subject: r.subject || '', by: r.by || '', sha: r.sha, url: r.url }); }); });
     (D.valueChanges || []).forEach(function (b) {
-      if (b.kind === 'fixed' || b.source === 'audit' || b.source === 'products') return;
+      if (b.source === 'products') return;
       one('', { src: b.source, date: String(b.at), by: '', subject: movedSaid(b), sha: b.sha, url: b.url });
     });
     return out.sort(function (a, b) { return (Date.parse(b.e.date) || 0) - (Date.parse(a.e.date) || 0); });
   }
   // The source of a change, as a sentence says it: "in Figma", "in its contract".
-  function whereSaid(e) { return ({ code: ['in the code', 'no código'], figma: ['in Figma', 'no Figma'], intent: ['in the intent layer', 'na camada de intenção'], contracts: ['in the contract', 'no contrato'], decisions: ['as a decision', 'numa decisão'], docs: ['in the documentation', 'na documentação'], requests: ['as a request', 'num pedido'], themes: ['in a theme', 'num tema'], audit: ['in an audit', 'numa auditoria'] }[e.src] || ['', ''])[LANG === 'pt' ? 1 : 0]; }
+  function whereSaid(e) { return ({ code: ['in the code', 'no código'], figma: ['in Figma', 'no Figma'], intent: ['in the intent layer', 'na camada de intenção'], contracts: ['in the contract', 'no contrato'], decisions: ['as a decision', 'numa decisão'], docs: ['in the documentation', 'na documentação'], requests: ['as a request', 'num pedido'], themes: ['in a theme', 'num tema'] }[e.src] || ['', ''])[LANG === 'pt' ? 1 : 0]; }
   function capSaid(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   // When a component first appears in the system's own history
   function createdAnswer(c) {

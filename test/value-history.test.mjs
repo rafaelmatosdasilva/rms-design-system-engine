@@ -1,10 +1,11 @@
 // What moved from one build to the next, with its value before and after (value-history.mjs): the tokens in Figma and in
-// the code, each theme, the differences fixed and the requests built.
+// the code, each theme and the requests built.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tempDir } from './helpers.mjs';
-import { figmaTokens, codeTokens, themeTokens, compareTokens, fixedSince, withValueHistory } from '../lib/value-history.mjs';
+import { figmaTokens, codeTokens, themeTokens, compareTokens, withValueHistory } from '../lib/value-history.mjs';
 
 const vars = (over = {}) => ({ color: { light: { 'text/color': '#111111', 'chip/fill': '#eeeeee', ...over }, dark: { 'text/color': '#ffffff' } }, sizing: { 'space/s': '4px' }, typography: { body: { size: '14px', lh: '20px' } } });
 
@@ -44,14 +45,12 @@ test('a theme made, changed and removed is said by its name, under Themes', () =
   assert.deepEqual(log.map((e) => [e.name, e.source, e.change ?? e.items.map((x) => `${x.from} → ${x.to}`).join()]), [['COAST', 'themes', '#111 → #222'], ['NORTH', 'themes', 'removed'], ['REEF', 'themes', 'added']]);
 });
 
-test('a difference gone is fixed only where the same engine looked again with every check it had', () => {
-  const d = (what) => ({ component: 'chip', check: 'Sizes', what, plain: 'Plain ' + what });
-  const was = { at: '1', engine: 'a', notChecked: [], open: [d('radius 4px, Figma 6px'), d('gap 2px, Figma 4px')] };
-  assert.deepEqual(fixedSince(was, { at: '2', engine: 'a', notChecked: [], open: [d('radius 5px, Figma 6px')] }), [{ component: 'chip', plain: 'Plain gap 2px, Figma 4px' }], 'one whose number moved is still open');
-  assert.deepEqual(fixedSince(was, { at: '2', engine: 'b', notChecked: [], open: [] }), [], 'another engine reads differently');
-  assert.deepEqual(fixedSince(was, { at: '2', engine: 'a', notChecked: ['Sizes'], open: [] }), [], 'the check did not run');
-  assert.deepEqual(fixedSince(was, { at: '1', engine: 'a', notChecked: [], open: [] }), [], 'the same audit');
-  assert.deepEqual(fixedSince(was, { at: '2', engine: 'a', notChecked: [], open: [], kept: was.open }), [], 'kept is not fixed');
+test('what an audit found is no change: a build says none, and drops those an earlier build kept', () => {
+  const file = join(tempDir('value-history-audit-'), 'values-history.json');
+  const kept = { at: '2026-11-01T10:00:00Z', source: 'code', kind: 'tokens', total: 1, items: [{ name: '--ink', change: 'added', to: '#111' }] };
+  writeFileSync(file, JSON.stringify({ last: { differences: { at: '1', open: [] }, open: { 'chip\0gap': '2026-11-01' } }, log: [{ at: '2026-11-01T09:00:00Z', source: 'audit', kind: 'found', total: 1, items: [{ name: 'chip', n: 1 }] }, kept, { at: '2026-11-02T09:00:00Z', source: 'audit', kind: 'fixed', name: 'chip', total: 1, items: ['gap'] }] }));
+  assert.deepEqual(withValueHistory(file, '2026-11-03T10:00:00Z', {}), [kept]);
+  assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')).last, {}, 'and nothing of an audit is kept to compare with');
 });
 
 test('a request says when it was built, once', () => {
