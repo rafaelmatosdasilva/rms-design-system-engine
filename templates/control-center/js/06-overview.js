@@ -272,12 +272,13 @@
     var at = THUMBS[cid(c.name)]; if (!at || !src || ALL) return;
     // Its ids made its own: a copy sharing the preview's ids takes the preview's labels (a checkbox's label ticks the
     // thumbnail's box, the one that comes first on the page).
-    at.innerHTML = ''; var k = inTable(src.cloneNode(true)); uniqueIds(k); k.classList.add('cc-thumb-live'); k.setAttribute('inert', ''); at.appendChild(k);
+    at.innerHTML = ''; at.__cgridSize = null; var k = inTable(src.cloneNode(true)); uniqueIds(k); k.classList.add('cc-thumb-live'); k.setAttribute('inert', ''); at.appendChild(k);
     rowThumb(cid(c.name), k);
     // Nothing to see as it opens (a bar shown once rows are picked): the first of its cases that paints is its picture,
     // and one that never paints says so rather than leaving its tile empty.
     var cases = (c.renders || []).slice(1).map(function (r) { return r.markup; }).concat(Object.keys(c.slotWords || {}).map(function (n) { return c.slotWords[n]; })).filter(function (m, i, l) { return m && m !== ((c.renders || [])[0] || {}).markup && l.indexOf(m) === i; }).slice(0, 12);
     at.__cgridNext = function () {
+      at.__cgridSize = null;   // not fitted until the next one is
       var m = cases.shift(), e = null; if (m) { try { e = inTable(baseElement(c, m)); } catch (x) {} if (!e) return at.__cgridNext(); }
       at.innerHTML = ''; if (!e) { at.__cgridNext = null; at.innerHTML = '<span class="cc-thumb-none">Nothing to see on its own</span>'; rowThumb(cid(c.name), at.firstChild); return; }
       e.classList.add('cc-thumb-live'); e.setAttribute('inert', ''); at.appendChild(e); rowThumb(cid(c.name), e); fitThumb(at);
@@ -301,6 +302,9 @@
   };
   function fitThumb(at) {
     var k = at.querySelector('.cc-thumb-live'); if (!k || !at.clientWidth) return;
+    // One with no box of its own (display: contents, as a table's row or cell written as an element often is) cannot be
+    // measured, moved or scaled: drawn in a box that can.
+    if (getComputedStyle(k).display === 'contents') { var bx = document.createElement('div'); bx.className = 'cc-thumb-live'; bx.setAttribute('inert', ''); k.classList.remove('cc-thumb-live'); k.style.transform = ''; k.parentNode.insertBefore(bx, k); bx.appendChild(k); k = bx; }
     stageMode(at);
     // A still picture: a component's own animation (a modal that scales in) would hold its transform over the fit.
     k.style.animation = 'none'; k.style.transition = 'none'; k.style.transform = '';
