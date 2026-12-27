@@ -97,9 +97,10 @@ test('in Chrome: the Figma card says it is out of date, with the request to send
     const assets = join(dirname(page), 'assets'), data = readdirSync(assets).filter((f) => /\.data\..*\.js$/.test(f) && readFileSync(join(assets, f), 'utf8').includes('"rulesOnly":true'));
     assert.ok(data.length, 'the page says what is old for the rules alone');
     for (const f of data) writeFileSync(join(assets, f), readFileSync(join(assets, f), 'utf8').replace('"rulesOnly":true,', ''));
-    // Its tag and button are laid over the card: its height, its title, its number and its foot are where they are
-    // without them, and nothing covers the title, on a wide screen, in narrow cards and on a phone.
-    for (const [section, width] of [['documentation', 1440], ['documentation', 800], ['documentation', 360], ['accessibility', 1440]]) {
+    // Its tag and button take no room in the card: its height, its title, its number and its foot are where they are
+    // without them. They never leave the card, never touch each other and cover none of its words, on a wide screen, in
+    // narrow cards (under a long title too, Intent layer) and on a phone.
+    for (const [section, width] of [['documentation', 1440], ['documentation', 1180], ['documentation', 800], ['documentation', 360], ['accessibility', 1440], ['rules', 1440]]) {
       const { sessionId: s2 } = await openPage(send, 'about:blank');
       await send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false }, s2);
       await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] }, s2);
@@ -110,17 +111,28 @@ test('in Chrome: the Figma card says it is out of date, with the request to send
         const cards = [...document.querySelectorAll('#${section} .cc-cx-score')], old = cards.filter((c) => c.classList.contains('is-outdated'));
         const at = () => old.map((c) => { const y = c.getBoundingClientRect(); return [y.height, ...['.cc-health-label', '.cc-health-num', '.cc-bold-bar', '.cc-health-go'].map((q) => c.querySelector(q).getBoundingClientRect().top - y.top)].map((n) => Math.round(n * 100) / 100); });
         const after = document.querySelector('#${section} .cc-todo-head'), below = () => after && Math.round(after.getBoundingClientRect().top * 100) / 100;
-        const covers = old.filter((c) => { const f = c.querySelector('.cc-health-flag').getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(c.querySelector('.cc-health-label')); const l = r.getBoundingClientRect(); return f.left < l.right && f.right > l.left && f.top < l.bottom && f.bottom > l.top; }).length;
+        // The tag and the button against the card's own edge, each other, its title and its digits (their capitals' height).
+        const wrong = () => old.filter((c) => { const box = (e) => e.getBoundingClientRect(), y = box(c), tag = box(c.querySelector('.cc-outdated-tag')), btn = box(c.querySelector('.cc-outdated-act')), r = document.createRange(); r.selectNodeContents(c.querySelector('.cc-health-label')); const n = c.querySelector('.cc-health-pct'), nb = box(n), cap = parseFloat(getComputedStyle(n).fontSize) * 0.36, mid = (nb.top + nb.bottom) / 2, digits = { left: nb.left, right: nb.right, top: mid - cap, bottom: mid + cap }, hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top; return [tag, btn].some((f) => f.left < y.left || f.right > y.right || f.top < y.top || f.bottom > y.bottom || hit(f, digits)) || hit(tag, btn) || hit(btn, r.getBoundingClientRect()) || (hit(tag, r.getBoundingClientRect()) && tag.top + 6 < r.getBoundingClientRect().bottom); }).length;
+        const covers = wrong(), names = old.map((c) => c.querySelector('.cc-health-label').textContent);
+        old.forEach((c) => { c.querySelector('.cc-health-label').textContent = 'Intent layer'; c.querySelector('.cc-health-flag').classList.add('is-long'); });
+        const coversLong = wrong();
+        // Four in a row on a tablet: the narrowest a card gets, its title on two lines.
+        old.forEach((c) => { c.style.width = c.style.minWidth = '160px'; c.style.flex = 'none'; });
+        const coversNarrow = wrong();
+        old.forEach((c) => { c.style.width = c.style.minWidth = c.style.flex = ''; });
+        old.forEach((c, i) => { c.querySelector('.cc-health-label').textContent = names[i]; c.querySelector('.cc-health-flag').classList.remove('is-long'); });
         const cut = old.filter((c) => { const row = c.parentNode, b = c.querySelector('.cc-outdated-act'); b.focus({ focusVisible: true }); const k = getComputedStyle(b), ring = parseFloat(k.outlineWidth) + parseFloat(k.outlineOffset); b.blur(); return getComputedStyle(row).overflowY !== 'visible' && b.getBoundingClientRect().bottom + ring > row.getBoundingClientRect().bottom + 0.01; }).length;
         const flagged = at(), flaggedBelow = below();
         old.forEach((c) => { c.classList.remove('is-outdated'); c.querySelector('.cc-health-flag').remove(); });
         const fill = (el) => getComputedStyle(el).backgroundColor;
-        return { all: cards.length, old: old.length, flagged, plain: at(), flaggedBelow, plainBelow: below(), covers, cut, card: fill(old[0]), menu: fill(document.querySelector('.cc-sidebar')), page: fill(document.querySelector('.cc-main')) };
+        return { all: cards.length, old: old.length, flagged, plain: at(), flaggedBelow, plainBelow: below(), covers, coversLong, coversNarrow, cut, card: fill(old[0]), menu: fill(document.querySelector('.cc-sidebar')), page: fill(document.querySelector('.cc-main')) };
       })()` }, s2)).result.value;
       const where = `${section} at ${width}px`;
       assert.deepEqual(seen.flagged, seen.plain, `${where}: the card holds its place`);
       assert.equal(seen.flaggedBelow, seen.plainBelow, `${where}: and so does what is under it`);
-      assert.equal(seen.covers, 0, `${where}: its title is never covered`);
+      assert.equal(seen.covers, 0, `${where}: the tag and the button inside the card, over none of its words`);
+      assert.equal(seen.coversLong, 0, `${where}: under a long title too`);
+      assert.equal(seen.coversNarrow, 0, `${where}: and in the narrowest card`);
       assert.equal(seen.cut, 0, `${where}: its button's focus ring is never cut`);
       if (section === 'accessibility') assert.equal(seen.old, 2, 'Level A and Level AA, both read from Figma too');
       // In light a card is the menu's colour, a shade off the page.

@@ -51,9 +51,15 @@ test('a brand opens onto its themes, a theme is named with its brand, and a them
     assert.equal(await run(`document.querySelector('#cc-brand-select-trigger .cc-dd-label').textContent`), 'Brand');
     assert.equal(await run(`document.querySelector('#cc-brand-select-trigger .cc-dd-swatch').style.background`), 'rgb(194, 65, 12)', 'the theme\'s own main colour');
     // It opens on the choice, with only its own brand open.
+    await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false }, sessionId);   // a small screen's button has no room for the word
+    await until(`getComputedStyle(document.querySelector('#cc-brand-select-trigger .cc-dd-label')).display !== 'none'`);
     await run(`document.getElementById('cc-brand-select-trigger').click()`);
     assert.deepEqual(await run(ROWS), ['Base system', 'Harbor -', 'Standard', 'Summer', 'Winter', 'Reef']);
     assert.deepEqual([await active(), await run(`${LIST}.getAttribute('role')`), await run(`${LIST}.querySelector('[aria-selected="true"]').getAttribute('aria-label')`)], ['Summer', 'tree', 'Harbor · Summer']);
+    // Open, it still says what is being chosen: in the button, and at the top of its list as a menu's head does. The
+    // colour is nearer to the name it goes with than to the word before it (the owner's, 27 December 2026).
+    const named = await run(`(() => { const b = document.getElementById('cc-brand-select-trigger'), box = (q) => b.querySelector(q).getBoundingClientRect(), dot = box('.cc-dd-swatch'); return { label: getComputedStyle(b.querySelector('.cc-dd-label')).display !== 'none', head: ${LIST}.firstElementChild.matches('.cc-menu-head') && ${LIST}.firstElementChild.textContent, before: Math.round(dot.left - box('.cc-dd-label').right), after: Math.round(box('.cc-dd-value').left - dot.right) }; })()`);
+    assert.deepEqual(named, { label: true, head: 'Brand', before: 12, after: 8 });
     // A brand only opens and closes: nothing is chosen, and the list stays.
     await run(`${LIST}.querySelector('[data-group]').click()`);
     assert.deepEqual([await run(ROWS), await value(), await run(`${LIST}.hidden`)], [['Base system', 'Harbor +', 'Reef'], 'Harbor · Summer', false]);

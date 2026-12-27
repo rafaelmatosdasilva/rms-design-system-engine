@@ -398,7 +398,7 @@
         actions = '<div class="cc-il-group-actions" role="group" aria-label="Scan">' + copyAction('Rescan with your agent', ENGINE + ' refresh the Figma data', 'approve') + SAID + '</div>';
         list = ''; see = ''; follow = 'Not checked yet';
       }
-      var body = card('What to do', lead + (r.detail ? '<p class="cc-cx-why-line">' + esc('Why? ' + r.detail) + '</p>' : '') + (r.status === 'rule' || r.saidWhole ? '' : list) + actions) + placesCard
+      var body = card('What to do', lead + (r.detail ? '<p class="cc-cx-why-line">' + pillNamesIn('Why? ' + r.detail) + '</p>' : '') + (r.status === 'rule' || r.saidWhole ? '' : list) + actions) + placesCard
         + card('Area', '<p>' + esc(AREA[r.area] || capital(r.area)) + '</p>') + card('Source', '<p>' + esc(SIDE[r.side] || SIDE.figma) + '</p>', see ? { see: see } : null) + card('Follow it', '<p>' + esc(follow) + '</p>' + (r.of ? '<span class="cc-cx-follow-bar">' + healthBar(pct) + '</span>' : ''))   /* the table's bar too (the owner's, 1 December 2026) */
         + card('Owned by', '<p>' + esc(OWNER[r.who] || OWNER.figma) + '</p>') + card('Status', '<p>' + dot(ST[r.status][0], ST[r.status][1]) + '</p>')
         + decidedCard + card('Why', why)

@@ -475,8 +475,15 @@ It reads the code capture when there is one (its props come from the compiler an
 The family rules hold a family to one name and one set of options. These hold every component to them, in Figma and in the code:
 
 - **One idea, one name.** A button's words come through `label`, a chip's through `text`: the name most components use is the one kept, and each other is listed.
+- **One word for a prop and its tokens.** Every component says `inset` while the tokens that prop turns on say `sunken`: the two are paired by use, never by a list of synonyms. It is asked in the code, and an old name kept beside the new one is said as an alias.
 - **One set of values.** A size that runs S to L on most components and sm to lg on one is listed, said as another scale where it is one.
 - **The catalog answers with the system's name.** Each prop carries the names an agent would guess for it. A prototype that writes `text` on a button is told the system calls it `label`, and `--query text` says the same.
+
+### A state the others have
+
+- **What it asks.** A button with no loading state, an upload with no error, a table with nothing for an empty one: a state its kind usually has, and this one has nowhere in its props or its rules.
+- **Where usual comes from.** Most of your own components of that kind have it, or products usually need it of that kind. The line says which.
+- **Your answer decides.** It is a question and never fails. Yes makes it your rule (`--construction code-state-button-loading yes`), and no keeps it from being asked again.
 
 ### States use the system's state tokens
 
@@ -624,6 +631,8 @@ Ask how healthy your design system is and the engine answers from what it alread
 - Each says what the engine did not see, such as a browser that is not installed.
 - An agent can reach the system through an MCP server whose file is there, or an instruction file that names the system. The report says which of the two is missing, and which servers it could not check.
 - A question with no evidence is left unanswered. It says why and names the command that would answer it, and never guesses.
+- A question that waits for something you have not given, such as the Figma file or the system's own repository, says what it needs. It is counted apart from the ones the engine could answer.
+- A published package leaves its tests and stories behind, so having none there is said as not seen and never rated poor. A Storybook already built beside it is read.
 - Each names what only the team can tell, such as who decides what goes into the system.
 - Each report is kept, so the next one says which answers got better or worse.
 - The report is written to `.design-system-engine-out/system-health.md`. `--inspection` is the command's earlier name and still works.

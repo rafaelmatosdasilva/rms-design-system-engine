@@ -80,6 +80,7 @@ The check is against WCAG 2.2 at level A and AA. axe-core's rules run in the sam
 - **Why a React component did not draw.** What it threw while React drew it is said, and so is a case that drew
   nothing with the props it was given (a closed dialog, tabs with no tabs), each with how many of its cases it hits.
 - **Your components.** On a page you name, your control center or your built pages. React and Vue components with no page to open are rendered straight from their own code, in each Figma variant, with no dev server.
+- **Each left as it was found.** What a component writes on the page as it is tried (a theme picker's colours, a class, a locked scroll) is taken back, so the next one and the next theme are read as they are. One the check could not finish is said as not checked.
 - **First as a person meets them.** Each starts at rest, then each state is drawn on its own. A set whose first option is `disabled` is still tried enabled, so Tab, focus and the keys are tested where people use it.
 - **What your app gives them.** A Vue component that reads a Pinia store or links with Vue Router gets your project's own, when your `package.json` lists it and it is installed.
 - **What your entry installs.** Whatever your `main.js` puts on the app goes on each component too, however it does it: `app.use`, a property set on every component (a translation function), `app.provide`, a mixin, or a setup function handed the app.
