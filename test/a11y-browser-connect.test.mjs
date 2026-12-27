@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openedBrowser, writeNotChecked } from '../lib/a11y-check.mjs';
@@ -39,14 +39,22 @@ test('a stopped run writes its file only when one was asked for', () => {
   writeNotChecked('why', {}, []);
 });
 
-// The stand-in browser is a shell script, which Windows cannot start as one.
-test('the check itself, with a browser that says it is ready and takes no connection, writes why', { skip: process.platform === 'win32' ? 'the stand-in browser is a shell script' : false, timeout: budget(120000) }, () => {
-  const dir = makeFixture({ 'page.html': '<!doctype html><html lang="en"><title>T</title><body><main><h1>Page</h1></main></body></html>' });
-  const chrome = join(dir, 'chrome.sh'), out = join(dir, 'a11y.json');
-  writeFileSync(chrome, '#!/bin/sh\necho "DevTools listening on ws://127.0.0.1:1/devtools/browser/none" >&2\nexec sleep 60\n');
-  chmodSync(chrome, 0o755);
-  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--url', pathToFileURL(join(dir, 'page.html')).href, '--json-out', out], { cwd: dir, encoding: 'utf8', env: { ...process.env, CHROME_PATH: chrome }, timeout: budget(100000) });
+// The stand-in browser is Node, started in the browser's place: Windows starts no script by its path, and Node does not take
+// Chrome's own arguments. It notes each start, so the test knows it ran and the check did not stop for another reason.
+test('the check itself, with a browser that says it is ready and takes no connection, writes why', { timeout: budget(120000) }, () => {
+  const dir = makeFixture({ 'page.html': '<!doctype html><html lang="en"><title>T</title><body><main><h1>Page</h1></main></body></html>', 'chrome-stand-in': '' });
+  const chrome = join(dir, 'chrome-stand-in'), out = join(dir, 'a11y.json'), started = join(dir, 'started.txt'), swap = join(dir, 'swap.mjs');
+  const browser = `require('node:fs').appendFileSync(${JSON.stringify(started)}, 'started\\n'); console.error('DevTools listening on ws://127.0.0.1:1/devtools/browser/none'); setTimeout(() => {}, 60000);`;
+  writeFileSync(swap, [
+    "import cp from 'node:child_process';",
+    "import { syncBuiltinESMExports } from 'node:module';",
+    'const spawn = cp.spawn;',
+    `cp.spawn = (file, args, opts) => file === ${JSON.stringify(chrome)} ? spawn(process.execPath, ['-e', ${JSON.stringify(browser)}], opts) : spawn(file, args, opts);`,
+    'syncBuiltinESMExports();',
+  ].join('\n'));
+  const r = spawnSync(process.execPath, ['--import', pathToFileURL(swap).href, join(ENGINE, 'lib', 'a11y-check.mjs'), '--url', pathToFileURL(join(dir, 'page.html')).href, '--json-out', out], { cwd: dir, encoding: 'utf8', env: { ...process.env, CHROME_PATH: chrome }, timeout: budget(100000) });
   assert.ok(existsSync(out), `${r.stdout}\n${r.stderr}`);
+  assert.ok(existsSync(started), 'the stand-in browser ran');
   const said = JSON.parse(readFileSync(out, 'utf8'));
   assert.match(said.notChecked, /Chrome failed to start/);
   assert.equal(said.total, 0);
