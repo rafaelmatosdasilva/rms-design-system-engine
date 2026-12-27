@@ -367,17 +367,18 @@ test("a list of choices is drawn with its story's, though its component names no
   const dir = acme('lit-choices-'), at = (f) => join(dir, 'src', 'components', f);
   writeFileSync(at('acme-choice.js'), `import { LitElement, html } from 'lit';
 export class AcmeChoice extends LitElement {
-  static properties = { label: {}, row: { type: Number } };
+  static properties = { label: {}, value: {}, row: { type: Number } };
   get row() { return this.renderRoot?.querySelector('select')?.selectedIndex; }
   set row(v) { this.renderRoot.querySelector('select').selectedIndex = v; this.setAttribute('data-row', String(this.row)); }
   render() { return html\`<label>\${this.label}</label><select>\${[...this.children].map((x) => html\`<option>\${x.textContent}</option>\`)}</select>\`; }
 }
 customElements.define('acme-choice', AcmeChoice);`);
-  writeFileSync(at('acme-choice.stories.js'), "import { html } from 'lit';\nimport './acme-choice.js';\nexport default { title: 'Choice' };\nexport const Default = { render: () => html`<acme-choice label=\"Size\"><acme-choice-item>Small</acme-choice-item><acme-choice-item>Large</acme-choice-item></acme-choice>` };\n");
+  writeFileSync(at('acme-choice.stories.js'), "import { html } from 'lit';\nimport './acme-choice.js';\nexport default { title: 'Choice' };\nexport const Default = { render: () => html`<acme-choice label=\"Size\" value=\"\" data-wide><acme-choice-item>Small</acme-choice-item><acme-choice-item>Large</acme-choice-item></acme-choice>` };\n");
   const r = await renderedLit(dir, CFG, ['acme-choice'], { propsSnap: {}, locate: () => at('acme-choice.js'), cases: { 'acme-choice': [{ label: 'default', props: { label: 'Label' } }, { label: 'second', props: { label: 'Label', row: 1 } }] } });
   const by = Object.fromEntries(r.cases['acme-choice'].map((c) => [c.label, c.markup]));
   assert.match(by.default, /<option>[\s\S]*Small[\s\S]*<option>[\s\S]*Large/, JSON.stringify(r.failed)); assert.match(by.default, />\s*(?:<!--[^>]*-->)*Label/);
   assert.match(by.second, /data-row="1"/, 'chosen among them, once they are there');
+  assert.equal(r.given['acme-choice'].default.props.value, '', 'an empty value is no words, never on'); assert.equal(r.given['acme-choice'].default.props['data-wide'], true);
 });
 
 test('one that moves itself to the page is read in its own box', { skip: READY, timeout: budget(120000) }, async () => {
