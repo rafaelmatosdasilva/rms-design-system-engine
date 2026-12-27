@@ -1,12 +1,13 @@
-// What happened before Activity began to record it, read from the stylesheets' and the snapshots' commits, the audits'
-// own record and each product's git (activity-past.mjs).
+// What happened before Activity began to record it, read from the stylesheets' and the snapshots' commits and
+// each product's git (activity-past.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { tempDir } from './helpers.mjs';
-import { cssMoves, figmaPast, auditsPast, productsPast, writtenIn, notSaidTwice } from '../lib/activity-past.mjs';
+import { templateText } from '../lib/control-center-template.mjs';
+import { cssMoves, figmaPast, productsPast, writtenIn, notSaidTwice } from '../lib/activity-past.mjs';
 
 const repoOf = (prefix) => {
   const dir = tempDir(prefix);
@@ -39,13 +40,6 @@ test('each read of Figma kept in git says what moved since the one before, the f
   assert.deepEqual([by.map((e) => e.by), asked], [['Design'], [['2026-03-01', '2026-03-05']]]);
 });
 
-test('an audit says the checks that turned, never one it could not run', () => {
-  const run = (day, a, b, more = {}) => ({ timestamp: `2026-04-0${day}T08:00:00.000Z`, pass: 1, total: 2, gates: [{ label: 'Clean CSS  (no leftovers)', pass: a }, { label: 'Sizes', pass: b, ...more }] });
-  assert.deepEqual(auditsPast([run(1, true, true), run(2, true, true), run(3, false, false, { planLimited: true }), run(4, true, false)]).map((e) => [e.at.slice(8, 10), e.items]), [
-    ['03', [{ name: 'Clean CSS', change: 'fails' }]], ['04', [{ name: 'Clean CSS', change: 'passes again' }, { name: 'Sizes', change: 'fails' }]]]);
-  assert.deepEqual(auditsPast(null), []);
-});
-
 test('a product says each version it took and each component the first time, and two that took one together are one', () => {
   const make = (p) => { const r = repoOf(p), pkg = (v) => ({ dependencies: { '@example/ds': v } });
     r.commit('2026-05-01', { 'package.json': pkg('^1.0.0'), 'src/page.html': '<div class="chip chip--on">a</div>\n<p>card</p>\n' });
@@ -68,4 +62,16 @@ test('a value a commit already says is not said again by the build that found it
   const found = { at: '1', source: 'code', kind: 'tokens', total: 2, items: [x, y] };
   assert.deepEqual(notSaidTwice([found], [{ kind: 'tokens', items: [x] }]), [{ ...found, total: 1, items: [y] }]);
   assert.deepEqual(notSaidTwice([found, { kind: 'fixed', items: ['a'] }], [{ kind: 'tokens', items: [x, y] }]), [{ kind: 'fixed', items: ['a'] }]);
+});
+
+test('the versions products took are one row a day, from the first to the last, each step kept', () => {
+  const versionDays = new Function(/ {2}function versionDays\(list\) \{[^]*?\n {2}\}/.exec(templateText())[0] + '\nreturn versionDays;')();
+  const at = (day, hour) => new Date(2026, 4, day, hour).toISOString();
+  const took = (names, day, hour, from, to) => ({ at: at(day, hour), source: 'products', kind: 'adopted', names, ...(from ? { from } : {}), to, by: 'Automation' });
+  const other = { at: at(2, 9), source: 'products', kind: 'using', name: 'Pier', items: ['chip'] };
+  const l = versionDays([took(['Harbour', 'Pier'], 3, 9, 'v1.2.0', 'v1.3.0'), took(['Harbour', 'Pier'], 1, 9, null, 'v1.0.0'), took(['Harbour'], 2, 0, 'v1.0.0', 'v1.1.0'), other, took(['Harbour'], 2, 23, 'v1.1.0', 'v1.2.0'), took(['Pier'], 2, 12, 'v1.0.0', 'v1.2.0')]);
+  const rows = l.filter((e) => e.kind === 'adopted').sort((a, b) => a.at.localeCompare(b.at));
+  assert.deepEqual(rows.map((e) => [e.names, e.from ?? null, e.to, e.at]), [[['Harbour', 'Pier'], null, 'v1.0.0', at(1, 9)], [['Harbour', 'Pier'], 'v1.0.0', 'v1.2.0', at(2, 23)], [['Harbour', 'Pier'], 'v1.2.0', 'v1.3.0', at(3, 9)]]);
+  assert.deepEqual(rows[1].steps.map((s) => [s.names, s.from, s.to]), [[['Harbour'], 'v1.0.0', 'v1.1.0'], [['Pier'], 'v1.0.0', 'v1.2.0'], [['Harbour'], 'v1.1.0', 'v1.2.0']], 'two ways there: each step names who took it');
+  assert.ok(l.includes(other), 'every other entry as it was');
 });

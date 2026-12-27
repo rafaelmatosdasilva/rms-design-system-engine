@@ -1,5 +1,5 @@
 // Activity shows each value that moved since the last build, before and after, under the side it moved on: a token in
-// Figma, the same in the code, a theme, a difference fixed.
+// Figma, the same in the code, a theme. What an audit finds, or no longer finds, is no row.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, readFileSync, writeFileSync } from 'node:fs';
@@ -10,7 +10,7 @@ import { budget, tempDir } from './helpers.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 
-test('in Chrome: a token, a theme and a difference fixed are rows of Activity, with the value before and after', { timeout: budget(300000) }, async (t) => {
+test('in Chrome: a token and a theme are rows of Activity, with the value before and after, and what an audit found is none', { timeout: budget(300000) }, async (t) => {
   const dir = tempDir('cc-activity-values-');
   cpSync(join(ENGINE, 'test', 'fixtures', 'harbor-ds'), dir, { recursive: true });
   const out = join(dir, '.design-system-engine-out'), varsPath = join(dir, 'figma', 'vars.snapshot.json'), brandsPath = join(dir, 'figma', 'figma-brands.snapshot.json'), cssPath = join(dir, 'styles', 'tokens.css');
@@ -24,7 +24,7 @@ test('in Chrome: a token, a theme and a difference fixed are rows of Activity, w
   const vars = JSON.parse(readFileSync(varsPath, 'utf8')); vars._updated = '2026-02-02T09:00:00.000Z'; vars.color.dark['text/default/color'] = '#fafafa'; writeFileSync(varsPath, JSON.stringify(vars));
   const css = readFileSync(cssPath, 'utf8'), at = /--hb-radius-control:\s*4px/; assert.match(css, at); writeFileSync(cssPath, css.replace(at, '--hb-radius-control: 9px'));
   theme('#dddddd'); audited('2026-02-03T10:00:00.000Z', []); build();
-  assert.deepEqual(read().log.map((e) => `${e.source} ${e.kind}`).sort(), ['audit fixed', 'code tokens', 'figma tokens', 'themes theme']);
+  assert.deepEqual(read().log.map((e) => `${e.source} ${e.kind}`).sort(), ['code tokens', 'figma tokens', 'themes theme']);
 
   const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
   const chromePath = findChrome({ playwright: true });
@@ -41,7 +41,7 @@ test('in Chrome: a token, a theme and a difference fixed are rows of Activity, w
     has('Figma', 'text/default/color', 'in Dark', '#e7edf3', '#fafafa');
     has('Code', '--hb-radius-control', '4px → 9px');
     has('Themes', 'The Coast theme', '#cccccc', '#dddddd');
-    has('Fixed', '1 difference from Figma fixed', 'badge');
+    assert.ok(!rows.some((r) => /Audit|Found|Fixed|Passed|Failed/.test(r)), JSON.stringify(rows));
     assert.deepEqual(errors, []);
     close();
   } finally { c.kill(); }

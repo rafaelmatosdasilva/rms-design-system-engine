@@ -3,12 +3,12 @@
   // two never say a different thing, and it shares its filters.
   // Where a change comes from, said the same in the table, the timeline and the panels: first the source, in the Source
   // filter's own word, then what was done ("Code · Updated"), so what a filter leaves always opens on its word.
-  var LOG_SOURCE = { code: 'Code', figma: 'Figma', intent: 'Intent layer', contracts: 'Contracts', docs: 'Documentation', decisions: 'Decisions', requests: 'Requests', audit: 'Audit', products: 'Products', themes: 'Themes' };
+  var LOG_SOURCE = { code: 'Code', figma: 'Figma', intent: 'Intent layer', contracts: 'Contracts', docs: 'Documentation', decisions: 'Decisions', requests: 'Requests', products: 'Products', themes: 'Themes' };
   // What each one brings, a line each, for the page's Info (38-about-a-page.js)
   var LOG_BRINGS = {
     code: 'Commits and releases', figma: 'Components, tokens and comments', intent: 'Your team\'s written pages', contracts: 'What agents read about each component',
     docs: 'Markdown pages kept with the code', decisions: 'What your team decided, and why', requests: 'What was asked of the system, and when it was built',
-    audit: 'Checks that fail or pass again, tasks found and differences fixed', products: 'Versions adopted and components first used', themes: 'Themes added, removed or changed'
+    products: 'Versions adopted or updated, and components first used', themes: 'Themes added, removed or changed'
   };
   var LOG_MARKS = {
     figma: '<path d="M8 1.75H5.9a2.08 2.08 0 0 0 0 4.17H8zM8 1.75h2.1a2.08 2.08 0 0 1 0 4.17H8zM8 5.92H5.9a2.08 2.08 0 0 0 0 4.16H8zM8 10.08H5.9A2.08 2.08 0 1 0 8 12.17z"/><circle cx="10.1" cy="8" r="2.08"/>',
@@ -18,12 +18,31 @@
     decisions: '<path d="M8 1.5v13"/><path d="M2.5 2.5h9l2 2-2 2h-9z"/><path d="M13.5 8.5h-9l-2 2 2 2h9z"/>',
     docs: '<path d="M8 4.25C6.5 3 4.5 2.75 2 3v9.5c2.5-.25 4.5 0 6 1.25 1.5-1.25 3.5-1.5 6-1.25V3c-2.5-.25-4.5 0-6 1.25z"/><path d="M8 4.25v9.5"/>',
     requests: '<path d="M8 1.5a4.75 4.75 0 0 0-2.75 8.6v1.65h5.5V10.1A4.75 4.75 0 0 0 8 1.5Z"/><path d="M5.75 14.25h4.5"/>',
-    audit: '<circle cx="8" cy="8" r="6.25"/><path d="m5.4 8.15 1.85 1.85 3.4-3.75"/>',
     products: '<path d="M2.5 3h11v2.5h-11z"/><path d="M3.25 5.5v7a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1v-7"/><path d="M6.5 8.25h3"/>',
     themes: '<circle cx="8" cy="8" r="6.25"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z"/>'
   };
   function logMark(k) { return '<svg class="tl-ic" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + LOG_MARKS[k] + '</svg>'; }
   function logTag(k) { return '<span class="cc-status tl-pt tl-pt--in tl-pt--' + k + '">' + logMark(k) + '<span class="tl-what">' + esc(LOG_SOURCE[k]) + '</span></span>'; }
+  // The versions the products took, a row a day as the reader's clock has it: from the one a product was on to the one it
+  // ended the day on, each step kept (the owner's, 27 December 2026). Products that went from the same
+  // version to the same one that day are one row.
+  function versionDays(list) {
+    var by = {}, days = {}, rest = [];
+    list.slice().sort(function (a, b) { return (Date.parse(a.at) || 0) - (Date.parse(b.at) || 0); }).forEach(function (b) {
+      if (b.kind !== 'adopted') { rest.push(b); return; }
+      var on = isNaN(Date.parse(b.at)) ? '' : new Date(b.at).toDateString();
+      (b.names || []).forEach(function (n) { var k = on + '|' + n; (by[k] = by[k] || { on: on, name: n, steps: [] }).steps.push(b); });
+    });
+    Object.keys(by).forEach(function (k) {
+      var o = by[k], last = o.steps[o.steps.length - 1], id = [o.on, o.steps[0].from || '', last.to].join('|'), day = days[id];
+      if (!day) rest.push(day = days[id] = { at: last.at, source: 'products', kind: 'adopted', names: [], from: o.steps[0].from, to: last.to, steps: [] });
+      day.names.push(o.name); if (last.at > day.at) day.at = last.at;
+      // Two that got there by other steps are still one row, each step then naming who took it.
+      o.steps.forEach(function (s) { var had = day.steps.filter(function (x) { return x.of === s; })[0]; if (had) had.names.push(o.name); else day.steps.push({ of: s, at: s.at, from: s.from, to: s.to, by: s.by, url: s.url, short: s.short, names: [o.name] }); });
+    });
+    Object.keys(days).forEach(function (id) { days[id].steps.sort(function (a, b) { return (Date.parse(a.at) || 0) - (Date.parse(b.at) || 0); }); });
+    return rest;
+  }
   // Whether a decision still holds: in force, in force with something to look at again, or replaced by a later one.
   function decState(key) {
     var d = DEC_ALL.filter(function (x) { return x.key === key; })[0]; if (!d) return null;
@@ -80,7 +99,7 @@
     });
     it.forEach(function (o) { if (o.rels) o.act = 'Released ' + o.rels[0].v; });
     // Several changes are said one way everywhere: how many, and of what (5 updates), or changes where they are not all the same
-    var NOUN = { Updated: 'updates', Released: 'releases', Adopted: 'adoptions', Found: 'findings', Fixed: 'fixes', Created: 'additions', Removed: 'removals', Commented: 'comments', Proposed: 'proposals', Built: 'builds', Passed: 'passes', Failed: 'failures' };
+    var NOUN = { Updated: 'updates', Released: 'releases', Adopted: 'adoptions', Created: 'additions', Removed: 'removals', Commented: 'comments', Proposed: 'proposals', Built: 'builds' };
     var times = function (o) { return o.rels ? o.rels.length : o.l.length; }, actOf = function (o) { return o.rels ? 'Released' : o.act; };
     var count = function (l) { var n = l.reduce(function (m, o) { return m + times(o); }, 0), k = actOf(l[0]); return n + ' ' + (l.every(function (o) { return actOf(o) === k; }) && NOUN[k] || 'changes'); };
     var sayIt = function (o) {

@@ -170,7 +170,7 @@ What every page shares:
 - **A panel says what it is.** A small label over its title names the kind of panel (Details, Edit value, Theme). When one panel opens over another, its back link names the one under it.
 - **Pages open in one piece.** A page shows once its menu is built and its fonts are in, so nothing appears, moves or disappears as it opens.
 - **The chosen one is outlined.** In a segmented control and in every dropdown list, the chosen item has an outline. The other items are quieter until you point at them. Choosing what is already chosen does nothing.
-- **Activity's timeline stays short.** Each component is a row and each source (Code, Figma, Audit) one line in it. Changes too close together to read are one mark that says how many, such as "Code · 76 updates", or "Code · 92 changes" when they are not all the same. Press it to open them under it, and again to close them.
+- **Activity's timeline stays short.** Each component is a row and each source (Code, Figma, Products) one line in it. Changes too close together to read are one mark that says how many, such as "Code · 76 updates", or "Code · 92 changes" when they are not all the same. Press it to open them under it, and again to close them.
 - **Sort it by name.** Press Affects to list the rows A to Z, then Z to A, then with the latest changed first again.
 - **Closer shows more.** Seen in days, every change has a mark of its own. The versions released on one day are always one mark.
 - **Changes in Figma say what to do.** In Activity, a change waiting to be made, or made but not as said, opens on what to do in Figma, with See in Figma.
@@ -249,7 +249,7 @@ At the top, the component's name and how a product imports it, with buttons to c
 | Products | The Products page's own view, limited to the products that use it or built their own version of it, which is named beside the product: its grid of pictures or its table, the same chips, and each product opening the same panel |
 | Prototypes | The prototypes from Figma built with it |
 | Requests | The Requests page's own table, filtered to what teams ask for that names this component, with the same chips, each row opening the same panel. Shown only when a request names it |
-| Activity | The Activity page's own table and timeline, filtered to the changes that affect this component: each code commit (its issues and release), each Figma change and comment, each intent layer commit, each contract change, each page written about it, each decision, the tasks an audit found on it and the first time a product used it, with who did it and when. The same columns, filters and sorting. Under it, when Figma was last read for it and code not committed yet |
+| Activity | The Activity page's own table and timeline, filtered to the changes that affect this component: each code commit (its issues and release), each Figma change and comment, each intent layer commit, each contract change, each page written about it, each decision and the first time a product used it, with who did it and when. The same columns, filters and sorting. Under it, when Figma was last read for it and code not committed yet |
 
 Each area has its own link (`#c-chip/accessibility`). The address also keeps what you set in the Playground (`#c-chip?Size=L&width=phone`), so a link opens that exact variant.
 
