@@ -96,6 +96,13 @@ test('on a smaller screen the title stands beside the menu button and stays, and
     await until(`${SEC}.querySelector('.pg-areas-scroll').matches('.cc-more-start')`, 'pressed, it slides the row on');
     assert.deepEqual(await arrows(), { back: true, on: true, more: true });
 
+    // Pressed just after a tab is chosen, the row stays where the arrow took it: what waits to centre that tab is dropped.
+    const waiting = await run(`(() => { const s = ${SEC}.querySelector('.pg-areas-scroll'), later = window.setTimeout, drop = window.clearTimeout, kept = new Map(); let n = -1;
+      window.setTimeout = (f, ms, ...a) => { if (ms !== 450) return later(f, ms, ...a); kept.set(n, f); return n--; }; window.clearTimeout = (id) => { if (!kept.delete(id)) drop(id); };
+      const tab = s.querySelector('[role="tab"]'); tab.click(); const chosen = kept.size; s.scrollLeft = 0; ${SEC}.querySelector('.pg-areas-more--on').click();
+      window.setTimeout = later; window.clearTimeout = drop; return { chosen, after: kept.size }; })()`);
+    assert.deepEqual(waiting, { chosen: 1, after: 0 });
+
     // Wider, each is on the line again.
     await go(900, '#tokens', `!document.documentElement.classList.contains('cc-top-more')`);
     assert.equal(await run(`document.querySelector('.cc-more-ctl').getClientRects().length`), 0, 'no More where there is room');
@@ -106,6 +113,10 @@ test('on a smaller screen the title stands beside the menu button and stays, and
     await go(1440, '#tokens', `!!document.documentElement.style.getPropertyValue('--cc-top-t')`);
     const middles = () => run(`(() => { const b = ${SEC}.querySelector('h2 .cc-menu-dd > button').getBoundingClientRect(), l = document.getElementById('cc-controlbar').getBoundingClientRect(); return Math.abs((b.top + b.bottom) / 2 - (l.top + l.bottom) / 2); })()`);
     assert.ok(await middles() <= 1, `one line: ${await middles()}px apart`);
+    // And a little way down, while the title is still stepping to its small size (the owner's, 27 December 2026: the
+    // downloads stood 8px under the theme).
+    for (const y of [20, 40, 80, 120]) { await run(`(async () => { window.scrollTo(0, ${y}); for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame); })()`); assert.ok(await middles() <= 1, `scrolled ${y}px: ${await middles()}px apart`); }
+    await run('window.scrollTo(0, 0)');
     for (const h of ['#components', '#tokens']) { await run(`location.hash = '${h}'`); await until(`${SEC}.id === '${h.slice(1)}'`, h); await run('new Promise((ok) => setTimeout(ok, 500))'); }
     assert.ok(await middles() <= 1, `and still, coming back: ${await middles()}px apart`);
   } finally { close(); browser.kill(); }

@@ -462,3 +462,24 @@ test('a script published twice is said once', async () => {
   writeFileSync(join(dir, 'src', 'map.js'), text); writeFileSync(join(dir, 'src', 'cdn', 'map.js'), text);
   assert.equal(staticA11y(dir).findings.filter((f) => f.kind === 'gesture').length, 1);
 });
+
+// One component on the page takes the focus as another is tried. No person is there to have moved it, so the check goes
+// on and keeps what it found. It once took that for a person at work and threw away all it had read of the component.
+test('a part of the page that takes the focus never costs another component its findings', { skip, timeout: budget(300000) }, async () => {
+  const dir = makeFixture({ 'p.html': page(`<main><div class="lookup"><button type="button">Look up</button><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="60" height="60"></div><div class="thief"><input aria-label="Code"></div></main>
+    <script>document.querySelector('.lookup button').addEventListener('focus', () => document.querySelector('.thief input').focus())</script>`) });
+  const result = await new Promise((done) => execFile(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--url', pathToFileURL(join(dir, 'p.html')).href, '--component', 'lookup,thief', '--json', '--no-axe'],
+    { cwd: dir, encoding: 'utf8', timeout: budget(240000), maxBuffer: 1 << 26, env: { ...process.env, CHROME_PATH: CHROME ?? '' } }, (e, out, err) => { const at = out.indexOf('{'); assert.ok(at > -1, out + err); done(JSON.parse(out.slice(at))); }));
+  assert.deepEqual(result.measured.instances, { '.lookup': { total: 1, checked: 1 }, '.thief': { total: 1, checked: 1 } });
+  assert.ok(result.issues.some((i) => /img/.test(JSON.stringify(i)) && /\.lookup/.test(JSON.stringify(i))), all(result.issues));
+});
+
+test('what a theme picker writes on the page as it is tried is taken back before another theme is read', { skip, timeout: budget(300000) }, async () => {
+  const css = ':root{--acme-color-background-default:#fff}.night{--acme-color-background-default:#eee}input{border:1px solid #333;background:#222;min-width:60px;min-height:48px}';
+  const picker = '<div class="picker"><label>Page colour <input type="text" class="pick"></label></div>';
+  const config = JSON.stringify({ figma: { modes: [{ name: 'Day', snapshotKey: 'day', cssSelector: 'root' }, { name: 'Night', snapshotKey: 'night', cssSelector: 'class:night' }] } });
+  const script = "<script>document.querySelector('.pick').addEventListener('input', () => document.documentElement.style.setProperty('--acme-color-background-default', '#000'))</script>";
+  const dir = makeFixture({ 'p.html': page(`<main id="dse-harness">${example('acme-picker', ['default', picker])}${example('acme-line', ['default', '<div class="line"><label>Name <input type="text"></label></div>'])}</main>${script}`, css), 'ds-config.json': config });
+  const issues = await run(dir, 'p.html');
+  assert.deepEqual(of(issues, 'boundary'), [], all(issues));
+});

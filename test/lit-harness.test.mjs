@@ -226,3 +226,28 @@ customElements.define('acme-tag', AcmeTag);`);
   const out = `${r.stdout}${r.stderr}`;
   assert.match(out, /2 of 2 Lit components drawn with the project's own Lit/, `the page draws the component and what it nests: ${out.slice(-700)}`);
 });
+
+// Asked for by name in a system only its code names, a component is found by the element it defines. It was looked for as
+// a class of its own name, which nobody writes, so the page that had drawn it was said to show nothing.
+test('one Web Component asked for by name is checked by the element it defines', { skip: READY, timeout: budget(300000) }, async () => {
+  const { mkdirSync } = await import('node:fs'), { execFile } = await import('node:child_process');
+  const dir = tempDir('wc-named-');
+  mkdirSync(join(dir, 'src', 'components'), { recursive: true });
+  symlinkSync(TOOLS, join(dir, 'node_modules'), 'dir');
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'acme-wc', private: true, type: 'module' }));
+  writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ name: 'Acme' }));
+  const part = (tag, cls) => `class ${cls} extends HTMLElement {
+  constructor() { super(); this.attachShadow({ mode: 'open' }); }
+  connectedCallback() { this.shadowRoot.innerHTML = '<button type="button" style="min-width:60px;min-height:48px">Go</button>'; }
+}
+customElements.define('${tag}', ${cls});`;
+  writeFileSync(join(dir, 'src', 'components', 'acme-key.js'), part('acme-key', 'AcmeKey'));
+  writeFileSync(join(dir, 'src', 'components', 'acme-pad.js'), part('acme-pad', 'AcmePad'));
+  const said = await new Promise((done) => execFile(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--component', 'acme-key', '--json', '--no-axe'],
+    { cwd: dir, encoding: 'utf8', timeout: budget(240000), maxBuffer: 1 << 26, env: { ...process.env, CHROME_PATH: CHROME } }, (e, o, err) => done(o + err)));
+  const at = said.indexOf('\n{');
+  assert.ok(at > -1, said.slice(0, 1500));
+  const result = JSON.parse(said.slice(at, said.lastIndexOf('}') + 1));
+  assert.equal(result.notChecked, undefined, JSON.stringify(result.notChecked));
+  assert.deepEqual(Object.keys(result.measured.instances), ['acme-key']);
+});
