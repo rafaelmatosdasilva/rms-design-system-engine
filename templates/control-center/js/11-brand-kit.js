@@ -77,7 +77,7 @@
     var bkBrand = function () {
       // The theme chosen in the page's switch, by name; the system's own name on its default one.
       var sel = document.getElementById('cc-brand-select');
-      return sel && sel.value && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : (DATA.title || 'Design system');
+      return sel && sel.value && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].dataset.full || sel.options[sel.selectedIndex].text : (DATA.title || 'Design system');
     };
     // The exploded view's leader lines, from each plane's far corner to its callout, drawn where both are now.
     var dpLeads = function (iso, moving) {   // moving: the layers mid-animation; the names follow, nothing is centred or kept
