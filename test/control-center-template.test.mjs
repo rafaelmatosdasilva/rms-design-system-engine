@@ -2419,3 +2419,16 @@ test('in the browser: a product panel opens with no script error, with a copy of
     await close();
   } finally { c.kill?.(); }
 });
+
+test('a component whose styles are in its own file uses every token its rules name, its own variables followed for it alone', async () => {
+  const { allComponentTokens, tokenUses } = await import('../lib/control-center-data.mjs');
+  const styles = { flag: ':host { color: var(--ink) } @media (min-width: 60rem) { .flag--xl { font-family: var(--display) } } .flag { --_pad: var(--space); padding: var(--_pad) } .flag { --flag-slot: var(--line) }', chip: '.chip { padding: var(--_pad) }' };
+  const comps = [{ name: 'flag', cls: 'flag' }, { name: 'chip', cls: null }], css = ':root { --display: var(--serif) }';
+  assert.deepEqual(allComponentTokens(css, 'flag', [], styles.flag).map((t) => t.var).sort(), ['--_pad', '--display', '--ink']);
+  const u = tokenUses(css, comps, styles);
+  assert.deepEqual([u['--display'].direct, u['--ink'].direct], [['flag'], ['flag']]);
+  assert.deepEqual([u['--serif'].via, u['--space'].via], [[{ name: 'flag', through: '--display' }], [{ name: 'flag', through: '--_pad' }]]);
+  assert.deepEqual(u['--line'].via, [{ name: 'flag', through: '--flag-slot' }], 'a variable it sets for its slot is a use');
+  assert.deepEqual(allComponentTokens('.flag { gap: var(--gap) }', 'flag', []).map((t) => t.var), ['--gap']);
+  assert.deepEqual(allComponentTokens(css, null), []);
+});
