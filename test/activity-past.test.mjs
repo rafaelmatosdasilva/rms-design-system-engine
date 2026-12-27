@@ -6,7 +6,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { tempDir } from './helpers.mjs';
-import { cssMoves, figmaPast, auditsPast, productsPast, writtenIn, notSaidTwice } from '../lib/activity-past.mjs';
+import { cssMoves, figmaPast, themesPast, auditsPast, productsPast, writtenIn, notSaidTwice } from '../lib/activity-past.mjs';
 
 const repoOf = (prefix) => {
   const dir = tempDir(prefix);
@@ -68,4 +68,26 @@ test('a value a commit already says is not said again by the build that found it
   const found = { at: '1', source: 'code', kind: 'tokens', total: 2, items: [x, y] };
   assert.deepEqual(notSaidTwice([found], [{ kind: 'tokens', items: [x] }]), [{ ...found, total: 1, items: [y] }]);
   assert.deepEqual(notSaidTwice([found, { kind: 'fixed', items: ['a'] }], [{ kind: 'tokens', items: [x, y] }]), [{ kind: 'fixed', items: ['a'] }]);
+});
+
+test('a theme kept as a stylesheet is said by the commits of its file, with who made each and its brand', () => {
+  const { dir, commit } = repoOf('activity-past-themes-'), sheet = (v, above = '') => `${above ? `/* extends: ${above} */\n` : ''}:root {\n  --ink: ${v};\n}\n`;
+  const modes = [{ name: 'Light', snapshotKey: 'light', cssSelector: 'root' }];
+  commit('2026-06-01', { 'src/theme.css': ':root {\n  --ink: #111111;\n}\n' });
+  commit('2026-06-02', { 'Harbor.css': sheet('#5b3df5') }, 'Wombat');
+  commit('2026-06-03', { 'Summer.css': sheet('#c2410c', 'harbor') }, 'Wombat');
+  commit('2026-06-04', { 'Summer.css': sheet('#d9480f', 'harbor') }, 'Numbat');
+  spawnSync('git', ['mv', 'Summer.css', 'Warm.css'], { cwd: dir }); commit('2026-06-05', {}, 'Numbat');
+  spawnSync('git', ['rm', '-q', 'Warm.css'], { cwd: dir }); commit('2026-06-06', {}, 'Wombat');
+  const l = themesPast(dir, { files: ['Harbor.css', 'Warm.css'], system: ['src/theme.css'], modes });
+  assert.deepEqual(l.filter((e) => e.name !== 'Harbor').map((e) => [e.at.slice(8, 10), e.name, e.brand?.name, e.change ?? 'values', e.from ?? null, e.by, e.items?.map((x) => `${x.name} ${x.from} ${x.to}`)]), [
+    ['03', 'Summer', 'Harbor', 'added', null, 'Done by Wombat', ['--ink #5b3df5 #c2410c']],
+    ['04', 'Summer', 'Harbor', 'values', null, 'Done by Numbat', ['--ink #c2410c #d9480f']],
+    ['05', 'Warm', 'Harbor', 'renamed', 'Summer', 'Done by Numbat', undefined],
+    ['06', 'Warm', 'Harbor', 'removed', null, 'Done by Wombat', undefined]]);
+  assert.deepEqual(l.find((e) => e.name === 'Harbor').items.map((x) => [x.from, x.to]), [['#111111', '#5b3df5']], 'before it was made, the system\'s own value');
+  // What the build that found it says too is said once, by the commit.
+  const whole = { at: '2026-06-07T00:00:00.000Z', source: 'themes', kind: 'theme', key: 'warm', name: 'Warm', change: 'removed', total: 1 };
+  assert.deepEqual(notSaidTwice([whole, { ...whole, key: 'other', name: 'Other' }], l).map((e) => e.name), ['Other']);
+  assert.deepEqual(themesPast(tempDir('activity-past-none-'), { files: ['a.css'], modes }), [], 'no git, nothing said');
 });
