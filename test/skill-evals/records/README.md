@@ -412,5 +412,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `2026-12-25-figma-console-mcp-is-found` | The 26 guide tasks on Haiku (engine 98f23a25) | "Figma Console MCP is found where Gemini CLI keeps it" |
 | `2026-12-27-the-config-reference-says-how` | The 26 guide tasks on Haiku (engine 31a1faf6) | "Declaring which themes belong to which brand" |
 | `2026-12-27-activity-lists-changes-only` | The 26 guide tasks on Haiku (engine 35a1e694) | "Activity lists only what someone changed or decided" |
+| `2026-12-27-activity-one-documentation-source` | The 26 guide tasks on Haiku (engine 452721e9) | "Activity's Documentation is one source" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.

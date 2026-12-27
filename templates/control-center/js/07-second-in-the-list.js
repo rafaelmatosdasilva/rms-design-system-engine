@@ -2303,7 +2303,7 @@
     // key: the panel the row opens where it has one (a change made in Figma), nothing where the row is the whole of it.
     // did: what was done, for the Action column and the timeline: { act, said (one line, html), more (its details), place
     // (where it was saved), tokens (it changed tokens), toks (their names) }.
-    var add = function (at, chip, type, what, bys, affects, tickets, group, release, names, key, did) { did = did || {}; (bys || []).forEach(learn); ROWS.push({ theme: did.theme || null, lane: did.lane || '', act: did.act || 'Updated', said: did.said || '', more: did.more || '', place: did.place || '', tokens: !!did.tokens || !!(did.toks || []).length, toks: did.toks || [], tokSet: (did.toks || []).reduce(function (o, n) { o[n] = 1; return o; }, Object.create(null)), at: String(at || ''), chip: chip, type: type, what: what, bys: bys || [], affects: affects, tickets: tickets || [], group: group || null, release: release || null, names: names || [], key: key || null }); };
+    var add = function (at, chip, type, what, bys, affects, tickets, group, release, names, key, did) { did = did || {}; (bys || []).forEach(learn); ROWS.push({ theme: did.theme || null, lane: did.lane || '', act: did.act || 'Updated', part: did.part || '', said: did.said || '', more: did.more || '', place: did.place || '', tokens: !!did.tokens || !!(did.toks || []).length, toks: did.toks || [], tokSet: (did.toks || []).reduce(function (o, n) { o[n] = 1; return o; }, Object.create(null)), at: String(at || ''), chip: chip, type: type, what: what, bys: bys || [], affects: affects, tickets: tickets || [], group: group || null, release: release || null, names: names || [], key: key || null }); };
     // The code: each commit, the issues it names (each linked, with how many commits it has when more than one), what it
     // says, and the release it shipped in, once it has shipped.
     var ticketsOf = function (r) { return r.tickets || (r.ticket ? [{ ticket: r.ticket, ticketUrl: r.ticketUrl }] : []); };
@@ -2343,7 +2343,7 @@
       [['intent', 'Intent layer'], ['docs', 'Documentation']].forEach(function (k) {
         var w = r[k[0]]; if (!w) return;
         var pages = line(quiet(plural(w.pages.length, 'page', 'pages') + ' written: ') + pillList(w.pages));
-        add(r.date, k[0], k[1], (r.wroteOnly ? ticketLine(r) : '') + line(commitLine(noWho(r))) + pages, [r.by], w.components.length ? pillsHTML(w.components) : quiet('The whole system'), r.wroteOnly ? ticketsOf(r).map(function (t) { return t.ticket; }) : null, null, releaseOf(g, r), w.components, null, { said: esc(r.subject || ''), more: pages, place: line(quiet('Commit ') + shaLink(r.url, r.short || String(r.sha || '').slice(0, 7))) });
+        add(r.date, 'docs', k[1], (r.wroteOnly ? ticketLine(r) : '') + line(commitLine(noWho(r))) + pages, [r.by], w.components.length ? pillsHTML(w.components) : quiet('The whole system'), r.wroteOnly ? ticketsOf(r).map(function (t) { return t.ticket; }) : null, null, releaseOf(g, r), w.components, null, { part: k[0] === 'docs' ? 'page' : 'intent', said: esc(r.subject || ''), more: pages, place: line(quiet('Commit ') + shaLink(r.url, r.short || String(r.sha || '').slice(0, 7))) });
       });
     }); });
     // Figma: what each read changed in each component, a row each; the components read for the first time, one row.
@@ -2431,9 +2431,9 @@
       })() : null;
       var toks = toksOf({ names: x.pages.filter(function (p) { return /^--/.test(p); }) });   // a token's page is named as the token
       // Where it was committed leads, when there is a commit (the owner's, 1 December 2026).
-      add(x.at, 'intent', 'Intent layer', (x.commits.length ? line(quiet('Committed in ') + x.commits.map(function (c) { return shaLink(c.url, c.to.slice(0, 8)); }).join(', ')) : '') +
+      add(x.at, 'docs', 'Intent layer', (x.commits.length ? line(quiet('Committed in ') + x.commits.map(function (c) { return shaLink(c.url, c.to.slice(0, 8)); }).join(', ')) : '') +
         (x.says ? line(esc(x.says)) : '') + (split != null ? split : (x.says && saysCount ? '' : line(x.says ? quiet(esc(count)) : esc(count))) + (others.length ? line(quiet('Also changed: ') + pagesSaid(others)) : '')), [x.by], [x.components.length ? pillsHTML(x.components, 'documentation') : '', tokPills(toks)].filter(Boolean).join(' ') || quiet('The whole system'), null, null, null, x.components, null,
-        { act: x.added && x.pages.length && x.pages.every(function (p) { return x.added.indexOf(p) >= 0; }) ? 'Created' : 'Updated', said: esc(x.says || capital(count)), more: split != null ? split : others.length ? line(quiet('Also changed: ') + pagesSaid(others)) : '', place: x.commits.length ? line(quiet('Committed in ') + x.commits.map(function (c) { return shaLink(c.url, c.to.slice(0, 8)); }).join(', ')) : '', toks: toks });
+        { part: 'intent', act: x.added && x.pages.length && x.pages.every(function (p) { return x.added.indexOf(p) >= 0; }) ? 'Created' : 'Updated', said: esc(x.says || capital(count)), more: split != null ? split : others.length ? line(quiet('Also changed: ') + pagesSaid(others)) : '', place: x.commits.length ? line(quiet('Committed in ') + x.commits.map(function (c) { return shaLink(c.url, c.to.slice(0, 8)); }).join(', ')) : '', toks: toks });
     });
     // The decisions: what was decided, ruled out and why, and what it is about.
     order.forEach(function (g) { (g.decisions || []).forEach(function (d) {
@@ -2469,8 +2469,8 @@
         var whatHTML = function (w) { var m = /^(\S+)\s+(\S+)$/.exec(String(w || '')); return m ? esc(capital(m[1])) + ' ' + pill(m[2]) : esc(capital(w)); };
         var items = (c.items || []).map(function (x) { return line(whatHTML(x.what) + esc(' ' + x.change + (x.detail ? ': ' + x.detail : '')) + (x.breaking ? ' <span class="pg-missing">' + esc('Breaks a product') + '</span>' : '')); }).join('');
         var known = c.kind === 'component' && COMPONENTS.some(function (x) { return x.name === c.name; });
-        add(b.at, 'contracts', 'Contract', (items || line('<strong>' + esc(head) + '</strong>')) + (c.change === 'removed' && c.kind === 'component' ? line('<span class="pg-missing">' + esc('Breaks a product that uses it') + '</span>') : ''),
-          b.by ? ['Done by ' + b.by] : b.run ? ['Done by the ' + b.run] : [], known ? pillsHTML([c.name]) : esc(kind + c.name), null, 'contracts:' + b.at, null, known ? [c.name] : [], null, { act: c.change === 'added' ? 'Created' : c.change === 'removed' ? 'Removed' : 'Updated', said: esc(head) + ((c.items || []).length > 1 ? esc(', ' + c.items.length + ' changes') : ''), more: items + (c.change === 'removed' && c.kind === 'component' ? line('<span class="pg-missing">' + esc('Breaks a product that uses it') + '</span>') : '') });
+        add(b.at, 'docs', 'Contract', (items || line('<strong>' + esc(head) + '</strong>')) + (c.change === 'removed' && c.kind === 'component' ? line('<span class="pg-missing">' + esc('Breaks a product that uses it') + '</span>') : ''),
+          b.by ? ['Done by ' + b.by] : b.run ? ['Done by the ' + b.run] : [], known ? pillsHTML([c.name]) : esc(kind + c.name), null, 'contracts:' + b.at, null, known ? [c.name] : [], null, { part: 'contract', act: c.change === 'added' ? 'Created' : c.change === 'removed' ? 'Removed' : 'Updated', said: esc(head) + ((c.items || []).length > 1 ? esc(', ' + c.items.length + ' changes') : ''), more: items + (c.change === 'removed' && c.kind === 'component' ? line('<span class="pg-missing">' + esc('Breaks a product that uses it') + '</span>') : '') });
       });
     });
     // What moved from one build to the next, with its value before and after (value-history.mjs): the tokens, in Figma or
@@ -2513,21 +2513,21 @@
     // A change asked for in Figma and made: the day Figma was read again and showed it.
     FCH.forEach(function (x) { if (x.status === 'made' && x.readAt) add(x.readAt, 'figma', 'Figma', line('<strong>' + esc('Made as asked') + '</strong>') + line(esc(x.asked || x.steps[0] || x.component)), fcWho(x), pillsHTML([x.component], 'history'), null, null, null, [x.component], null, { act: 'Made', said: esc('Made as asked: ' + (x.asked || x.steps[0] || x.component)) }); });
     // What merging a Figma branch would change, said before it merges (--figma-branch): one row a contract, under
-    // Contracts, the branch named; nothing has changed yet, so no one is said to have done it.
+    // Documentation, the branch named; nothing has changed yet, so no one is said to have done it.
     (function (fb) {
       if (!fb || !fb.changes) return;
       var branch = fb.name ? 'the Figma branch ' + fb.name : 'a Figma branch';
-      if (!fb.changes.length) { add(fb.at, 'contracts', 'Contract', line('<strong>' + esc('Merging ' + branch + ' changes no contract') + '</strong>'), [], esc('Every component'), null, 'figma-branch:' + fb.at, null, [], null, { act: 'Proposed', said: esc('Merging ' + branch + ' changes no contract') }); return; }
+      if (!fb.changes.length) { add(fb.at, 'docs', 'Contract', line('<strong>' + esc('Merging ' + branch + ' changes no contract') + '</strong>'), [], esc('Every component'), null, 'figma-branch:' + fb.at, null, [], null, { part: 'contract', act: 'Proposed', said: esc('Merging ' + branch + ' changes no contract') }); return; }
       fb.changes.forEach(function (c) {
         var head = c.change === 'added' ? 'Would add this contract' : c.change === 'removed' ? 'Would remove this contract' : 'Would change this contract';
         var whatHTML = function (w) { var m = /^(\S+)\s+(\S+)$/.exec(String(w || '')); return m ? esc(capital(m[1])) + ' ' + pill(m[2]) : esc(capital(w)); };
         var items = (c.items || []).map(function (x) { return line(whatHTML(x.what) + esc(' ' + x.change + (x.detail ? ': ' + x.detail : '')) + (x.breaking ? ' <span class="pg-missing">' + esc('Breaks a product') + '</span>' : '')); }).join('');
         var by = (c.usedBy || []).map(function (u) { return u.name; }).filter(Boolean);
         var known = COMPONENTS.some(function (x) { return x.name === c.name; });
-        add(fb.at, 'contracts', 'Contract', line('<strong>' + esc(head) + '</strong> ' + esc('if ' + branch + ' merges')) + items +
+        add(fb.at, 'docs', 'Contract', line('<strong>' + esc(head) + '</strong> ' + esc('if ' + branch + ' merges')) + items +
           (c.change === 'removed' ? line('<span class="pg-missing">' + esc('Breaks a product that uses it') + '</span>') : '') +
           (by.length ? line(quiet(esc('Used by ' + by.join(', ')))) : ''),
-          [], known ? pillsHTML([c.name]) : esc(c.name), null, 'figma-branch:' + fb.at, null, known ? [c.name] : [], null, { act: 'Proposed', said: esc(head + ' if ' + branch + ' merges'), more: items + (c.change === 'removed' ? line('<span class="pg-missing">' + esc('Breaks a product that uses it') + '</span>') : '') + (by.length ? line(quiet(esc('Used by ' + by.join(', ')))) : '') });
+          [], known ? pillsHTML([c.name]) : esc(c.name), null, 'figma-branch:' + fb.at, null, known ? [c.name] : [], null, { part: 'contract', act: 'Proposed', said: esc(head + ' if ' + branch + ' merges'), more: items + (c.change === 'removed' ? line('<span class="pg-missing">' + esc('Breaks a product that uses it') + '</span>') : '') + (by.length ? line(quiet(esc('Used by ' + by.join(', ')))) : '') });
       });
     })(DATA.figmaBranchChanges);
     var stamp = function (s) { var t = Date.parse(s); return isNaN(t) ? 0 : t; };
@@ -2543,7 +2543,7 @@
     // names where a thing comes from (Code, Figma, Intent layer, Decisions, the chips above), never Type, which names a
     // kind of task. What kind of decision or note a row is (a Lesson, a Comment) leads its What.
     var sourceOf = function (x) { return LOG_SOURCE[x.chip] || x.type; };
-    var LOG_SORT = { 'Date': function (x) { return stamp(x.at); }, 'Source': function (x) { return sourceOf(x); }, 'Action': function (x) { return x.act; }, 'Author': function (x) { return (x.bys || []).join(' '); } };
+    var LOG_SORT = { 'Date': function (x) { return stamp(x.at); }, 'Source': function (x) { return sourceOf(x); }, 'Action': function (x) { return logAct(x); }, 'Author': function (x) { return (x.bys || []).join(' '); } };
     var logHead = ['Date', 'Source', 'Action', 'Affects', 'Author'].map(function (name) {
       return LOG_SORT[name] ? '<th scope="col" data-sort="' + esc(name) + '" aria-sort="' + (name === 'Date' ? 'descending' : 'none') + '"><button type="button" class="cc-mx-sort">' + esc(name) + MX_TRI + '</button></th>'
         : '<th scope="col">' + esc(name) + '</th>';
@@ -2551,8 +2551,8 @@
     var sameWho = {};
     ROWS.forEach(function (x) { if (!x.group) return; var who = (x.bys || []).join('\n'); if (!(x.group in sameWho)) sameWho[x.group] = who; else if (sameWho[x.group] !== who) sameWho[x.group] = false; });
     // What was done, the same way: said once for a moment that did one thing, on each row for one that did several.
-    var sameAct = {}, actCell = function (x) { return '<td class="cc-log-act">' + line(esc(x.act)) + '</td>'; };
-    ROWS.forEach(function (x) { if (x.group) sameAct[x.group] = x.group in sameAct ? sameAct[x.group] === x.act && x.act : x.act; });
+    var sameAct = {}, actCell = function (x) { return '<td class="cc-log-act">' + line(esc(logAct(x))) + '</td>'; };
+    ROWS.forEach(function (x) { if (x.group) sameAct[x.group] = x.group in sameAct ? sameAct[x.group] === logAct(x) && logAct(x) : logAct(x); });
     Object.keys(sameWho).forEach(function (k) { if (sameWho[k] !== false) sameWho[k] = true; });
     box.innerHTML = '<p class="pg-par-sum cc-log-only-bar" hidden></p><div class="pg-par-card"><div class="pg-par-scroll"><table class="pg-par-table cc-log"><thead><tr>' + logHead + '</tr></thead><tbody>' +
       ROWS.map(function (x, i) {
@@ -2564,7 +2564,7 @@
         var col = function (k) { return lead ? '' : ' data-col="' + k + '"'; };   // a row under shared cells names its columns
         var shared = function (cell) { return cell.replace(/^<td class="([^"]+)">([\s\S]*)<\/td>$/, '<td class="$1"' + span + '><div class="cc-log-stick">$2</div></td>'); };
         return '<tr data-chip="' + x.chip + '"' + (x.theme ? ' data-in="' + esc(x.theme) + '"' : '') + ((x.names || []).length ? ' data-aff="' + esc('|' + x.names.join('|') + '|') + '"' : '') + (lead ? ' data-log-row="' + i + '"' : '') + (x.tickets.length ? ' data-tickets="' + esc(' ' + x.tickets.join(' ') + ' ') + '"' : '') + ' data-log-n="' + i + '"' + (x.tokens ? ' data-tokens' : '') + (x.group ? ' data-group="' + esc(x.group) + '"' : '') + (x.key ? ' data-fc="' + esc(x.key) + '"' : '') + ' tabindex="0"' + (lead ? ' class="cc-row-open"' : ' class="cc-log-more cc-row-open" data-cols') + '>' +
-          (lead ? shared(dateCell(x.at, x.release)) + shared('<td class="cc-log-type">' + logTag(x.chip) + '</td>') + (sameAct[x.group] === false ? actCell(x) : shared(actCell(x))) : sameAct[x.group] === false ? actCell(x).replace('<td', '<td' + col(2)) : '') + '<td class="cc-log-aff' + (/^(<p[^>]*>)?<(a|button)\b|^<span class="cc-il-codes"/.test(x.affects) ? '' : ' cc-log-words') + '"' + col(3) + '>' + (lead ? '<div class="tl-both">' + logTag(x.chip) + '<span>' + esc(x.act) + '</span></div>' : '') + x.affects + '</td>' + (sameWho[x.group] === false ? whoCell(x.bys).replace('<td', '<td' + col(4)) : lead ? shared(whoCell(x.bys)) : '') + '<td class="tl-go"' + col(5) + '><span class="cc-cell-acts"><span class="cc-btn cc-btn--icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></span></td></tr>';
+          (lead ? shared(dateCell(x.at, x.release)) + shared('<td class="cc-log-type">' + logTag(x.chip) + '</td>') + (sameAct[x.group] === false ? actCell(x) : shared(actCell(x))) : sameAct[x.group] === false ? actCell(x).replace('<td', '<td' + col(2)) : '') + '<td class="cc-log-aff' + (/^(<p[^>]*>)?<(a|button)\b|^<span class="cc-il-codes"/.test(x.affects) ? '' : ' cc-log-words') + '"' + col(3) + '>' + (lead ? '<div class="tl-both">' + logTag(x.chip) + '<span>' + esc(logAct(x)) + '</span></div>' : '') + x.affects + '</td>' + (sameWho[x.group] === false ? whoCell(x.bys).replace('<td', '<td' + col(4)) : lead ? shared(whoCell(x.bys)) : '') + '<td class="tl-go"' + col(5) + '><span class="cc-cell-acts"><span class="cc-btn cc-btn--icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></span></td></tr>';
       }).join('') + '</tbody></table></div></div>';
     // The table itself, held now: everything below works from this table.
     var logHeadEl = box.querySelector('table.cc-log > thead'), logTable = logHeadEl.parentNode;

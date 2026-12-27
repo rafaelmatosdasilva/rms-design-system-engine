@@ -2168,7 +2168,7 @@ test('History: a row per change, newest first, whatever its type: a commit to th
     ['figma', 'Figma', 'Saved in 9878c3f showLabel added labelContent added'],
     ['figma', 'Figma', 'Saved in 9878c3f tileSlot added'],
     ['figma', 'Figma', 'Saved in 9878c3f Read for the first time'],
-    ['intent', 'Intent layer', 'Committed in eea0cd0e Drafts reviewed 1 page changed Also changed: 1 page Saving'],
+    ['docs', 'Intent layer', 'Committed in eea0cd0e Drafts reviewed 1 page changed Also changed: 1 page Saving'],
     ['decisions', 'Decision', 'No large tile'],
     ['code', 'Code', '#11 · 2 commits REV-1 the tile'],
   ], 'newest first, whatever the type: an issue a count of its commits; a read of Figma a row a component it changed, the new ones named once');
@@ -2312,11 +2312,11 @@ test('History says the other pages a change touched on one line, in counts by ki
   assert.match(src, /line\(whatHTML\(x\.what\)/);
 });
 
-test('History: a contract change is done by the person who ran the build, under Contracts, as every row names a person', () => {
+test('History: a contract change is done by the person who ran the build, under Documentation, as every row names a person', () => {
   const src = readFileSync(new URL('../templates/control-center/js/07-second-in-the-list.js', import.meta.url), 'utf8');
   assert.match(src, /b\.by \? \['Done by ' \+ b\.by\] : b\.run \? \['Done by the ' \+ b\.run\] : \[\], known/, 'the person, never the engine');
   assert.doesNotMatch(src, /Done by the engine/);
-  assert.match(templateText(), /var LOG_SOURCE = \{[^\n]*contracts: 'Contracts'/, 'its source as its filter says it');
+  assert.match(templateText(), /var LOG_SOURCE = \{[^\n]*docs: 'Documentation'/, 'its source as its filter says it');
 });
 
 // A smaller screen changes nothing on a wider one (the owner's, 29 November 2026): every rule of the small-screen

@@ -76,26 +76,28 @@
 .tl-pt--in { font-family: var(--cc-font-text); font-weight: var(--cc-text-weight); font-size: var(--cc-s); line-height: var(--cc-line-m); }
 .tl-pt--new, .tl-pt--new:hover { background: var(--cc-text); }
 .tl-ic { width: 16px; height: 16px; }
-/* A colour a source, the control center's own and one purple for Figma, always with its mark and words. No outline: the colour is the
+/* A colour a source, always with its mark and words (the owner's, 27 December 2026): Figma purple, the code green, Documentation orange, Requests
+   yellow, Decisions blue, Products pink, and Themes grey, as any source with none of its own. No outline: the colour is the
    background, light where something changed, strong where it was created or released */
-.tl-pt { border: 0; line-height: var(--cc-space-xxl); padding: 0 calc(var(--cc-space-s) + var(--cc-space-xxs)) 0 var(--cc-space-s); background: var(--cc-tl-ground); --cc-tl-bg: color-mix(in srgb, var(--cc-tl-k) 20%, transparent); --cc-tl-ground: linear-gradient(var(--cc-tl-bg), var(--cc-tl-bg)), var(--cc-bg); }
+.tl-pt, .tl-src { --cc-tl-k: var(--cc-status-grey); }
+.tl-pt { border: 0; line-height: var(--cc-space-xxl); padding: 0 calc(var(--cc-space-s) + var(--cc-space-xxs)) 0 var(--cc-space-s); background: var(--cc-tl-ground); --cc-tl-bg: light-dark(color-mix(in srgb, var(--cc-tl-k) 20%, transparent), color-mix(in srgb, var(--cc-tl-k) 32%, transparent)); --cc-tl-ground: linear-gradient(var(--cc-tl-bg), var(--cc-tl-bg)), var(--cc-bg); }
 .tl-pt--figma { --cc-tl-k: light-dark(#5121c8, #9258fb); }
 .tl-pt--code { --cc-tl-k: var(--cc-positive); }
-.tl-pt--contracts { --cc-tl-k: var(--cc-danger); }
-.tl-pt--intent { --cc-tl-k: var(--cc-status-grey); }
-.tl-pt--decisions, .tl-pt--requests { --cc-tl-k: var(--cc-warning); }
-.tl-pt--docs, .tl-pt--themes { --cc-tl-k: var(--cc-status-grey); }
-.tl-pt--products { --cc-tl-k: var(--cc-positive); }
+.tl-pt--docs { --cc-tl-k: light-dark(#d9570a, #f0803c); }
+.tl-pt--requests { --cc-tl-k: light-dark(#d9b100, #e3c22f); }
+.tl-pt--decisions { --cc-tl-k: light-dark(#0b6bcb, #4c9dff); }
+.tl-pt--products { --cc-tl-k: light-dark(#d6247f, #f56bb0); }
 .tl-pt .tl-ic, .tl-src .tl-ic { color: color-mix(in srgb, var(--cc-tl-k) 75%, var(--cc-text)); }
+.tl-pt--requests .tl-ic { color: color-mix(in srgb, var(--cc-tl-k) 50%, var(--cc-text)); }   /* yellow is the lightest of them: its mark darker, to be seen on its own ground */
 .tl-pt--new:not(#cc-none), .tl-pt--new:not(#cc-none):hover { color: var(--cc-text) !important; background: var(--cc-tl-ground); --cc-tl-bg: color-mix(in srgb, var(--cc-tl-k) 52%, transparent); }
 .tl-pt--new .tl-ic { color: inherit; }
-.tl-pt:not(.tl-pt--new):not(.tl-pt--in):hover { background: var(--cc-tl-ground); --cc-tl-bg: color-mix(in srgb, var(--cc-tl-k) 34%, transparent); }
+.tl-pt:not(.tl-pt--new):not(.tl-pt--in):hover { background: var(--cc-tl-ground); --cc-tl-bg: light-dark(color-mix(in srgb, var(--cc-tl-k) 34%, transparent), color-mix(in srgb, var(--cc-tl-k) 42%, transparent)); }
 /* The lines run the page's whole width, as the filters' own does */
 .tl-chart { border-top: 0; }
 .tl-head, .tl-row { margin-inline: calc(-1 * var(--cc-main-pad, 0px)); padding-inline: var(--cc-main-pad, 0px); }
-.tl-pt--intent, .tl-pt--docs, .tl-pt--themes { --cc-tl-bg: color-mix(in srgb, var(--cc-tl-k) 28%, transparent); }
-.tl-src { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: var(--cc-radius-s); --cc-tl-tint: color-mix(in srgb, var(--cc-tl-k) 20%, transparent); background: var(--cc-tl-tint); }
-.tl-src.tl-pt--intent, .tl-src.tl-pt--docs, .tl-src.tl-pt--themes { --cc-tl-tint: color-mix(in srgb, var(--cc-tl-k) 28%, transparent); background: var(--cc-tl-tint); }
+.tl-pt--themes:not(.tl-pt--new) { --cc-tl-bg: color-mix(in srgb, var(--cc-tl-k) 28%, transparent); }
+.tl-src { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: var(--cc-radius-s); --cc-tl-tint: light-dark(color-mix(in srgb, var(--cc-tl-k) 20%, transparent), color-mix(in srgb, var(--cc-tl-k) 32%, transparent)); background: var(--cc-tl-tint); }
+.tl-src.tl-pt--themes:not(.tl-src--new) { --cc-tl-tint: color-mix(in srgb, var(--cc-tl-k) 28%, transparent); background: var(--cc-tl-tint); }
 .cc-dd-option:has(> .tl-src) { gap: calc(var(--cc-space-s) + var(--cc-space-xxs)); }
 .cc-dd-option > .tl-src + span { margin-right: auto; }
 /* Nothing between the filters and the timeline: its head sits on their line */
@@ -179,7 +181,7 @@
 .tl-chart > .tl-foot { padding-top: calc(var(--cc-space-xs) + var(--cc-space-xxs)); }
 .tl-to { color: var(--cc-muted); }
 .tl-ref.cc-status:not(#cc-none):not(#cc-none-2) { cursor: pointer; }
-.tl-ref.cc-status:not(#cc-none):not(#cc-none-2):hover { --cc-tl-bg: color-mix(in srgb, var(--cc-tl-k) 34%, transparent); }
+.tl-ref.cc-status:not(#cc-none):not(#cc-none-2):hover { --cc-tl-bg: light-dark(color-mix(in srgb, var(--cc-tl-k) 34%, transparent), color-mix(in srgb, var(--cc-tl-k) 42%, transparent)); }
 /* A panel headed by the tag that opened it */
 #cc-tl-panel .cc-panel-head h2:where(:not(.pg-preview *, .pg-frame *)):has(> .tl-src--head) { display: flex; align-items: center; gap: var(--cc-space-m); }
 .tl-src--head { width: 40px; height: 40px; flex: none; }

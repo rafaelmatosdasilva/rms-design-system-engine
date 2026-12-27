@@ -802,7 +802,7 @@ What the engine's template shows (`control-center-data.mjs` decides it):
   layer (what it says, what it Added apart from what it Changed, each a line of pages counted by kind, component pages, other pages named while
   five or fewer and token pages, every name behind Show all; its commit; a merge or a commit that changed no file is left out; a change the engine
   sent in parts, "… (part 2 of 3)", is one row with each commit named), a row per decision (Decision, Lesson, Rule or Sign-off: what was ruled out, why) with the page it
-  is about. **Documentation:** the Markdown pages a commit wrote outside the intent layer (one that wrote only pages is no Code row). **Products:** the versions taken, one
+  is about. **Documentation:** the intent layer's commits, the Markdown pages a commit wrote outside it (one that wrote only pages is no Code row) and the contracts, each row's Action saying which (`Intent layer updated`, `Page updated`, `Contract updated`). **Products:** the versions taken, one
   row a day with each step in its panel (Adopted the first time, Updated after it), a component used for the first time. What an audit finds is never a row. **Requests:** one made, one
   built. **Themes:** one added or removed, a value changed. What a build finds moved is kept in `values-history.json` (`value-history.mjs`), and what was there before is read back
   (`activity-past.mjs`): up to 2,000 commits, the last 100 Figma reads in git, each product's own git beside the system. Contracts, themes and requests
@@ -813,7 +813,7 @@ What the engine's template shows (`control-center-data.mjs` decides it):
   where nobody made the change (a first read). **Affects** names the components and the tokens, five, then "N more"; its filter is Both, Components or
   Tokens, each searched by name, a token by its name in the code or in Figma. The page's **Info** lists every source, one with no rows as "Nothing yet". An issue more
   than one commit names says how many ("· 3 commits"), and a click shows those alone. Chips (All, then each source that
-  has rows) filter it, each with its own address (`#history?show=decisions`). **Contracts** (`contract-history.mjs`): what
+  has rows) filter it, each with its own address (`#history?show=decisions`, and the old `intent` and `contracts` open Documentation). **Contracts** (`contract-history.mjs`): what
   changed in the contracts since the build before, kept in `contracts-history.json` in the engine's output; the first build only
   records, a build that writes the same contracts adds nothing, a change that breaks a product says so. **Issues:** every one the message starts with (`#4521 - …`,
   `[#4521 #4522 - REL-12] …`, or the team's own pattern, `changelog.ticket`: `"#\\d+|REL-\\d+"`); else each one the
