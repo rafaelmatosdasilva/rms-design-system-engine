@@ -18,9 +18,8 @@ The theme editor is on in every control center the engine builds, and needs no e
 
 ### Where it opens
 
-- In a system with themes of its own, the Theme choice lists **Create new theme…** last. It unfolds into its four starts.
-- In a system with no themes of its own, a **+** button beside the mode switches opens the same four starts.
-- Each theme you made is listed in the Theme choice too, with a pencil to edit it and a bin to delete it.
+- From the **+** on the Themes page, in every system. It lists the themes you can start from, then the four starts.
+- The theme menu at the top of the page only lists what you can view, the themes you made among them. **Manage themes**, at its foot, opens the Themes page, where you make, edit and delete them.
 
 ### The Themes page
 

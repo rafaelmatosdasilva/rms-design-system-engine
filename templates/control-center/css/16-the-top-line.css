@@ -156,17 +156,7 @@ tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-cell-acts > .cc-btn--icon
   .cc-main :is(.cc-section, .pg-header) > .cc-section-badge:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { font-size: var(--cc-xxs); }
 }
 
-/* Brands in the choice beside the title: each one a row that opens onto its themes, its arrow a control of its own size
-   before the colour and the name, and what is inside it one step in. */
-.cc-select-list[role="tree"] .cc-dd-option:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { display: flex; align-items: center; justify-content: flex-start; gap: var(--cc-space-s); padding-block: var(--cc-space-xxs); min-height: var(--cc-control-h); }
-.cc-select-list[role="tree"] .cc-dd-option[hidden]:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { display: none; }
-.cc-dd-tog { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--cc-control-h-s); height: var(--cc-control-h-s); }
-.cc-dd-group > .cc-dd-tog { border-radius: var(--cc-radius); background: var(--cc-control-fill); }
-.cc-dd-tog > svg { width: 16px; height: 16px; transition: transform var(--cc-fast); }
-.cc-dd-group[aria-expanded="true"] > .cc-dd-tog > svg { transform: rotate(90deg); }
-.cc-dd-in > .cc-dd-tog { width: calc(var(--cc-control-h-s) + var(--cc-space-l)); }
+/* A theme's colour before its name, in the theme menu (20) and its button */
 .cc-dd-swatch.cc-dd-swatch { display: inline-block; flex: none; width: var(--cc-space-m); height: var(--cc-space-m); margin: 0 var(--cc-space-xs) 0 0; }
 .cc-select-trigger > .cc-dd-swatch.cc-dd-swatch { margin: 0; }
 .cc-dd-label:has(+ .cc-dd-swatch) { margin-right: var(--cc-space-xs); }   /* the colour nearer to the name it goes with than to the word before it (the owner's, 27 December 2026) */
-.cc-dd-option:not([role="treeitem"]) > .cc-dd-swatch { margin-right: var(--cc-space-s); vertical-align: middle; }
-@media (prefers-reduced-motion: reduce) { .cc-dd-tog > svg { transition: none; } }

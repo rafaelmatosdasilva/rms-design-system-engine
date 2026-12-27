@@ -105,7 +105,7 @@ test('a system with no tokens has no theme to list and none to make: the page sa
     const errors = []; when('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
     const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out', 'control-center', 'index.html')}#themes`);
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
-    const said = (await send('Runtime.evaluate', { expression: `[document.getElementById('themes').textContent, document.querySelectorAll('[data-th-card], .cc-th-new, .cc-ts-new').length]`, returnByValue: true }, sessionId)).result.value;
+    const said = (await send('Runtime.evaluate', { expression: `[document.getElementById('themes').textContent, document.querySelectorAll('[data-th-card], .cc-th-new').length]`, returnByValue: true }, sessionId)).result.value;
     assert.match(said[0], /No themes yet/); assert.equal(said[1], 0, 'no card, and no way to make one');
     assert.deepEqual(errors, [], 'the page threw nothing');
     close();

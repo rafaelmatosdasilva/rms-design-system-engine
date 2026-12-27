@@ -63,15 +63,15 @@ export class AcmeRemark extends LitElement {
       const sec = document.getElementById('c-acme-flag'), bar = document.getElementById('mode-controls'), box = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
       // The title's words as drawn: its box is as wide as the page, whatever it says.
       const words = (e) => { const g = document.createRange(); g.selectNodeContents(e); const all = [...g.getClientRects()].filter((b) => b.width > 1); return [Math.min(...all.map((b) => b.left)), Math.min(...all.map((b) => b.top)), Math.max(...all.map((b) => b.right)), Math.max(...all.map((b) => b.bottom))]; };
-      const drop = bar.querySelector('.cc-brand-ctl select'), stage = sec.querySelector('.pg-preview-col'), story = document.createElement('div');
+      const drop = bar.querySelector('#cc-theme-select'), stage = sec.querySelector('.pg-preview-col'), story = document.createElement('div');
       story.className = 'pg-story'; stage.appendChild(story);
       const ground = getComputedStyle(story).backgroundColor, grows = getComputedStyle(story).flexGrow; story.remove();
       const field = [...sec.querySelectorAll('input[type="text"], input:not([type])')].find((i) => !i.closest('.cc-search'));
       const look = [...sec.querySelectorAll('.pg-panel td, .pg-panel th')].map((e) => e.textContent).join(' | ');
       const out = { look, motion: [...document.querySelectorAll('#motion tbody tr')].map((r) => [...r.cells].map((x) => x.textContent).join(' | ')), page: sec.innerText, todos: JSON.stringify((window.CC_DATA_OF || {}).systemTodo || []), words: bar.textContent, options: drop ? [...drop.options].map((o) => o.textContent) : null, bar: box([...document.querySelectorAll('.cc-more-ctl, #mode-controls')].find((e) => e.offsetWidth) || bar), title: words(sec.querySelector('h2')), variant: [...sec.querySelectorAll('.cc-dd-value')].map((e) => e.textContent), field: field ? field.disabled : null, ground, grows };
       const more = document.querySelector('.cc-more-ctl > button'); more.click();
-      const theme = document.querySelector('.cc-more-ctl [data-fold="Color"]'); if (theme) theme.click();
-      const held = [...document.querySelectorAll('.cc-more-ctl [data-in="Color"]')].filter((e) => e.getClientRects().length);
+      document.querySelector('.cc-more-ctl [data-key="theme"]').click();
+      const held = [...document.querySelectorAll('#cc-theme-menu [data-m]')].filter((e) => e.getClientRects().length);
       out.more = held.map((e) => e.textContent.trim());
       const canyon = held.find((e) => /canyon/i.test(e.textContent)); if (canyon) canyon.click();
       out.now = THEMES_IN(document.documentElement);

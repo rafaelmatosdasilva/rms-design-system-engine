@@ -88,10 +88,12 @@ test('the theme editor in the page: New theme opens its starts, From scratch its
     // The theme from the folder is in the page, and the link that names it opens with it applied.
     assert.equal(await until(`document.documentElement.getAttribute('data-ts-theme')`), 'tsharbour', 'the link\'s theme applied');
     assert.match(await run(`document.getElementById('cc-ts-applied').textContent`), /--editor-test: 1/, 'its CSS over the system');
-    // This system has no brands: New theme is a button beside the Theme choice, its menu the four starts.
-    await run(`document.querySelector('.cc-brand-ctl .cc-ts-new [data-menu-open]').click()`);
-    assert.deepEqual(await until(`(() => { const m = document.getElementById('cc-ts-menu'); return m && !m.hidden ? [...m.querySelectorAll('[role="menuitem"]')].map((x) => x.textContent.trim()) : null; })()`), ['From a Figma file', 'Upload tokens', 'From scratch', 'From references']);
-    await run(`document.querySelector('#cc-ts-menu [data-key="scratch"]').click()`);
+    // The top bar only says what is viewed, in a system with no brands too: a theme is made from the Themes page's +.
+    assert.equal(await run(`[...document.querySelectorAll('#cc-controlbar button, #cc-controlbar [role="option"]')].filter((x) => /(new|create).*theme/i.test(x.textContent + ' ' + (x.getAttribute('aria-label') || ''))).length`), 0, 'no way to make a theme in the top bar');
+    await run(`location.hash = '#themes'`); await until(`!!document.querySelector('#themes .cc-th-new [data-menu-open]')`);
+    await run(`document.querySelector('#themes .cc-th-new [data-menu-open]').click()`);
+    assert.deepEqual(await until(`(() => { const m = document.getElementById('cc-th-start'); return m && !m.hidden ? [...m.querySelectorAll('[role="menuitem"]')].map((x) => x.textContent.trim()) : null; })()`), ['From another theme', 'Standard', 'Harbour', 'From a Figma file', 'Upload tokens', 'From scratch', 'From references']);
+    await run(`document.querySelector('#cc-th-start [data-key="scratch"]').click()`);
     assert.equal(await until(`(() => { const p = document.getElementById('cc-theme-panel'); return p && !p.hidden && p.querySelector('#ts-name') ? [...p.querySelectorAll('.cc-ts-pick-head [data-te-view]')].map((x) => x.textContent.trim() + (x.getAttribute('aria-selected') === 'true' ? '*' : '')).join() : null; })()`), 'Basics*,Tokens,Components', 'From scratch opens its form, on the basics');
     // A name is asked for first.
     await run(`document.querySelector('#cc-theme-panel [data-ts="create"]').click()`);
@@ -173,10 +175,10 @@ test('light and dark are read by name: sizes listed first, and colours Dark befo
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId)).result.value;
     const until = async (expr) => { const end = Date.now() + budget(30000); let v; while (Date.now() < end) { v = await run(expr); if (v) return v; await new Promise((r) => setTimeout(r, 100)); } assert.fail(`never ready: ${expr}`); };
-    await until(`!!document.querySelector('.cc-brand-ctl .cc-ts-new [data-menu-open]')`);
-    await run(`document.querySelector('.cc-brand-ctl .cc-ts-new [data-menu-open]').click()`);
-    await until(`!!document.querySelector('#cc-ts-menu:not([hidden]) [data-key="scratch"]')`);
-    await run(`document.querySelector('#cc-ts-menu [data-key="scratch"]').click()`);
+    await run(`location.hash = '#themes'`); await until(`!!document.querySelector('#themes .cc-th-new [data-menu-open]')`);
+    await run(`document.querySelector('#themes .cc-th-new [data-menu-open]').click()`);
+    await until(`!!document.querySelector('#cc-th-start:not([hidden]) [data-key="scratch"]')`);
+    await run(`document.querySelector('#cc-th-start [data-key="scratch"]').click()`);
     await until(`!!document.getElementById('ts-primary-d-hex')?.value`);
     assert.deepEqual(await run(`['ts-primary-hex', 'ts-primary-d-hex'].map((id) => document.getElementById(id).value)`), ['#404040', '#bfbfbf'], 'an unchanged colour shows the system\'s own value in each mode');
     await run(`document.querySelector('#cc-theme-panel .cc-ts-actions [data-ts="cancel"]').click()`);

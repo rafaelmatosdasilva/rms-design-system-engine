@@ -146,7 +146,7 @@
     if (k === '-remove') return remove(t, from);
     TK.exports.save(k, t.own ? null : t.name, function (fn) { return as(t, fn); });
   };
-  var like = function (t, from) { CC.themes.like({ name: t.name, base: t.brand, brief: t.made && t.made.brief }, from); };
+  var like = function (t, from) { CC.themes.like({ name: t.name, key: t.k, base: t.brand, brief: t.made && t.made.brief }, from); };
   var focusOn = function (k) { setTimeout(function () { focusNow(k); }, 60); };   // once the list has been put in order
   var focusNow = function (k) { var i = THEMES.map(function (t) { return t.k; }).indexOf(k), b = i >= 0 && Array.prototype.filter.call(box.querySelectorAll('#cc-th-card-' + i + ', #cc-th-row-' + i), function (m) { return m.parentElement.offsetParent; })[0]; if (b) b.parentElement.querySelector('[data-menu-open]').focus(); };
   var rename = function (t, from) {

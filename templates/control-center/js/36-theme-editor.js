@@ -1,5 +1,6 @@
-// The theme editor: the control center's editor for new themes of the system. Create new theme… in the Theme choice (or a
-// button beside it, for a system with no brands) opens a panel: the form on the left (from scratch today; from a Figma
+// The theme editor: the control center's editor for new themes of the system. The + on the Themes page
+// (36-b-themes-page.js) is the one place a theme is started from: the Brand or Theme choice in the top bar only lists
+// what can be viewed (the owner's, 27 December 2026). It opens a panel: the form on the left (from scratch today; from a Figma
 // file, a file of tokens or pictures next), a Showroom screen on the right that takes the theme live while it is set,
 // and a component clicked in it shows its own tokens to change. A theme is kept in this browser and as a file in the
 // person's themes folder (controlCenter.themes: <folder>/<system>/), which the next build puts into the page; the team's
@@ -22,34 +23,6 @@
     ['scratch', 'From scratch', ICON('<path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5Z"/><path d="M9 4l3 3"/>')],
     ['references', 'From references', ICON('<rect x="2" y="3" width="12" height="10" rx="1.5"/><circle cx="6" cy="6.5" r="1.2"/><path d="M14 10.5l-3.5-3.5L4 13"/>')]
   ];
-  var PLUS_ICON = '<svg class="cc-ts-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>';
-  // Create new theme… in the Theme choice, last, under a line: one row, no unfolding, that closes the list and opens the
-  // side panel, start(trigger) (the owner's, 7 December 2026).
-  function newThemeOption(select) { var nw = document.createElement('option'); nw.value = '__ts-new'; nw.textContent = 'Create new theme…'; nw.setAttribute('data-ts', ''); select.appendChild(nw); }
-  function newThemeList(choice, start) {
-    var esc = CC.esc, list = choice.select.parentElement.querySelector('.cc-select-list'); if (!list) return;
-    var o = list.querySelector('.cc-dd-option[data-v="__ts-new"]');
-    if (o && !o.classList.contains('cc-ts-new-row')) { o.classList.add('cc-ts-new-row'); o.innerHTML = PLUS_ICON + '<span>' + esc(o.textContent) + '</span>'; if (!(o.previousElementSibling && o.previousElementSibling.classList.contains('cc-ts-sep'))) o.insertAdjacentHTML('beforebegin', '<div class="cc-ts-sep" role="separator"></div>'); }
-    if (list._tsStarts) return; list._tsStarts = true;
-    // Create new theme…, by the pointer or by Enter, closes the list and opens the panel.
-    var trigOf = function () { return list.parentElement.querySelector('.cc-select-trigger'); };
-    var shut = function () { list.hidden = true; var t = trigOf(); if (t) t.setAttribute('aria-expanded', 'false'); };
-    var act = function (o) {
-      if (!o) return false;
-      if (o.dataset.v !== '__ts-new') return false;
-      var t = trigOf(); shut(); start(t); return true;
-    };
-    ['mousedown', 'click'].forEach(function (type) { list.addEventListener(type, function (e) {
-      var o = e.target.closest('.cc-dd-option'); if (!o || !/^__ts-/.test(o.dataset.v || '')) return;
-      e.preventDefault(); e.stopPropagation();
-      if (type === 'click') act(o);
-    }, true); });
-    list.addEventListener('keydown', function (e) {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      var o = list.querySelector('.cc-dd-option.is-active'); if (!o || !/^__ts-/.test(o.dataset.v || '')) return;
-      e.preventDefault(); e.stopImmediatePropagation(); act(o);   // before the list's own Enter, which would choose it
-    }, true);
-  }
   var PER = ':' + ((EDITOR.system || 'system'));
   var esc = CC.esc, T = CC.tokens || {}, KEY = 'cc-theme-draft' + PER;
   // Every variable of the system, each with its CSS variable: its own, else its Figma name as the system writes it
@@ -225,7 +198,6 @@
   var brief = Object.assign({}, start, draft.brief || {});
   brief.buttonRadius = asPx(brief.buttonRadius); brief.cardRadius = asPx(brief.cardRadius);
   var source = draft.source || 'scratch';
-  var START_SAYS = { figma: 'Read the variables of another Figma file and match them to these tokens.', file: 'Bring tokens as JSON (DTCG or a theme), CSS variables, or a .zip of them.', scratch: 'Set the colours, the type, the corners and the spacing yourself.', references: 'Upload pictures (screens, moodboards) to build a theme from them.' };
 
   // The specimen: a screen of the system's own components, so every system has one to preview, Showroom or not. What it
   // places is planned by the build (specimen.mjs) and held to the guardrail every composition is (the catalog's check):
@@ -737,16 +709,8 @@
     return '<div class="cc-ts-split">' + form + preview + '</div>';
   };
 
-  // Creating a theme starts with where it comes from: the four starts, each a card, in the panel.
-  var choose = function (from) {
-    var panel = CC.openPanel({ id: 'cc-theme-panel', purpose: 'Theme', title: 'Create new theme', crumbs: ['Theme'], from: from,
-      body: '<div class="cc-ts-starts">' + STARTS.map(function (x) { return '<button type="button" class="cc-card cc-card--own cc-ts-start-card" data-start="' + x[0] + '">' + x[2] + '<span class="cc-ts-start-name">' + esc(x[1]) + '</span><span class="cc-ts-start-says">' + esc(START_SAYS[x[0]] || '') + '</span></button>'; }).join('') + '</div>' });
-    var b = panel.el.querySelector('.cc-ts-starts');
-    b.addEventListener('click', function (e) { var c = e.target.closest('[data-start]'); if (c) open(from, c.getAttribute('data-start')); });
-    var first = b.querySelector('[data-start]'); if (first) first.focus({ preventScroll: true });
-  };
   var editing = null;   // the saved theme being edited, else null (a new one)
-  var madeFrom = null;   // the name of the theme a new one was started from, kept with it
+  var madeFrom = null, madeKey = null;   // the name of the theme a new one was started from, and its key, kept with it
   // like: a theme to start a new one from ({ base, brief }, what it is over and what it sets); its name is left to be given.
   var open = function (from, kind, theme, like) {
     editing = theme || null;
@@ -760,7 +724,7 @@
       brief = Object.assign({}, start, like ? JSON.parse(JSON.stringify(like.brief || {})) : {}, like ? { name: '' } : {}); brief.buttonRadius = asPx(brief.buttonRadius); brief.cardRadius = asPx(brief.cardRadius);
       if (like) source = 'scratch';
       baseTheme = like ? like.base || '' : '';
-      madeFrom = like ? like.name || null : null;
+      madeFrom = like ? like.name || null : null; madeKey = like && like.key != null ? like.key : null;
     }
     var panel = CC.openPanel({ id: 'cc-theme-panel', purpose: theme ? 'Edit theme' : 'New theme', title: theme ? theme.name : madeFrom ? 'From ' + madeFrom : startName(source), crumbs: theme ? ['Theme', 'Edit theme'] : ['Theme', 'New theme'], body: body(), from: from });
     var root = panel.el.querySelector('.cc-ts-split'), $ = function (id) { return root.querySelector('#' + id); };
@@ -2125,44 +2089,25 @@
     document.dispatchEvent(new CustomEvent('cc-themes'));   // the Themes page draws its list again
     if (!CHOICE) return;
     Array.prototype.forEach.call(CHOICE.select.querySelectorAll('option[data-ts]'), function (o) { o.remove(); });
-    savedThemes().forEach(function (t) { var o = document.createElement('option'); o.value = 'ts:' + t.id; o.textContent = t.name + (t.of != null ? ' (changed here)' : ''); o.setAttribute('data-ts', ''); CHOICE.select.appendChild(o); });
-    newThemeOption(CHOICE.select);
+    var all = savedThemes();
+    all.forEach(function (t) {
+      var o = document.createElement('option'), up = t.of != null ? t.of : t.fromKey; o.value = 'ts:' + t.id; o.textContent = t.name + (t.of != null ? ' (changed here)' : ''); o.setAttribute('data-ts', '');
+      // Under the theme it was started from, one made here or one of the system's, by its name where it was kept with no key.
+      if (up == null && t.from) { var made = all.filter(function (x) { return x.id !== t.id && x.of == null && x.name === t.from; })[0]; if (made) up = 'ts:' + made.id; }
+      if (up == null || (/^ts:/.test(up) && !all.some(function (x) { return 'ts:' + x.id === up; }))) up = t.base || '';
+      if (up) o.setAttribute('data-up', up); CHOICE.select.appendChild(o);
+    });
     var on = document.documentElement.getAttribute('data-ts-theme');   // the list drawn again keeps the theme in use chosen
     if (on && CHOICE.select.querySelector('option[value="ts:' + on + '"]')) CHOICE.select.value = 'ts:' + on;
     CHOICE.refresh();
-    var list = CHOICE.select.parentElement.querySelector('.cc-select-list'); if (!list) return;
-    Array.prototype.forEach.call(list.querySelectorAll('.cc-dd-option'), function (o) {
-      var id = /^ts:/.test(o.dataset.v || '') ? o.dataset.v.slice(3) : null; if (!id) return;
-      var name = o.textContent; o.classList.add('cc-ts-saved');
-      var tog = o.querySelector('.cc-dd-tog');   // in a list of brands, the room its arrow would take
-      o.innerHTML = (tog ? tog.outerHTML : '') + '<span class="cc-ts-saved-name">' + esc(name) + '</span><span class="cc-ts-saved-acts">' +
-        CC.sysButton('button', '', ' data-ts-edit="' + esc(id) + '" data-size="s" title="Edit" aria-label="Edit ' + esc(name) + '"', 'cc-ts-act', null, PENCIL) +
-        CC.sysButton('button', '', ' data-ts-delete="' + esc(id) + '" data-size="s" title="Delete" aria-label="Delete ' + esc(name) + '"', 'cc-ts-act', null, TRASH) + '</span>';
-    });
-    newThemeList(CHOICE, function (t) { choose(t); });   // the panel opens on the four starts
-    if (!list._tsActs) {
-      list._tsActs = true;
-      // A pencil or a trash acts on its theme, never choosing it: its press stops before the list's own choice.
-      ['mousedown', 'click'].forEach(function (type) { list.addEventListener(type, function (e) {
-        var b = e.target.closest('[data-ts-edit], [data-ts-delete]'); if (!b) return;
-        e.preventDefault(); e.stopPropagation();
-        if (type !== 'click') return;
-        var t = savedThemes().filter(function (x) { return x.id === (b.getAttribute('data-ts-edit') || b.getAttribute('data-ts-delete')); })[0]; if (!t) return;
-        list.hidden = true; var trig = list.parentElement.querySelector('.cc-select-trigger'); if (trig) trig.setAttribute('aria-expanded', 'false');
-        if (b.hasAttribute('data-ts-edit')) open(trig, 'scratch', t); else confirmDelete(t, trig);
-      }, true); });
-    }
   };
   var FULL_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>';
   var EXIT_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5"/></svg>';
   var LINK = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5l3-3"/><path d="M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1"/><path d="M9 11.5l-1 1a2.5 2.5 0 0 1-3.5-3.5l1-1"/></svg>';
   var UNLINK = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1"/><path d="M9 11.5l-1 1a2.5 2.5 0 0 1-3.5-3.5l1-1"/><path d="M3 3l2 2M11 11l2 2"/></svg>';
   var LIB = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="5" cy="5" r="2.25"/><circle cx="11" cy="5" r="2.25"/><circle cx="5" cy="11" r="2.25"/><circle cx="11" cy="11" r="2.25"/></svg>';
-  var PENCIL = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5Z"/><path d="M9 4l3 3"/></svg>';
-  var TRASH = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 8.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L12 4.5"/></svg>';
   // Resetting asks first, as deleting does: every change since the editor opened goes.
   var confirmReset = function (back, yes) { CC.ask({ title: 'Reset changes?', text: 'Everything you changed since you opened the editor goes back to how it was. This cannot be undone.', yes: 'Reset changes', danger: true, then: yes }, back); };
-  var confirmDelete = function (t, back) { if (t.of != null) return CC.ask({ title: 'Discard the changes to ' + t.name + '?', text: 'The theme goes back to what the system says. This cannot be undone.', yes: 'Discard changes', icon: TRASH, danger: true, then: function () { deleteTheme(t.id); } }, back); CC.ask({ title: 'Delete ' + t.name + '?', text: 'It is removed from the Theme list and from its theme file. This cannot be undone.', yes: 'Delete theme', icon: TRASH, danger: true, then: function () { deleteTheme(t.id); } }, back); };
   var deleteTheme = function (id) {
     var t = savedThemes().filter(function (x) { return x.id === id; })[0];
     try { localStorage.setItem(SAVED_KEY, JSON.stringify(savedThemes().filter(function (x) { return x.id !== id; }))); } catch (e) { return; }
@@ -2183,13 +2128,10 @@
     if (CC.redraw) CC.redraw();   // the pages drawn again with the theme over its brand (Identity reads its values)
     try { localStorage.setItem(ACTIVE_KEY, t.id); } catch (e) {}
     themeParam(t);
-    if (CHOICE) { CHOICE.select.value = 'ts:' + t.id; lastChoice = CHOICE.select.value; CHOICE.sync(); }
+    if (CHOICE) { CHOICE.select.value = 'ts:' + t.id; CHOICE.sync(); }
   };
-  var lastChoice = CHOICE ? CHOICE.select.value : '';
   if (CHOICE) CHOICE.select.addEventListener('change', function (e) {
     var v = CHOICE.select.value;
-    if (v === '__ts-new') { e.stopImmediatePropagation(); CHOICE.select.value = lastChoice; CHOICE.sync(); choose(CHOICE.select.parentElement.querySelector('.cc-select-trigger')); return; }
-    lastChoice = v;
     if (/^ts:/.test(v)) { e.stopImmediatePropagation(); useTheme(v.slice(3)); }
     else { document.documentElement.removeAttribute('data-ts-theme'); try { localStorage.removeItem(ACTIVE_KEY); } catch (x) {} themeParam(null); }
   }, true);
@@ -2318,7 +2260,8 @@
     var list = savedThemes(), at = list.map(function (t) { return t.id; }).indexOf(over), was = at >= 0 ? list[at] : null;
     var entry = { id: id, v: THEME_V, name: name, base: base || '', brief: b, css: css, at: (was && was.at) || new Date().toISOString(), changed: new Date().toISOString() };
     if ((was && was.from) || madeFrom) entry.from = (was && was.from) || madeFrom;   // the theme it was started from, said beside its name: it follows nothing of that theme
-    if (of != null) { entry.of = of; entry.sets = { light: declsIn(themeCss(b, 'x', 'light')), dark: declsIn(themeCss(b, 'x', 'dark')) }; delete entry.from; if (!Object.keys(entry.sets.light).length && !Object.keys(entry.sets.dark).length) return ''; }
+    if (was ? was.fromKey != null : madeKey != null) entry.fromKey = was ? was.fromKey : madeKey;   // so the menu lists it under that theme, whatever it is called by then
+    if (of != null) { entry.of = of; entry.sets = { light: declsIn(themeCss(b, 'x', 'light')), dark: declsIn(themeCss(b, 'x', 'dark')) }; delete entry.from; delete entry.fromKey; if (!Object.keys(entry.sets.light).length && !Object.keys(entry.sets.dark).length) return ''; }
     var sets = setsMoved(was && was.brief, b), kept = sets.length ? { items: sets.slice(0, ITEMS_MAX), total: sets.length } : {}, plain = function (x) { return JSON.stringify(Object.assign({}, x, { name: '' })); }, news = [];
     if (was && was.name !== name) news.push(happened('renamed', { from: was.name }));
     if (!was) news.push(happened(of != null ? null : 'added', kept)); else if (sets.length || plain(was.brief) !== plain(b)) news.push(happened(null, kept));
@@ -2363,10 +2306,4 @@
     }
   };
   document.dispatchEvent(new CustomEvent('cc-themes'));
-
-  // The button, beside the Theme choice: an icon, and a menu of the three starts in the Theme choice's own dropdown.
-  if (CHOICE) return;   // the Theme choice holds Create new theme…
-  var bar = CC.themeBar(); if (!bar) return;
-  bar.appendChild(CC.menuButton({ id: 'cc-ts-menu', aria: 'New theme', lead: PLUS, cls: 'cc-ts-new', btnCls: 'cc-ts-open', menuCls: 'cc-ts-menu', itemCls: 'cc-ts-start',
-    items: STARTS.map(function (x) { return { key: x[0], label: x[1], icon: x[2] }; }), current: function () { return source; }, onChoose: function (k, btn) { open(btn, k); } }));
 })();

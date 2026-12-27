@@ -222,8 +222,6 @@
   // select kept for the choice (its change is what acts). A list box as WAI-ARIA has it: the arrow keys, Home and End
   // move, Enter or Space picks, Escape or Tab closes, a click outside closes.
   var LIST_MARK = listMark();
-  // Options in groups (an <optgroup>) are a tree: a group is a row that opens onto its own, the one holding the choice open
-  // first. A choice says its group in the button (data-full). sel._swatch(value): the colour shown before an option.
   function customSelect(sel, labelId) {
     var wrap = sel.parentElement, id = sel.id + '-list';
     var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'cc-select-trigger'; btn.id = sel.id + '-trigger';
@@ -235,62 +233,32 @@
     var isNamed = !!named && named.classList.contains('cc-dd-named'), head = isNamed ? '<div class="cc-menu-head" role="presentation" aria-hidden="true"><small>' + esc(named.textContent) + '</small></div>' : '';
     btn.innerHTML = (isNamed ? '<span class="cc-dd-label" aria-hidden="true">' + esc(named.textContent) + '</span>' : '') + '<span class="cc-dd-value"></span>' + listMark();   // read as it is asked for: the page's own Theme choice is drawn before the constant is set
     var list = document.createElement('div'); list.className = 'cc-select-list'; list.id = id; list.setAttribute('role', 'listbox'); list.setAttribute('aria-labelledby', labelId); list.tabIndex = -1; list.hidden = true;
-    var shown = {}, swatchOf = function (v) { var c = sel._swatch && sel._swatch(v); return c ? '<span class="cc-token-swatch cc-dd-swatch" style="background:' + esc(c) + '" aria-hidden="true"></span>' : ''; };
     var fill = function () {
-      var tree = !!sel.querySelector('optgroup'), role = tree ? 'treeitem' : 'option', group = null, kin = [];
-      list.innerHTML = head; list.setAttribute('role', tree ? 'tree' : 'listbox'); btn.setAttribute('aria-haspopup', tree ? 'tree' : 'listbox');
+      list.innerHTML = head;
       Array.prototype.forEach.call(sel.options, function (o, i) {
-        var up = o.parentElement.tagName === 'OPTGROUP' ? o.parentElement : null;
-        if (up && up !== group) {
-          var g = document.createElement('div'), key = up.dataset.key; g.className = 'cc-dd-option cc-dd-group'; g.id = id + '-g-' + key; g.dataset.group = key; g.setAttribute('role', 'treeitem'); g.setAttribute('aria-level', '1');
-          g.innerHTML = '<span class="cc-dd-tog" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5 10.5 8 6 12.5"/></svg></span><span class="cc-dd-name">' + esc(up.label) + '</span>';
-          list.appendChild(g);
-        }
-        group = up;
-        var opt = document.createElement('div'); opt.className = 'cc-dd-option'; opt.id = id + '-' + i; opt.setAttribute('role', role); opt.dataset.v = o.value; opt.textContent = o.textContent;
-        if (tree) { opt.setAttribute('aria-level', up ? '2' : '1'); opt.innerHTML = '<span class="cc-dd-tog" aria-hidden="true"></span><span class="cc-dd-name">' + esc(o.textContent) + '</span>'; if (up) { opt.classList.add('cc-dd-in'); opt.dataset.up = up.dataset.key; opt.setAttribute('aria-label', o.dataset.full || o.textContent); } }
+        var opt = document.createElement('div'); opt.className = 'cc-dd-option'; opt.id = id + '-' + i; opt.setAttribute('role', 'option'); opt.dataset.v = o.value; opt.textContent = o.textContent;
         if (o.dataset.icon) opt.insertAdjacentHTML('afterbegin', '<svg class="cc-dd-pic" aria-hidden="true"><use href="#' + esc(o.dataset.icon) + '"/></svg>');   // an icon shown beside its name
         // An option the select has off is off here too: listed, never chosen, its reason under it when it has a short one.
         if (o.disabled) { opt.setAttribute('aria-disabled', 'true'); if (o.title) opt.title = o.title; if (o.dataset.note) { opt.textContent = ''; var nm = document.createElement('span'); nm.className = 'cc-dd-name'; nm.textContent = o.textContent; opt.appendChild(nm); var nt = document.createElement('span'); nt.className = 'cc-dd-note'; nt.textContent = o.dataset.note; opt.appendChild(nt); } }
         list.appendChild(opt);
       });
     };
-    // The colours are put on the rows as they stand, since a row may hold what another part added to it (Edit, Delete).
-    var swatches = function () {
-      if (!sel._swatch) return;
-      Array.prototype.forEach.call(list.querySelectorAll('.cc-dd-option'), function (x) {
-        var was = x.querySelector('.cc-dd-swatch'), k = x.dataset.group, first = k && list.querySelector('[data-up="' + k + '"]'), html = swatchOf(k ? first && first.dataset.v : x.dataset.v), tog = x.querySelector('.cc-dd-tog');
-        if (was) was.remove(); if (!html) return; if (tog) tog.insertAdjacentHTML('afterend', html); else x.insertAdjacentHTML('afterbegin', html);
-      });
-    };
-    // The groups as they stand: the choice's own open, and each one a person opened or closed as they left it.
-    var fold = function () {
-      var on = sel.options[sel.selectedIndex], mine = on && on.parentElement.tagName === 'OPTGROUP' ? on.parentElement.dataset.key : null;
-      Array.prototype.forEach.call(list.querySelectorAll('[data-group]'), function (g) { var k = g.dataset.group, open = k in shown ? shown[k] : k === mine; g.setAttribute('aria-expanded', open ? 'true' : 'false'); Array.prototype.forEach.call(list.querySelectorAll('[data-up="' + k + '"]'), function (x) { x.hidden = !open; }); });
-    };
     fill();
     wrap.appendChild(btn); wrap.appendChild(list);
     var lab = document.getElementById(labelId); if (lab) { lab.removeAttribute('for'); lab.addEventListener('click', function () { btn.focus(); }); }
-    var opts = function () { return Array.prototype.slice.call(list.querySelectorAll('.cc-dd-option:not([hidden])')); }, active = -1;   // the rows shown, a group's own among them
+    var opts = function () { return Array.prototype.slice.call(list.querySelectorAll('.cc-dd-option')); }, active = -1;
     var at = function () { return Math.max(0, opts().findIndex(function (x) { return x.dataset.v === sel.value; })); };
     var setActive = function (i) { var o = opts(); active = Math.max(0, Math.min(o.length - 1, i)); o.forEach(function (x, k) { x.classList.toggle('is-active', k === active); }); if (o[active]) { list.setAttribute('aria-activedescendant', o[active].id); var it = o[active], top = it.offsetTop, bot = top + it.offsetHeight; if (top < list.scrollTop) list.scrollTop = top; else if (bot > list.scrollTop + list.clientHeight) list.scrollTop = bot - list.clientHeight; } };   // the list scrolls to it, never the page
-    var sync = function () { var cur = sel.value; var on = sel.options[sel.selectedIndex]; btn.querySelector('.cc-dd-value').textContent = on ? on.dataset.full || on.textContent : ''; var dot = btn.querySelector('.cc-dd-swatch'); if (dot) dot.remove(); if (on && sel._swatch) btn.querySelector('.cc-dd-value').insertAdjacentHTML('beforebegin', swatchOf(cur)); var mark = btn.querySelector('.cc-dd-pic'); if (mark) mark.remove(); if (on && on.dataset.icon) { btn.insertAdjacentHTML('afterbegin', '<svg class="cc-dd-pic" aria-hidden="true"><use href="#' + esc(on.dataset.icon) + '"/></svg>'); btn.title = on.textContent; } else btn.removeAttribute('title'); Array.prototype.forEach.call(list.querySelectorAll('.cc-dd-option[data-v]'), function (x) { x.setAttribute('aria-selected', x.dataset.v === cur ? 'true' : 'false'); }); };
-    var open = function () { shown = {}; swatches(); sync(); fold(); list.hidden = false; btn.setAttribute('aria-expanded', 'true'); setActive(at()); list.focus({ preventScroll: true }); document.addEventListener('mousedown', outside, true); };
+    var sync = function () { var cur = sel.value; var on = sel.options[sel.selectedIndex]; btn.querySelector('.cc-dd-value').textContent = on ? on.textContent : ''; var mark = btn.querySelector('.cc-dd-pic'); if (mark) mark.remove(); if (on && on.dataset.icon) { btn.insertAdjacentHTML('afterbegin', '<svg class="cc-dd-pic" aria-hidden="true"><use href="#' + esc(on.dataset.icon) + '"/></svg>'); btn.title = on.textContent; } else btn.removeAttribute('title'); Array.prototype.forEach.call(list.querySelectorAll('.cc-dd-option[data-v]'), function (x) { x.setAttribute('aria-selected', x.dataset.v === cur ? 'true' : 'false'); }); };
+    var open = function () { sync(); list.hidden = false; btn.setAttribute('aria-expanded', 'true'); setActive(at()); list.focus({ preventScroll: true }); document.addEventListener('mousedown', outside, true); };
     var close = function (back) { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('mousedown', outside, true); if (back) btn.focus(); };
-    var choose = function (i) { var o = opts()[i]; if (!o || o.getAttribute('aria-disabled') === 'true') return; if (o.dataset.group) { shown[o.dataset.group] = o.getAttribute('aria-expanded') !== 'true'; fold(); setActive(i); return; } if (sel.value !== o.dataset.v) { sel.value = o.dataset.v; sel.dispatchEvent(new Event('change', { bubbles: true })); } sync(); close(true); };
+    var choose = function (i) { var o = opts()[i]; if (!o || o.getAttribute('aria-disabled') === 'true') return; if (sel.value !== o.dataset.v) { sel.value = o.dataset.v; sel.dispatchEvent(new Event('change', { bubbles: true })); } sync(); close(true); };
     var outside = function (e) { if (!wrap.contains(e.target)) close(false); };
     btn.addEventListener('click', function () { if (list.hidden) open(); else close(true); });
     btn.addEventListener('keydown', function (e) { if (/^(ArrowDown|ArrowUp|Enter| )$/.test(e.key)) { e.preventDefault(); open(); } });
     list.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
-      else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-        // As in any tree: right opens a group or steps in, left closes it or goes back up to it.
-        var row = opts()[active], right = e.key === 'ArrowRight'; if (!row || !(row.dataset.group || row.dataset.up)) return; e.preventDefault();
-        if (row.dataset.group && (row.getAttribute('aria-expanded') === 'true') !== right) choose(active);
-        else if (row.dataset.group && right) setActive(active + 1);
-        else if (row.dataset.up && !right) setActive(opts().findIndex(function (x) { return x.dataset.group === row.dataset.up; }));
-      }
       else if (e.key === 'Home') { e.preventDefault(); setActive(0); }
       else if (e.key === 'End') { e.preventDefault(); setActive(opts().length - 1); }
       else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(active); }
@@ -303,25 +271,21 @@
     sync();
     return { sync: sync, refresh: function () { fill(); sync(); } };
   }
-  // The system's colour modes (Light and Dark, or a set of themes): a menu in the place and on the pages its brands' Theme
-  // menu has (38-b), changing what is drawn from the system and nothing of the control center (the owner's, 25 December
-  // 2026). Its name is the team's own word, its collection's in Figma, but for a second Theme beside the brands' menu.
-  (function () {
-    var ax = AXES.filter(function (a) { return a.colour; })[0]; if (!mount || !ax || ax.values.length < 2) return;
-    var brands = DATA.brands && DATA.brands.list && DATA.brands.list.length, name = brands && /^themes?$/i.test(ax.label) ? 'Mode' : ax.label;
-    var tWrap = document.createElement('div'), tId = 'cc-theme-select'; tWrap.className = 'cc-brand-ctl cc-theme-ctl';
-    tWrap.innerHTML = '<label class="cc-mode-label cc-dd-named" id="' + tId + '-label" for="' + tId + '">' + esc(name) + '</label><span class="cc-dd"><select id="' + tId + '" class="cc-input cc-select-native" tabindex="-1" aria-hidden="true">' +
-      ax.values.map(function (v, i) { return '<option value="' + i + '"' + (v.notInCode ? ' disabled title="' + esc(v.label) + ' is in Figma, not in the code yet"' : '') + '>' + esc(v.label) + '</option>'; }).join('') + '</select></span>';
-    var tSel = tWrap.querySelector('select'), tDrop = customSelect(tSel, tId + '-label');
-    tWrap._sync = function () { tSel.value = String(ax.values.indexOf(SGModes.current(ax))); tDrop.sync(); };
+  // The system's colour modes (Light and Dark, or a set of themes): the second column of the theme menu (34-b), changing what
+  // is drawn from the system and nothing of the control center (the owner's, 25 December 2026). Their name is the team's own
+  // word, its collection's in Figma, but for Theme, which the menu's first column says.
+  var MODES_CTL = (function () {
+    var ax = AXES.filter(function (a) { return a.colour; })[0]; if (!mount || !ax || ax.values.length < 2) return null;
+    var tSel = document.createElement('select'); tSel.id = 'cc-theme-select';
+    tSel.innerHTML = ax.values.map(function (v, i) { return '<option value="' + i + '"' + (v.notInCode ? ' disabled title="' + esc(v.label) + ' is in Figma, not in the code yet"' : '') + '>' + esc(v.label) + '</option>'; }).join('');
     tSel.addEventListener('change', function () {
       var to = ax.values[+tSel.value]; if (!to) return;
       if (ax.attr) document.querySelectorAll('.pg-preview[' + ax.attr + '], .cc-scope[' + ax.attr + ']').forEach(function (p) { p.removeAttribute(ax.attr); p.style.colorScheme = ''; });
       SGModes.choose(ax, to.value); redrawAll(); SGModes.syncAll();
     });
-    mount.appendChild(tWrap); SGModes.register(tWrap); tWrap._sync();
+    return { select: tSel, name: /^themes?$/i.test(ax.label) ? 'Mode' : ax.label, sync: function () { tSel.value = String(ax.values.indexOf(SGModes.current(ax))); } };
   })();
-  var BRANDS = DATA.brands && DATA.brands.list && DATA.brands.list.length ? DATA.brands : null, BRAND_CTL = null;
+  var BRANDS = DATA.brands && DATA.brands.list && DATA.brands.list.length ? DATA.brands : null, BRAND_CTL = null, setBrand = null, fontNote = null, brandColour = function (v) { return window.CC && CC.themeColour ? CC.themeColour(v) : null; };
   if (BRANDS) {
     var bst = document.createElement('style'); bst.id = 'cc-brand-css'; bst.textContent = (BRANDS.faces || '') + '\n' + (BRANDS.css || ''); document.head.appendChild(bst);
     // The brands' embedded fonts, in a later file of their own: loaded the first time a brand is chosen.
@@ -365,7 +329,7 @@
     // Its weights asked as a list, never a range: Google refuses a range wider than the family has (Space Grotesk is
     // 300 to 700, so 100..900 was refused and the theme drew in the fallback), and serves what a list names that it has.
     var asked = {};
-    var fontNote = document.createElement('p'); fontNote.className = 'cc-mode-diff'; fontNote.setAttribute('aria-live', 'polite'); fontNote.hidden = true;
+    fontNote = document.createElement('p'); fontNote.className = 'cc-mode-diff'; fontNote.setAttribute('aria-live', 'polite'); fontNote.hidden = true;
     // quiet: its families asked for and nothing said, for a page that draws a brand without choosing it (Themes)
     var checkFonts = function (k, quiet) {
       var fams = (brandOf(k) || {}).fonts || [];
@@ -384,7 +348,7 @@
         fontNote.hidden = false;
       }, 1500);
     };
-    var setBrand = function (k) {
+    setBrand = function (k) {
       if (k && brandOf(k)) { html.setAttribute('data-brand', k); brandFonts(); } else html.removeAttribute('data-brand');
       try { if (k) localStorage.setItem('cc-brand', k); else localStorage.removeItem('cc-brand'); } catch (e) {}
       setQuery('brand', k && brandOf(k) ? k : 'default');   // the address always names the theme, the default one too
@@ -393,28 +357,36 @@
       checkFonts(k);
       try { document.dispatchEvent(new CustomEvent('cc-brand', { detail: k })); } catch (e) {}
     };
-    var bWrap = document.createElement('div'); bWrap.className = 'cc-brand-ctl';
-    var bId = 'cc-brand-select';
-    bWrap.innerHTML = '<label class="cc-mode-label cc-dd-named" id="' + bId + '-label" for="' + bId + '">' + (GROUPS.length ? 'Brand' : 'Theme') + '</label><span class="cc-dd"><select id="' + bId + '" class="cc-input cc-select-native" tabindex="-1" aria-hidden="true">' +
-      '<option value="">' + esc(themeName('')) + '</option>' +
-      // Each brand a group that opens onto its themes, its own values first as its Standard (brand-tree.mjs says which
-      // theme is whose). A theme of no brand stands beside them.
-      GROUPS.map(function (g) {
-        return '<optgroup label="' + esc(g.name) + '" data-key="' + esc(g.key) + '">' + (g.pick ? [{ key: g.key }] : []).concat(g.themes).map(function (t) { return '<option value="' + esc(t.key) + '" data-full="' + esc(themeName(t.key)) + '">' + esc(t.name || 'Standard') + '</option>'; }).join('') + '</optgroup>';
-      }).join('') + BRANDS.list.filter(function (b) { return !brandGroupOf(b.key); }).map(function (b) { return '<option value="' + esc(b.key) + '">' + esc(b.name) + '</option>'; }).join('') + '</select></span>';
-    var bSel = bWrap.querySelector('select');
-    // Each theme's main colour before its name, once the page can say it (36-b-themes-page.js).
-    bSel._swatch = function (v) { return window.CC && CC.themeColour && v !== '__ts-new' ? CC.themeColour(v) : null; };
-    bSel.addEventListener('change', function () { setBrand(bSel.value); });
-    var bDrop = customSelect(bSel, bId + '-label');
-    BRAND_CTL = { fonts: function (k) { brandFonts(); checkFonts(k, true); }, select: bSel, set: setBrand, refresh: bDrop.refresh, sync: bDrop.sync };
-    var kept = null; try { kept = localStorage.getItem('cc-brand'); } catch (e) {}
-    if (URLQ.get('brand') != null) kept = URLQ.get('brand');   // the address's brand first: a shared link opens in it
-    bWrap.appendChild(fontNote);
-    if (mount) mount.appendChild(bWrap);
-    if (kept && brandOf(kept) && bSel.querySelector('option[value="' + kept + '"]')) { bSel.value = kept; setBrand(kept); }
-    else setQuery('brand', 'default');
-    bDrop.sync();
+  }
+  // The theme menu (34-b), its themes and the system's modes in one: every system has it that has more than one of either,
+  // its themes the ones it says itself and the ones made here (36-theme-editor.js adds those).
+  if (mount) {
+    // A theme stands under the one it extends: the one Figma or its stylesheet says, else the brand it belongs to
+    // (brand-tree.mjs). A brand with no values of its own is a row that only opens onto its themes.
+    var BG = BRANDS ? brandGroups() : [], upOf = function (b) {
+      var g = brandGroupOf(b.key), p = b.parent && BRANDS.list.filter(function (x) { return x.key === b.parent; })[0];
+      if (p && (!g || g.key === p.key || brandGroupOf(p.key) === g)) return p.key;
+      return g && !(g.pick && g.key === b.key) ? (g.pick ? g.key : 'group:' + g.key) : '';
+    };
+    var bRow = function (k, name, full, up, group) { return '<option value="' + esc(k) + '"' + (up ? ' data-up="' + esc(up) + '"' : '') + (full !== name ? ' data-full="' + esc(full) + '"' : '') + (group ? ' data-group disabled' : '') + '>' + esc(name) + '</option>'; };
+    var bOf = function (k) { return BRANDS.list.filter(function (b) { return b.key === k; })[0]; };
+    var bSel = document.createElement('select'); bSel.id = 'cc-brand-select';
+    bSel.innerHTML = bRow('', themeName(''), themeName(''), '') +
+      BG.map(function (g) {
+        return bRow(g.pick ? g.key : 'group:' + g.key, g.name, g.pick ? themeName(g.key) : g.name, '', !g.pick) + g.themes.map(function (t) { return bRow(t.key, t.name, themeName(t.key), upOf(bOf(t.key))); }).join('');
+      }).join('') + (BRANDS ? BRANDS.list.filter(function (b) { return !brandGroupOf(b.key); }).map(function (b) { return bRow(b.key, b.name, b.name, upOf(b)); }).join('') : '');
+    bSel.addEventListener('change', function () { if (setBrand) setBrand(bSel.value); else redrawAll(); });
+    var MENU = themeMenu({ themes: bSel, says: function () { return BG.length ? 'Brand' : 'Theme'; }, modes: MODES_CTL, colour: brandColour });
+    BRAND_CTL = { fonts: BRANDS ? function (k) { brandFonts(); checkFonts(k, true); } : null, select: bSel, set: setBrand || function () {}, refresh: MENU.refresh, sync: MENU.sync, open: MENU.open, said: MENU.said };
+    MENU.wrap._sync = function () { if (MODES_CTL) MODES_CTL.sync(); MENU.sync(); };
+    if (fontNote) MENU.wrap.appendChild(fontNote);
+    mount.appendChild(MENU.wrap); SGModes.register(MENU.wrap);
+    if (BRANDS) {
+      var kept = null; try { kept = localStorage.getItem('cc-brand'); } catch (e) {}
+      if (URLQ.get('brand') != null) kept = URLQ.get('brand');   // the address's brand first: a shared link opens in it
+      if (kept && bOf(kept)) { bSel.value = kept; setBrand(kept); } else setQuery('brand', 'default');
+    }
+    MENU.wrap._sync();
   }
   // The browser's own setting leads until someone picks a mode: when it changes (the computer goes dark at night, the
   // window narrows), the page and every component not switched by hand follow it.
@@ -706,9 +678,9 @@
   // card's words, a line of text (a template rule; everywhere since the owner's, 15 December 2026). A token's name that
   // opens its panel in place (cc-token-link) is one too, but in a block of code, which is said as it is written. Several
   // sit side by side, no comma between them. A link out of the guide (a commit, the intent layer's page on GitLab) stays
-  // an underlined link. The page's own way around is no link pill: the menu, its tabs, a trail, a whole card, the skip
+  // an underlined link. The page's own way around is no link pill: the menu, its tabs, the theme menu's Manage themes, a trail, a whole card, the skip
   // link, a heading. What the system draws itself (a preview, a Showroom screen) is its own and left as it is.
-  var PILL_SKIP = '.pg-preview, .pg-frame, .pg-frame-stage, .pg-variants, .pg-offstage, .pg-anat-wrap, .cc-thumb, .cc-showroom, thead, .cc-tip, nav, .cc-nav, [role="tab"], [role="tablist"], .cc-crumb-link, .cc-cgrid-item, .cc-skip, h1, h2, h3, pre';
+  var PILL_SKIP = '.cc-tm-foot, .pg-preview, .pg-frame, .pg-frame-stage, .pg-variants, .pg-offstage, .pg-anat-wrap, .cc-thumb, .cc-showroom, thead, .cc-tip, nav, .cc-nav, [role="tab"], [role="tablist"], .cc-crumb-link, .cc-cgrid-item, .cc-skip, h1, h2, h3, pre';
   function pillLinks(root) {
     // Where a Changelog row's commits changed things besides a component (cc-where-pill) is a pill too, in or out of the
     // guide, so the cell reads as one row of pills.
@@ -778,7 +750,7 @@
     icons: { figma: FIGMA_SVG }, navMarks: NAV_MARK,   // the menu's marks, so a module draws the same ones
     underTitle: underTitle,   // what sticks under a page's title measured again (00-start.js): every frame while the title eases (38)
     redraw: function () { redrawAll(); },   // every page drawn again: a module's theme applied over the brand   // the page's own marks, so a module draws them alike
-    brandChoice: BRAND_CTL,   // the Theme choice: { select, set(brand), refresh(), sync() }, when the system has brands
+    brandChoice: BRAND_CTL,   // the theme menu's choice: { select, set(brand), refresh(), sync(), open(from), said() }
     products: DATA.productList || [], noFigma: !!DATA.noFigma,
     screens: DATA.showroom || [],
     drawScreen: function (s, box) {
