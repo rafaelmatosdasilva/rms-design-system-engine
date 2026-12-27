@@ -96,6 +96,13 @@ test('on a smaller screen the title stands beside the menu button and stays, and
     await until(`${SEC}.querySelector('.pg-areas-scroll').matches('.cc-more-start')`, 'pressed, it slides the row on');
     assert.deepEqual(await arrows(), { back: true, on: true, more: true });
 
+    // Pressed just after a tab is chosen, the row stays where the arrow took it: what waits to centre that tab is dropped.
+    const waiting = await run(`(() => { const s = ${SEC}.querySelector('.pg-areas-scroll'), later = window.setTimeout, drop = window.clearTimeout, kept = new Map(); let n = -1;
+      window.setTimeout = (f, ms, ...a) => { if (ms !== 450) return later(f, ms, ...a); kept.set(n, f); return n--; }; window.clearTimeout = (id) => { if (!kept.delete(id)) drop(id); };
+      const tab = s.querySelector('[role="tab"]'); tab.click(); const chosen = kept.size; s.scrollLeft = 0; ${SEC}.querySelector('.pg-areas-more--on').click();
+      window.setTimeout = later; window.clearTimeout = drop; return { chosen, after: kept.size }; })()`);
+    assert.deepEqual(waiting, { chosen: 1, after: 0 });
+
     // Wider, each is on the line again.
     await go(900, '#tokens', `!document.documentElement.classList.contains('cc-top-more')`);
     assert.equal(await run(`document.querySelector('.cc-more-ctl').getClientRects().length`), 0, 'no More where there is room');
