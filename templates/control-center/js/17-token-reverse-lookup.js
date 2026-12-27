@@ -81,16 +81,22 @@
     if (RULE_PARTS) RULE_PARTS.set(r, { text: r.selectorText, parts: parts });
     return parts;
   }
-  // value(rule): what the rule sets for the property asked about. Asked first, since most rules set nothing for it and
-  // matching each of them against the element is what takes the time. → [{ rule, value, sp }]
-  function rulesOn(el, value) {
+  // The rules of a list that set a property, each with what it sets, worked out once for each property: most set nothing
+  // for it, and asking every rule again for every element made a large library's page twice as slow to draw.
+  var SETS = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function setters(rules, prop, value) {
+    var by = SETS && SETS.get(rules); if (!by) { by = {}; if (SETS) SETS.set(rules, by); }
+    return by[prop] || (by[prop] = rules.map(function (r) { return { rule: r, value: value(r) }; }).filter(function (x) { return x.value; }));
+  }
+  // value(rule): what the rule sets for the property asked about. → [{ rule, value, sp }]
+  function rulesOn(el, prop, value) {
     var out = [], root = el.getRootNode ? el.getRootNode() : document, host = root.host;
     var fits = function (e, sel) { try { return e.matches(sel); } catch (x) { return false; } };
-    rootRules(root).forEach(function (r) { var v = value(r); if (!v) return; ruleParts(r).forEach(function (p) {
+    setters(rootRules(root), prop, value).forEach(function (x) { var r = x.rule, v = x.value; ruleParts(r).forEach(function (p) {
       var h = host && p.host;
       if (h ? h.rest && (!h.asks || fits(host, h.asks)) && fits(el, h.rest) : fits(el, p.sel)) out.push({ rule: r, value: v, sp: p.sp });
     }); });
-    if (el.shadowRoot) rootRules(el.shadowRoot).forEach(function (r) { var v = value(r); if (!v) return; ruleParts(r).forEach(function (p) {
+    if (el.shadowRoot) setters(rootRules(el.shadowRoot), prop, value).forEach(function (x) { var r = x.rule, v = x.value; ruleParts(r).forEach(function (p) {
       var h = p.host; if (h && !h.rest && (!h.asks || fits(el, h.asks))) out.push({ rule: r, value: v, sp: p.sp - 5e5 });
     }); });
     return out;
@@ -164,7 +170,7 @@
       var theirs = function (n) { return inPreview && /^--cc-/.test(n) ? '' : n; };   // the page's own variable is none of the component's
       if (/var\(/.test(own)) return theirs(inkIn(at, own, prop));
       var flow = logical(prop), short = SHORT[prop] || [], best = null, bestSp = -Infinity;
-      rulesOn(at, function (r) {
+      rulesOn(at, prop, function (r) {
         var said = flow.length ? Array.prototype.slice.call(r.style) : [];
         var at0 = said.lastIndexOf(flow[0]), at1 = said.lastIndexOf(prop), others = at1 > at0 && at0 >= 0 ? short.concat(flow) : flow.concat(short);
         var v = at0 > at1 ? '' : r.style.getPropertyValue(prop); others.forEach(function (sp) { if (!v) { v = r.style.getPropertyValue(sp); if (v) v = sidePart(v, prop, sp); } });
