@@ -603,7 +603,8 @@
     if (target._screen) target._screen(at.slug);   // Prototypes: its list, or the Figma prototype's page the address names (#prototypes/<Screen>)
     // The filter and the panel the address names, once they are drawn: the page bar's chip (show), a Showroom screen's
     // kind of note (kind), the side panel (panel).
-    var qWant = function (k) { return at.q && at.q.get(k); };
+    // A source Activity once had apart (the intent layer, the contracts) opens on the one it is under now.
+    var qWant = function (k) { var v = at.q && at.q.get(k); return k === 'show' && (id === 'history' || at.area === 'log' || at.area === 'history') && LOG_WAS[v] || v; };
     if (qWant('show')) whenThere(function () { return target.querySelector('.pg-area:not([hidden]) .cc-todo-head .cc-chip[data-chip="' + qWant('show') + '"], .cc-todo-head .cc-chip[data-chip="' + qWant('show') + '"], .cc-todo-head .cc-dd-option[data-chip="' + qWant('show') + '"]'); }, function (c) { if (c.getAttribute('aria-pressed') !== 'true' && c.getAttribute('aria-selected') !== 'true') c.click(); });   // a chip, or an option of a bar's list (History's Source)
     if (qWant('in')) whenThere(function () { return target.querySelector('.cc-todo-head .cc-dd-option[data-pb-in="' + qWant('in') + '"], .cc-todo-head .cc-dd-option[data-uo="brand"][data-v="' + qWant('in') + '"]'); }, function (c) { if (c.getAttribute('aria-selected') !== 'true') c.click(); });   // the Brand filter
     if (qWant('kind')) whenThere(function () { return target.querySelector('.cc-showroom-filter .cc-chip[data-v="' + qWant('kind') + '"]'); }, function (c) { if (c.getAttribute('aria-pressed') !== 'true') c.click(); });

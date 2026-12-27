@@ -3,18 +3,20 @@
   // two never say a different thing, and it shares its filters.
   // Where a change comes from, said the same in the table, the timeline and the panels: first the source, in the Source
   // filter's own word, then what was done ("Code · Updated"), so what a filter leaves always opens on its word.
-  var LOG_SOURCE = { code: 'Code', figma: 'Figma', intent: 'Intent layer', contracts: 'Contracts', docs: 'Documentation', decisions: 'Decisions', requests: 'Requests', products: 'Products', themes: 'Themes' };
+  var LOG_SOURCE = { code: 'Code', figma: 'Figma', docs: 'Documentation', decisions: 'Decisions', requests: 'Requests', products: 'Products', themes: 'Themes' };
+  // Documentation is one source, whichever of the three it is kept in, and each of its changes says which in what was done
+  // ("Contract updated"), so none is taken for another. A link written while two of them were sources of their own opens on it.
+  var LOG_PART = { page: 'Page', intent: 'Intent layer', contract: 'Contract' }, LOG_WAS = { intent: 'docs', contracts: 'docs' };
+  function logAct(x) { return x.part ? LOG_PART[x.part] + ' ' + x.act.toLowerCase() : x.act; }
   // What each one brings, a line each, for the page's Info (38-about-a-page.js)
   var LOG_BRINGS = {
-    code: 'Commits and releases', figma: 'Components, tokens and comments', intent: 'Your team\'s written pages', contracts: 'What agents read about each component',
-    docs: 'Markdown pages kept with the code', decisions: 'What your team decided, and why', requests: 'What was asked of the system, and when it was built',
+    code: 'Commits and releases', figma: 'Components, tokens and comments',
+    docs: 'Pages kept with the code, your team\'s intent layer and the contracts agents read', decisions: 'What your team decided, and why', requests: 'What was asked of the system, and when it was built',
     products: 'Versions adopted or updated, and components first used', themes: 'Themes and brands made, renamed, taken out or changed'
   };
   var LOG_MARKS = {
     figma: '<path d="M8 1.75H5.9a2.08 2.08 0 0 0 0 4.17H8zM8 1.75h2.1a2.08 2.08 0 0 1 0 4.17H8zM8 5.92H5.9a2.08 2.08 0 0 0 0 4.16H8zM8 10.08H5.9A2.08 2.08 0 1 0 8 12.17z"/><circle cx="10.1" cy="8" r="2.08"/>',
     code: LOG_CODE,
-    intent: '<path d="M8 2 14 5 8 8 2 5z"/><path d="M2 8.2 8 11.2l6-3"/><path d="M2 11.2 8 14.2l6-3"/>',
-    contracts: '<rect x="2.5" y="2.25" width="11" height="11.5" rx="1.25"/><path d="M5.75 2.25V1.75h4.5v.5"/><path d="M5.25 6.75h5.5M5.25 9.75h3.25"/>',
     decisions: '<path d="M8 1.5v13"/><path d="M2.5 2.5h9l2 2-2 2h-9z"/><path d="M13.5 8.5h-9l-2 2 2 2h9z"/>',
     docs: '<path d="M8 4.25C6.5 3 4.5 2.75 2 3v9.5c2.5-.25 4.5 0 6 1.25 1.5-1.25 3.5-1.5 6-1.25V3c-2.5-.25-4.5 0-6 1.25z"/><path d="M8 4.25v9.5"/>',
     requests: '<path d="M8 1.5a4.75 4.75 0 0 0-2.75 8.6v1.65h5.5V10.1A4.75 4.75 0 0 0 8 1.5Z"/><path d="M5.75 14.25h4.5"/>',
@@ -86,9 +88,9 @@
       if (isNaN(Date.parse(x.at))) return;
       var a = daysAgo(x.at), on = only ? [only] : x.lane ? [REAL[x.lane] ? x.lane + ' theme' : x.lane] : x.names.concat(x.tokens ? ['Tokens'] : []); if (x.lane && !only) LANE[on[0]] = 1; if (!on.length) on = ['System'];   // a theme has a row of its own
       on.forEach(function (c) {
-        var k = [c, a, x.chip, x.act, x.key || ''].join('|'), o = byKey[k];
+        var k = [c, a, x.chip, x.part, x.act, x.key || ''].join('|'), o = byKey[k];
         if (o) { o.l.push(x); return; }
-        o = byKey[k] = { i: it.length, c: c, l: [x], a: a, src: x.chip, act: x.act, holds: x.key && /^dec:/.test(x.key) ? decState(x.key.slice(4)) : null, from: [], to: [] };
+        o = byKey[k] = { i: it.length, c: c, l: [x], a: a, src: x.chip, part: x.part, act: x.act, holds: x.key && /^dec:/.test(x.key) ? decState(x.key.slice(4)) : null, from: [], to: [] };
         it.push(o); if (x.key) linked[x.key] = o;
       });
     });
@@ -101,9 +103,10 @@
     // Several changes are said one way everywhere: how many, and of what (5 updates), or changes where they are not all the same
     var NOUN = { Updated: 'updates', Released: 'releases', Adopted: 'adoptions', Created: 'additions', Removed: 'removals', Renamed: 'renames', Moved: 'moves', Commented: 'comments', Proposed: 'proposals', Built: 'builds' };
     var times = function (o) { return o.rels ? o.rels.length : o.l.length; }, actOf = function (o) { return o.rels ? 'Released' : o.act; };
-    var count = function (l) { var n = l.reduce(function (m, o) { return m + times(o); }, 0), k = actOf(l[0]); return n + ' ' + (l.every(function (o) { return actOf(o) === k; }) && NOUN[k] || 'changes'); };
+    var count = function (l) { var n = l.reduce(function (m, o) { return m + times(o); }, 0), k = actOf(l[0]), p = l[0].part;
+      return n + ' ' + (p && l.every(function (o) { return o.part === p; }) ? LOG_PART[p].toLowerCase() + ' ' : '') + (l.every(function (o) { return actOf(o) === k; }) && NOUN[k] || 'changes'); };
     var sayIt = function (o) {
-      o.say = LOG_SOURCE[o.src] + ' · ' + (times(o) < 2 ? o.act : o.act === 'First used' ? 'First used in ' + o.l.length + ' products' : count([o]));
+      o.say = LOG_SOURCE[o.src] + ' · ' + (times(o) < 2 ? logAct(o) : o.act === 'First used' ? 'First used in ' + o.l.length + ' products' : count([o]));
       o.tag = o.say + (o.holds && o.holds.k === 'off' ? ', replaced' : o.holds && o.holds.k === 'again' ? ', look again' : '');
       o.full = o.c + ': ' + o.say + (o.holds ? ', ' + o.holds.say.toLowerCase() : '') + ', ' + day(ago(o.a));
       return o;
@@ -184,7 +187,7 @@
     // Everything that ever happened to one of them, newest first, whatever the period and the filters
     function openAll(c, from) { show1('all', c, panelCard('History', story(it.filter(function (o) { return o.c === c; }).sort(function (a, b) { return a.a - b.a; }))), from); }
     // A row of the table opens the one change it is
-    var openRow = function (x, from) { var o = it.filter(function (y) { return y.l.indexOf(x) >= 0; })[0]; if (o) openItem({ i: o.i, c: o.c, l: [x], a: o.a, src: o.src, act: o.act, say: LOG_SOURCE[o.src] + ' · ' + o.act, holds: o.holds, from: o.from, to: x.release || x.key ? o.to : [] }, from); };
+    var openRow = function (x, from) { var o = it.filter(function (y) { return y.l.indexOf(x) >= 0; })[0]; if (o) openItem({ i: o.i, c: o.c, l: [x], a: o.a, src: o.src, part: o.part, act: o.act, say: LOG_SOURCE[o.src] + ' · ' + logAct(o), holds: o.holds, from: o.from, to: x.release || x.key ? o.to : [] }, from); };
     // ── The page ──
     if (!sec.querySelector(':scope > .cc-todo-head')) return null;   // a component drawn off the page to be tried has no head yet
     var box = sec.querySelector(':scope > .pg-cards'), bar = sec.querySelector(':scope > .cc-todo-head'), chips = bar.querySelector('.cc-chips');
@@ -280,7 +283,7 @@
     var winMs = 1, trackW = 1, run = 0, home = 0;
     var cv = document.createElement('canvas').getContext('2d');
     // Measured on a real piece of text, so a person's own text spacing or font counts too; when that changes, all is placed again
-    var probe = document.createElement('span'), wide = {}; probe.className = 'tl-probe'; probe.setAttribute('aria-hidden', 'true'); probe.textContent = 'Intent layer · Updated'; tl.appendChild(probe);
+    var probe = document.createElement('span'), wide = {}; probe.className = 'tl-probe'; probe.setAttribute('aria-hidden', 'true'); probe.textContent = 'Documentation · Page updated'; tl.appendChild(probe);
     var pillW = function (t) { if (wide[t]) return wide[t]; var was = probe.textContent; probe.textContent = t; var w = Math.ceil(probe.getBoundingClientRect().width); probe.textContent = was; return w ? wide[t] = w + 46 : 180; };
     var probeW = 0; new ResizeObserver(function () { var w = probe.getBoundingClientRect().width; if (!w || w === probeW) return; var first = !probeW; probeW = w; wide = {}; if (!first && S.on) draw(); }).observe(probe);
     if (document.fonts) { var again = function () { wide = {}; if (S.on) draw(); }; document.fonts.ready.then(again); document.fonts.addEventListener('loadingdone', again); }   // widths measured before the page's own typeface came are measured again
