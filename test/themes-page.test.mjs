@@ -27,12 +27,12 @@ test('the Themes page lists every theme, says what each changes, and renames, de
   const built = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(built.status, 0, built.stdout + built.stderr);
   const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
-  const off = 'id="cc-theme-editor-data">{"enabled":false,', html = readFileSync(page, 'utf8'), on = join(dirname(page), 'on.html');
+  const off = 'id="cc-theme-editor-data">', html = readFileSync(page, 'utf8'), on = join(dirname(page), 'on.html');
   assert.ok(html.includes(off));
   // This project reads no Figma variable: the one Harbour changes is given to the page, before its themes are read.
   const mark = '<script type="application/json" ' + off, vars = [{ figma: 'brand/primary', var: token, collection: 'Colours', type: 'colour', modes: ['Light', 'Dark'], values: ['#000000', '#ffffff'] }];
   assert.ok(html.includes(mark));
-  writeFileSync(on, html.replace(mark, () => `<script>window.CC.allVars = ${JSON.stringify(vars)};</script>` + mark.replace('false', 'true')));
+  writeFileSync(on, html.replace(mark, () => `<script>window.CC.allVars = ${JSON.stringify(vars)};</script>` + mark));
   const c = await launchChrome(chromePath);
   try {
     const { send, on: when, close } = await connectCDP(c.wsUrl);
@@ -44,8 +44,6 @@ test('the Themes page lists every theme, says what each changes, and renames, de
       const until = async (expr) => { const end = Date.now() + budget(30000); let v; while (Date.now() < end) { v = await run(expr); if (v) return v; await new Promise((r) => setTimeout(r, 100)); } assert.fail(`never ready: ${expr}`); };
       return { run, until };
     };
-    const plain = await visit(page);
-    assert.equal(await plain.run(`document.querySelectorAll('#themes [data-th-card]').length`), 0, 'one theme and no editor: nothing to list');
     const { run, until } = await visit(on);
     const names = `[...document.querySelectorAll('#themes [data-th-card] .cc-cgrid-name a')].map((x) => x.textContent.trim()).join('|')`;
     await until(`${names}.includes('Harbour')`);
@@ -88,6 +86,27 @@ test('the Themes page lists every theme, says what each changes, and renames, de
     // A new theme from this one: the form with what it sets, its name left to give.
     await pick('Quay', '-like');
     assert.deepEqual(await until(`(() => { const n = document.getElementById('ts-name'); return n && [n.value, document.getElementById('ts-primary-hex').value]; })()`), ['', '#0f766e']);
+    assert.deepEqual(errors, [], 'the page threw nothing');
+    close();
+  } finally { c.kill(); }
+});
+
+test('a system with no tokens has no theme to list and none to make: the page says so', { timeout: budget(300000) }, async (t) => {
+  const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
+  const chromePath = findChrome({ playwright: true });
+  if (!chromePath || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }
+  const dir = tempDir('themes-none-');
+  writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ name: 'Bare' }));
+  const built = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  assert.equal(built.status, 0, built.stdout + built.stderr);
+  const c = await launchChrome(chromePath);
+  try {
+    const { send, on: when, close } = await connectCDP(c.wsUrl);
+    const errors = []; when('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
+    const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out', 'control-center', 'index.html')}#themes`);
+    await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
+    const said = (await send('Runtime.evaluate', { expression: `[document.getElementById('themes').textContent, document.querySelectorAll('[data-th-card], .cc-th-new, .cc-ts-new').length]`, returnByValue: true }, sessionId)).result.value;
+    assert.match(said[0], /No themes yet/); assert.equal(said[1], 0, 'no card, and no way to make one');
     assert.deepEqual(errors, [], 'the page threw nothing');
     close();
   } finally { c.kill(); }

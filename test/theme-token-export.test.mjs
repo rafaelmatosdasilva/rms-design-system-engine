@@ -34,12 +34,12 @@ const press = (i) => `(() => { document.querySelector(".cc-tk-dl [data-menu-open
 
 test('Export saves the theme chosen, in every format, each file named for it: a theme of the system, one saved in the browser, and the system\'s own', { skip: CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome available', timeout: budget(300000) }, async () => {
   const dir = twoThemes('cc-theme-export-'), changed = readFileSync(join(dir, 'Reef.css'), 'utf8').match(/--[\w-]+/)[0];
-  // The theme editor is on only where the page's data says so, and starts with the themes that data holds.
+  // The theme editor starts with the themes the page's data holds.
   const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   const own = { id: 'mine', v: 6, name: 'Maré Alta', base: '', brief: {}, css: `html[data-ts-theme="mine"][data-ts-theme] :is(.cc-layout, .cc-layout *) { ${changed}: #7c3aed80; }` };
   // One whose spacing is no value at all, of a kind no reader of values knows.
   const broken = { ...own, id: 'broken', name: 'Broken', css: 'html[data-ts-theme="broken"][data-ts-theme] :is(.cc-layout, .cc-layout *) { --padding-s: 0 NaNpx; }' };
-  writeFileSync(page, readFileSync(page, 'utf8').replace(/(id="cc-theme-editor-data">)([\s\S]*?)(<\/script>)/, (all, open, data, end) => open + JSON.stringify({ ...JSON.parse(data), enabled: true, files: [own, broken] }) + end));
+  writeFileSync(page, readFileSync(page, 'utf8').replace(/(id="cc-theme-editor-data">)([\s\S]*?)(<\/script>)/, (all, open, data, end) => open + JSON.stringify({ ...JSON.parse(data), files: [own, broken] }) + end));
   const server = await serveStatic(join(dir, '.design-system-engine-out', 'control-center')), browser = await launchChrome(CHROME, { tmpPrefix: 'cc-theme-export-' });
   const { send, close } = await connectCDP(browser.wsUrl);
   try {

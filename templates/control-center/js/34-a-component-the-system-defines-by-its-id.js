@@ -603,7 +603,8 @@
     if (target._screen) target._screen(at.slug);   // Prototypes: its list, or the Figma prototype's page the address names (#prototypes/<Screen>)
     // The filter and the panel the address names, once they are drawn: the page bar's chip (show), a Showroom screen's
     // kind of note (kind), the side panel (panel).
-    var qWant = function (k) { return at.q && at.q.get(k); };
+    // A source Activity once had apart (the intent layer, the contracts) opens on the one it is under now.
+    var qWant = function (k) { var v = at.q && at.q.get(k); return k === 'show' && (id === 'history' || at.area === 'log' || at.area === 'history') && LOG_WAS[v] || v; };
     if (qWant('show')) whenThere(function () { return target.querySelector('.pg-area:not([hidden]) .cc-todo-head .cc-chip[data-chip="' + qWant('show') + '"], .cc-todo-head .cc-chip[data-chip="' + qWant('show') + '"], .cc-todo-head .cc-dd-option[data-chip="' + qWant('show') + '"]'); }, function (c) { if (c.getAttribute('aria-pressed') !== 'true' && c.getAttribute('aria-selected') !== 'true') c.click(); });   // a chip, or an option of a bar's list (History's Source)
     if (qWant('in')) whenThere(function () { return target.querySelector('.cc-todo-head .cc-dd-option[data-pb-in="' + qWant('in') + '"], .cc-todo-head .cc-dd-option[data-uo="brand"][data-v="' + qWant('in') + '"]'); }, function (c) { if (c.getAttribute('aria-selected') !== 'true') c.click(); });   // the Brand filter
     if (qWant('kind')) whenThere(function () { return target.querySelector('.cc-showroom-filter .cc-chip[data-v="' + qWant('kind') + '"]'); }, function (c) { if (c.getAttribute('aria-pressed') !== 'true') c.click(); });
@@ -767,7 +768,7 @@
     pages: MENU_PAGES, areas: MENU_AREAS,   // the control center's pages and areas (00-start.js), which the menu is laid out from
     rowDetail: function (i) { return ROW_DETAIL[i] || null; },   // a findings row as its table drew it: { r, area } (22-one-table-for-every-issue.js)
     engine: ENGINE,   // what every request starts with
-    esc: esc, releaseTag: releaseTag, whenShort: whenShort, dayShort: dayShort, dayKey: dayKey, atOf: atOf, linkGo: LINK_GO, sysButton: sysButton, menuButton: menuButton, customSelect: customSelect, searchField: searchField, tabsHTML: tabsHTML, viewSwitchHTML: viewSwitchHTML, zoomHTML: zoomHTML, editorFrame: editorFrame, sidePanelPage: sidePanelPage, rowMark: rowMark, ask: askDialog, panelCard: panelCard, cgridItemHTML: cgridItemHTML, cgridHTML: cgridHTML, gridOrTable: gridOrTable, saveFile: saveFile, pageBar: pageBar, brandFilter: brandFilter, brandKey: brandKey, themeSaid: themeSaid, themesSoon: themesSoon,
+    esc: esc, releaseTag: releaseTag, whenShort: whenShort, dayShort: dayShort, dayKey: dayKey, atOf: atOf, linkGo: LINK_GO, sysButton: sysButton, menuButton: menuButton, customSelect: customSelect, searchField: searchField, tabsHTML: tabsHTML, viewSwitchHTML: viewSwitchHTML, zoomHTML: zoomHTML, editorFrame: editorFrame, sidePanelPage: sidePanelPage, rowMark: rowMark, ask: askDialog, panelCard: panelCard, cgridItemHTML: cgridItemHTML, cgridHTML: cgridHTML, gridOrTable: gridOrTable, saveFile: saveFile, pageBar: pageBar, brandFilter: brandFilter, brandKey: brandKey, themeSaid: themeSaid,
     tokens: TOKENS, allVars: DATA.allVars || [], mixedAway: DATA.mixedAway || [], brands: BRANDS, title: DATA.title || '', components: COMPONENTS,
     // A component's markup as the page draws it: its first rendering (the code's own), else the markup read from it.
     markupOf: function (c) { return (c && c.renders && c.renders[0] && c.renders[0].markup) || (c && c.markup) || ''; },

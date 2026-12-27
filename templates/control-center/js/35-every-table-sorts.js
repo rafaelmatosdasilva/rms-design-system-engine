@@ -186,7 +186,7 @@
       for (var k = 0; k < cells.length; k++) {
         var c = cells[k]; if (!c.firstElementChild) continue;
         var r = c.getBoundingClientRect(); if (!r.width) continue;
-        var key = (head ? 'h' : 'b') + k;
+        var key = c.hasAttribute('data-col') ? 'u' + c.getAttribute('data-col') : (head ? 'h' : 'b') + k;   // a cell of a row under shared ones names its column: its first is not the table's first, and has a padding of its own
         var p = pad[key] || (pad[key] = (function (cs) { return [parseFloat(cs.paddingLeft), parseFloat(cs.paddingRight)]; })(getComputedStyle(c)));
         for (var n = c.firstElementChild; n; n = n.nextElementSibling) { if (head && n.matches('.cc-hidden-text, [role="tooltip"]')) continue; var b = n.getBoundingClientRect(); if (b.width && (b.right > r.right - p[1] + 1 || b.left < r.left + p[0] - 1)) return true; }
       }

@@ -233,6 +233,13 @@
     if (tile && !canvas && !sized) {
       var tall = function () { var h = k.offsetHeight, was = view.style.height; view.style.height = (view.clientHeight + 100) + 'px'; var up = k.offsetHeight > h + 50; view.style.height = was; return up; };
       if (tall()) { k.style.height = 'auto'; if (tall() || !paintedBox(k)) k.style.height = (view.clientHeight - 2 * PAD) + 'px'; }
+      // One with no height of its own, its part pinned from the top of the screen to the bottom (a side menu): the height
+      // of a stage, and as much more as that part holds, else it is pinned to nothing and never seen.
+      else if (!k.offsetHeight && !paintedBox(k)) {
+        k.style.height = (view.clientHeight - 2 * PAD) + 'px';
+        if (!paintedBox(k)) k.style.height = '';
+        else { var more = 0; (function deep(e) { var cs = getComputedStyle(e); if (cs.overflowY !== 'visible' && e.clientHeight > 2) more = Math.max(more, e.scrollHeight - e.clientHeight); Array.prototype.forEach.call((e.shadowRoot || e).children, deep); if (e.shadowRoot) Array.prototype.forEach.call(e.children, deep); })(k); if (more) k.style.height = (k.offsetHeight + Math.min(more, 400)) + 'px'; }
+      }
     }
     // Its tile spans as many of the grid's columns as it needs (the owner's, 9 December 2026: a real bento, tiles of
     // more than two sizes): one column for a button, two or three for a field or a bar, the whole row past that.
@@ -615,7 +622,7 @@
     { id: 'history', label: 'activity', area: 'audit', when: 'always: empty until something changed' },
     { id: 'identity', label: 'visuals', area: 'brand', when: 'always: empty until the system has tokens' },
     { id: 'personality', label: 'personality', area: 'brand', when: 'always' }, { id: 'voice', label: 'voice', area: 'brand', when: 'always: Coming soon' },
-    { id: 'themes', label: 'themes', area: 'brand', when: 'always: Coming soon until the system has a second theme, and opened from the Theme choice\'s Manage themes' },
+    { id: 'themes', label: 'themes', area: 'brand', when: 'always: empty until the system has tokens' },
     { id: 'tokens', label: 'tokens', area: 'foundations', when: 'always: empty until the system has tokens' },
     { id: 'components', label: 'components', area: 'foundations', when: 'the system has a component' },
     { id: 'templates', label: 'templates', area: 'foundations', when: 'always: Coming soon until the system lists the frames its pages are made of' },

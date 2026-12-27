@@ -484,7 +484,7 @@ rms-design-system-engine --figma-branch "<the branch's link>" --name "<what the 
 - **Compared from your own code.** The contracts are built twice, on the main file's snapshots and on the branch's, and compared the way a merge request's are: each option, state, slot, token and default that moves, what breaks in the code, and which products use the component.
 - **Said, never blocked.** The run always passes: the person decides whether the branch merges, or whether the code changes with it.
 - **Where the team reviews.** The report is written to `.design-system-engine-out/figma-branch-changes.md`, to paste into the branch's review in Figma and into the merge request. The engine reads Figma and never writes to it, so it posts no comment there itself.
-- **On the control center.** Activity lists each contract the branch would change, under Contracts, the branch named, from the next build.
+- **On the control center.** Activity lists each contract the branch would change, under Documentation as a contract proposed, the branch named, from the next build.
 
 ### Which option changes which part
 
@@ -509,7 +509,7 @@ They are written beside the components' contracts, in `patterns/` and `flows/`, 
 
 ### Contract changes in Activity
 
-Each build of the control center compares the contracts with the ones the last build read, and the Activity page lists what changed under its own filter, Contracts:
+Each build of the control center compares the contracts with the ones the last build read, and the Activity page lists what changed under Documentation, each row saying it is a contract:
 
 - **A component's contract:** a property, option, state, slot, event or token added or removed, a default changed. A change that breaks a product says so.
 - **A pattern's or a flow's:** a rule added or removed at its level, a component it uses added or removed.
@@ -946,15 +946,15 @@ Every choice, exception and ruled-out option is kept in your own docs as a decis
 |---|---|
 | Code | Each commit, with its release and the value before and after of every token it moved. A release is said on its own day. |
 | Figma | The day each component was created, what each read of Figma changed in a component or a token, comments left in the file, and changes made as asked. |
-| Intent layer | Each change to your team's written pages. |
-| Contracts | Each [contract change](#contract-changes-in-activity) between two builds. |
-| Documentation | The Markdown pages a commit wrote outside the intent layer. |
+| Documentation | Each change to your intent layer, to the Markdown pages kept with the code and to the [contracts](#contract-changes-in-activity). |
 | Decisions | What your team decided, and the rules it answered. |
 | Requests | A request made of the system, and the day it was built. |
 | Products | The versions each product took, a row a day (Adopted the first time, Updated after it), and the first time it used a component. |
 | Themes | A brand or a theme made, renamed, taken out or moved to another brand, and each token whose value changed in one: which theme, which brand, which mode, and the value before and after. |
 
-- **A commit that wrote pages and code is two rows,** one under Code and one under Documentation or Intent layer. One that only wrote pages is a single row.
+- **A commit that wrote pages and code is two rows,** one under Code and one under Documentation. One that only wrote pages is a single row.
+- **Documentation says which part changed.** Each row reads "Page updated", "Intent layer updated" or "Contract updated". A description edited in Figma stays under Figma, and a comment in the code under Code.
+- **Each source has a colour.** Figma is purple, Code green, Documentation orange, Requests yellow, Decisions blue, Products pink and Themes grey. The stronger tint is for what was created or released.
 - **What an audit finds is not listed.** It is no change anyone made: the checks and the open tasks are on the Status and Rules pages.
 - **A source with nothing recorded has no filter.** It shows once there is something to list.
 

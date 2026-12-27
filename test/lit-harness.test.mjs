@@ -334,6 +334,18 @@ export const Default = { render: () => html\`<acme-tray aria-label="Shelf"><acme
   assert.doesNotMatch(places, /Books/);
 });
 
+test('a button that says what is put in it is given no second name in the slot beside it', { skip: READY, timeout: budget(120000) }, async () => {
+  const dir = acme('lit-said-once-'), at = join(dir, 'src', 'components');
+  writeFileSync(join(at, 'head.ts'), `import { LitElement, html } from 'lit';
+import { customElement } from 'lit/decorators.js';
+@customElement('acme-head')
+export class AcmeHead extends LitElement { render() { return html\`<button><b><slot></slot></b><slot name="note"></slot></button>\`; } }
+`);
+  const r = await renderedLit(dir, CFG, ['acme-head'], { locate: () => join(at, 'head.ts'), max: 2 });
+  assert.equal(r.why, undefined, r.why);
+  assert.doesNotMatch(r.markup['acme-head'], /slot="note"/);
+});
+
 test('one that moves itself to the page is read in its own box', { skip: READY, timeout: budget(120000) }, async () => {
   const dir = acme('lit-notice-'), at = join(dir, 'src', 'components');
   writeFileSync(join(at, 'notice.ts'), `import { LitElement, html } from 'lit';
@@ -347,6 +359,17 @@ export class AcmeNotice extends LitElement {
   const r = await renderedLit(dir, CFG, ['Notice'], { locate: () => join(at, 'notice.ts'), max: 2, playground: { max: 0 } });
   assert.deepEqual(r.failed, [], r.why);
   assert.match(r.markup.Notice, /Saved/);
+});
+
+test('one whose tag another copy of its own file took first is drawn as that tag, and a class of another name never is', { skip: READY, timeout: budget(120000) }, async () => {
+  const dir = acme('lit-copies-'), at = join(dir, 'src', 'components'), put = (n, t) => writeFileSync(join(at, n), t);
+  const badge = (cls) => `import { LitElement, html } from 'lit';\nexport class ${cls} extends LitElement { render() { return html\`<b>New</b>\`; } }\nif (!customElements.get('acme-badge')) customElements.define('acme-badge', ${cls});\n`;
+  put('badge-copy.ts', badge('AcmeBadge')); put('badge.ts', badge('AcmeBadge')); put('ribbon.ts', badge('AcmeRibbon'));
+  put('shelf.ts', "import { LitElement, html } from 'lit';\nimport { customElement } from 'lit/decorators.js';\nimport './badge-copy';\n@customElement('acme-shelf')\nexport class AcmeShelf extends LitElement { render() { return html`<acme-badge></acme-badge>`; } }\n");
+  const r = await renderedLit(dir, CFG, ['Shelf', 'Badge', 'Ribbon'], { locate: (n) => join(at, `${n.toLowerCase()}.ts`), max: 2, playground: { max: 0 } });
+  assert.deepEqual(r.failed, [], r.why);
+  assert.match(r.markup.Badge, /^<acme-badge[\s\S]*New/);
+  assert.match(r.markup.Ribbon, /^<dse-ribbon-\d+[\s\S]*New/);
 });
 
 test('a part that stops without its whole is drawn inside it, and a class others are built from is no component', { skip: READY, timeout: budget(120000) }, async () => {

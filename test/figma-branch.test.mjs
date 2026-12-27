@@ -94,7 +94,7 @@ test('--figma-branch: the branch read in its own folder, compared from the same 
   assert.equal(readFileSync(props, 'utf8'), before);
   assert.equal(existsSync(join(dir, 'contracts')), false, 'the project\'s contracts are not built by this');
   assert.ok(readdirSync(p.branch).length && readdirSync(p.main).length);
-  // Activity: a row a contract, under Contracts, the branch named.
+  // Activity: a row a contract, under Documentation, the branch named.
   const cc = run('--control-center', '--quick');
   assert.equal(cc.status, 0, cc.stdout + cc.stderr);
   const assets = join(dir, OUT, 'control-center', 'assets');
@@ -113,6 +113,7 @@ test('--figma-branch: the branch read in its own folder, compared from the same 
     assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#history table.cc-log tbody tr')`, { attempts: 300 }), true, 'History opens');
     const rows = (await send('Runtime.evaluate', { expression: `[...document.querySelectorAll('#history table.cc-log tbody tr')].map((tr) => { tr.querySelector('.tl-go').click(); const p = document.querySelector('#cc-tl-panel'), said = p.textContent; p._shut(); return (tr.textContent + ' ' + said).replace(/\\s+/g, ' '); })`, returnByValue: true }, sessionId)).result.value;
     assert.ok(rows.some((t) => /Would change this contract if the Figma branch bigger chips merges.*State options removed: Hover.*Breaks a product/.test(t)), rows.join('\n'));
+    assert.ok(rows.every((t) => /Documentation/.test(t) && /Contract proposed/.test(t)), rows.join('\n'));
     assert.ok(rows.some((t) => /Would change this contract if the Figma branch bigger chips merges.*Size options added: XL/.test(t)), rows.join('\n'));
     assert.deepEqual(errors, []);
     close();

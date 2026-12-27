@@ -2,6 +2,24 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-12: Activity's Documentation is one source (continuous evaluation)
+
+What changed since the entry below (engine 35a1e694): The usage reference says Activity lists the intent layer, the Markdown pages and the contracts under one source, Documentation. The guide changed in `reference/usage.md`.
+
+Guide set measured: `888e87121ad8` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md 624ce695` `cookbook/ask-the-system.md c6db276e` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md ccfabd38` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md ce2604ed` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 5fa37e02` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md c7b635be` `cookbook/prototype.md 436fcfbb` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md 1ab66085` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 86c1c3d4` `reference/gates.md d76676f0` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md 2af8892c` `rms-design-system-engine.md 33fef675`
+
+| Haiku, engine 452721e9 | Entry below | This version |
+|---|---|---|
+| The 26 guide tasks (`new-ui-saved` at 10 runs) | 85/85 | 85/85 |
+| Mean cost a run | 0.055 | 0.059 |
+| Input a run | 90k | 101k |
+| Turns a run | 3.6 | 3.6 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: every task passes and no rule is broken; runs read 101k a run against 90k, in 3.6 turns against 3.6. no task changed state, and no run moved: the same result. Records: `records/2026-12-27-activity-one-documentation-source`.
+
 ## 2026-12: Activity lists only what someone changed or decided (continuous evaluation)
 
 What changed since the entry below (engine 31a1faf6): The usage reference says Activity has no Audit source, and that the versions a product took are one row a day. The guide changed in `reference/usage.md`.

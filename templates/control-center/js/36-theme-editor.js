@@ -6,7 +6,7 @@
 // themes store adds the ones others made. It changes no code: a theme is tokens over the system, never the system.
 // Its own script, after the page's (which it builds on: window.CC); its themes are in #cc-theme-editor-data.
 (function () {
-  var CC = window.CC; if (!CC || !CC.themeBar) return;
+  var CC = window.CC; if (!CC || !CC.themeBar || document.querySelector('#themes[data-none]')) return;   // no token, nothing to make a theme of
   // A token's link to one of the system's colours, as a theme keeps it: one name for every mode (as themes saved it
   // before), or one per mode, so Light and Dark are pointed apart (the owner's, 17 November 2026).
   function linkIn(a, mode) { return typeof a === 'string' ? a : a ? a[mode === 'dark' ? 'dark' : 'light'] : undefined; }
@@ -24,13 +24,12 @@
   ];
   var PLUS_ICON = '<svg class="cc-ts-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>';
   // Create new theme… in the Theme choice, last, under a line: one row, no unfolding, that closes the list and opens the
-  // side panel, start(trigger) (the owner's, 7 December 2026). With the editor off (Coming soon) the panel says what is
-  // coming; themes live in the Theme choice only, not in the menu.
-  function newThemeOption(select) { var nw = document.createElement('option'); nw.value = '__ts-new'; nw.textContent = EDITOR.enabled === true ? 'Create new theme…' : 'Manage themes'; nw.setAttribute('data-ts', ''); select.appendChild(nw); }
+  // side panel, start(trigger) (the owner's, 7 December 2026).
+  function newThemeOption(select) { var nw = document.createElement('option'); nw.value = '__ts-new'; nw.textContent = 'Create new theme…'; nw.setAttribute('data-ts', ''); select.appendChild(nw); }
   function newThemeList(choice, start) {
     var esc = CC.esc, list = choice.select.parentElement.querySelector('.cc-select-list'); if (!list) return;
     var o = list.querySelector('.cc-dd-option[data-v="__ts-new"]');
-    if (o && !o.classList.contains('cc-ts-new-row')) { o.classList.add('cc-ts-new-row'); var pg = EDITOR.enabled !== true && document.querySelector('#cc-nav a[href="#themes"] svg, .cc-sidebar a[href="#themes"] svg'); o.innerHTML = (pg ? pg.outerHTML : PLUS_ICON) + '<span>' + esc(o.textContent) + '</span>'; if (!(o.previousElementSibling && o.previousElementSibling.classList.contains('cc-ts-sep'))) o.insertAdjacentHTML('beforebegin', '<div class="cc-ts-sep" role="separator"></div>'); }
+    if (o && !o.classList.contains('cc-ts-new-row')) { o.classList.add('cc-ts-new-row'); o.innerHTML = PLUS_ICON + '<span>' + esc(o.textContent) + '</span>'; if (!(o.previousElementSibling && o.previousElementSibling.classList.contains('cc-ts-sep'))) o.insertAdjacentHTML('beforebegin', '<div class="cc-ts-sep" role="separator"></div>'); }
     if (list._tsStarts) return; list._tsStarts = true;
     // Create new theme…, by the pointer or by Enter, closes the list and opens the panel.
     var trigOf = function () { return list.parentElement.querySelector('.cc-select-trigger'); };
@@ -50,15 +49,6 @@
       var o = list.querySelector('.cc-dd-option.is-active'); if (!o || !/^__ts-/.test(o.dataset.v || '')) return;
       e.preventDefault(); e.stopImmediatePropagation(); act(o);   // before the list's own Enter, which would choose it
     }, true);
-  }
-  if (EDITOR.enabled !== true) {   // Coming soon: on only where the page's data turns it on (the demo)
-    var SOON = CC.brandChoice; if (!SOON) return;
-    // Manage themes goes to the Themes page and never becomes the theme chosen (the owner's, 24 December 2026).
-    var toThemes = function () { location.hash = '#themes'; };
-    newThemeOption(SOON.select); SOON.refresh(); newThemeList(SOON, toThemes);
-    var was = SOON.select.value;   // chosen by the native list (no script list): the choice before stays, the page opens
-    SOON.select.addEventListener('change', function (e) { if (SOON.select.value !== '__ts-new') { was = SOON.select.value; return; } e.stopImmediatePropagation(); SOON.select.value = was; SOON.sync(); toThemes(SOON.select.parentElement.querySelector('.cc-select-trigger')); }, true);
-    return;
   }
   var PER = ':' + ((EDITOR.system || 'system'));
   var esc = CC.esc, T = CC.tokens || {}, KEY = 'cc-theme-draft' + PER;
@@ -711,11 +701,11 @@
     var form = '<div class="cc-ts">' +
       '<div class="pg-inspect cc-token-card" data-pane="figma"' + (source === 'figma' ? '' : ' hidden') + '><div class="pg-controls">' +
         row('Name', 'ts-fig-name', '<input type="text" class="cc-input" id="ts-fig-name" maxlength="60" value="' + esc(draft.name || '') + '" placeholder="Name this theme">') +
-        row('Figma link', 'ts-url', '<input type="url" class="cc-input" id="ts-url" value="' + esc(draft.url || '') + '" placeholder="Paste the file\'s link">', 'Its variables are read and matched to this system\'s tokens.') +
+        row('Figma link', 'ts-url', '<input type="url" class="cc-input" id="ts-url" value="' + esc(draft.url || '') + '" placeholder="Paste the file\'s link">', 'Reading its variables into a theme comes next.') +
       '</div></div>' +
       '<div class="pg-inspect cc-token-card" data-pane="file"' + (source === 'file' ? '' : ' hidden') + '><div class="pg-controls">' +
         row('Name', 'ts-file-name', '<input type="text" class="cc-input" id="ts-file-name" maxlength="60" value="' + esc(draft.name || '') + '" placeholder="Name this theme">') +
-        row('File', 'ts-file', '<input type="file" class="cc-input" id="ts-file" accept=".json,.css,.zip,application/json,text/css,application/zip">', 'Tokens as JSON (DTCG or a theme), CSS variables, or a .zip of them.') +
+        row('File', 'ts-file', '<input type="file" class="cc-input" id="ts-file" accept=".json,.css,.zip,application/json,text/css,application/zip">', 'Tokens as JSON (DTCG or a theme), CSS variables, or a .zip of them. Reading them into a theme comes next.') +
       '</div></div>' +
       '<div class="pg-inspect cc-token-card" data-pane="references"' + (source === 'references' ? '' : ' hidden') + '><div class="pg-controls">' +
         row('Name', 'ts-ref-name', '<input type="text" class="cc-input" id="ts-ref-name" maxlength="60" value="' + esc(draft.name || '') + '" placeholder="Name this theme">') +

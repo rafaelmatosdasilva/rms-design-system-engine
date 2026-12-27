@@ -76,10 +76,7 @@ test('the theme editor in the page: New theme opens its starts, From scratch its
   const built = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(built.status, 0, built.stdout + built.stderr);
   const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
-  // Coming soon: off on every page the engine builds, its New theme button nowhere; the demo turns it on in the data.
-  const built0 = readFileSync(page, 'utf8');
-  assert.match(built0, /<script type="application\/json" id="cc-theme-editor-data">\{"enabled":false,/, 'off as built');
-  writeFileSync(page, built0.replace('id="cc-theme-editor-data">{"enabled":false,', 'id="cc-theme-editor-data">{"enabled":true,'));
+  // On in every page the engine builds, as built (the owner's, 27 December 2026).
   const c = await launchChrome(chromePath);
   try {
     const { send, on, close } = await connectCDP(c.wsUrl);
@@ -159,7 +156,7 @@ test('light and dark are read by name: sizes listed first, and colours Dark befo
   const built = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(built.status, 0, built.stdout + built.stderr);
   const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
-  const mark = '<script type="application/json" id="cc-theme-editor-data">{"enabled":false,', html = readFileSync(page, 'utf8');
+  const mark = '<script type="application/json" id="cc-theme-editor-data">', html = readFileSync(page, 'utf8');
   assert.ok(html.includes(mark));
   const sys = systemSlug(JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8')));
   // A theme made before, with one step of the ramp changed in light: From scratch starts from the system's own values, so a
@@ -167,7 +164,7 @@ test('light and dark are read by name: sizes listed first, and colours Dark befo
   const saved = [{ id: 'tsmint', v: 6, name: 'Mint', base: '', css: '', changed: '2026-11-01T00:00:00.000Z', brief: { name: 'Mint', tokens: { light: { '--neutral-900': '#cfe8dc' }, dark: {}, all: {}, text: {}, bp: {}, detached: {}, alias: {} } } }];
   // The chip placed in the preview, as the plan of a whole system places its components: a theme's values are read there.
   const plan = '"specimen":{"sections":[]'; assert.ok(html.includes(plan));
-  writeFileSync(page, html.replace(mark, () => `<script>window.CC.allVars = ${JSON.stringify(allVars)}; window.CC.tokens.colors = ${JSON.stringify([{ items: [{ figma: 'ink/primary/color', var: '--ink-primary', values: { light: '#404040', dark: '#bfbfbf' } }] }])}; localStorage.setItem('cc-ts-themes:' + ${JSON.stringify(sys)}, ${JSON.stringify(JSON.stringify(saved))});</script>` + mark.replace('false', 'true')).replace(plan, '"specimen":{"sections":[{"components":["chip"]}]'));
+  writeFileSync(page, html.replace(mark, () => `<script>window.CC.allVars = ${JSON.stringify(allVars)}; window.CC.tokens.colors = ${JSON.stringify([{ items: [{ figma: 'ink/primary/color', var: '--ink-primary', values: { light: '#404040', dark: '#bfbfbf' } }] }])}; localStorage.setItem('cc-ts-themes:' + ${JSON.stringify(sys)}, ${JSON.stringify(JSON.stringify(saved))});</script>` + mark).replace(plan, '"specimen":{"sections":[{"components":["chip"]}]'));
   const c = await launchChrome(chromePath);
   try {
     const { send, on, close } = await connectCDP(c.wsUrl);

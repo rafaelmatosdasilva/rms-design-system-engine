@@ -57,6 +57,7 @@ test('the page places what a component paints in the middle, with room, whatever
   const live = (style, inside = '') => `<div class="cc-thumb-live" style="${style}">${inside}</div>`;
   const tiles = [
     tile('As tall as its stage', '', live('height: 100%', `<div style="${SHELF}"></div>`)),
+    tile('Pinned top to bottom', '', live('', '<div style="position: fixed; top: 20px; bottom: 0; width: 120px; overflow: hidden; background: #246"><div style="height: 300px">Words</div></div>')),
     tile('A closed part beside it', '', live('display: flex', `<div style="${SHELF}"></div><div style="width: 200px; visibility: hidden">Menu</div>`)),
     tile('Taller than its stage', '', live('', '<div style="width: 120px; height: 500px; background: #246"></div>')),
     tile('Words for a screen reader', '', live('', `<div style="${SHELF}"></div><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; white-space: nowrap; clip: rect(0, 0, 0, 0)">${'Words '.repeat(80)}</span>`)),
@@ -65,7 +66,7 @@ test('the page places what a component paints in the middle, with room, whatever
     tile('Pinned to its corner', '', live('width: 200px; height: 60px; background: #ddd', '<b style="position: absolute; right: 0; top: 0">x</b>')),
   ].join('');
   const r = await read(doc(tiles, { components: [] }, `var CGRID_RO = null;\n${fns}\ndocument.querySelectorAll('.cc-cgrid-stage').forEach(function (s) { s.__cgridK = s.querySelector('.cc-thumb-live'); cgridFit(s, s.__cgridK); });`));
-  assert.equal(r.read, 7);
+  assert.equal(r.read, 8);
   assert.deepEqual(r.findings.map(gridLine), [], `at least ${ROOM}px round each, and within ${MIDDLE}px of the middle`);
 });
 
