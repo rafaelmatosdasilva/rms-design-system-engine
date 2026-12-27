@@ -61,7 +61,7 @@ test('in Chrome: own versions of a component are said on the product and on the 
     for (const x of data.productList) x.page = '<!doctype html><title>Shop</title><p>The shop itself</p>';
     data.productPreviews = Object.fromEntries(data.productList.map((x) => [x.key, { light: 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=' }]));
     data.brands = { list: [{ key: 'calm', name: 'Calm', parent: null, own: 1, overrides: 1, fonts: [] }], css: '[data-brand="calm"] .cc-layout { --x: 1px; }', faces: '', embedded: [], unknown: [] };
-    data.productList[0].usesTheme = { names: ['Calm', 'Elsewhere'], from: 'products.json' };
+    data.productList[0].usesTheme = { names: ['Calm', 'Elsewhere'], keys: ['calm', null], from: 'products.json' };
     writeControlCenter(at, withData(readPage(at), data));
     const off = await open(none, '#products');
     assert.doesNotMatch(await off.run(`document.querySelector('#products').textContent`), /own version/, 'nothing is said when there is none');

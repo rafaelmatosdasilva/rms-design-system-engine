@@ -52,12 +52,12 @@ test('the theme a product uses: written, named in its code, or told by the value
   const brands = [{ key: 'retro', name: 'Retro' }, { key: 'calm', name: 'Calm' }];
   const css = '[data-brand="retro"][data-color="dark"] .x { --a: #abc; }\n[data-brand="retro"] .x { --a: #f00; --b: #f11; --c: #f22; }\n[data-brand="calm"] .x { --a: #00f; --b: #01f; --c: #02f; }';
   const is = (files, said) => { const d = tempDir('brand-p-'); for (const [f, t] of Object.entries(files)) put(d, f, t); return productThemes(root, cfg, d, { brands, css, said }); };
-  assert.deepEqual(is({ 'ui.html': '<style>:root { --a: #F00; --b: #f11; --c: #f22; --d: var(--a); }</style>' }), { names: ['Retro'], from: 'values' });
-  assert.deepEqual(is({ 'src/theme.css': ':root { --a: #111; --b: #222; --c: #333; }' }), { names: ['Standard'], from: 'values' });
-  assert.deepEqual(is({ 'src/App.vue': '<template><main data-theme="calm"/></template>' }), { names: ['Calm'], from: 'code' });
-  assert.deepEqual(is({ 'src/main.js': "import '@acme/ds/themes/retro.css';\ndocument.body.dataset.brand = 'calm';" }), { names: ['Retro', 'Calm'], from: 'code' });
+  assert.deepEqual(is({ 'ui.html': '<style>:root { --a: #F00; --b: #f11; --c: #f22; --d: var(--a); }</style>' }), { names: ['Retro'], keys: ['retro'], from: 'values' });
+  assert.deepEqual(is({ 'src/theme.css': ':root { --a: #111; --b: #222; --c: #333; }' }), { names: ['Standard'], keys: [''], from: 'values' });
+  assert.deepEqual(is({ 'src/App.vue': '<template><main data-theme="calm"/></template>' }), { names: ['Calm'], keys: ['calm'], from: 'code' });
+  assert.deepEqual(is({ 'src/main.js': "import '@acme/ds/themes/retro.css';\ndocument.body.dataset.brand = 'calm';" }), { names: ['Retro', 'Calm'], keys: ['retro', 'calm'], from: 'code' });
   assert.equal(is({ 'src/all.css': '[data-theme="retro"] { --a: #f00; }' }), null, 'a stylesheet that carries a theme does not use it');
   assert.equal(is({ 'src/App.vue': '<template><p/></template>' }), null, 'nothing found is not known, never the standard one');
-  assert.deepEqual(is({ 'src/App.vue': '<main data-theme="calm"/>' }, 'retro'), { names: ['Retro'], from: 'products.json' });
+  assert.deepEqual(is({ 'src/App.vue': '<main data-theme="calm"/>' }, 'retro'), { names: ['Retro'], keys: ['retro'], from: 'products.json' });
   assert.equal(productThemes(root, cfg, root, { brands: [] }), null, 'a system with one theme has none to name');
 });
