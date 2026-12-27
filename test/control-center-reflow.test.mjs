@@ -88,6 +88,17 @@ test('the Personality, Visuals and Status pages at laptop widths: nothing drawn 
       return (spill ? 'spills' : '') + (wrap ? 'wraps' : '') || 'ok';
     }))()`);
     assert.ok(status.length && status.every((s) => s === 'ok'), `every Status card holds its words at 1280: ${status.join(', ')}`);
+    // The Documentation page's cards, held to one row at every width, spilled Done past their edge beside the menu
+    // (27 December 2026): measured as Status's are, two a row while four do not fit.
+    for (const width of [1110, 1160, 1280, 1340, 1440, 1800]) {
+      const docs = await look(width, 900, '#documentation', `(() => { const t = document.querySelector('#documentation .cc-cx-scores');
+        return { rows: new Set([...t.children].map((c) => Math.round(c.getBoundingClientRect().top))).size, cards: t.children.length,
+          spills: [...t.children].filter((c) => { const edge = c.getBoundingClientRect().right - parseFloat(getComputedStyle(c).paddingRight);
+            return [...c.querySelectorAll('.cc-health-num > *, .cc-health-side > *, .cc-health-go > *')].some((k) => k.getBoundingClientRect().right > edge + 0.5); }).length }; })()`);
+      assert.ok(docs.cards > 1, 'the Documentation page has its cards');
+      assert.equal(docs.spills, 0, `every Documentation card holds its words at ${width}`);
+      if (docs.cards === 4 && width < 1320) assert.equal(docs.rows, 2, `two a row at ${width}`);
+    }
   } finally { close(); browser.kill(); await served.close(); }
 });
 

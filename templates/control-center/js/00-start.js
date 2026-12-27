@@ -506,13 +506,15 @@
   // The cards above a page's filters, half the width each, as far over the chips as the Status page's cards are.
   function doneCards(sec, cards) {
     if (!cards) return;
-    // On one row up to four, the Documentation page's four sources together (the owner's, 11 November 2026); more wrap,
-    // four a row. A card too narrow for its ring and its areas side by side puts the areas under the ring
+    // On one row up to four, the Documentation page's four sources together (the owner's, 11 November 2026), while each
+    // card's number, word and count fit in it, else two a row (the owner's, 27 December 2026), measured as the Status
+    // page's cards are (fitTiles); more wrap, four a row. A card too narrow for its ring and its areas side by side puts the areas under the ring
     // (.cc-cx-score-body wraps). Two a row at the least, so one card is still half the width.
     var n = Math.min(4, (cards.match(/class="cc-health-tile /g) || []).length);
-    var html = '<div class="cc-health-box"><div class="cc-health-tiles cc-cx-scores" style="--cc-cx-cards:' + Math.max(2, n) + '">' + cards + '</div></div>';
+    var html = '<div class="cc-health-box"><div class="cc-health-tiles cc-cx-scores" style="--cc-tiles:' + Math.max(2, n) + '">' + cards + '</div></div>';
     var fb = sec.querySelector(':scope > .cc-todo-head');
     if (fb) fb.insertAdjacentHTML('beforebegin', html); else (sec.querySelector(':scope > h2') || sec).insertAdjacentHTML('afterend', html);
+    fitTiles(sec.querySelector('.cc-cx-scores') || (sec.nextElementSibling && sec.nextElementSibling.querySelector('.cc-cx-scores')));
   }
   // A text's words, its tags taken out (sep in their place) until none is left, and any < or > a broken tag left
   // behind with them: for measuring a cell, a plain line or a copied task, never markup to put in the page.
