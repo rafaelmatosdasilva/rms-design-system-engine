@@ -462,3 +462,14 @@ test('a script published twice is said once', async () => {
   writeFileSync(join(dir, 'src', 'map.js'), text); writeFileSync(join(dir, 'src', 'cdn', 'map.js'), text);
   assert.equal(staticA11y(dir).findings.filter((f) => f.kind === 'gesture').length, 1);
 });
+
+// One component on the page takes the focus as another is tried. No person is there to have moved it, so the check goes
+// on and keeps what it found. It once took that for a person at work and threw away all it had read of the component.
+test('a part of the page that takes the focus never costs another component its findings', { skip, timeout: budget(300000) }, async () => {
+  const dir = makeFixture({ 'p.html': page(`<main><div class="lookup"><button type="button">Look up</button><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="60" height="60"></div><div class="thief"><input aria-label="Code"></div></main>
+    <script>document.querySelector('.lookup button').addEventListener('focus', () => document.querySelector('.thief input').focus())</script>`) });
+  const result = await new Promise((done) => execFile(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--url', pathToFileURL(join(dir, 'p.html')).href, '--component', 'lookup,thief', '--json', '--no-axe'],
+    { cwd: dir, encoding: 'utf8', timeout: budget(240000), maxBuffer: 1 << 26, env: { ...process.env, CHROME_PATH: CHROME ?? '' } }, (e, out, err) => { const at = out.indexOf('{'); assert.ok(at > -1, out + err); done(JSON.parse(out.slice(at))); }));
+  assert.deepEqual(result.measured.instances, { '.lookup': { total: 1, checked: 1 }, '.thief': { total: 1, checked: 1 } });
+  assert.ok(result.issues.some((i) => /img/.test(JSON.stringify(i)) && /\.lookup/.test(JSON.stringify(i))), all(result.issues));
+});

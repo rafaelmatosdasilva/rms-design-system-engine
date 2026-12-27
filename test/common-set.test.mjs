@@ -16,6 +16,10 @@ test('a component is matched to the set by meaning, on its head noun, the longes
   assert.equal(COMMON_SET.length, 23);
 });
 
+test('a control named with the field around it is that control, and a field of nothing in the set stays a field', () => {
+  assert.deepEqual(['DropdownField', 'switch-field', 'RadioButtonField', 'TextField', 'FormField', 'Field', 'DateField'].map(commonOf), ['select', 'switch', 'radio', 'text input', 'form field', 'form field', 'form field']);
+});
+
 test('three columns: each one missing everywhere, each on some sides only, a side not read never lacking anything', () => {
   const set = commonSet({ figma: ['Button', 'Card', 'Modal'], code: ['Button', 'Modal', 'Toast'], documented: ['Button'] });
   const row = (id) => set.rows.find((r) => r.id === id);

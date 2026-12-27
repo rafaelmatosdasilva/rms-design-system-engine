@@ -624,6 +624,8 @@ Ask how healthy your design system is and the engine answers from what it alread
 - Each says what the engine did not see, such as a browser that is not installed.
 - An agent can reach the system through an MCP server whose file is there, or an instruction file that names the system. The report says which of the two is missing, and which servers it could not check.
 - A question with no evidence is left unanswered. It says why and names the command that would answer it, and never guesses.
+- A question that waits for something you have not given, such as the Figma file or the system's own repository, says what it needs. It is counted apart from the ones the engine could answer.
+- A published package leaves its tests and stories behind, so having none there is said as not seen and never rated poor. A Storybook already built beside it is read.
 - Each names what only the team can tell, such as who decides what goes into the system.
 - Each report is kept, so the next one says which answers got better or worse.
 - The report is written to `.design-system-engine-out/system-health.md`. `--inspection` is the command's earlier name and still works.
