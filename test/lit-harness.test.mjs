@@ -334,6 +334,18 @@ export const Default = { render: () => html\`<acme-tray aria-label="Shelf"><acme
   assert.doesNotMatch(places, /Books/);
 });
 
+test('a button that says what is put in it is given no second name in the slot beside it', { skip: READY, timeout: budget(120000) }, async () => {
+  const dir = acme('lit-said-once-'), at = join(dir, 'src', 'components');
+  writeFileSync(join(at, 'head.ts'), `import { LitElement, html } from 'lit';
+import { customElement } from 'lit/decorators.js';
+@customElement('acme-head')
+export class AcmeHead extends LitElement { render() { return html\`<button><b><slot></slot></b><slot name="note"></slot></button>\`; } }
+`);
+  const r = await renderedLit(dir, CFG, ['acme-head'], { locate: () => join(at, 'head.ts'), max: 2 });
+  assert.equal(r.why, undefined, r.why);
+  assert.doesNotMatch(r.markup['acme-head'], /slot="note"/);
+});
+
 test('one that moves itself to the page is read in its own box', { skip: READY, timeout: budget(120000) }, async () => {
   const dir = acme('lit-notice-'), at = join(dir, 'src', 'components');
   writeFileSync(join(at, 'notice.ts'), `import { LitElement, html } from 'lit';

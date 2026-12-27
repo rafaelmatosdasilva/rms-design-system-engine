@@ -2,7 +2,7 @@
 // an icon chosen from the system's, a slot filled where the component itself puts it, and a reason for each prop left.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { playgroundFills, openAsDrawn, drawnValues, caseCode, neverGiven, unsaidWords, unsetCases, propsAnswered, slotFor, iconNamed, stillControls, onElement, handedOn, unsetChoices, reachablePairs, pairsAsGiven } from '../lib/playground-controls.mjs';
+import { playgroundFills, openAsDrawn, declaredNames, drawnValues, caseCode, neverGiven, unsaidWords, unsetCases, propsAnswered, slotFor, iconNamed, stillControls, onElement, handedOn, unsetChoices, reachablePairs, pairsAsGiven } from '../lib/playground-controls.mjs';
 import { apiView, codeControls } from '../lib/control-center-data.mjs';
 import { asCode, codeCases, optionCases, offCases, asideOut, pairCases, pairLimit, playgroundCases, slotMark, slotChanges, wordsChange, givenMore, saidIn, SLOT_CASE } from '../lib/component-harness.mjs';
 import { playgroundRead, playgroundLines } from '../lib/playground-check.mjs';
@@ -467,9 +467,11 @@ test('a choice the drawing opened loses its Not set, and a prop given under a na
   assert.equal(a.default, 'md');
   assert.deepEqual(a.options.map((o) => o.label), ['sm', 'md']);
   assert.equal(b.default, '', 'the words are aria-label\'s');
+  assert.deepEqual(declaredNames({ props: [{ name: 'ariaLabel' }, { name: 'ariaTitle', attr: 'aria-title' }, { name: 'size' }] }), ['ariaLabel', 'aria-label', 'ariaTitle', 'size'], 'every element takes aria-label, whether or not the code lists it');
   assert.equal(openAsDrawn([old], renders, given, ['ariaLabel'])[0].default, 'Open the shelf', 'with no such twin, they are its own');
   assert.deepEqual(openAsDrawn([size], renders, {}, ['size'])[0], size, 'nothing said: Not set stays');
   const api = { props: [{ name: 'size' }, { name: 'ariaLabel' }, { name: 'aria-label' }] };
   assert.deepEqual(neverGiven([size, old], api, { props: given }), ['ariaLabel']);
-  assert.deepEqual(neverGiven([old], { props: [{ name: 'ariaLabel' }] }, { props: given }), []);
+  assert.deepEqual(neverGiven([old], { props: [{ name: 'ariaLabel', attr: 'aria-label' }] }, { props: given }), [], 'its own attribute');
+  assert.deepEqual(neverGiven([old], { props: [{ name: 'ariaLabel' }] }, { props: given }), ['ariaLabel'], 'the one every element takes, never this prop');
 });

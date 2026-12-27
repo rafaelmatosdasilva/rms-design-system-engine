@@ -85,8 +85,9 @@ test('which day is today, and a name made anew in each drawing, are no differenc
       one('<acme-select><acme-item selected="">1</acme-item></acme-select>', '<acme-select><acme-item>1</acme-item></acme-select>'),
       one('<div class="open arrowTop">x</div>', '<div class="open arrowBottom">x</div>'),
       one('<acme-row><template shadowrootmode="open"><slot></slot><acme-more aria-haspopup="true">x</acme-more></template><b data-hidden="">A</b><i data-offset=""></i><i data-offset=""></i></acme-row>', '<acme-row><template shadowrootmode="open"><slot></slot></template><b>A</b><i data-offset="" data-hidden=""></i></acme-row>'),
-      one('<acme-row><template shadowrootmode="open"><slot></slot><acme-more aria-haspopup="true">x</acme-more></template><b>A</b></acme-row>', '<acme-row><template shadowrootmode="open"><slot></slot></template><b>A</b></acme-row>')]; })()`);
-  assert.deepEqual(alike, [true, true, true, true, false, false, true, false, true, true, true, false]);
+      one('<acme-row><template shadowrootmode="open"><slot></slot><acme-more aria-haspopup="true">x</acme-more></template><b>A</b></acme-row>', '<acme-row><template shadowrootmode="open"><slot></slot></template><b>A</b></acme-row>'),
+      one('<i title="Tile\\n   header">x</i>', '<i title="Tile header">x</i>'), one('<div class="flatpickr-calendar open">x</div>', '<div class="flatpickr-calendar">x</div>'), one('<div class="acme-menu open">x</div>', '<div class="acme-menu">x</div>')]; })()`);
+  assert.deepEqual(alike, [true, true, true, true, false, false, true, false, true, true, true, false, true, true, false]);
 });
 
 test('the code of one choice gives what its own case was given, and a mix drawn as set wins over it', () => {
