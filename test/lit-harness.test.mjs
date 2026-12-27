@@ -374,10 +374,11 @@ export class AcmeChoice extends LitElement {
 }
 customElements.define('acme-choice', AcmeChoice);`);
   writeFileSync(at('acme-choice.stories.js'), "import { html } from 'lit';\nimport './acme-choice.js';\nexport default { title: 'Choice' };\nexport const Default = { render: () => html`<acme-choice label=\"Size\" value=\"\" data-wide><acme-choice-item>Small</acme-choice-item><acme-choice-item>Large</acme-choice-item></acme-choice>` };\n");
-  const r = await renderedLit(dir, CFG, ['acme-choice'], { propsSnap: {}, locate: () => at('acme-choice.js'), cases: { 'acme-choice': [{ label: 'default', props: { label: 'Label' } }, { label: 'second', props: { label: 'Label', row: 1 } }] } });
+  const r = await renderedLit(dir, CFG, ['acme-choice'], { propsSnap: {}, locate: () => at('acme-choice.js'), cases: { 'acme-choice': [{ label: 'default', props: { label: 'Label' } }, { label: 'second', props: { label: 'Label', row: 1 } }, { label: 'its code', props: { label: 'Label', row: 1 }, holes: ['children'], bare: true }] } });
   const by = Object.fromEntries(r.cases['acme-choice'].map((c) => [c.label, c.markup]));
   assert.match(by.default, /<option>[\s\S]*Small[\s\S]*<option>[\s\S]*Large/, JSON.stringify(r.failed)); assert.match(by.default, />\s*(?:<!--[^>]*-->)*Label/);
   assert.match(by.second, /data-row="1"/, 'chosen among them, once they are there');
+  assert.match(by['its code'], /data-row="1"/, 'and so by its code, once what it leaves out is in');
   assert.equal(r.given['acme-choice'].default.props.value, '', 'an empty value is no words, never on'); assert.equal(r.given['acme-choice'].default.props['data-wide'], true);
 });
 
