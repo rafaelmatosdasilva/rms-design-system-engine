@@ -249,6 +249,12 @@
   // it and the bars.
   var SPAN = 160;
   var shownSec = function () { return Array.prototype.find.call(main.children, function (e) { return e.matches('section') && !e.hidden; }); };
+  // How far down the title takes to reach its small size: SPAN, or all there is to scroll on the token map, whose page is
+  // short since its columns scroll on their own (the owner's, 27 December 2026).
+  var spanOf = function (sec) {
+    if (!sec || sec.id !== 'tokens' || !sec.querySelector('.cc-tk-map:not([hidden])')) return SPAN;
+    var e = document.scrollingElement; return Math.min(SPAN, Math.max(41, e.scrollHeight - e.clientHeight));
+  };
   var tt = null;   // the shown page's title: { sec, h, words, acts, big, small }
   var scalingOf = function (sec) {
     var h = sec && sec.querySelector(':scope > h2'); if (!h || !h.offsetParent || getComputedStyle(h).position !== 'sticky') return null;   // a title that stays at the top
@@ -271,13 +277,21 @@
     return { sec: sec, h: h, words: words, acts: acts, big: big, small: small };
   };
   var still = function () { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; };
+  // The page's buttons and the theme's line follow the middle of the title's words as they shrink, all three together
+  // (the owner's, 27 December 2026: a little way down, the download stood 8px under the Brand). rise: how far that
+  // middle rises from the large size to the small one, p: how far along it is.
+  var lineUp = function (rise, p) {
+    var bar = document.getElementById('cc-controlbar'); if (bar) { bar.style.setProperty('--cc-top-lag', (rise * (1 - p)).toFixed(2) + 'px'); bar.style.setProperty('--cc-top-lift', (rise * p).toFixed(2) + 'px'); }   // stuck, and on its way there
+    var acts = tt && tt.h.querySelector(':scope > .cc-section-actions'); if (acts) acts.style.setProperty('--cc-acts-rise', (rise * p).toFixed(2) + 'px');   // read on a wide window only (16-the-top-line.css)
+  };
   var scaleTitle = function () {
     var sec = shownSec(); if (!sec) return;
-    if (!tt || tt.sec !== sec || !tt.h.isConnected || !tt.words.isConnected) { tt = scalingOf(sec); if (tt && window.CC && window.CC.underTitle) window.CC.underTitle(sec); }
-    if (!tt) return;
-    var p = Math.min(1, Math.max(0, window.scrollY / SPAN)); if (still()) p = window.scrollY > 40 ? 1 : 0; if (window.innerWidth <= 1100) p = 0;   // a smaller screen's title is small from the start, beside the menu button (16-the-top-line.css)
+    if (!tt || tt.sec !== sec || !tt.h.isConnected || !tt.words.isConnected) { tt = scalingOf(sec); if (tt && window.CC && window.CC.underTitle) window.CC.underTitle(sec); window.dispatchEvent(new Event('cc:titled')); }
+    if (!tt) { lineUp(0, 0); return; }
+    var p = Math.min(1, Math.max(0, window.scrollY / spanOf(sec))); if (still()) p = window.scrollY > 40 ? 1 : 0; if (window.innerWidth <= 1100) p = 0;   // a smaller screen's title is small from the start, beside the menu button (16-the-top-line.css)
     var k = 1 + (tt.small.fs / tt.big.fs - 1) * p;
     tt.words.style.transform = k === 1 ? '' : 'scale(' + k.toFixed(4) + ')';
+    lineUp(tt.words.offsetHeight / 2 * (1 - tt.small.fs / tt.big.fs), window.innerWidth <= 1100 ? 1 : p);
     tt.acts.forEach(function (a) { a.style.transition = 'none'; a.style.opacity = String(1 - p); a.style.visibility = p >= 1 ? 'hidden' : 'visible'; a.style.pointerEvents = p > 0.5 ? 'none' : ''; });
   };
   var scaleQueued = false, queueScale = function () { if (scaleQueued) return; scaleQueued = true; requestAnimationFrame(function () { scaleQueued = false; scaleTitle(); }); };
@@ -297,7 +311,7 @@
   // Two thresholds, never one: the title steps down past 160px and back only under 40px. The space it gives back
   // moves the page under the reader (the browser keeps their place), and with one threshold that move crossed it again,
   // so the title stepped down and up for ever and the scroll stuck (the owner's, 8 December 2026).
-  var scrolledNow = false, whenScrolled = function () { var y = scrolledNow ? window.scrollY > 40 : window.scrollY > 160; if (y !== scrolledNow) { scrolledNow = y; document.documentElement.classList.toggle('cc-scrolled', y); follow(); } };   // the page measures its stuck bars again, so what sticks under the title moves with it
+  var scrolledNow = false, whenScrolled = function () { var y = scrolledNow ? window.scrollY > 40 : window.scrollY > Math.min(160, spanOf(shownSec()) - 1); if (y !== scrolledNow) { scrolledNow = y; document.documentElement.classList.toggle('cc-scrolled', y); follow(); } };   // the page measures its stuck bars again, so what sticks under the title moves with it
   window.addEventListener('scroll', whenScrolled, { passive: true }); whenScrolled();
   // Back to a page scrolled down: its title is put at the size it had when the person left, at once, before the scroll
   // is put back. Eased from its large size instead, it shrank after the scroll was set, and the browser's scroll

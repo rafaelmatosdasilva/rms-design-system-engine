@@ -229,12 +229,14 @@
     btn.setAttribute('aria-labelledby', labelId + ' ' + btn.id);
     // Its name inside it, before the choice (Brand  Acme · Retail), when its label is said for a screen reader only.
     var named = document.getElementById(labelId) || (wrap.parentElement && wrap.parentElement.querySelector('[id="' + labelId + '"]'));   // not on the page yet when drawn
-    btn.innerHTML = (named && named.classList.contains('cc-dd-named') ? '<span class="cc-dd-label" aria-hidden="true">' + esc(named.textContent) + '</span>' : '') + '<span class="cc-dd-value"></span>' + listMark();   // read as it is asked for: the page's own Theme choice is drawn before the constant is set
+    // Open, its list says it again at its top, as a menu's does (menuButton's head), for where the button has no room for it.
+    var isNamed = !!named && named.classList.contains('cc-dd-named'), head = isNamed ? '<div class="cc-menu-head" role="presentation" aria-hidden="true"><small>' + esc(named.textContent) + '</small></div>' : '';
+    btn.innerHTML = (isNamed ? '<span class="cc-dd-label" aria-hidden="true">' + esc(named.textContent) + '</span>' : '') + '<span class="cc-dd-value"></span>' + listMark();   // read as it is asked for: the page's own Theme choice is drawn before the constant is set
     var list = document.createElement('div'); list.className = 'cc-select-list'; list.id = id; list.setAttribute('role', 'listbox'); list.setAttribute('aria-labelledby', labelId); list.tabIndex = -1; list.hidden = true;
     var shown = {}, swatchOf = function (v) { var c = sel._swatch && sel._swatch(v); return c ? '<span class="cc-token-swatch cc-dd-swatch" style="background:' + esc(c) + '" aria-hidden="true"></span>' : ''; };
     var fill = function () {
       var tree = !!sel.querySelector('optgroup'), role = tree ? 'treeitem' : 'option', group = null, kin = [];
-      list.innerHTML = ''; list.setAttribute('role', tree ? 'tree' : 'listbox'); btn.setAttribute('aria-haspopup', tree ? 'tree' : 'listbox');
+      list.innerHTML = head; list.setAttribute('role', tree ? 'tree' : 'listbox'); btn.setAttribute('aria-haspopup', tree ? 'tree' : 'listbox');
       Array.prototype.forEach.call(sel.options, function (o, i) {
         var up = o.parentElement.tagName === 'OPTGROUP' ? o.parentElement : null;
         if (up && up !== group) {
@@ -745,7 +747,7 @@
     pages: MENU_PAGES, areas: MENU_AREAS,   // the control center's pages and areas (00-start.js), which the menu is laid out from
     rowDetail: function (i) { return ROW_DETAIL[i] || null; },   // a findings row as its table drew it: { r, area } (22-one-table-for-every-issue.js)
     engine: ENGINE,   // what every request starts with
-    esc: esc, releaseTag: releaseTag, whenShort: whenShort, dayShort: dayShort, dayKey: dayKey, atOf: atOf, linkGo: LINK_GO, sysButton: sysButton, menuButton: menuButton, customSelect: customSelect, searchField: searchField, tabsHTML: tabsHTML, viewSwitchHTML: viewSwitchHTML, editorFrame: editorFrame, sidePanelPage: sidePanelPage, rowMark: rowMark, ask: askDialog, panelCard: panelCard, cgridItemHTML: cgridItemHTML, cgridHTML: cgridHTML, gridOrTable: gridOrTable, saveFile: saveFile, pageBar: pageBar, brandFilter: brandFilter, brandKey: brandKey, themesSoon: themesSoon,
+    esc: esc, releaseTag: releaseTag, whenShort: whenShort, dayShort: dayShort, dayKey: dayKey, atOf: atOf, linkGo: LINK_GO, sysButton: sysButton, menuButton: menuButton, customSelect: customSelect, searchField: searchField, tabsHTML: tabsHTML, viewSwitchHTML: viewSwitchHTML, zoomHTML: zoomHTML, editorFrame: editorFrame, sidePanelPage: sidePanelPage, rowMark: rowMark, ask: askDialog, panelCard: panelCard, cgridItemHTML: cgridItemHTML, cgridHTML: cgridHTML, gridOrTable: gridOrTable, saveFile: saveFile, pageBar: pageBar, brandFilter: brandFilter, brandKey: brandKey, themesSoon: themesSoon,
     tokens: TOKENS, allVars: DATA.allVars || [], mixedAway: DATA.mixedAway || [], brands: BRANDS, title: DATA.title || '', components: COMPONENTS,
     // A component's markup as the page draws it: its first rendering (the code's own), else the markup read from it.
     markupOf: function (c) { return (c && c.renders && c.renders[0] && c.renders[0].markup) || (c && c.markup) || ''; },

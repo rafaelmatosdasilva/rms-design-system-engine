@@ -45,6 +45,12 @@
   var ZOOM_IN_SVG = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>';
   var ZOOM_OUT_SVG = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 8h8"/></svg>';
   var ZOOM_RESET_SVG = '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a5 5 0 1 0 1.5-3.5"/><path d="M3 3v2.5h2.5"/></svg>';
+  // The zoom of whatever is drawn on a stage (the theme editor's product, a token's preview cards): back to Fit once it is
+  // zoomed, in above out, down the stage's bottom right.
+  function zoomHTML(cls) {
+    var b = function (attr, say, title, mark) { return '<button type="button" class="cc-btn cc-btn--icon" ' + attr + ' title="' + title + '" aria-label="' + say + '">' + mark + '</button>'; };
+    return '<div class="cc-te-zoom pg-zoom' + (cls ? ' ' + cls : '') + '" data-cc-scheme="light" role="group" aria-label="Zoom">' + b('data-zoom="reset" hidden', 'Zoom back to fit', 'Back to fit', ZOOM_RESET_SVG) + b('data-zoomby="1"', 'Zoom in', 'Zoom in', ZOOM_IN_SVG) + b('data-zoomby="-1"', 'Zoom out', 'Zoom out', ZOOM_OUT_SVG) + '</div>';
+  }
   // A tool that stays on or off, as a plain button of the page's own, its mark alone, square (the owner's, 8 December
   // 2026: these are not a segmented control, a button with a selected state).
   function toolButton(label, mark, attrs) { return '<button type="button" class="cc-btn cc-btn--square" title="' + esc(label) + '"' + (attrs || '') + '>' + mark + '<span class="cc-hidden-text">' + esc(label) + '</span></button>'; }
