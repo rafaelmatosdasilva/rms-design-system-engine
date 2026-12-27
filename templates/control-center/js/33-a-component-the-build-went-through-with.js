@@ -1615,7 +1615,7 @@ var pgSelN = 0;
           if (inMix.indexOf(p.label) >= 0) return;
           var items = [];
           (p.options || []).forEach(function (o) {
-            var val = 'value' in o ? o.value : o.label, name = val === true ? 'On' : val === false ? 'Off' : o.label === '' ? 'Not set' : optionName(o.label), sets = {}; sets[p.label] = val;
+            var val = 'value' in o ? o.value : o.label, name = val === true ? 'On' : val === false ? 'Off' : optionName(o.label), sets = {}; sets[p.label] = val;
             if (o.unbuilt) { items.push({ name: name, sets: sets, unbuilt: true }); return; }
             items.push({ name: name, sets: sets });
           });
@@ -3147,7 +3147,7 @@ var pgSelN = 0;
           sync = function () { sw.setAttribute('aria-checked', String(state[p.label]) === 'true' ? 'true' : 'false'); };
           sw.addEventListener('click', function () { if (sw.disabled) return; choose(String(state[p.label]) === 'true' ? 'false' : 'true'); });
         } else {
-          sync = selectRow(ctl, label, opts.map(function (o) { return { v: o.v, name: o.v === '' ? 'Not set' : optionName(o.v), off: o.off ? titleOf(o) : '' }; }), function () { return String(state[p.label]); }, choose);
+          sync = selectRow(ctl, label, opts.map(function (o) { return { v: o.v, name: optionName(o.v), off: o.off ? titleOf(o) : '' }; }), function () { return String(state[p.label]); }, choose);
         }
         syncs[p.label] = sync;
         sync();

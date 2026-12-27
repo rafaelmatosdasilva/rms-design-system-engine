@@ -11,7 +11,7 @@ import { budget, tempDir } from './helpers.mjs';
 const CHROME = findChrome({ playwright: true });
 const tpl = templateText();
 const colours = tpl.slice(tpl.indexOf('  function toRGBA('), tpl.indexOf('  // A colour\'s key:'));
-const src = colours + tpl.slice(tpl.indexOf('  var RULES = null;'), tpl.indexOf('  // Which of its properties the value is, for a value the inspector'));
+const src = colours + tpl.slice(tpl.indexOf('  var RULES = null'), tpl.indexOf('  // Which of its properties the value is, for a value the inspector'));
 
 test('how much a selector weighs: what :not(), :is() and :has() hold, never themselves as well', () => {
   const weigh = new Function(`${src}; return specificity;`)();

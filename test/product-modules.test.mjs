@@ -1,13 +1,13 @@
 // What a product's component asks for by @/ is its own product's, never the design system's.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { productFile } from '../lib/product-modules.mjs';
+import { tempDir } from './helpers.mjs';
 
 test("a product's @/ is looked for in that product, whether or not the design system's alias has run", () => {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'dse-product-'))), shop = join(root, '.design-system-engine-out', 'products', 'shop');
+  const root = realpathSync(tempDir('dse-product-')), shop = join(root, '.design-system-engine-out', 'products', 'shop');
   const put = (f) => { mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, ''); return f; };
   const store = put(join(shop, 'src', 'store', 'menu.js')), tile = put(join(shop, 'src', 'parts', 'Tile.vue')), index = put(join(shop, 'src', 'rows', 'index.ts'));
   const own = put(join(root, 'src', 'parts', 'Tile.vue'));

@@ -6,8 +6,7 @@
 //   npm ci --prefix test/.vue-tools
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tmpdir } from 'node:os';
-import { cpSync, writeFileSync, readFileSync, symlinkSync, existsSync, mkdirSync, mkdtempSync } from 'node:fs';
+import { cpSync, writeFileSync, readFileSync, symlinkSync, existsSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -61,7 +60,7 @@ test('the global styles a Vue project\'s entry loads, and its token CSS', () => 
 });
 
 test('what a library\'s own entry sets up as it loads is loaded before its components are drawn, never a file that gives or defines something', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'acme-entry-'));
+  const dir = tempDir('acme-entry-');
   mkdirSync(join(dir, 'src'), { recursive: true });
   writeFileSync(join(dir, 'src', 'index.ts'), "import './settings';\nimport './shelf';\nimport './look.css';\nexport * from './tile';\n");
   writeFileSync(join(dir, 'src', 'settings.js'), "import { merge } from '@acme/flags';\nmerge({ grid: true });\n");
