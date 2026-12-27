@@ -23,9 +23,16 @@ const CHROME = findChrome({ playwright: true });
 const SKIP_ALONE = !CHROME || typeof WebSocket === 'undefined' ? 'no Chrome available' : false;
 const skip = CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome available';
 const page = (body, css = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Parts</title><style>body{background:#fff;color:#111;font:16px sans-serif}button{min-width:48px;min-height:48px}${css}</style></head><body>${body}</body></html>`;
-const run = (dir, file) => new Promise((done) => {
+const run = (dir, file) => new Promise((done, fail) => {
   execFile(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--url', pathToFileURL(join(dir, file)).href, '--json', '--no-axe'], { cwd: dir, encoding: 'utf8', timeout: budget(240000), maxBuffer: 1 << 26, env: { ...process.env, CHROME_PATH: CHROME ?? '' } },
-    (e, out, err) => { const at = out.indexOf('{'); assert.ok(at > -1, out + err); done(JSON.parse(out.slice(at)).issues); });
+    (e, out, err) => {
+      const at = out.indexOf('{');
+      if (at < 0) return fail(new Error(`no report: ${out}${err}`));
+      const { issues, notRead } = JSON.parse(out.slice(at));
+      // A page the check says it could not read is neither right nor wrong: with no issue on it, it would pass as right.
+      if (notRead?.length) return fail(new Error(`${file} was not read whole: ${notRead.join(' | ')}\n${err}`));
+      done(issues);
+    });
 });
 const all = (issues) => JSON.stringify(issues.map((i) => [i.issue, i.selector, i.text, i.contrast, i.theme]));
 const of = (issues, kind) => issues.filter((i) => i.issue === kind).map((i) => i.selector);
