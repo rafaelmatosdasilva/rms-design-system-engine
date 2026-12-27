@@ -97,6 +97,8 @@ test('in Chrome: the timeline gathers a source\'s changes, opens them, and moves
     assert.equal(await run(`getComputedStyle(document.querySelector('.tl-row > .tl-name')).position`), 'sticky');
     // The head reads as a table's: its label style, and Affects sorts the rows both ways and back
     assert.match(await run(`['.tl-sort', '.tl-grp', '.tl-col', '.tl-today'].map((q) => getComputedStyle(document.querySelector('.tl-head ' + q)).fontFamily).join('|')`), /^([^|]*JetBrains Mono[^|]*\|?){4}$/);
+    // Every row back in its place as the panel closes, before their order is read
+    await waitForTrue(send, sessionId, `${still} && document.querySelectorAll('.tl-row').length === 3`);
     const order = () => run(`[...document.querySelectorAll('.tl-row')].map((r) => r.getAttribute('aria-label'))`), latest = await order(), byName = [...latest].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
     for (const want of [byName, [...byName].reverse(), latest]) { await run(`document.querySelector('.tl-sort').click()`); assert.deepEqual(await order(), want); }
     // Closer or further moves by degrees: Today starts from where it stood, on its line, and what a group held fades out rather than going at once
