@@ -301,7 +301,7 @@ test('every part the cards count has its number on every day, and none before it
     { key: 'BK', name: 'Bank', places: [null, 1, 1], tokens: [null, 0, 0], hardcoded: [null, 0, 0], own: [null, 0, 0], usedComponents: [[1, [1]]], changedComponents: [[1, ['card']]], changedTokens: [[1, []]], outsideNames: [[1, ['hint', 'bar']]], detached: [null, null, null] }] };
   const S = { p: '', r: { from: '2026-11-01', to: '2026-11-03' } };
   const body = tpl.slice(tpl.indexOf('  function usageSeries('), tpl.indexOf('  function usageDay(')) + tpl.slice(tpl.indexOf('  function usedSeries('), tpl.indexOf('  // Where a count is heading')) + page.slice(page.indexOf('    var runOn = '), page.indexOf('    // A day of the chart, opened'));
-  const { linesNow, PARTS } = new Function('OVER', 'S', 'COMPONENTS', 'NOW', 'tokenDays', body + 'return { linesNow, PARTS };')(over, S, [1, 2, 3], { tokens: ['--ink', '--gap'] }, () => over.days.map((d) => ({ d, v: 2 })));
+  const { linesNow, PARTS } = new Function('OVER', 'S', 'COMPONENTS', 'NOW', 'tokenDays', 'const inView = (p) => !S.p || p.key === S.p, brandIn = () => true, keysNow = () => (S.p ? [S.p] : null); ' + body + 'return { linesNow, PARTS };')(over, S, [1, 2, 3], { tokens: ['--ink', '--gap'] }, () => over.days.map((d) => ({ d, v: 2 })));
   const now = () => { const all = linesNow(); return Object.fromEntries(PARTS.map(([k]) => [k, all[k].map((x) => x.v)])); };
   const got = now();
   assert.deepEqual([got.components, got['components-same'], got['components-changed'], got['components-not']], [[2, 2, 2], [2, 1, 1], [0, 1, 1], [1, 1, 1]], 'one two products change counts once; unchanged, changed and unused make the whole');
@@ -322,7 +322,7 @@ test('the chart has a strip for each card, only what the filters pick, in one se
     const usageSeries = (over, ks) => days.map((d) => ({ d, v: over.products.filter((x) => ks.includes(x.key)).reduce((a, x) => a + x.n, 0) }));
     const src = page.slice(page.indexOf('    var sharesOf = '), page.indexOf('    // Only what the filters pick: a card')) + page.slice(page.indexOf('    var PARTS = '), page.indexOf('    var chartOff = ')) + page.slice(page.indexOf('    var stripsNow = '), page.indexOf('    // The chart: a strip under another'));
     const sum = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0);
-    return new Function('S', 'PRODS', 'OVER', 'FIRST', 'LAST', 'KINDS', 'stateOf', 'picked', 'linesNow', 'usageSeries', 'usageSum', src + 'return stripsNow();')(S, PRODS, OVER, ...days, { components: 'Components', tokens: 'Tokens' }, stateOf, picked, linesNow, usageSeries, sum).list.map((x) => [x.name, x.parts.map((q) => q.word).join(' ')]);
+    return new Function('S', 'PRODS', 'OVER', 'FIRST', 'LAST', 'KINDS', 'stateOf', 'picked', 'linesNow', 'usageSeries', 'usageSum', 'const inView = (p) => !S.p || p.key === S.p, brandIn = () => true, keysNow = () => (S.p ? [S.p] : null); ' + src + 'return stripsNow();')(S, PRODS, OVER, ...days, { components: 'Components', tokens: 'Tokens' }, stateOf, picked, linesNow, usageSeries, sum).list.map((x) => [x.name, x.parts.map((q) => q.word).join(' ')]);
   };
   const products = 'Shop A Shop B Shop C Shop D Other products';
   assert.deepEqual(of('all', 'all'), [['Components', 'unchanged changed unused'], ['Tokens', 'unchanged unused'], ['Products', products], ['Outside', 'hardcoded custom detached rebuilt']], 'a part with nothing on any day is left out');

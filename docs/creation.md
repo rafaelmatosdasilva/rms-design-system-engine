@@ -34,7 +34,13 @@ The theme editor is built into every control center the engine builds, and needs
 Where the theme editor is on, the page also makes and keeps themes:
 
 - **New theme** (the **+** button) starts from a theme you have, or from one of the four starts.
-- **Edit**, **Rename** and **Delete** are for the themes made here, never for the ones your system's code gives. **Undo** brings back a theme you deleted.
+- **Rename** and **Delete** are for the themes made here, never for the ones your system's code gives. **Undo** brings back a theme you deleted.
+- **Edit** opens any theme. One your system already has keeps its name and its place, with the number of changes beside it.
+- **See changes**, on a theme your system has, lists each token you changed, with what the system says and what you want.
+  - **Download patch** gives you those changes as a patch of that theme's own stylesheet, for a developer to apply. The engine never changes that file itself.
+  - Where the theme's stylesheet cannot be patched (a theme read from Figma alone, or a stylesheet at an address), you get the values as CSS.
+  - The changes stay in this browser. Each clears by itself once the code says the same and the control center is built again.
+  - **Discard changes** puts the theme back to what the system says, with an **Undo**.
 - **New theme from this** opens the form with what that theme sets. The new one remembers which theme it came from, and follows nothing of it afterwards.
 
 ### The four starts
