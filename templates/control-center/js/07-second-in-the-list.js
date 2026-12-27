@@ -604,6 +604,20 @@
     var g = brandGroupOf(k), b = ((DATA.brands && DATA.brands.list) || []).filter(function (x) { return x.key === k; })[0];
     return !g ? (b ? b.name : k) : g.name + ' · ' + (g.key === k ? 'Standard' : g.themes.filter(function (t) { return t.key === k; })[0].name);
   }
+  // The brand a theme counts under in a filter: its brand, else itself (one of no brand, or the system's own, 'base').
+  function brandKey(k) { var g = k && brandGroupOf(k); return g ? g.key : k || 'base'; }
+  // The theme a record names, by its key where it says it, else by a name only one theme has (an older record, or Figma's own past).
+  function themeKeyIn(b) { var l = ((DATA.brands && DATA.brands.list) || []).filter(function (x) { return b.key ? x.key === b.key : x.name === b.name; }); return l.length === 1 ? l[0].key : null; }
+  // The themes a product uses that the system has (it may be drawn in themes of two brands).
+  function themesUsed(x) { return x.usesTheme ? (x.usesTheme.keys || []).filter(function (k) { return k != null; }) : []; }
+  // The Brand filter of a page's list (pageBar's o.list), in a system with several: every brand something is listed for,
+  // in the order the choice beside the title has them. rows: each row's themes, by key.
+  function brandFilter(rows, attr) {
+    if (!brandGroups().length) return null;
+    var n = {}; rows.forEach(function (ks) { var seen = {}; ks.forEach(function (k) { var b = brandKey(k); if (!seen[b]) { seen[b] = 1; n[b] = (n[b] || 0) + 1; } }); });
+    var order = ['base'].concat(brandGroups().map(function (g) { return g.key; }), ((DATA.brands && DATA.brands.list) || []).filter(function (b) { return !brandGroupOf(b.key); }).map(function (b) { return b.key; }));
+    return { label: 'Brand', attr: attr, named: 'in', total: rows.length, options: order.filter(function (k) { return n[k]; }).map(function (k) { var g = brandGroups().filter(function (x) { return x.key === k; })[0]; return { key: k, label: g ? g.name : themeName(k === 'base' ? '' : k), n: n[k] }; }) };
+  }
   function gridOrTable(sec, o) {
     var h2 = sec.querySelector(':scope > h2'), line = sec.querySelector(':scope > .cc-todo-head .pg-par-sum');
     var sw = viewSwitchHTML([{ v: 'grid', label: 'Grid', mark: 'bento' }, { v: 'table', label: 'Table', mark: 'table' }], 'View'), bar;
@@ -809,7 +823,7 @@
     };
     document.addEventListener('click', openTheme);   // the page's and its panel's
     var rowHTML = function (x, i) {
-      return '<tr class="cc-row-open" tabindex="0" data-prod-row="' + i + '" data-chip="' + stateOf(x) + '"><td><strong>' + esc(x.name) + '</strong></td>' +
+      return '<tr class="cc-row-open" tabindex="0" data-prod-row="' + i + '" data-in="' + esc(themesUsed(x).map(brandKey).join(' ')) + '" data-chip="' + stateOf(x) + '"><td><strong>' + esc(x.name) + '</strong></td>' +
         (THEMED ? '<td>' + (x.usesTheme ? themesHTML(x) : '<span class="pg-dim">Not known</span>') + '</td>' : '') +
         '<td>' + releaseHTML(x) + '</td>' +
         '<td>' + versionHTML(x) + '</td>' +
@@ -939,7 +953,7 @@
     });
     sec.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr[data-prod-row]'); if (tr && e.target === tr && e.key === 'Enter') { e.preventDefault(); open(tr); } });
     var nOf = function (st) { return LIST.filter(function (x) { return stateOf(x) === st; }).length; };
-    pageBar(sec, { said: 'products', chips: [{ key: 'behind', label: 'Behind', n: nOf('behind'), dot: 'differs' }, { key: 'current', label: 'Up to date', n: nOf('current') }, { key: 'unknown', label: 'Not known', n: nOf('unknown'), dot: 'figma' }].filter(function (c) { return c.n; }) });
+    pageBar(sec, { said: 'products', chips: [{ key: 'behind', label: 'Behind', n: nOf('behind'), dot: 'differs' }, { key: 'current', label: 'Up to date', n: nOf('current') }, { key: 'unknown', label: 'Not known', n: nOf('unknown'), dot: 'figma' }].filter(function (c) { return c.n; }), list: brandFilter(LIST.map(themesUsed), 'data-in') });
     var prodGrid = sec.querySelector('.cc-prod-grid');
     gridOrTable(sec, { table: sec.querySelector('.cc-prod-table'), tableCard: sec.querySelector('.cc-prod-tablecard'), grid: prodGrid, row: 'data-prod-row', card: 'data-prod-card' });
     sec._openKey = function (key, from) { var i = LIST.findIndex(function (x) { return 'prod:' + x.key === key; }); if (i >= 0) panel(i, from || null); return i >= 0; };
@@ -1271,8 +1285,13 @@
     var startRange = q.get('from') && q.get('to') && okDay(q.get('from')) && okDay(q.get('to')) && q.get('from') < q.get('to') ? { key: '', from: q.get('from'), to: q.get('to') } : presetRange(q.get('range') || ALL);
     // Always the dates themselves, a year said only where the range crosses one.
     var rangeWord = function (r) { var y = r.from.slice(0, 4) !== r.to.slice(0, 4); return usageDay(r.from) + (y ? ', ' + r.from.slice(0, 4) : '') + ' – ' + usageDay(r.to) + (y ? ', ' + r.to.slice(0, 4) : ''); };
-    var S = { p: q.get('product') || '', r: startRange, k: 'all', s: 'all', all: false, word: '' };
-    var chosen = function () { return S.p ? PRODS.filter(function (p) { return p.key === S.p; }) : PRODS; };
+    var S = { p: q.get('product') || '', b: '', r: startRange, k: 'all', s: 'all', all: false, word: '' };
+    // The Brand filter, in a system with several: the products drawn in one of a brand's themes, a product chosen among them.
+    var THEMES_OF = {}; (DATA.productList || []).forEach(function (x) { THEMES_OF[x.key] = themesUsed(x); });
+    var brandIn = function (p) { return !S.b || (THEMES_OF[p.key] || []).some(function (k) { return brandKey(k) === S.b; }); }, inView = function (p) { return brandIn(p) && (!S.p || p.key === S.p); };
+    var BRANDS_IN = (brandFilter(PRODS.map(function (p) { return THEMES_OF[p.key] || []; }), '') || { options: [] }).options; if (BRANDS_IN.length < 2) BRANDS_IN = [];
+    if (BRANDS_IN.some(function (o) { return o.key === q.get('in'); })) S.b = q.get('in');
+    var chosen = function () { return PRODS.filter(inView); }, keysNow = function () { return S.p || S.b ? chosen().map(function (p) { return p.key; }) : null; };
     var dim = function (t) { return '<span class="pg-dim">' + esc(t) + '</span>'; };
     var num = function (n) { return n ? esc(String(n)) : dim('0'); };
     var change = function (d, fewerBetter) { return d ? '<span class="cc-usage-delta ' + ((d < 0) === !!fewerBetter ? 'is-good' : 'is-bad') + '">' + (d > 0 ? '+' : '−') + Math.abs(d) + '</span>' : ''; };
@@ -1405,7 +1424,7 @@
     // The last day a component nobody uses now was used, by the products chosen; '' when it never was.
     var lastUsed = function (name) {
       var i = OVER ? OVER.names.components.indexOf(name) : -1, best = ''; if (i < 0) return '';
-      OVER.products.filter(function (p) { return !S.p || p.key === S.p; }).forEach(function (p) { (p.usedComponents || []).forEach(function (x, k) { var next = p.usedComponents[k + 1]; if (x[1].indexOf(i) < 0 || !next) return; var d = OVER.days[next[0] - 1]; if (d > best) best = d; }); });
+      OVER.products.filter(inView).forEach(function (p) { (p.usedComponents || []).forEach(function (x, k) { var next = p.usedComponents[k + 1]; if (x[1].indexOf(i) < 0 || !next) return; var d = OVER.days[next[0] - 1]; if (d > best) best = d; }); });
       return best;
     };
     // A component's options and how the products set each: written in their code, left out, or decided as the page runs,
@@ -1475,6 +1494,7 @@
     };
     if (KINDS[q.get('show')]) S.k = q.get('show');
     if (statesOf(S.k).indexOf(q.get('status')) >= 0) S.s = q.get('status');
+    var brandSaid = function () { return (BRANDS_IN.filter(function (o) { return o.key === S.b; })[0] || {}).label || ''; };
     var pickProduct = function (n) {
       var p = PRODS.find(function (x) { return x.key === S.p; }), row = bar.querySelector('.cc-chips'), at = row ? row.scrollLeft : 0;
       var has = { components: { all: n.c.used.length + n.c.not.length + piecesNow().length, used: n.c.used.length, same: n.c.used.length - n.c.changed.length, not: n.c.not.length, changed: n.c.changed.length, own: n.c.own.length, deprecated: n.c.deprecated.length, rare: rareNow().length, outside: piecesNow().length, detached: detachedNow().length }, tokens: { all: n.t.used.length + n.t.not.length, used: n.t.used.length, same: n.t.used.length - n.t.changed.length, not: n.t.not.length, changed: n.t.changed.length, rare: rareTokens().length, hard: n.hard.length } };
@@ -1482,10 +1502,11 @@
       bar.firstChild.innerHTML = '<span class="cc-chips" role="group" aria-label="Filter">'
         + (OVER ? '<span class="cc-chip-dd cc-usage-range-dd"><button type="button" class="cc-chip cc-chip--menu" data-uf="range" aria-haspopup="dialog" aria-expanded="false" aria-controls="cc-usage-range" aria-pressed="' + (S.r.key === ALL ? 'false' : 'true') + '"><span class="cc-chip-label">Date</span><span class="cc-chip-word">' + esc(rangeWord(S.r)) + '</span><span class="cc-chip-n"></span>' + FILTER_MARK + '</button>'
           + '<div class="cc-select-list cc-usage-range" id="cc-usage-range" role="dialog" aria-label="Date" hidden></div></span>' : '')
-        + (PRODS.length > 1 ? chipHTML('product', 'Product', p ? p.name : 'All', !!p, [['', 'All', !p]].concat(PRODS.map(function (x) { return [x.key, x.name, x.key === S.p]; }))) : '')
+        + (BRANDS_IN.length ? chipHTML('brand', 'Brand', S.b ? brandSaid() : 'All', !!S.b, [['', 'All', !S.b, PRODS.length]].concat(BRANDS_IN.map(function (o) { return [o.key, o.label, o.key === S.b, o.n]; }))) : '')
+        + (PRODS.length > 1 ? chipHTML('product', 'Product', p ? p.name : 'All', !!p, [['', 'All', !p]].concat(PRODS.filter(brandIn).map(function (x) { return [x.key, x.name, x.key === S.p]; }))) : '')
         + (PRODS.length ? chipHTML('status', kindsSaid(), WORDS[S.s], filtered(), statesOf(S.k).filter(function (w) { return ['all', 'used', 'not', S.s].indexOf(w) >= 0 || countOf(S.k, w); }).map(function (w) { return [w, WORDS[w], S.s === w, countOf(S.k, w)]; }),
           '<span class="cc-usage-kinds">' + segHTML(Object.keys(KINDS).map(function (k) { return { v: k, label: KINDS[k], nav: { components: 'component', tokens: 'tokens' }[k] }; }), 'Components or tokens') + '</span>') : '')
-        + '</span><button type="button" class="cc-mx-clear" data-uf-clear' + (S.p || filtered() || S.r.key !== ALL ? '' : ' hidden') + '>Clear filters</button>';
+        + '</span><button type="button" class="cc-mx-clear" data-uf-clear' + (S.p || S.b || filtered() || S.r.key !== ALL ? '' : ' hidden') + '>Clear filters</button>';
       Array.prototype.forEach.call(bar.querySelectorAll('.cc-usage-kinds [data-v]'), function (b) { segSelect(b, b.getAttribute('data-v') === S.k); });
       if (at) requestAnimationFrame(function () { bar.querySelector('.cc-chips').scrollLeft = at; });   // drawn again where it was scrolled to, once its dividers are in
     };
@@ -1505,11 +1526,12 @@
       var kd = e.target.closest('.cc-usage-kinds'); if (kd) { var kv = e.target.closest('[data-v]'); if (kv) pickKind(kv.getAttribute('data-v')); return; }
       var m = e.target.closest('.cc-chip--menu'); if (m) { if (m.getAttribute('data-uf') === 'range') calOpen(m.getAttribute('aria-expanded') !== 'true'); else mxMenu(m, m.getAttribute('aria-expanded') !== 'true'); return; }
       if (e.target.closest('.cc-usage-range')) return;
-      if (e.target.closest('[data-uf-clear]')) { S.p = ''; S.k = S.s = 'all'; setHashQuery({ product: null, show: null, status: null }); setRange(presetRange(ALL)); return; }
+      if (e.target.closest('[data-uf-clear]')) { S.p = S.b = ''; S.k = S.s = 'all'; setHashQuery({ in: null, product: null, show: null, status: null }); setRange(presetRange(ALL)); return; }
       var o = e.target.closest('[data-uo]'); if (!o) return;
       var v = o.getAttribute('data-v');
       var k = o.getAttribute('data-uo');
       if (k === 'product') { S.p = v; setHashQuery({ product: v || null }); }
+      if (k === 'brand') { S.b = v; if (S.p && !chosen().length) S.p = ''; setHashQuery({ in: v || null, product: S.p || null }); }   // a product of another brand lets go
       if (k === 'status') pick('s', v);
       S.all = false;
       draw();
@@ -1669,7 +1691,7 @@
     // The products that use the most, each with how many times, and the rest together: one colour a product, in its card and
     // its line alike. field: places (components) or tokens.
     var sharesOf = function (field) {
-      var per = PRODS.map(function (p) { return { p: p, v: usageSum(p[field]) }; }).sort(function (a, b) { return b.v - a.v; });
+      var per = PRODS.filter(brandIn).map(function (p) { return { p: p, v: usageSum(p[field]) }; }).sort(function (a, b) { return b.v - a.v; });
       var few = S.p ? per.filter(function (x) { return x.p.key === S.p; }) : per.slice(0, per.length > 5 ? 4 : 5), rest = S.p ? [] : per.slice(few.length);
       return { per: per, few: few, rest: rest, sum: usageSum(per.map(function (x) { return x.v; })) };
     };
@@ -1710,7 +1732,7 @@
         if (X.rest.length) parts.push(['share-4', usageSum(X.rest.map(function (x) { return x.v; })), 'Other products']);
         // All of them, on a system with more products than the card holds, open as one list in the side panel.
         everyShare = function (from) { listPanel(what, [], [['Every product', tableOf(['Product', 'Share', 'Times used'], per.map(function (x) { return [prodLink(x.p.name), sum && x.v ? (Math.round(x.v / sum * 100) || '&lt;1') + '%' : '0%', num(x.v)]; }))]], from); };
-        var moved = since(OVER && usageSeries(OVER, S.p ? [S.p] : null, T ? 'tokens' : 'places', S.r)), using = per.filter(function (x) { return x.v; }).length;
+        var moved = since(OVER && usageSeries(OVER, keysNow(), T ? 'tokens' : 'places', S.r)), using = per.filter(function (x) { return x.v; }).length;
         return tile(S.p ? what : 'Products', num(S.p ? few[0].v : using), S.p ? 'times' : 'using it', S.p ? moved : '<b>' + num(sum) + '</b> uses' + (moved && ', ' + moved.replace(/^No/, 'no')), bar100(parts, true), !S.p && per.length > few.length ? sysButton('button', 'All ' + per.length + ' products', ' data-share-more aria-haspopup="dialog"') : '');
       };
       // What the products make without the system. Figma keeps no past of what was detached, so the change is of the rest.
@@ -1736,11 +1758,11 @@
     // Each line's count on every day of the range, for the products chosen: what the chart draws and Export saves.
     var linesNow = function (r) {
       r = r || S.r;
-      var keys = S.p ? [S.p] : null, all = { components: usedSeries(OVER, keys, 'usedComponents', r), tokens: tokenDays(keys, r), hardcoded: usageSeries(OVER, keys, 'hardcoded', r), 'components-own': usageSeries(OVER, keys, 'own', r) };
+      var keys = keysNow(), all = { components: usedSeries(OVER, keys, 'usedComponents', r), tokens: tokenDays(keys, r), hardcoded: usageSeries(OVER, keys, 'hardcoded', r), 'components-own': usageSeries(OVER, keys, 'own', r) };
       var rest = function (s, of) { return s.map(function (w) { return { d: w.d, v: w.v == null ? null : of - w.v }; }); };
       all['components-not'] = rest(all.components, COMPONENTS.length); all['tokens-not'] = rest(all.tokens, NOW.tokens.length);
       // What the products change, each once however many change it, and what stays as the system made it.
-      var ps = OVER.products.filter(function (p) { return !S.p || p.key === S.p; });
+      var ps = OVER.products.filter(inView);
       var changedOn = function (s, f) { return s.map(function (w) { var i = OVER.days.indexOf(w.d), o = {}; ps.forEach(function (p) { runOn(p[f], i).forEach(function (n) { o[n] = 1; }); }); return { d: w.d, v: w.v == null ? null : Object.keys(o).length }; }); };
       [['components', 'changedComponents'], ['tokens', 'changedTokens']].forEach(function (k) {
         var c = all[k[0] + '-changed'] = changedOn(all[k[0]], k[1]);
@@ -1753,7 +1775,7 @@
     // A day of the chart, opened in the side panel: what changed on it, then which ones each line counted, for the products
     // and the lines chosen (the owner's, 25 December 2026).
     var dayPanel = function (day, strip, from) {
-      var keys = strip.parts.map(function (p) { return p.key; }), i = OVER.days.indexOf(day), ps = OVER.products.filter(function (p) { return !S.p || p.key === S.p; }), comps = OVER.names.components;
+      var keys = strip.parts.map(function (p) { return p.key; }), i = OVER.days.indexOf(day), ps = OVER.products.filter(inView), comps = OVER.names.components;
       var usersOn = function (f, d, names) { var o = {}; ps.forEach(function (p) { runOn(p[f], d).forEach(function (x) { var n = names ? names[x] : x; (o[n] = o[n] || []).push(p.name); }); }); return o; };
       var pills = function (l) { return '<span class="cc-usage-hand">' + l.slice(0, 3).map(prodLink).join('') + (l.length > 3 ? dim('+' + (l.length - 3)) : '') + '</span>'; };
       // A line's list on a day: [what says it is the same one, its cells, how many it counts for].
@@ -1800,7 +1822,7 @@
         var by = ps.map(function (p) { return [p.name, (p[S.k === 'tokens' ? 'tokens' : 'places'] || [])[i] || 0]; }).sort(function (a, b) { return b[1] - a[1]; });
         cards.push(['Products · ' + by.filter(function (x) { return x[1]; }).length, long(['Product', 'Times used'], by.map(function (x) { return [prodLink(x[0]), num(x[1])]; }))]);
       }
-      wherePanel(strip.name + ' · ' + usageDay(day), S.p ? ps[0].name : 'All products', cards, from);
+      wherePanel(strip.name + ' · ' + usageDay(day), S.p ? ps[0].name : S.b ? brandSaid() + '\'s products' : 'All products', cards, from);
     };
     // The strips the filters leave, as the cards: { days, list: [{ name, parts: [{ key, word, all }] }] }, a number for every
     // day counted, the days chosen and the ones around them. A part with nothing on any day chosen is left out.
@@ -1936,7 +1958,7 @@
     var rowsOf = function (n) {
       var hand = {}; n.hard.forEach(function (x) { (hand[x.h.token] = hand[x.h.token] || []).push(x.h); });
       var row = function (type, name, field) {
-        var by = PRODS.map(function (p) { return (p[field] || {})[name] || 0; }), all = by.reduce(function (a, b) { return a + b; }, 0), here = S.p ? by[PRODS.findIndex(function (p) { return p.key === S.p; })] || 0 : all;
+        var by = PRODS.map(function (p) { return (p[field] || {})[name] || 0; }), all = by.reduce(function (a, b) { return a + b; }, 0), here = PRODS.reduce(function (a, p, i) { return a + (inView(p) ? by[i] : 0); }, 0);
         return { type: type, name: name, by: by, all: all, n: here, hand: type === 'token' ? hand[name] || [] : [], ga: type === 'component' ? changedBy(name) : tokenUsed(name) ? tokenChangedBy(name) : null, own: type === 'component' ? ownOf(name).length : 0, retired: type === 'component' ? retiredOf(name) : null, is: here || (type === 'token' && tokenUsed(name)) ? 'used' : 'not' };
       };
       // What is not the system's: a piece a product drew, or a component detached in Figma, a row a name.
@@ -2031,13 +2053,13 @@
       if (!OVER) return function () { return []; };
       var line = usageSeries(OVER, null, 'places', S.r), at = {}; names.forEach(function (n, i) { at[n] = i; });
       var days = [line[0].d, line[line.length - 1].d].map(function (d) { return OVER.days.indexOf(d); });
-      var ps = OVER.products.filter(function (p) { return !S.p || p.key === S.p; });
+      var ps = OVER.products.filter(inView);
       return function (name) { return days.map(function (d) { return ps.filter(function (p) { var run = null; (p[kind] || []).forEach(function (x) { if (x[0] <= d) run = x; }); return run && run[1].indexOf(at[name]) >= 0; }).length; }); };
     };
     var both = function (word) { return OVER ? [word + ' on ' + S.r.from, word + ' on ' + S.r.to] : []; };
     var EXPORTS = {
       day: function () {
-        var all = linesNow(), per = OVER.products.filter(function (p) { return !S.p || p.key === S.p; }).flatMap(function (p) { return [['places', 'component uses'], ['tokens', 'token uses']].map(function (m) { return [p.name + ', ' + m[1], usageSeries(OVER, [p.key], m[0], S.r)]; }); });
+        var all = linesNow(), per = OVER.products.filter(inView).flatMap(function (p) { return [['places', 'component uses'], ['tokens', 'token uses']].map(function (m) { return [p.name + ', ' + m[1], usageSeries(OVER, [p.key], m[0], S.r)]; }); });
         return [['Date'].concat(PARTS.map(function (l) { return l[1]; }), per.map(function (x) { return x[0]; }))].concat(all.components.map(function (w, i) { return [w.d].concat(PARTS.map(function (l) { return all[l[0]][i].v; }), per.map(function (x) { return x[1][i].v; })); }));
       },
       product: function () { return [['Product', 'Version', 'Releases behind'].concat(both('Times components used'), both('Hardcoded'), both('Rebuilt'), OVER ? ['Times tokens used today'] : ['Times components used', 'Hardcoded', 'Rebuilt', 'Times tokens used'])].concat(chosen().map(function (p) { return [p.name, p.uses || '', p.gap ? p.gap.minors + p.gap.majors : 0].concat(OVER ? ends(p, 'places').concat(ends(p, 'hardcoded'), ends(p, 'own')) : [usageSum(p.places), (p.hardcoded || []).length, (p.own || []).length], [usageSum(p.tokens)]); })); },
@@ -2242,7 +2264,7 @@
     // key: the panel the row opens where it has one (a change made in Figma), nothing where the row is the whole of it.
     // did: what was done, for the Action column and the timeline: { act, said (one line, html), more (its details), place
     // (where it was saved), tokens (it changed tokens), toks (their names) }.
-    var add = function (at, chip, type, what, bys, affects, tickets, group, release, names, key, did) { did = did || {}; (bys || []).forEach(learn); ROWS.push({ act: did.act || 'Updated', said: did.said || '', more: did.more || '', place: did.place || '', tokens: !!did.tokens || !!(did.toks || []).length, toks: did.toks || [], tokSet: (did.toks || []).reduce(function (o, n) { o[n] = 1; return o; }, Object.create(null)), at: String(at || ''), chip: chip, type: type, what: what, bys: bys || [], affects: affects, tickets: tickets || [], group: group || null, release: release || null, names: names || [], key: key || null }); };
+    var add = function (at, chip, type, what, bys, affects, tickets, group, release, names, key, did) { did = did || {}; (bys || []).forEach(learn); ROWS.push({ theme: did.theme || null, act: did.act || 'Updated', said: did.said || '', more: did.more || '', place: did.place || '', tokens: !!did.tokens || !!(did.toks || []).length, toks: did.toks || [], tokSet: (did.toks || []).reduce(function (o, n) { o[n] = 1; return o; }, Object.create(null)), at: String(at || ''), chip: chip, type: type, what: what, bys: bys || [], affects: affects, tickets: tickets || [], group: group || null, release: release || null, names: names || [], key: key || null }); };
     // The code: each commit, the issues it names (each linked, with how many commits it has when more than one), what it
     // says, and the release it shipped in, once it has shipped.
     var ticketsOf = function (r) { return r.tickets || (r.ticket ? [{ ticket: r.ticket, ticketUrl: r.ticketUrl }] : []); };
@@ -2442,10 +2464,10 @@
       } else if (b.kind === 'built') {
         add(b.at, b.source, type, line('<strong>' + esc('A request is built') + '</strong>') + line(esc(b.name)), [], quiet('The whole system'), null, null, null, [], null, { act: 'Built', said: esc('A request is built: ' + b.name) });
       } else {
-        var theme = b.kind === 'theme' ? 'The ' + b.name + ' theme' : '', whole = b.change ? theme + ' ' + b.change : theme ? theme + ': ' + plural(n, 'value', 'values') + ' changed' : plural(n, 'token', 'tokens') + ' changed';
+        var theme = b.kind === 'theme' ? 'The ' + (themeKeyIn(b) ? themeName(themeKeyIn(b)) : b.name) + ' theme' : '', whole = b.change ? theme + ' ' + b.change : theme ? theme + ': ' + plural(n, 'value', 'values') + ' changed' : plural(n, 'token', 'tokens') + ' changed';
         var only1 = l.length === 1 && n === 1, toks = toksOf(b);
         add(b.at, b.source, type, line('<strong>' + esc(whole) + '</strong>') + list(l, moved) + cut + from, b.by ? [b.by] : [], [theme ? line(quiet(esc(theme))) : '', tokPills(toks)].join('') || quiet('Tokens'), null, null, null, [], null,
-          { act: b.change === 'added' ? 'Created' : b.change === 'removed' ? 'Removed' : 'Updated', said: only1 ? (theme ? esc(theme) + ': ' : '') + moved(l[0]) : esc(whole), more: only1 ? '' : list(l, moved) + cut, place: from, tokens: true, toks: toks });
+          { act: b.change === 'added' ? 'Created' : b.change === 'removed' ? 'Removed' : 'Updated', said: only1 ? (theme ? esc(theme) + ': ' : '') + moved(l[0]) : esc(whole), more: only1 ? '' : list(l, moved) + cut, place: from, tokens: true, toks: toks, theme: b.kind === 'theme' ? themeKeyIn(b) : null });
       }
     });
     // A change asked for in Figma and made: the day Figma was read again and showed it.
@@ -2501,7 +2523,7 @@
         var lead = !x.group || i === 0 || ROWS[i - 1].group !== x.group, span = n > 1 ? ' rowspan="' + n + '"' : '';
         var col = function (k) { return lead ? '' : ' data-col="' + k + '"'; };   // a row under shared cells names its columns
         var shared = function (cell) { return cell.replace(/^<td class="([^"]+)">([\s\S]*)<\/td>$/, '<td class="$1"' + span + '><div class="cc-log-stick">$2</div></td>'); };
-        return '<tr data-chip="' + x.chip + '"' + ((x.names || []).length ? ' data-aff="' + esc('|' + x.names.join('|') + '|') + '"' : '') + (lead ? ' data-log-row="' + i + '"' : '') + (x.tickets.length ? ' data-tickets="' + esc(' ' + x.tickets.join(' ') + ' ') + '"' : '') + ' data-log-n="' + i + '"' + (x.tokens ? ' data-tokens' : '') + (x.group ? ' data-group="' + esc(x.group) + '"' : '') + (x.key ? ' data-fc="' + esc(x.key) + '"' : '') + ' tabindex="0"' + (lead ? ' class="cc-row-open"' : ' class="cc-log-more cc-row-open" data-cols') + '>' +
+        return '<tr data-chip="' + x.chip + '"' + (x.theme ? ' data-in="' + esc(brandKey(x.theme)) + '"' : '') + ((x.names || []).length ? ' data-aff="' + esc('|' + x.names.join('|') + '|') + '"' : '') + (lead ? ' data-log-row="' + i + '"' : '') + (x.tickets.length ? ' data-tickets="' + esc(' ' + x.tickets.join(' ') + ' ') + '"' : '') + ' data-log-n="' + i + '"' + (x.tokens ? ' data-tokens' : '') + (x.group ? ' data-group="' + esc(x.group) + '"' : '') + (x.key ? ' data-fc="' + esc(x.key) + '"' : '') + ' tabindex="0"' + (lead ? ' class="cc-row-open"' : ' class="cc-log-more cc-row-open" data-cols') + '>' +
           (lead ? shared(dateCell(x.at, x.release)) + shared('<td class="cc-log-type">' + logTag(x.chip) + '</td>') + (sameAct[x.group] === false ? actCell(x) : shared(actCell(x))) : sameAct[x.group] === false ? actCell(x).replace('<td', '<td' + col(2)) : '') + '<td class="cc-log-aff' + (/^(<p[^>]*>)?<(a|button)\b|^<span class="cc-il-codes"/.test(x.affects) ? '' : ' cc-log-words') + '"' + col(3) + '>' + (lead ? '<div class="tl-both">' + logTag(x.chip) + '<span>' + esc(x.act) + '</span></div>' : '') + x.affects + '</td>' + (sameWho[x.group] === false ? whoCell(x.bys).replace('<td', '<td' + col(4)) : lead ? shared(whoCell(x.bys)) : '') + '<td class="tl-go"' + col(5) + '><span class="cc-cell-acts"><span class="cc-btn cc-btn--icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></span></td></tr>';
       }).join('') + '</tbody></table></div></div>';
     // The table itself, held now: everything below works from this table.
@@ -2526,7 +2548,9 @@
     headH(); if (typeof ResizeObserver !== 'undefined') new ResizeObserver(headH).observe(logHeadEl);
     // The code, Figma, the intent layer or the decisions: a chip for each type the page has, when it has two.
     var kinds = Object.keys(LOG_SOURCE).map(function (k) { return { key: k, label: LOG_SOURCE[k], n: box.querySelectorAll('tr[data-chip="' + k + '"]').length }; }).filter(function (c) { return c.n; });
-    if (kinds.length > 1) pageBar(wn, { said: 'changes', chips: kinds, menu: 'Source' });
+    // The brand whose theme a change is of, in a system with several. What is not of a theme is of no brand, and shows with All.
+    var ofBrand = brandFilter(ROWS.map(function (x) { return x.theme ? [x.theme] : []; }), 'data-in'), logBar = null;
+    if (kinds.length > 1 || ofBrand && ofBrand.options.length > 1) logBar = pageBar(wn, { said: 'changes', chips: kinds.length > 1 ? kinds : [], total: ROWS.length, menu: kinds.length > 1 ? 'Source' : null, list: ofBrand });
     // A ticket's commits alone, said above the table with a way back to every row.
     var onlyBar = box.querySelector('.cc-log-only-bar');
     var showTicket = function (t) {
@@ -2534,7 +2558,7 @@
       tableNone(logTable, 'changes');
       onlyBar.hidden = !t;
       onlyBar.innerHTML = t ? esc('The commits of ' + t) + ' ' + sysButton('button', 'Show every change', ' data-ticket-all') : '';
-      var pb = wn.querySelector('.cc-todo-head'); if (t && pb && pb._show) pb._show('all');
+      var pb = wn.querySelector('.cc-todo-head'); if (t && pb && pb._letGo) pb._letGo(); if (t && pb && pb._show) pb._show('all');
       logShown = ROWS_SHOWN; logPage(true);
     };
     // The first ROWS_SHOWN changes the chips and a ticket leave, a moment's rows together, and every one left behind one
@@ -2577,11 +2601,12 @@
         Array.prototype.forEach.call(logTable.tBodies[0].children, function (tr) { if (cur && tr.classList.contains('cc-log-more')) cur.push(tr); else { cur = [tr]; out.push(cur); } });
         return out;
       };
+      var inOk = function (b) { var k = logBar && logBar._in ? logBar._in() : 'all'; return k === 'all' || b.some(function (tr) { return tr.getAttribute('data-in') === k; }); };   // a moment's rows together, as Affects keeps them
       var srcOk = function (tr) { return logSrc === 'all' || tr.getAttribute('data-chip') === logSrc || (' ' + (tr.getAttribute('data-chip-group') || '') + ' ').indexOf(' ' + logSrc + ' ') >= 0; };
       var affOk = function (tr, n) { var any = (tr.getAttribute('data-aff') || '').replace(/\|/g, ''); if (n === 'Components') return !!any; if (n === 'Tokens') return tr.hasAttribute('data-tokens'); return !n || affNames.indexOf(n) < 0 && ROWS[+tr.getAttribute('data-log-n')].tokSet[n] === 1 || (tr.getAttribute('data-aff') || '').indexOf('|' + n + '|') >= 0; };
       var applyAff = function () {
         rowsOf().forEach(function (b) {
-          var keep = b.some(function (tr) { return affOk(tr, logAff); }) && (!logTl || b.some(function (tr) { return logTl.passes(ROWS[+tr.getAttribute('data-log-n')]); }));
+          var keep = inOk(b) && b.some(function (tr) { return affOk(tr, logAff); }) && (!logTl || b.some(function (tr) { return logTl.passes(ROWS[+tr.getAttribute('data-log-n')]); }));
           b.forEach(function (tr) { tr.hidden = !(keep && srcOk(tr)); tr.removeAttribute('data-later'); });
         });
         tableNone(logTable, 'changes');
@@ -2589,7 +2614,7 @@
         // Counted once for every name, a moment at a time: a system can have moved thousands of tokens.
         var of = Object.create(null), any = 0, kind = logAff === 'Components' || logAff === 'Tokens' ? logAff : '';
         rowsOf().forEach(function (b) {
-          if (!b.some(srcOk) || logTl && !b.some(function (tr) { return logTl.passes(ROWS[+tr.getAttribute('data-log-n')]); })) return;
+          if (!b.some(srcOk) || !inOk(b) || logTl && !b.some(function (tr) { return logTl.passes(ROWS[+tr.getAttribute('data-log-n')]); })) return;
           if (b.some(function (tr) { return affOk(tr, kind); })) any++;
           var had = Object.create(null); b.forEach(function (tr) { var x = ROWS[+tr.getAttribute('data-log-n')]; x.names.concat(x.toks).forEach(function (n) { if (!had[n]) { had[n] = 1; of[n] = (of[n] || 0) + 1; } }); });
         });
@@ -2602,7 +2627,7 @@
         affMenu.querySelector('.cc-chip-word').textContent = logAff || 'All';
         affMenu.setAttribute('aria-pressed', logAff ? 'true' : 'false');
         affMenu.querySelector('.cc-chip-n').innerHTML = logAff ? countHTML(rowsOf().filter(function (b) { return !b[0].hidden; }).length) : '';
-        affClear.hidden = !logAff && logSrc === 'all';
+        affClear.hidden = !logAff && logSrc === 'all' && inOk([]);
         logShown = ROWS_SHOWN; logPage(true);
       };
       affDD.addEventListener('click', function (e) {
@@ -2614,7 +2639,7 @@
         applyAff();
       });
       affClear.addEventListener('click', function () { logAff = ''; if (!hadBar) { logSrc = 'all'; applyAff(); } });
-      wn.addEventListener('tl-table', applyAff); wn.addEventListener('cc-chip', function (e) { logSrc = e.detail || 'all'; if (logTl || logAff || logSrc === 'all') applyAff(); });
+      wn.addEventListener('tl-table', applyAff); wn.addEventListener('cc-chip', function (e) { logSrc = e.detail || 'all'; if (logTl || logAff || logSrc === 'all' || !inOk([])) applyAff(); });
       affDD.hidden = affNames.length + affToks.length < 2; applyAff();
     }
     // The timeline over the same rows, with the switch between the two and the filters it adds (06-b-timeline.js).
@@ -2784,40 +2809,52 @@
   function pageBar(sec, o) {
     var h = sec.querySelector(':scope > h2');
     if (h && (o.links || []).length) { h.classList.add('cc-h2-links'); h.insertAdjacentHTML('beforeend', headLinksHTML(o.links)); }
-    if (!(o.chips || []).length) return null;
-    var total = o.total != null ? o.total : o.chips.reduce(function (t, c) { return t + c.n; }, 0);   // total: when a row may count under two chips
+    // o.list: a second filter, a list under its name beside the chips ({ label, attr: the rows' attribute with the keys a row
+    // counts under, options: [{ key, label, n }], named: what the address calls it }). A row shows when both let it.
+    var L = o.list && o.list.options.length > 1 ? o.list : null, chips = o.chips || [];
+    if (!chips.length && !L) return null;
+    var total = o.total != null ? o.total : chips.reduce(function (t, c) { return t + c.n; }, 0);   // total: when a row may count under two chips
     var chip = function (k, label, n, dot) { return '<button type="button" class="cc-chip" data-chip="' + esc(k) + '" aria-pressed="' + (k === 'all') + '">' + (dot ? '<span class="pg-par-status pg-par--' + esc(dot) + '"><span class="pg-par-sign" aria-hidden="true"></span></span>' : '') + esc(label) + countHTML(n) + '</button>'; };
     var bar = document.createElement('div'); bar.className = 'cc-todo-head';
     // o.menu: the kinds in one list under its name ("Source"), as every other filter on the page is (the owner's,
     // 3 December 2026: History's Code and Figma), not a chip each.
-    var menuId = 'cc-pb-' + (sec.id || 'page'), menu = o.menu ? '<span class="cc-chip-dd"><button type="button" class="cc-chip cc-chip--menu" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + menuId + '" aria-pressed="false"><span class="cc-chip-label">' + esc(o.menu) + '</span><span class="cc-chip-word">All</span><span class="cc-chip-n"></span>' + FILTER_MARK + '</button>'
-      + '<span class="cc-select-list" id="' + menuId + '" role="listbox" aria-label="' + esc(o.menu) + '" tabindex="-1" hidden>' + [{ key: 'all', label: 'All', n: total }].concat(o.chips).map(function (c, i) { return '<span class="cc-dd-option" role="option" id="' + menuId + '-' + i + '" data-chip="' + esc(c.key) + '" aria-selected="' + (c.key === 'all') + '"><span>' + esc(c.label) + '</span>' + countHTML(c.n) + '</span>'; }).join('') + '</span></span>' : '';
-    bar.innerHTML = '<p class="pg-par-sum cc-todo-sum"><span class="cc-chips" role="group" aria-label="Show">' + (o.menu ? menu : o.chips.map(function (c) { return chip(c.key, c.label, c.n, c.dot); }).join('')) + '<button type="button" class="cc-mx-clear" data-pb-clear hidden>Clear filters</button></span></p>';   // no All chip: Clear filters, once something is chosen (the owner's, 3 December 2026)
-    var menuBtn = bar.querySelector('.cc-chip--menu');
+    var menuId = 'cc-pb-' + (sec.id || 'page'), listHTML = function (id, name, at, options, all) { return '<span class="cc-chip-dd"><button type="button" class="cc-chip cc-chip--menu" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '" aria-pressed="false"><span class="cc-chip-label">' + esc(name) + '</span><span class="cc-chip-word">All</span><span class="cc-chip-n"></span>' + FILTER_MARK + '</button>'
+      + '<span class="cc-select-list" id="' + id + '" role="listbox" aria-label="' + esc(name) + '" tabindex="-1" hidden>' + [{ key: 'all', label: 'All', n: all }].concat(options).map(function (c, i) { return '<span class="cc-dd-option" role="option" id="' + id + '-' + i + '" ' + at + '="' + esc(c.key) + '" aria-selected="' + (c.key === 'all') + '"><span>' + esc(c.label) + '</span>' + countHTML(c.n) + '</span>'; }).join('') + '</span></span>'; };
+    var menu = o.menu ? listHTML(menuId, o.menu, 'data-chip', chips, total) : '', second = L ? listHTML(menuId + '-l', L.label, 'data-pb-in', L.options, L.total != null ? L.total : total) : '';
+    bar.innerHTML = '<p class="pg-par-sum cc-todo-sum"><span class="cc-chips" role="group" aria-label="Show">' + second + (o.menu ? menu : chips.map(function (c) { return chip(c.key, c.label, c.n, c.dot); }).join('')) + '<button type="button" class="cc-mx-clear" data-pb-clear hidden>Clear filters</button></span></p>';   // no All chip: Clear filters, once something is chosen (the owner's, 3 December 2026)
+    var menuBtn = o.menu ? bar.querySelector('[aria-controls="' + menuId + '"]') : null, listBtn = L ? bar.querySelector('[aria-controls="' + menuId + '-l"]') : null, K = 'all', IN = 'all';
+    // A list's own button says what is chosen in it.
+    var sayIn = function (btn, at, options, k) {
+      var c = options.filter(function (x) { return x.key === k; })[0];
+      Array.prototype.forEach.call(bar.querySelectorAll('.cc-dd-option[' + at + ']'), function (x) { x.setAttribute('aria-selected', x.getAttribute(at) === k ? 'true' : 'false'); });
+      btn.querySelector('.cc-chip-word').textContent = c ? c.label : 'All';
+      btn.querySelector('.cc-chip-n').innerHTML = c ? countHTML(c.n) : '';
+      btn.setAttribute('aria-pressed', c ? 'true' : 'false');
+    };
     // What is chosen, drawn: the chip pressed, or the list's word, its count and its option marked.
     bar._show = function (k) {
-      bar.querySelector('[data-pb-clear]').hidden = k === 'all';
+      K = k; bar.querySelector('[data-pb-clear]').hidden = k === 'all' && IN === 'all';
       Array.prototype.forEach.call(bar.querySelectorAll('.cc-chip[data-chip]'), function (x) { x.setAttribute('aria-pressed', x.getAttribute('data-chip') === k ? 'true' : 'false'); });
-      if (!menuBtn) return;
-      var c = o.chips.filter(function (x) { return x.key === k; })[0];
-      Array.prototype.forEach.call(bar.querySelectorAll('.cc-dd-option[data-chip]'), function (x) { x.setAttribute('aria-selected', x.getAttribute('data-chip') === k ? 'true' : 'false'); });
-      menuBtn.querySelector('.cc-chip-word').textContent = c ? c.label : 'All';
-      menuBtn.querySelector('.cc-chip-n').innerHTML = c ? countHTML(c.n) : '';
-      menuBtn.setAttribute('aria-pressed', c ? 'true' : 'false');
+      if (listBtn) sayIn(listBtn, 'data-pb-in', L.options, IN);
+      if (menuBtn) sayIn(menuBtn, 'data-chip', chips, k);
     };
+    if (L) { bar._in = function () { return IN; }; bar._letGo = function () { IN = 'all'; }; }
     if (h) h.insertAdjacentElement('afterend', bar); else sec.prepend(bar);
     bar.addEventListener('click', function (e) {
       var m = e.target.closest('.cc-chip--menu'); if (m) { mxMenu(m, m.getAttribute('aria-expanded') !== 'true'); return; }
-      var b = e.target.closest('[data-chip], [data-pb-clear]'); if (!b) return;
-      if (menuBtn && b.classList.contains('cc-dd-option')) mxMenu(menuBtn, false, true);
-      var k = b.hasAttribute('data-pb-clear') || (b.classList.contains('cc-chip') && b.getAttribute('aria-pressed') === 'true') ? 'all' : b.getAttribute('data-chip');   // a chosen chip, pressed again, lets go
-      bar._show(k);
-      var chipped = [];
-      Array.prototype.forEach.call(sec.querySelectorAll('tr[data-chip]'), function (tr) { tr.hidden = k !== 'all' && tr.getAttribute('data-chip') !== k && (' ' + (tr.getAttribute('data-chip-group') || '') + ' ').indexOf(' ' + k + ' ') < 0; var t = tr.closest('table'); if (t && chipped.indexOf(t) < 0) chipped.push(t); });   // a chip shows its own rows, or a group of them (data-chip-group, one or several)
-      chipped.forEach(function (t) { tableNone(t, o.said); });
+      var b = e.target.closest('[data-chip], [data-pb-clear], [data-pb-in]'); if (!b) return;
+      var into = b.hasAttribute('data-pb-in'); if (into) { mxMenu(listBtn, false, true); IN = b.getAttribute('data-pb-in'); } else if (b.hasAttribute('data-pb-clear')) IN = 'all';
+      if (!into && menuBtn && b.classList.contains('cc-dd-option')) mxMenu(menuBtn, false, true);
+      var k = into ? K : b.hasAttribute('data-pb-clear') || (b.classList.contains('cc-chip') && b.getAttribute('aria-pressed') === 'true') ? 'all' : b.getAttribute('data-chip');   // a chosen chip, pressed again, lets go
+      bar._show(k); sift();
       sec.dispatchEvent(new CustomEvent('cc-chip', { detail: k }));
-      if (e.isTrusted) setHashQuery({ show: k });
+      if (e.isTrusted) { var q = { show: k }; if (L) q[L.named || 'in'] = IN === 'all' ? null : IN; setHashQuery(q); }
     });
+    function sift() {
+      var k = K, chipped = [], out = function (tr) { return L && IN !== 'all' && (' ' + (tr.getAttribute(L.attr) || '') + ' ').indexOf(' ' + IN + ' ') < 0; };
+      Array.prototype.forEach.call(sec.querySelectorAll(L ? 'tr[data-chip], tr[' + L.attr + ']' : 'tr[data-chip]'), function (tr) { tr.hidden = out(tr) || k !== 'all' && tr.getAttribute('data-chip') !== k && (' ' + (tr.getAttribute('data-chip-group') || '') + ' ').indexOf(' ' + k + ' ') < 0; var t = tr.closest('table'); if (t && chipped.indexOf(t) < 0) chipped.push(t); });   // a chip shows its own rows, or a group of them (data-chip-group, one or several)
+      chipped.forEach(function (t) { tableNone(t, o.said); });
+    }
     return bar;
   }
   // Intent layer: a review of every page of the team's intent layer in one table, each page with one decision (delete

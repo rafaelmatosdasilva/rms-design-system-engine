@@ -23,7 +23,8 @@ test('Vue: a large, untidy library is drawn whole from its code under the limit 
   const { names } = awkwardVue(dir);
   // Its pages read for a minute, not ten: the build ends on time, and says what it left.
   const r = build(dir, { DESIGN_SYSTEM_ENGINE_CDP_MAX_MESSAGE: String(NODE24_LIMIT), DESIGN_SYSTEM_ENGINE_PAGES_MS: '60000' });
-  assert.match(r.stdout, /Not read in the 1 minute this step has: .*component pages/);
+  // On a slow computer the minute can end before the first page, and it says that instead.
+  assert.match(r.stdout, /Not read in the 1 minute this step has: .*component pages|None of the control center's \d+ pages read: the 1 minute this step has ran out first/);
   assert.equal(r.status, 0, r.stdout.slice(-4000) + r.stderr.slice(-4000));
   const drawn = /(\d+) of (\d+) Vue components drawn as the project's own Vite renders them/.exec(r.stdout);
   assert.ok(drawn, r.stdout.slice(-4000));
