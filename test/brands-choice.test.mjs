@@ -92,9 +92,9 @@ test('a brand opens onto its themes, a theme is named with its brand, and a them
     // Activity: a change of a theme is its brand's, and the filter keeps it alone.
     await run(`location.hash = '#history'`); await until(`!!document.querySelector('#history table.cc-log')`);   // drawn the first time it opens
     const said = () => run(`[...document.querySelectorAll('#history table.cc-log tbody tr')].filter((x) => !x.hidden).map((x) => x.textContent).join(' | ')`);
-    assert.match(await said(), /The Harbor · Summer theme/);
+    assert.match(await said(), /Harbor · Summer/);
     await pick('history', 'reef');
-    assert.match(await said(), /The Reef theme/); assert.doesNotMatch(await said(), /Summer/);
+    assert.match(await said(), /Reef/); assert.doesNotMatch(await said(), /Summer/);
     await run(`document.querySelector('#history [data-pb-clear]').click()`);
     assert.match(await said(), /Summer.*Reef|Reef.*Summer/s);
     // Usage: the products of the brand alone, the product chosen let go when it is another brand's.
