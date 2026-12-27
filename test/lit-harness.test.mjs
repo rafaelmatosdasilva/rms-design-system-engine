@@ -41,7 +41,7 @@ test('a project with no Lit of its own is said so, and nothing is drawn by the e
 test('the page carries the markers every check already reads, and sets each value as a property', () => {
   const mod = harnessModule([{ name: 'chip', slug: 'chip', file: '/src/chip.ts', exportName: 'Chip', tag: 'acme-chip', cases: [{ label: 'default', props: { selected: true } }] }], ['/src/styles/tokens.css']);
   assert.doesNotThrow(() => new Function(mod.replace(/^import .*$/gm, '').replace(/\bawait\b/g, '')), 'the page module parses');
-  for (const m of [/data-dse-component/, /data-dse-case/, /window\.__dseHarnessReady = true/, /window\.__dseHarnessFailed/, /import "\/src\/styles\/tokens\.css"/, /el\[k\] = v/, /asWritten\(el, k, v\)/]) assert.match(mod, m);
+  for (const m of [/data-dse-component/, /data-dse-case/, /window\.__dseHarnessReady = true/, /window\.__dseHarnessFailed/, /import "\/src\/styles\/tokens\.css"/, /dsePut\(el, k, v\)/, /asWritten\(el, k, v\)/]) assert.match(mod, m);
   assert.equal(kebab('IconButton'), 'icon-button');
 });
 
@@ -344,6 +344,40 @@ export class AcmeHead extends LitElement { render() { return html\`<button><b><s
   const r = await renderedLit(dir, CFG, ['acme-head'], { locate: () => join(at, 'head.ts'), max: 2 });
   assert.equal(r.why, undefined, r.why);
   assert.doesNotMatch(r.markup['acme-head'], /slot="note"/);
+});
+
+test('a property that reads what the component draws is set once it has drawn, and one that always stops is still a fault', { skip: READY, timeout: budget(120000) }, async () => {
+  const dir = acme('lit-late-');
+  writeFileSync(join(dir, 'src', 'components', 'acme-pick.js'), `import { LitElement, html } from 'lit';
+export class AcmePick extends LitElement {
+  static properties = { row: { type: Number }, wrong: { type: Number } };
+  get row() { return this.renderRoot?.querySelector('select')?.selectedIndex; }
+  set row(v) { this.renderRoot.querySelector('select').selectedIndex = v; this.setAttribute('data-row', String(v)); }
+  set wrong(v) { throw new Error('never set'); }
+  render() { return html\`<select><option>One</option><option>Two</option></select>\`; }
+}
+customElements.define('acme-pick', AcmePick);`);
+  const r = await renderedLit(dir, CFG, ['acme-pick'], { propsSnap: {}, locate: () => join(dir, 'src', 'components', 'acme-pick.js'), cases: { 'acme-pick': [{ label: 'second', props: { row: 1 } }, { label: 'broken', props: { wrong: 1 } }] }, onlyCases: true });
+  assert.match(r.cases['acme-pick'].find((c) => c.label === 'second')?.markup ?? JSON.stringify(r.failed), /data-row="1"/);
+  assert.match(JSON.stringify(r.failed), /never set/);
+  assert.doesNotMatch(JSON.stringify(r.failed), /second/);
+});
+
+test("a list of choices is drawn with its story's, though its component names no slot for them", { skip: READY, timeout: budget(120000) }, async () => {
+  const dir = acme('lit-choices-'), at = (f) => join(dir, 'src', 'components', f);
+  writeFileSync(at('acme-choice.js'), `import { LitElement, html } from 'lit';
+export class AcmeChoice extends LitElement {
+  static properties = { label: {}, row: { type: Number } };
+  get row() { return this.renderRoot?.querySelector('select')?.selectedIndex; }
+  set row(v) { this.renderRoot.querySelector('select').selectedIndex = v; this.setAttribute('data-row', String(this.row)); }
+  render() { return html\`<label>\${this.label}</label><select>\${[...this.children].map((x) => html\`<option>\${x.textContent}</option>\`)}</select>\`; }
+}
+customElements.define('acme-choice', AcmeChoice);`);
+  writeFileSync(at('acme-choice.stories.js'), "import { html } from 'lit';\nimport './acme-choice.js';\nexport default { title: 'Choice' };\nexport const Default = { render: () => html`<acme-choice label=\"Size\"><acme-choice-item>Small</acme-choice-item><acme-choice-item>Large</acme-choice-item></acme-choice>` };\n");
+  const r = await renderedLit(dir, CFG, ['acme-choice'], { propsSnap: {}, locate: () => at('acme-choice.js'), cases: { 'acme-choice': [{ label: 'default', props: { label: 'Label' } }, { label: 'second', props: { label: 'Label', row: 1 } }] } });
+  const by = Object.fromEntries(r.cases['acme-choice'].map((c) => [c.label, c.markup]));
+  assert.match(by.default, /<option>[\s\S]*Small[\s\S]*<option>[\s\S]*Large/, JSON.stringify(r.failed)); assert.match(by.default, />\s*(?:<!--[^>]*-->)*Label/);
+  assert.match(by.second, /data-row="1"/, 'chosen among them, once they are there');
 });
 
 test('one that moves itself to the page is read in its own box', { skip: READY, timeout: budget(120000) }, async () => {
