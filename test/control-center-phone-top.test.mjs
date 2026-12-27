@@ -113,6 +113,10 @@ test('on a smaller screen the title stands beside the menu button and stays, and
     await go(1440, '#tokens', `!!document.documentElement.style.getPropertyValue('--cc-top-t')`);
     const middles = () => run(`(() => { const b = ${SEC}.querySelector('h2 .cc-menu-dd > button').getBoundingClientRect(), l = document.getElementById('cc-controlbar').getBoundingClientRect(); return Math.abs((b.top + b.bottom) / 2 - (l.top + l.bottom) / 2); })()`);
     assert.ok(await middles() <= 1, `one line: ${await middles()}px apart`);
+    // And a little way down, while the title is still stepping to its small size (the owner's, 27 December 2026: the
+    // downloads stood 8px under the theme).
+    for (const y of [20, 40, 80, 120]) { await run(`(async () => { window.scrollTo(0, ${y}); for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame); })()`); assert.ok(await middles() <= 1, `scrolled ${y}px: ${await middles()}px apart`); }
+    await run('window.scrollTo(0, 0)');
     for (const h of ['#components', '#tokens']) { await run(`location.hash = '${h}'`); await until(`${SEC}.id === '${h.slice(1)}'`, h); await run('new Promise((ok) => setTimeout(ok, 500))'); }
     assert.ok(await middles() <= 1, `and still, coming back: ${await middles()}px apart`);
   } finally { close(); browser.kill(); }

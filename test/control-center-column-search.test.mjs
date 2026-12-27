@@ -88,6 +88,26 @@ test('a column search keeps what it found to be pressed, stays put as it narrows
     await press(`[...document.querySelectorAll('#tokens .cc-dep-col')][0].querySelector('.cc-dep-node:not([hidden]) [data-dep]')`);
     assert.match(await run('location.hash'), /[?&](token|component)=/, 'the node pressed is chosen');
 
+    // The map's page scrolls first, until its columns fill the window, then the column under the pointer; up, the column to
+    // its top and then the page (the owner's, 27 December 2026).
+    await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 640, deviceScaleFactor: 1, mobile: false }, sessionId);
+    await go('#tokens?view=map');
+    const at = () => run(`(() => { const e = document.scrollingElement, c = document.querySelector('#tokens .cc-dep-col'); return { page: Math.round(e.scrollTop), left: Math.round(e.scrollHeight - e.clientHeight - e.scrollTop), col: Math.round(c.scrollTop), heads: Math.round(document.querySelector('#tokens .cc-dep-heads').getBoundingClientRect().top), foot: Math.round(c.getBoundingClientRect().bottom - innerHeight), title: Math.round(document.querySelector('#tokens > h2').getBoundingClientRect().top), under: Math.round(document.querySelector('#tokens .cc-todo-head').getBoundingClientRect().bottom), small: document.documentElement.classList.contains('cc-scrolled'), seen: (() => { const w = document.querySelector('#tokens > h2 .cc-title-words').getBoundingClientRect(), on = document.elementFromPoint(w.left + 10, w.top + w.height / 2); return !!on && !!on.closest('h2'); })() }; })()`);
+    const over = await run(`(() => { const b = document.querySelector('#tokens .cc-dep-col').getBoundingClientRect(); return { x: b.left + 60, y: b.top + 60 }; })()`);
+    // The pointer is over the column at each turn: the page moved under it, so its place is read again.
+    const wheel = async (deltaY, done) => { const y = await run(`Math.max(100, document.querySelector('#tokens .cc-dep-col').getBoundingClientRect().top + 60)`); await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: over.x, y, deltaX: 0, deltaY }, sessionId); assert.equal(await waitForTrue(send, sessionId, done, { attempts: 100, intervalMs: 50 }), true, done); return at(); };
+    const start = await at();
+    assert.ok(start.page === 0 && start.left > 45, JSON.stringify(start));
+    const some = await wheel(40, 'document.scrollingElement.scrollTop >= 40');
+    assert.deepEqual([some.page, some.col], [40, 0], 'the page moves, the column holds');
+    const full = await wheel(start.left - 40 + 30, `document.querySelector('#tokens .cc-dep-col').scrollTop >= 30`);
+    assert.deepEqual([full.left, full.col, full.title, full.small, full.seen], [0, 30, 0, true, true], 'then the column, by what was left of the same turn, the title still at the top, small');
+    assert.ok(Math.abs(full.heads - full.under) <= 1, `the columns' heads right under the filters (${full.heads - full.under}px)`);
+    assert.ok(full.foot <= 0, `the columns end inside the window (${full.foot}px past it)`);
+    const top = await wheel(-30, `document.querySelector('#tokens .cc-dep-col').scrollTop === 0`);
+    assert.equal(top.left, 0, 'up, the column first');
+    await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false }, sessionId);
+
     // Components, which already kept its search: a row found and pressed opens the component.
     await go('#components');
     assert.ok(await open('#components'), 'the Components list has its Name search');

@@ -474,8 +474,8 @@
   // The tag and the button are one height and one corner (the small control's), the button the rescan mark alone, its
   // full words in its title, sending its request as every Send to your agent does. Without a request, the tag alone.
   var RESCAN_MARK = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8A5.5 5.5 0 1 1 11.9 4.1M13.5 2.5v3h-3"/></svg>';
-  function outdatedFlag(src) {
-    return '<span class="cc-health-flag"><span class="cc-outdated-tag" title="' + esc(src.says) + '">' + esc(src.status) + '</span>'
+  function outdatedFlag(src, title) {
+    return '<span class="cc-health-flag' + (title.length > 8 ? ' is-long' : '') + '"><span class="cc-outdated-tag" title="' + esc(src.says) + '">' + esc(src.status) + '</span>'
       + (src.ask ? '<button type="button" class="cc-btn cc-btn--s cc-outdated-act" data-copy="' + esc(src.ask) + '" title="' + esc(src.act) + '" aria-label="' + esc(src.act) + '">' + RESCAN_MARK + '</button>' : '')
       + '</span>';
   }
@@ -488,7 +488,7 @@
     var t = all.done + all.check + all.fix, pct = Math.floor(all.done / t * 100);   // rounded down, as the Status page's cards are: 100% is all done
     var parts = DONE_STATES.map(function (k, i) { return { cls: k, n: all[k], line: all[k] + ' ' + words[i].toLowerCase() }; });
     return '<div class="cc-health-tile cc-cx-score' + (stale ? ' is-outdated' : '') + '"><div class="cc-health-top"><p class="cc-health-label">' + esc(title) + '</p>'
-      + (stale ? outdatedFlag(stale) : '')
+      + (stale ? outdatedFlag(stale, title) : '')
       + (how ? tipHTML(how, 'How ' + title + ' is counted') : '') + '</div>'
       + '<div class="cc-health-count"><p class="cc-health-num">' + (all.done ? '<span class="cc-health-dot" aria-hidden="true"></span>' : '') + '<span class="cc-health-pct">' + pct + '<span class="cc-health-side"><span class="cc-health-unit">%</span><span class="cc-health-out">' + esc(words[0]) + '</span></span></span></p></div>'   // beside the number its word only, as Status's Match is (the owner's, 1 December 2026)
       + boldBar(parts) + boldWords(parts.slice(1))
