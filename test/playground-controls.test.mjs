@@ -420,7 +420,7 @@ test('two options drawn together say the switch their story turned on, and never
 test('a word its file writes that the code lists nowhere is an option, and opens the control', () => {
   const size = { label: 'Size', prop: 'size', type: 'VARIANT', fromCode: true, default: '', options: [{ label: '' }, { label: 'sm' }] };
   const [k] = openAsDrawn([size], [{ label: 'default', props: { Size: 'md' } }], { size: 'md' });
-  assert.deepEqual([k.default, k.options.map((o) => o.label)], ['md', ['md', '', 'sm']]);
+  assert.deepEqual([k.default, k.options.map((o) => o.label)], ['md', ['md', 'sm']]);
 });
 
 test("a word of Figma's the code's own choice has not is never handed to it, however Figma spells the property", () => {
@@ -457,4 +457,19 @@ test('words written between the tags that the component drew without are left ou
   assert.deepEqual(unsaidWords(c, { props: {} }, () => true), [], 'drawn with them');
   assert.deepEqual(unsaidWords(c, { props: {}, text: 'Tick me' }, () => false), []);
   assert.deepEqual(unsaidWords({ ...c, api: { syntax: 'jsx' } }, { props: {} }, () => false), []);
+});
+
+test('a choice the drawing opened loses its Not set, and a prop given under a name of its own is not taken for its twin', () => {
+  const size = { label: 'size', prop: 'size', fromCode: true, type: 'VARIANT', default: '', options: ['', 'sm', 'md'].map((label) => ({ label })) };
+  const old = { label: 'ariaLabel', prop: 'ariaLabel', fromCode: true, type: 'TEXT', default: '' };
+  const renders = [{ label: 'default', props: {}, markup: '<button aria-label="Open the shelf"></button>' }], given = { size: 'md', 'aria-label': 'Open the shelf' };
+  const [a, b] = openAsDrawn([size, old], renders, given, ['size', 'ariaLabel', 'aria-label']);
+  assert.equal(a.default, 'md');
+  assert.deepEqual(a.options.map((o) => o.label), ['sm', 'md']);
+  assert.equal(b.default, '', 'the words are aria-label\'s');
+  assert.equal(openAsDrawn([old], renders, given, ['ariaLabel'])[0].default, 'Open the shelf', 'with no such twin, they are its own');
+  assert.deepEqual(openAsDrawn([size], renders, {}, ['size'])[0], size, 'nothing said: Not set stays');
+  const api = { props: [{ name: 'size' }, { name: 'ariaLabel' }, { name: 'aria-label' }] };
+  assert.deepEqual(neverGiven([size, old], api, { props: given }), ['ariaLabel']);
+  assert.deepEqual(neverGiven([old], { props: [{ name: 'ariaLabel' }] }, { props: given }), []);
 });
