@@ -39,11 +39,12 @@ test('the Themes table nests, folds and sorts as the theme menu does, and every 
     const visit = async (hash, width) => {
       const { sessionId } = await openPage(send, 'about:blank');
       await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false }, sessionId);
+      const lessMotion = (on) => send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: on ? 'reduce' : 'no-preference' }] }, sessionId);
+      await lessMotion(false);   // the move is read here, and a computer can ask for less of it itself (GitHub's Windows does)
       await send('Page.navigate', { url: `file://${page}${hash}` }, sessionId);
       await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
       const run = async (expression) => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId); assert.ok(!r.exceptionDetails, r.exceptionDetails?.exception?.description); return r.result.value; };
       const until = async (expr) => { const end = Date.now() + budget(30000); let v; while (Date.now() < end) { v = await run(expr); if (v) return v; await new Promise((r) => setTimeout(r, 100)); } assert.fail(`never ready: ${expr}`); };
-      const lessMotion = (on) => send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: on ? 'reduce' : 'no-preference' }] }, sessionId);
       return { run, until, lessMotion };
     };
 
