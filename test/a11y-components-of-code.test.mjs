@@ -9,7 +9,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { makeFixture, budget } from './helpers.mjs';
 import { findChrome, launchChrome, connectCDP, openPage } from '../lib/cdp.mjs';
-import { steadyDesc, a11yFindingRecord, whoSays, SET_ALONE, axeFindings } from '../lib/a11y-check.mjs';
+import { settledInModal, steadyDesc, a11yFindingRecord, whoSays, SET_ALONE, axeFindings } from '../lib/a11y-check.mjs';
 import { inkBeside, inverseBeside } from '../lib/theme-page.mjs';
 import { codeGrammarOf } from '../lib/code-grammar.mjs';
 import { preferenceStyles, listSamples } from '../lib/vue-harness.mjs';
@@ -489,4 +489,13 @@ test('what a theme picker writes on the page as it is tried is taken back before
   const dir = makeFixture({ 'p.html': page(`<main id="dse-harness">${example('acme-picker', ['default', picker])}${example('acme-line', ['default', '<div class="line"><label>Name <input type="text"></label></div>'])}</main>${script}`, css), 'ds-config.json': config });
   const issues = await run(dir, 'p.html');
   assert.deepEqual(of(issues, 'boundary'), [], all(issues));
+});
+
+test('where the focus stayed outside a dialog is waited for once in a walk, and one put back from a timer still counts as kept', async () => {
+  let asked = 0; const says = (list) => async () => { asked++; return list.length > 1 ? list.shift() : list[0]; };
+  const left = new Set();
+  assert.equal(await settledInModal(says(['page']), 60, left), 'page'); assert.ok(asked > 1, 'waited for');
+  asked = 0; assert.equal(await settledInModal(says(['page']), 60, left), 'page'); assert.equal(asked, 1, 'and not again');
+  asked = 0; assert.equal(await settledInModal(says(['button "Next"', null]), 60, left), null, 'another place is waited for on its own');
+  assert.deepEqual([...left], ['page'], 'a place the focus came back from is not one it stayed at');
 });

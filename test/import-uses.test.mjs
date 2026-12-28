@@ -105,6 +105,16 @@ test('a tag whose import leads to a package installed from somewhere else is not
   assert.equal(usesIn('button', null, kit.file, kit.text), 1, 'without its imports read, the tag\'s name alone counted it');
 });
 
+test('in a product read from its repository a React component is used by its import, never by a tag or a class spelled like it', () => {
+  const uses = (text, links, defined = 'src/Tile.tsx') => usesIn('Tile', 'tile', 'docs/help.mdx', text, null, links, defined, null, true);
+  const none = { uses: [], covered: new Set(), unfollowed: [] };
+  assert.equal(uses('<Tile>\n<p className="tile">A</p>\n</Tile>', none), 0, 'a tag its site gives, and its own class');
+  assert.equal(uses('const Tile = lazy(() => import("@acme/ui/tile"));\n<Tile />', none), 1, 'one it loads by itself');
+  assert.equal(uses('<Tile />', { ...none, unfollowed: [{ local: 'Tile', name: 'Tile' }] }), 1, 'one whose import could not be followed');
+  assert.equal(uses('<Tile /><p className="tile">A</p>', none, 'src/tile.vue'), 2, 'another framework registers a component for every file, so it is read as before');
+  assert.equal(usesIn('Tile', 'tile', 'docs/help.mdx', '<Tile />', null, none, 'src/Tile.tsx'), 1, 'and so is a product beside the system');
+});
+
 test('a product\'s own component that wraps the system\'s is no parallel, and one that imports something else of the system\'s still is', () => {
   const dir = project({ ...SYSTEM, ...PRODUCTS,
     'apps/shop/src/Card.tsx': "import { Button } from '@acme/ds';\nexport function Card() { return <div className=\"shop-card\"><Button /></div>; }\n",
