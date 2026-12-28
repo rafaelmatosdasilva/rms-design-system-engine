@@ -816,8 +816,9 @@ test('in the browser: no script error, a control changes the real component, the
     }
     assert.equal(await run(`document.querySelector('#status [data-mx-clear-all]').hidden`), !docChip, 'Clear filters once one is chosen');
     if (docChip) await run(`document.querySelector('#status [data-mx-clear-all]').click()`);
-    // What belongs to no one component is not drawn on Status (the owner's, 14 December 2026): only the components' table.
-    assert.equal(await run(`document.querySelectorAll('#status .cc-mx-sys, #status .cc-mx-sys-head').length`), 0, 'nothing under the components\' table');
+    // What belongs to no one component is not drawn on Status (the owner's, 14 December 2026), but for the tokens' own
+    // faults, in a section named for them (the owner's, 28 December 2026).
+    assert.equal(await run(`[...document.querySelectorAll('#status .cc-mx-sys-head')].every((h) => h.textContent === 'Tokens')`), true, 'only Tokens under the components\' table');
     assert.equal(await run(`document.querySelector('nav a[href="#status"]').textContent.trim()`), 'Status', 'no number in the menu: the page counts');
     // Every table's head stays in view as its rows scroll by: the card's head under what sticks at the top of the page,
     // the table's own head row under the card's head (or under the page's bars, for a card with no head of its own).

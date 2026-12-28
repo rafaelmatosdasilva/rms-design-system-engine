@@ -68,11 +68,11 @@ test('in the browser: built from the code alone, nothing is shown empty', { time
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
     await waitForTrue(send, sessionId, `!!document.querySelector('#status .cc-matrix') && !!document.querySelector('#status .cc-health-tile')`);
     // The cards: Code and Accessibility, never a dash over 0 of everything for Parity or Documentation.
-    assert.deepEqual(await run(`[...document.querySelectorAll('#status .cc-health-label')].map((p) => p.textContent)`), ['Code', 'Accessibility']);
+    assert.deepEqual(await run(`[...document.querySelectorAll('#status .cc-health-label')].map((p) => p.textContent)`), ['Accessibility'], 'no Code card: every component is from the code, so it could only say 100%');
     // The table: no Figma, Parity or Documentation column, and no filter for them; sorted by a column that shows.
     const shown = await run(`[...document.querySelectorAll('#status .cc-matrix thead th[data-sort]')].filter((th) => getComputedStyle(th).display !== 'none').map((th) => th.textContent.trim()).filter(Boolean)`);
-    assert.deepEqual(shown, ['Component', 'Code', 'Accessibility', 'Last checked']);
-    assert.deepEqual(await run(`[...document.querySelectorAll('#status .cc-chip-label')].map((s) => s.textContent)`), ['Code', 'Accessibility']);
+    assert.deepEqual(shown, ['Component', 'Accessibility', 'Last checked']);
+    assert.deepEqual(await run(`[...document.querySelectorAll('#status .cc-chip-label')].map((s) => s.textContent)`), ['Accessibility']);
     assert.equal(await run(`!!document.querySelector('#status .cc-matrix th[aria-sort="descending"][data-sort="Accessibility"]')`), true, 'sorted by Accessibility');
     // A component's page: no Parity, Documentation, Products or History area, and the Playground points to its props.
     const first = await run(`document.querySelector('.cc-nav a[href^="#c-"]').getAttribute('href')`);
@@ -129,6 +129,9 @@ test('in the browser: with no Figma, what the code says of how to use a componen
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId)).result.value;
     assert.ok(await waitForTrue(send, sessionId, `!!document.querySelector('#documentation tbody tr[data-il-row]')`, { attempts: 400, tolerateErrors: true }), 'the page has a row a component');
+    // One with part of it written is to review, not missing, and the code's card counts what is written, not whole components.
+    assert.equal(await run(`[...document.querySelectorAll('#documentation tbody tr[data-il-row]')].find((x) => /HbChip/.test(x.textContent)).textContent.includes('Review')`), true);
+    assert.ok(await run(`Number([...document.querySelectorAll('#documentation .cc-health-tile')].find((x) => x.querySelector('.cc-health-label').textContent === 'Code').querySelector('.cc-health-done b').textContent)`) >= 4, 'the pieces written in the code are counted');
     const said = await run(`(async () => { const tr = [...document.querySelectorAll('#documentation tbody tr[data-il-row]')].find((x) => /HbChip/.test(x.textContent)); tr.cells[1].click(); await new Promise((r) => setTimeout(r, 400)); return document.querySelector('#cc-il-panel').textContent; })()`);
     for (const words of [/narrows a list to one kind of thing/, /When to use/, /narrowed by a few known kinds/, /a button says it better/, /Accessibility/, /what the list is narrowed to/, /Button: its root is a <button>/]) assert.match(said, words);
     assert.doesNotMatch(said, /Figma/, 'nothing is asked of a Figma file the system does not have');

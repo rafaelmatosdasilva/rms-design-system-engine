@@ -232,7 +232,7 @@
     var pT = card('Parity', checksSplit(builtRows, 'par'), ['Match', 'Unsure', 'Differs']);
     // Code's checks are the rows themselves: built, the rest unsure (or only its CSS class) or missing.
     var unsureN = countOf(codeP, 'Unsure'), cssN = countOf(codeP, 'CSS only'), missingN = countOf(codeP, 'Missing');
-    var iT = card('Code', { all: mx.length, fix: missingN, dec: unsureN + cssN }, ['Built', cssN && unsureN ? 'Unsure or CSS only' : cssN ? 'CSS only' : 'Unsure', 'Missing']);
+    var iT = card('Code', { all: MX_HIDE.Code ? 0 : mx.length, fix: missingN, dec: unsureN + cssN }, ['Built', cssN && unsureN ? 'Unsure or CSS only' : cssN ? 'CSS only' : 'Unsure', 'Missing']);
     var aT = card('Accessibility', scSplit, ['Met', 'Review', 'Issues']);
     aT.untested = countOf(accP, 'Untested');
     var dT = card('Documentation', rowsSplit(docOwn), ['Done', 'Review', 'Missing']);
@@ -262,7 +262,7 @@
     iT.howParts = [['Counted from', 'The code, against every component Figma has'], ['Code last read', buildRead]];
     // Documentation has four sources and no other (Figma, the code, the contract, the intent layer); what the engine
     // writes itself is not counted, because it is not what a team wrote.
-    dT.howParts = [['Counted from', 'Figma, the code, the contract and the intent layer'], ['Last read', buildRead],
+    dT.howParts = [['Counted from', DATA.noFigma ? 'The code, the contract and the intent layer' : 'Figma, the code, the contract and the intent layer'], ['Last read', buildRead],
       ['Not counted', 'What the engine writes itself: that a page exists, and its properties']];
     aT.howParts = [['Counted from', 'Each component tried in this browser, against WCAG 2.2 AA'], ['Last tried', buildRead],
       ['Not counted', aT.untested ? plural(aT.untested, 'component') + ' this browser has not tried yet' : '']];

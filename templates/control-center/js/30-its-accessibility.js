@@ -364,7 +364,9 @@
     // Documentation when every row says N/A (built from the code alone). Its cells stay, hidden, so the sort's columns
     // keep their places; the table is then sorted by the first area that shows.
     var na = function (x) { return !x || x.say === 'N/A' || x.say === '–'; };
-    MX_HIDE = { Figma: !rows.some(function (o) { return o.figma; }), Parity: rows.every(function (o) { return na(o.par); }), Documentation: rows.every(function (o) { return na(o.doc); }) };
+    // Code too, when the system is read from its code alone and every component is built: it could say nothing else.
+    MX_HIDE = { Figma: !rows.some(function (o) { return o.figma; }), Code: !!DATA.noFigma && rows.every(function (o) { return o.code === 'found'; }), Parity: rows.every(function (o) { return na(o.par); }), Documentation: rows.every(function (o) { return na(o.doc); }) };
+    Object.keys(MX_COL_OF).forEach(function (k) { if (MX_HIDE[MX_COL_OF[k]]) delete MX_FILTERS[k]; });   // a link's filter for a column that is not there would hide every row
     if (todoArea && MX_HIDE[todoArea]) { if (todoKey === todoArea) todoKey = mxFirstArea(); todoArea = mxFirstArea(); }
     if (MX_HIDE[todoKey]) todoKey = todoArea;
     fillHealth(rows);   // the cards count what the table shows
@@ -390,17 +392,18 @@
     // under the components', its rows numbered as before. A component only one side has is a row of the table above.
     var inTable = function (r) { return r.from && (r.from.figmaOnly || r.from.codeOnly || r.from.pairing); };
     // Status lists the components (the owner's, 1 December 2026): what belongs to no one component goes to the page of
-    // its kind, under the page's own table, Tokens' to Tokens and Accessibility's to Accessibility. Only what has no page
-    // of its own (a component missing on one side, which is still about components) stays here.
-    // Tokens only shows tokens, nothing to do there (the owner's, 1 December 2026): the tokens' tasks go to Rules.
-    var MOVE = { System: 'rules', Accessibility: 'accessibility', Documentation: 'documentation', Rules: 'rules' };
+    // its kind, under the page's own table, Accessibility's to Accessibility. Only what has no page of its own (a
+    // component missing on one side, which is still about components) stays here.
+    // Tokens only shows tokens, nothing to do there (the owner's, 1 December 2026), and a token's fault is no rule: the
+    // tokens' tasks are a section of their own on Status, under the components (the owner's, 28 December 2026).
+    var MOVE = { System: 'status', Accessibility: 'accessibility', Documentation: 'documentation', Rules: 'rules' };
     var sysRows = function (k) { var g = k.groups.filter(function (x) { return !x.name; })[0]; return g ? g.rows.filter(function (r) { return !inTable(r); }) : []; };
     byKind.forEach(function (k) {
       // Accessibility's go into the page's own table, as rows that affect the system.
       if (k.area === 'Accessibility') { var sr = sysRows(k), was = A11Y_SYS.map(function (r) { return r.key; }).join('|'); A11Y_SYS = sr; if (was !== sr.map(function (r) { return r.key; }).join('|') && typeof fillA11yPage === 'function') setTimeout(fillA11yPage, 0); return; }
       var to = MOVE[k.area] && document.getElementById(MOVE[k.area]); if (!to) return;
       var rows = sysRows(k), box2 = to.querySelector(':scope > .cc-sys-moved[data-kind="' + k.area + '"]');
-      var html2 = rows.length ? '<h3 class="cc-mx-sys-head">Across the system</h3><div class="cc-mx-sys">' + issueTableHTML(rows, '', '', k.area) + '</div>' : '';
+      var html2 = rows.length ? '<h3 class="cc-mx-sys-head">' + (k.area === 'System' ? 'Tokens' : 'Across the system') + '</h3><div class="cc-mx-sys">' + issueTableHTML(rows, '', '', k.area) + '</div>' : '';
       if (!box2 && html2) { box2 = document.createElement('div'); box2.className = 'cc-sys-moved'; box2.setAttribute('data-kind', k.area); to.appendChild(box2); }
       if (box2 && box2._drawn !== html2) { box2.innerHTML = html2; box2._drawn = html2; box2.hidden = !html2; }
     });

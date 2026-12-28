@@ -3468,7 +3468,8 @@
     // alone (the owner's, 12 November 2026).
     var statusPill = function (cls, word, under) { return '<span class="cc-il-status"><span class="pg-par-status pg-par--' + cls + '"><span class="pg-par-sign" aria-hidden="true"></span>' + esc(word) + '</span>' + (under ? '<span class="pg-par-val cc-panel-only">' + esc(under) + '</span>' : '') + '</span>'; };
     // One status a row: Review, else Missing, else Remove, else Done; what else the row has is said under it.
-    var statusOf = function (p) { return isKeep(p) ? 'keep' : needsReview(p) ? 'review' : needsWrite(p) ? 'write' : 'remove'; };
+    // Read from the code alone, a component with part of it written is to review, never missing, as the Status page says it.
+    var statusOf = function (p) { return isKeep(p) ? 'keep' : needsReview(p) || (p.noLayer && DATA.noFigma && needsWrite(p) && docDoneWords(p).length) ? 'review' : needsWrite(p) ? 'write' : 'remove'; };
     // A row with notes no agent reads says Remove under its status, and is found by the Remove chip whatever its status.
     var removeUnder = function (p) { return needsRemove(p) ? ['Remove ' + removeTopic(p)] : []; };
     // A status is its colour and its word (the owner's, 1 December 2026); what it used to carry under it is said in the
@@ -3617,7 +3618,14 @@
       if (list.some(function (r) { return r.st === 'todo'; })) return 'fix';
       return list.some(isOpen) ? 'check' : 'done';
     };
-    doneCards(ilSec, srcWords.map(function (w) { return doneCard(w, rows.filter(function (p) { return (!p._part || p._part === p._parts[0]) && ilSourceWords(p).indexOf(w) >= 0; }).map(function (p) { return { state: srcState(p, w) }; }), 'The pages documented in ' + (w === 'Figma' ? w : 'the ' + w.toLowerCase()) + ' with nothing left to write there, out of all of them.', ['Done', 'Review', 'Missing']); }).join(''));
+    // Read from the code alone, a card counts each piece, as the Status page's card does: a component with its uses and
+    // its accessibility written, and no common mistakes yet, is not a component with nothing written.
+    var pieceCard = function (w) {
+      var PIECE = { done: 'done', check: 'check', todo: 'fix' }, items = [];
+      rows.forEach(function (p) { var c = docComp(p); if (c) docIssueRows(c).forEach(function (r) { if (r.kind !== 'Its tokens' && PIECE[r.st] && docSrcNames(r.src || []).indexOf(w) >= 0) items.push({ state: PIECE[r.st] }); }); });
+      return doneCard(w, items, 'What ' + (w === 'Figma' ? w : 'the ' + w.toLowerCase()) + ' says of each component (when to use it, its accessibility, its common mistakes and the rest), out of everything it should say.', ['Done', 'Review', 'Missing']);
+    };
+    doneCards(ilSec, srcWords.map(function (w) { return NO_LAYER && DATA.noFigma ? pieceCard(w) : doneCard(w, rows.filter(function (p) { return (!p._part || p._part === p._parts[0]) && ilSourceWords(p).indexOf(w) >= 0; }).map(function (p) { return { state: srcState(p, w) }; }), 'The pages documented in ' + (w === 'Figma' ? w : 'the ' + w.toLowerCase()) + ' with nothing left to write there, out of all of them.', ['Done', 'Review', 'Missing']); }).join(''));
     };
   }
   if (!document.getElementById('documentation')) emptyPage('documentation', null, 'System', 'Documentation', 'No documentation yet', DATA.noFigma ? 'How to use each component shows here once the comment above it in the code says it (@useWhen, @dontUse).' : 'How to use each component, read from Figma and the code, shows here once a component is in both.', null);
