@@ -1,7 +1,6 @@
 // The theme editor: the control center's editor for new themes of the system. The + on the Themes page
 // (36-b-themes-page.js) is the one place a theme is started from: the Brand or Theme choice in the top bar only lists
-// what can be viewed (the owner's, 27 December 2026). It opens a panel: the form on the left (from scratch today; from a Figma
-// file, a file of tokens or pictures next), a Showroom screen on the right that takes the theme live while it is set,
+// what can be viewed (the owner's, 27 December 2026). It opens a panel: the form on the left, a Showroom screen on the right that takes the theme live while it is set,
 // and a component clicked in it shows its own tokens to change. A theme is kept in this browser and as a file in the
 // person's themes folder (controlCenter.themes: <folder>/<system>/), which the next build puts into the page; the team's
 // themes store adds the ones others made. It changes no code: a theme is tokens over the system, never the system.
@@ -17,12 +16,17 @@
   // on one guide never shows on another's Theme list. (What the keys held before, for every system at once, is left as
   // it was and read by none.)
   var ICON = function (d) { return '<svg class="cc-ts-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; };
+  // The starts not offered for now (the owner's, 28 December 2026): their code stays, and taking a name out of this list
+  // is all it takes to offer it again. One asked for by an old draft or by its name opens From scratch.
+  var HIDDEN_STARTS = ['figma', 'file', 'references'];
   var STARTS = [
     ['figma', 'From a Figma file', CC.icons && CC.icons.figma ? CC.icons.figma.replace(/class="[^"]*"/, 'class="cc-ts-icon"') : ICON('<path d="M6 2h4a2 2 0 0 1 0 4H6a2 2 0 0 1 0-4Z"/>')],   // the guide's own Figma mark
     ['file', 'Upload tokens', ICON('<path d="M8 10V2.5M5 5.5l3-3 3 3"/><path d="M2.5 10v2.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V10"/>')],
     ['scratch', 'From scratch', ICON('<path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5Z"/><path d="M9 4l3 3"/>')],
     ['references', 'From references', ICON('<rect x="2" y="3" width="12" height="10" rx="1.5"/><circle cx="6" cy="6.5" r="1.2"/><path d="M14 10.5l-3.5-3.5L4 13"/>')]
   ];
+  var OFFERED = STARTS.filter(function (x) { return HIDDEN_STARTS.indexOf(x[0]) < 0; });
+  var offered = function (k) { return OFFERED.some(function (x) { return x[0] === k; }) ? k : 'scratch'; };
   var PER = ':' + ((EDITOR.system || 'system'));
   var esc = CC.esc, T = CC.tokens || {}, KEY = 'cc-theme-draft' + PER;
   // Every variable of the system, each with its CSS variable: its own, else its Figma name as the system writes it
@@ -197,7 +201,7 @@
   var asPx = function (v) { return v && typeof v === 'object' ? v.px : v; };   // a draft kept before the sliders held { token, px }
   var brief = Object.assign({}, start, draft.brief || {});
   brief.buttonRadius = asPx(brief.buttonRadius); brief.cardRadius = asPx(brief.cardRadius);
-  var source = draft.source || 'scratch';
+  var source = offered(draft.source);
 
   // The specimen: a screen of the system's own components, so every system has one to preview, Showroom or not. What it
   // places is planned by the build (specimen.mjs) and held to the guardrail every composition is (the catalog's check):
@@ -717,7 +721,7 @@
     var tokOver = { light: {}, dark: {}, all: {}, text: {}, bp: {}, detached: {}, alias: {} }, picked = null;
     if (theme) { source = 'scratch'; brief = Object.assign({}, start, theme.brief || {}, { name: theme.name }); baseTheme = theme.base || ''; }
     else {
-      if (kind) source = kind;
+      if (kind) source = offered(kind);
       // A new theme starts from the system's own default, never from the theme the page shows, and one made like another
       // starts from that one.
       if (!like) { draft.brief = null; draft.name = ''; draft.base = null; }
@@ -2277,7 +2281,7 @@
   // What the Themes page does with the themes made here (36-b-themes-page.js): reads them, starts one, edits, renames,
   // deletes and puts back a deleted one, each through this script's own ways, so a theme is kept one way.
   CC.themes = {
-    starts: STARTS.map(function (x) { return { key: x[0], label: x[1], icon: x[2] }; }),
+    starts: OFFERED.map(function (x) { return { key: x[0], label: x[1], icon: x[2] }; }),
     saved: savedThemes, use: useTheme,
     make: function (kind, from) { open(from, kind); },
     like: function (t, from) { open(from, 'scratch', null, t); },

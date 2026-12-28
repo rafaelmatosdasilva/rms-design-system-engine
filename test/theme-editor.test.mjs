@@ -88,11 +88,23 @@ test('the theme editor in the page: New theme opens its starts, From scratch its
     // The theme from the folder is in the page, and the link that names it opens with it applied.
     assert.equal(await until(`document.documentElement.getAttribute('data-ts-theme')`), 'tsharbour', 'the link\'s theme applied');
     assert.match(await run(`document.getElementById('cc-ts-applied').textContent`), /--editor-test: 1/, 'its CSS over the system');
+    // A draft an older page kept with a start no longer offered: the page opens as any other, and so does its editor.
+    await run(`localStorage.setItem('cc-theme-draft:' + '${sys}', JSON.stringify({ source: 'figma', name: 'Old draft', url: 'https://www.figma.com/design/abcdefghij1234', brief: null })); window.__before = true; location.reload()`);
+    await until(`!window.__before && document.readyState === 'complete' && !!window.CC?.themes`);
     // The top bar only says what is viewed, in a system with no brands too: a theme is made from the Themes page's +.
     assert.equal(await run(`[...document.querySelectorAll('#cc-controlbar button, #cc-controlbar [role="option"]')].filter((x) => /(new|create).*theme/i.test(x.textContent + ' ' + (x.getAttribute('aria-label') || ''))).length`), 0, 'no way to make a theme in the top bar');
     await run(`location.hash = '#themes'`); await until(`!!document.querySelector('#themes .cc-th-new [data-menu-open]')?.offsetParent`);   // the page shown, not only its button there
     // Opened and read in one step: a page that scrolls as it settles shuts a menu left open.
-    assert.deepEqual(await run(`(() => { document.querySelector('#themes .cc-th-new [data-menu-open]').click(); const m = document.getElementById('cc-th-start'); return m.hidden ? null : [...m.querySelectorAll('[role="menuitem"]')].map((x) => x.textContent.trim()); })()`), ['From another theme', 'Standard', 'Harbour', 'From a Figma file', 'Upload tokens', 'From scratch', 'From references']);
+    assert.deepEqual(await run(`(() => { document.querySelector('#themes .cc-th-new [data-menu-open]').click(); const m = document.getElementById('cc-th-start'); return m.hidden ? null : [...m.querySelectorAll('[role="menuitem"]')].map((x) => x.textContent.trim()); })()`), ['From another theme', 'Standard', 'Harbour', 'From scratch'], 'two starts and no other (the owner\'s, 28 December 2026)');
+    // One asked for by the name of a start not offered opens From scratch, never an empty form.
+    const formShown = `(() => { const p = document.getElementById('cc-theme-panel'); return p && !p.hidden && p.querySelector('#ts-name')?.offsetParent ? [...p.querySelectorAll('[data-pane]')].filter((x) => !x.hidden).map((x) => x.dataset.pane).filter((x, i, all) => all.indexOf(x) === i).join() : null; })()`;
+    for (const kind of ['', 'figma', 'file', 'references']) {
+      await run(`CC.themes.make('${kind}', document.querySelector('#themes .cc-th-new [data-menu-open]'))`);
+      assert.equal(await until(formShown), 'scratch', `asked for "${kind}"${kind ? '' : ', the draft\'s own'}`);
+      await run(`document.querySelector('#cc-theme-panel .cc-ts-actions [data-ts="cancel"]').click()`);
+      await until(`(() => { const p = document.getElementById('cc-theme-panel'); return !p || p.hidden || !p.classList.contains('is-open') && !p.offsetParent; })()`);
+    }
+    await run(`document.querySelector('#themes .cc-th-new [data-menu-open]').click()`);
     await run(`document.querySelector('#cc-th-start [data-key="scratch"]').click()`);
     assert.equal(await until(`(() => { const p = document.getElementById('cc-theme-panel'); return p && !p.hidden && p.querySelector('#ts-name') ? [...p.querySelectorAll('.cc-ts-pick-head [data-te-view]')].map((x) => x.textContent.trim() + (x.getAttribute('aria-selected') === 'true' ? '*' : '')).join() : null; })()`), 'Basics*,Tokens,Components', 'From scratch opens its form, on the basics');
     // A name is asked for first.
