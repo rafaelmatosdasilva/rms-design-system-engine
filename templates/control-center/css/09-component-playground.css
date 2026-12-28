@@ -20,9 +20,11 @@ a.pg-usage-name { color: var(--cc-text); }
 .pg-areas-scroll { position: relative; flex: 1 1 auto; min-width: 0; padding: var(--cc-focus-room); margin: calc(-1 * var(--cc-focus-room)); overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: none; }
 .pg-areas-scroll::-webkit-scrollbar { display: none; }   /* no bar, as the chips have none: the row fades where more of it is (below) */
 /* A row that scrolls sideways fades, on any screen, where more of it is (cc-more-start / cc-more-end, 35-every-table-sorts.js). */
-:is(.pg-areas-scroll, .cc-chips, .pg-par-filter, .cc-swipe).cc-more-end { mask-image: linear-gradient(to right, var(--cc-text) calc(100% - 2.5rem), transparent); }
-:is(.pg-areas-scroll, .cc-chips, .pg-par-filter, .cc-swipe).cc-more-start { mask-image: linear-gradient(to right, transparent, var(--cc-text) 2.5rem); }
-:is(.pg-areas-scroll, .cc-chips, .pg-par-filter, .cc-swipe).cc-more-start.cc-more-end { mask-image: linear-gradient(to right, transparent, var(--cc-text) 2.5rem, var(--cc-text) calc(100% - 2.5rem), transparent); }
+.cc-more-start, .cc-more-end { --cc-edge-from: 1.5rem; --cc-edge-to: 4rem; --cc-edge-a: 0rem; --cc-edge-b: 0rem; --cc-edge-c: 0rem; --cc-edge-d: 0rem; --cc-edge-fade: linear-gradient(to right, transparent var(--cc-edge-a), var(--cc-text) var(--cc-edge-b), var(--cc-text) calc(100% - var(--cc-edge-c)), transparent calc(100% - var(--cc-edge-d))); }
+.cc-swipe:is(.cc-more-start, .cc-more-end) { --cc-edge-from: 0rem; --cc-edge-to: 2.5rem; }   /* cards have their dots, no arrow to leave room for */
+.cc-more-start { --cc-edge-a: var(--cc-edge-from); --cc-edge-b: var(--cc-edge-to); }
+.cc-more-end { --cc-edge-c: var(--cc-edge-to); --cc-edge-d: var(--cc-edge-from); }
+:is(.pg-areas-scroll, .cc-chips, .pg-par-filter, .cc-swipe):is(.cc-more-start, .cc-more-end) { mask-image: var(--cc-edge-fade); }
 .pg-areas-scroll > * { width: max-content; max-width: none; flex-wrap: nowrap; }
 .cc-tabs { min-width: 100%; }   /* the row of tabs across the whole width, longer when they scroll */
 /* Every bar that stays at the top as a page scrolls (a component's areas, a page's title, a foundation's size switch)
@@ -295,7 +297,7 @@ td:has(+ .cc-a11y-on.cc-col-off) .cc-tip { display: none; }   /* what the criter
 .cc-issues td { overflow-wrap: break-word; }
 .cc-issues .cc-todo-area { white-space: normal; }
 .cc-issues .pg-at-date { display: block; color: var(--cc-muted); font-size: var(--cc-s); font-variant-numeric: tabular-nums; }   /* its own column: when it was last updated */   /* when it was last updated, under its status */
-.cc-todo-head > :last-child { margin-bottom: 0; }   /* the filter, then the counts under it */
+.cc-todo-head > :is(:last-child, :has(+ .cc-edge-more)) { margin-bottom: 0; }   /* the filter, then the counts under it */
 
 .pg-header { display: contents; }   /* its lines are the page's own, so its title row can stick for the whole page */
 .pg-header > * { margin-top: 0; margin-bottom: 0; }
@@ -1463,7 +1465,7 @@ table.cc-fit-cut > tbody > tr:focus-visible { outline: 2px solid var(--cc-accent
   /* On a phone the stage gives the component room of its own below the mode switches, never squeezed under them. */
   .pg-preview-card, :root.cc-panel-sized .pg-preview-card { grid-template-columns: minmax(0, 1fr); } .pg-preview-card > .pg-preview-col { border-right: 0; border-bottom: var(--cc-line); } .pg-panel { min-width: 0; } .pg-panel-grip { display: none; }
   .pg-ctl { min-width: 0; } .pg-ctl > :not(.pg-ctl-label) { max-width: 100%; overflow-x: auto; }   /* a control with many options scrolls sideways on a narrow screen */
-  .pg-ctl > :not(.pg-ctl-label):not(input, textarea, select) { box-sizing: content-box; max-width: 100%; padding: var(--cc-focus-room); margin: calc(-1 * var(--cc-focus-room)); }   /* with room for the focus ring of what it holds, which the scroll would cut; a field draws its own ring outside itself and keeps its padding */
+  .pg-ctl > :not(.pg-ctl-label):not(input, textarea, select, .pg-switch) { box-sizing: content-box; max-width: 100%; padding: var(--cc-focus-room); margin: calc(-1 * var(--cc-focus-room)); }   /* with room for the focus ring of what it holds, which the scroll would cut; a field draws its own ring outside itself and keeps its padding */
   .pg-updated > div { grid-template-columns: 1fr; gap: 0; }   /* the documentation in one column: each name above its text */
   .pg-examples { grid-template-columns: 1fr; }   /* Parity and Do and Don't in one column on a phone */
 }

@@ -477,11 +477,11 @@ Every page fits a 320 pixel screen (WCAG 1.4.10).
   - Both open as your device asks, light or dark.
 - **The system's name.** With no `name` in `ds-config.json`, the page takes the full name from the package's description, the README's title or the Figma file's name (Acme Design System), and only one that shares a word with the package's own name. Else it is the package's name, without its scope's signs. A `name` you set always wins.
 - **The top bar.** At 1100 pixels or narrower it is one line: a menu button with three lines and, where the theme changes the page, the Theme choice. The menu slides in over the page, so the page keeps the whole width. The search, the control center's light and dark and the system's name are in the menu.
-- **One type scale.** Four text sizes, the same on every screen: 12, 14, 16 and 20 pixels. Three display sizes for the largest words (a page's title, a card's number): 30, 48 and 60 pixels on a laptop or a desktop, a step smaller on a tablet (721 to 1100 pixels) and two on a phone, with tighter padding.
+- **One type scale.** Four text sizes, the same on every screen: 12, 14, 16 and 20 pixels, and a page's title beside a phone's menu button is 22. Three display sizes for the largest words (a page's title, a card's number): 30, 48 and 60 pixels on a laptop or a desktop, a step smaller on a tablet (721 to 1100 pixels) and two on a phone, with tighter padding.
 - **Tables.** On any screen, a table keeps its first column and the arrow that opens a row, and drops its other columns, least important first, only while they do not fit, so nothing in a cell ever runs into the next one. A smaller screen shows fewer columns, and a table that fits looks as it was drawn. Nothing scrolls sideways. Every column, shown or not, is in the side panel a row opens, and the arrow that opens it is always the row's last item.
 - **The cards at the top.** Four side by side only when each says its number and its foot on one line, else two, else one. On a phone they sit side by side and swipe, the next one showing at the edge, which fades, with a dot for each under them.
-- **Filters.** On a phone they stay on one line that swipes, and a filter's list opens in full under it.
-- **Tabs.** A component's tabs swipe with no scroll bar, as the filters do, and fade at the edge where more of them are.
+- **Filters.** On a phone they stay on one line that swipes, and a filter's list opens in full under it. At each side where more of them are the line fades and shows an arrow that moves it on, on any screen the filters do not fit.
+- **Tabs.** A component's tabs swipe with no scroll bar, as the filters do, with the same fade and arrow where more of them are.
 - **One overlay.** A side panel, the menu and a dialog dim the page behind them alike, and come in and go out with the same motion.
 
 ### Install it as an app

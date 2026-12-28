@@ -108,7 +108,7 @@
         if (t && t._sortSeen && m.addedNodes.length) { fitDress(t, m.target); if (again.indexOf(t) < 0) again.push(t); }
       });
       again.forEach(function (t) { var was = SORTED[sortKey(t)]; if (was) sortTable(t, was.col, was.dir); if (t._fitSeen && t._fitBatch !== fitBatch) { t._fitW = null; fitTable(t); } });   // one fitted just now, in this batch, already holds these rows: fitting it again restyled the whole table for nothing
-      fitFocusable();
+      edgeKeep(ms); fitFocusable();
       sortWatch.takeRecords();
     });
     sortWatch.observe(document.body, { childList: true, subtree: true });
@@ -320,15 +320,50 @@
   var EDGE_SEL = '.pg-areas-scroll, .cc-chips, .pg-par-filter, .cc-swipe, :is(.cc-tk-filter, .cc-todo-sum):has(> .cc-view-switch)';
   function edgeMarks(el) {
     var more = el.scrollWidth > el.clientWidth + 1, x = Math.abs(el.scrollLeft);
+    if (el.isConnected) el._at = x;
     el.classList.toggle('cc-more-start', more && x > 1);
     el.classList.toggle('cc-more-end', more && x + el.clientWidth < el.scrollWidth - 1);
+    if (more && !el.matches('.cc-swipe')) edgeArrows(el);
   }
-  var edgeRO = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(function (es) { es.forEach(function (e) { edgeMarks(e.target); }); }) : null;
+  // An arrow at each side where more of the row is, since a row cut between two reads as all there is (the owner's, 26
+  // and 28 December 2026). Made the first time a row overflows, beside it. Where it stands is measured from the row, never
+  // from the bar it is in: a bar whose room changes as it sticks left the arrow under the row's line. The keys reach
+  // everything in the row already, so the arrow is for the pointer alone.
+  function edgeArrows(el) {
+    var back = el.nextElementSibling;
+    if (!back || !back.matches('.cc-edge-more--back')) {
+      var what = el.matches('.pg-areas-scroll') ? 'tabs' : 'filters';
+      el.insertAdjacentHTML('afterend', [-1, 1].map(function (d) { return '<button type="button" class="cc-btn cc-btn--icon cc-edge-more cc-edge-more--' + (d < 0 ? 'back' : 'on') + '" data-edge-more="' + d + '" tabindex="-1" aria-hidden="true" title="' + (d < 0 ? 'Earlier ' : 'More ') + what + '"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="' + (d < 0 ? 'M10 3.5 5.5 8l4.5 4.5' : 'M6 3.5 10.5 8 6 12.5') + '"/></svg></button>'; }).join(''));
+      back = el.nextElementSibling;
+    }
+    var r = el.getBoundingClientRect(), wide = document.documentElement.clientWidth;
+    [back, back.nextElementSibling].forEach(function (b, i) {
+      if (!b || !b.getClientRects().length) return;
+      var w = b.getBoundingClientRect(), x = parseFloat(b.style.getPropertyValue('--cc-edge-x')) || 0, y = parseFloat(b.style.getPropertyValue('--cc-edge-y')) || 0;
+      var to = i ? Math.min(r.right + 5, wide - 4) - w.width : Math.max(r.left - 5, 4), dx = Math.round(x + to - w.left), dy = Math.round((y + r.top + r.height / 2 - w.top - w.height / 2) * 2) / 2;
+      if (dx !== x) b.style.setProperty('--cc-edge-x', dx + 'px'); if (dy !== y) b.style.setProperty('--cc-edge-y', dy + 'px');
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-edge-more]'); if (!b) return;
+    var d = +b.getAttribute('data-edge-more'), el = d < 0 ? b.previousElementSibling : b.previousElementSibling.previousElementSibling;
+    el.scrollBy({ left: d * el.clientWidth * 0.7, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+  var edgeRO = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(function (es) { var seen = []; es.forEach(function (e) { var el = e.target.matches(EDGE_SEL) ? e.target : e.target.parentElement; if (el && el._edge && seen.indexOf(el) < 0) { seen.push(el); edgeMarks(el); } }); }) : null;   // the row, or what is in it: a filter that says more makes the row longer, not its box
+  function edgeHeld(el) { Array.prototype.forEach.call(el.children, function (c) { edgeRO.observe(c); }); }
+  // A row drawn again while a check runs stays where the person took it, or it slid back to its start every few seconds.
+  function edgeKeep(records) {
+    records.forEach(function (m) { var el = m.target; if (el._edge) { if (edgeRO) edgeHeld(el); edgeMarks(el); } else if (el.nodeType === 1 && el.matches(EDGE_SEL)) edgeWatch(el); });   // a row filled after it was made is one only then
+    var rows = function (k) { var o = []; records.forEach(function (m) { Array.prototype.forEach.call(m[k], function (n) { if (n.nodeType !== 1) return; if (n.matches(EDGE_SEL)) o.push(n); o.push.apply(o, n.querySelectorAll(EDGE_SEL)); }); }); return o; };
+    var was = rows('removedNodes').filter(function (e) { return e._at > 1 && !e.isConnected; }); if (!was.length) return;
+    var now = rows('addedNodes').filter(function (e) { return e.isConnected; }), same = function (e) { return e.className.replace(/ ?cc-more-\w+/g, '') + '|' + (e.getAttribute('aria-label') || ''); };
+    was.forEach(function (old) { var i = now.findIndex(function (e) { return same(e) === same(old); }); if (i >= 0) now.splice(i, 1)[0].scrollLeft = old._at; });
+  }
   function edgeWatch(root) {
     var els = [];
     if (root.matches && root.matches(EDGE_SEL)) els.push(root);
     if (root.querySelectorAll) els = els.concat(Array.prototype.slice.call(root.querySelectorAll(EDGE_SEL)));
-    els.forEach(function (el) { if (el._edge) return; el._edge = true; el.addEventListener('scroll', function () { edgeMarks(el); }, { passive: true }); if (edgeRO) edgeRO.observe(el); edgeMarks(el); });
+    els.forEach(function (el) { if (el._edge) return; el._edge = true; el.addEventListener('scroll', function () { edgeMarks(el); }, { passive: true }); if (edgeRO) { edgeRO.observe(el); edgeHeld(el); } edgeMarks(el); });
   }
   // A list once placed stays placed while it is open: out of the row, the row no longer overflows, so measured again
   // (a key typed in the list's search, a scroll inside it) it went back into the row and was cut (14 December 2026).
