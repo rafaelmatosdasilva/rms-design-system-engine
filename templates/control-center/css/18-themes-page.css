@@ -44,7 +44,7 @@
 /* The table's tree, drawn as the theme menu's (20-the-theme-menu.css): the same step in, arrow and dim lines */
 .cc-th-in { position: relative; display: flex; align-items: center; min-width: 0; padding-left: calc(var(--tm-d) * var(--tm-step)); }
 .cc-th-in > span:last-child { min-width: 0; padding-left: var(--cc-space-xs); }
-.cc-th-in strong { display: inline-flex; align-items: center; min-width: 0; }   /* a name on two lines stays beside its colour */
+.cc-th-in strong { display: inline-flex; align-items: center; min-width: 0; vertical-align: top; }   /* the line is the name's own, so it stands level with the rest of its row */   /* a name on two lines stays beside its colour */
 .cc-th-in strong > .cc-token-swatch { flex: none; }
 .cc-th-fold { flex: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .cc-th-fold:focus-visible { outline: 0; }

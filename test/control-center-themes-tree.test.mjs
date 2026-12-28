@@ -43,11 +43,12 @@ test('the Themes table nests, folds and sorts as the theme menu does, and every 
       await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
       const run = async (expression) => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId); assert.ok(!r.exceptionDetails, r.exceptionDetails?.exception?.description); return r.result.value; };
       const until = async (expr) => { const end = Date.now() + budget(30000); let v; while (Date.now() < end) { v = await run(expr); if (v) return v; await new Promise((r) => setTimeout(r, 100)); } assert.fail(`never ready: ${expr}`); };
-      return { run, until };
+      const lessMotion = (on) => send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: on ? 'reduce' : 'no-preference' }] }, sessionId);
+      return { run, until, lessMotion };
     };
 
     await t.test('the tree', async () => {
-      const { run, until } = await visit('#themes?view=table', 1440);
+      const { run, until, lessMotion } = await visit('#themes?view=table', 1440);
       await until(`document.querySelectorAll('#themes [data-th-row]').length === 6 && !document.querySelector('#themes .cc-th-tablecard').hidden`);
       // Each row in view, stepped in by its depth, with its arrow's state (none: nothing extends it).
       const rows = () => run(`[...document.querySelectorAll('#themes [data-th-row]')].filter((x) => x.getClientRects().length).map((x) => { const b = x.querySelector('[data-tog]'), n = x.querySelector('.cc-th-in'); return '>'.repeat(+n.style.getPropertyValue('--tm-d')) + x.querySelector('strong').textContent.trim() + (b ? (b.getAttribute('aria-expanded') === 'true' ? ' open' : ' shut') : ''); })`);
@@ -77,6 +78,30 @@ test('the Themes table nests, folds and sorts as the theme menu does, and every 
       const shutting = await half(); await until(still); const opening = await half(); await until(still);
       assert.deepEqual([shutting.says, shutting.part, shutting.cut, shutting.back], ['false', true, true, true], 'closing: ' + JSON.stringify(shutting));
       assert.deepEqual([opening.says, opening.part, opening.cut, opening.back], ['true', true, true, true], 'opening: ' + JSON.stringify(opening));
+      // Every frame of it, at its own speed: what stays never moves, changes width or goes, the header least of all, and
+      // what comes, goes or is moved along does so one way only (the owner saw it flicker, 28 December 2026).
+      const frames = (presses) => run(`(async () => {
+        const q = (s) => [...document.querySelectorAll('#themes ' + s)], row = (n) => q('[data-th-row]').find((x) => x.querySelector('strong').textContent.trim() === n), b = row('Harbour').querySelector('[data-tog]'), t = b.closest('table');
+        const at = (x) => { const r = x.getBoundingClientRect(); return [r.left, r.top, r.width].map((v) => Math.round(v * 10) / 10).join(); };
+        const stay = [...t.tHead.rows[0].cells, ...['Standard', 'Harbour'].flatMap((n) => [row(n), ...row(n).cells]), document.querySelector('#themes .cc-view-switch, #themes .cc-view-icons')].filter(Boolean), after = q('[data-th-row]').filter((x) => x.offsetHeight && x.rowIndex > row('Buoy').rowIndex && x.rowIndex > row('Dock').rowIndex);
+        const was = stay.map(at), out = { moved: [], kids: [], under: [], size: [], n: 0 };
+        const read = () => { out.n++; stay.forEach((x, i) => { if (at(x) !== was[i]) out.moved.push((x.textContent || x.className).trim().slice(0, 24) + ' ' + was[i] + ' to ' + at(x)); });
+          out.kids.push(row('Quay').offsetHeight ? +getComputedStyle(row('Quay')).opacity : 0); if (after[0]) out.under.push(after[0].getBoundingClientRect().top); out.size.push(t.parentElement.getBoundingClientRect().height); };
+        for (let i = 0; i < ${presses}; i++) { b.click(); if (i < ${presses} - 1) for (let k = 0; k < 3; k++) { await new Promise(requestAnimationFrame); read(); } }
+        do { await new Promise(requestAnimationFrame); read(); } while (t.getAnimations().length || out.n < 3); read();
+        return { ...out, moved: [...new Set(out.moved)], says: b.getAttribute('aria-expanded'), shown: row('Quay').offsetHeight > 0, left: q('[data-th-row]').concat(t, t.parentElement).filter((x) => /opacity|clip|transform|overflow|margin/.test(x.style.cssText)).length }; })()`);
+      const oneWay = (l, up) => l.every((v, i) => !i || (up ? v >= l[i - 1] - 0.5 : v <= l[i - 1] + 0.5)), steady = (l, up) => l.every((v, i) => !i || (up ? v >= l[i - 1] : v <= l[i - 1]));
+      for (const up of [false, true]) {
+        const f = await frames(1);
+        assert.deepEqual(f.moved, [], `${up ? 'opening' : 'closing'}: what stays never moves`); assert.ok(steady(f.kids, up), 'its rows fade one way: ' + f.kids.join(' '));
+        assert.ok(oneWay(f.size, up) && oneWay(f.under, up), 'the table and what is under it go one way: ' + f.size.join(' ') + ' / ' + f.under.join(' ')); assert.deepEqual([f.says, f.shown, f.left], [String(up), up, 0]);
+      }
+      for (const [n, up] of [[5, false], [5, true], [4, true]]) { const f = await frames(n); assert.deepEqual([f.moved, f.says, f.shown, f.left], [[], String(up), up, 0], `${n} quick presses end where the last one says`); }
+      // Asked for less motion, it is there or it is not.
+      await lessMotion(true); for (const up of [false, true]) { const f = await frames(1); assert.deepEqual([f.moved, [...new Set(f.kids)], f.says], [[], [up ? 1 : 0], String(up)], 'no move with reduced motion'); } await lessMotion(false);
+      // A theme's name stands level with the rest of its row.
+      const level = await run(`[...document.querySelectorAll('#themes [data-th-row]')].map((r) => { const mid = (x) => { const w = document.createTreeWalker(x, 4); let n; while ((n = w.nextNode()) && !n.data.trim()); const g = document.createRange(); g.selectNodeContents(n); const b = g.getBoundingClientRect(); return b.top + b.height / 2; }; return Math.abs(mid(r.querySelector('strong')) - mid(r.cells[2])); })`);
+      assert.ok(Math.max(...level) <= 0.5, 'names level with their row: ' + level.map((x) => x.toFixed(2)).join(' '));
       await run(`location.hash = '#components'`); await until(`!!document.getElementById('cc-theme-trigger')?.offsetParent`);   // the theme menu is on the pages that draw the system
       const menu = await run(`(async () => { document.getElementById('cc-theme-trigger').click(); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); const node = [...document.querySelectorAll('.cc-tm-node')].find((x) => x.querySelector('.cc-dd-name').textContent === 'Harbour'), turn = () => { node.querySelector('[data-tog]').click(); return [...node.querySelector('.cc-tm-kids').getAnimations(), ...node.querySelector('.cc-tm-in').getAnimations()].map((a) => a.transitionProperty + ' ' + a.effect.getTiming().duration + ' ' + a.effect.getTiming().easing); }; const shut = turn(); node.getAnimations({ subtree: true }).forEach((a) => a.finish()); const open = turn(); document.getElementById('cc-theme-trigger').click(); return { shut, open }; })()`);
       for (const way of ['shut', 'open']) for (const what of ['grid-template-rows', 'opacity']) assert.ok(menu[way].includes(`${what} ${opening.ms} ${opening.ease}`), `the menu's branch, ${way}: ${JSON.stringify(menu[way])} as the table's ${opening.ms} ${opening.ease}`);

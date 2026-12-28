@@ -138,6 +138,8 @@
   };
   // A branch opens and closes as the theme menu's does, the same move and time (--tm-move): what extends it is uncovered or
   // covered from its foot as it fades, and every row under it moves with that edge. Pressed again on its way, it turns back.
+  // Only time runs on the table (a property that draws nothing): an opacity there would put it all on a layer of its own.
+  // And what falls below it is clipped, never hidden: a box that scrolls would take the header that sticks to the page.
   var SLIDE = null;
   var slide = function (k, shut) {
     var table = box.querySelector('.cc-th-table'), was = SLIDE, from = was && was.k === k ? was.now() : shut ? 1 : 0;
@@ -148,7 +150,7 @@
     if (!kids.length) { FOLDS[k] = shut; shape(); return; }
     var after = rows.slice(rows.indexOf(kids[kids.length - 1]) + 1), y = 0, at = kids.map(function (tr) { var h = tr.getBoundingClientRect().height; y += h; return [y, h]; }), wrap = table.parentElement, now = from;
     rows.forEach(function (tr) { if (rowKey(tr) === k) tr.querySelector('[data-tog]').setAttribute('aria-expanded', shut ? 'false' : 'true'); });
-    var move = (getComputedStyle(table).getPropertyValue('--tm-move').trim().match(/^([\d.]+)s (.+)$/) || [0, 0.26, 'ease']), run = table.animate([{ opacity: 1 }, { opacity: 1 }], { duration: move[1] * 1000, easing: move[2] }), done = false;
+    var move = (getComputedStyle(table).getPropertyValue('--tm-move').trim().match(/^([\d.]+)s (.+)$/) || [0, 0.26, 'ease']), run = table.animate([{ '--cc-at': 0 }, { '--cc-at': 1 }], { duration: move[1] * 1000, easing: move[2] }), done = false;
     var paint = function () {
       kids.forEach(function (tr, i) { tr.style.opacity = now; tr.style.clipPath = 'inset(0 0 ' + Math.max(0, Math.min(at[i][1], at[i][0] - y * now)) + 'px 0)'; });
       after.forEach(function (tr) { tr.style.transform = 'translateY(' + y * (now - 1) + 'px)'; }); table.style.marginBottom = y * (now - 1) + 'px';
@@ -159,7 +161,7 @@
       if (put) { FOLDS[k] = shut; shape(); }
     };
     var step = function () { if (done) return; var p = run.effect.getComputedTiming().progress; if (p == null) return stop(true); now = from + ((shut ? 0 : 1) - from) * p; paint(); requestAnimationFrame(step); };
-    SLIDE = { k: k, now: function () { return now; }, stop: stop }; wrap.style.overflowY = 'hidden'; run.onfinish = function () { stop(true); }; paint(); step();
+    SLIDE = { k: k, now: function () { return now; }, stop: stop }; wrap.style.overflowY = getComputedStyle(wrap).overflowY === 'visible' ? 'clip' : 'hidden'; run.onfinish = function () { stop(true); }; paint(); step();
   };
   var THEMES = [], box = null;
   var draw = function () {
