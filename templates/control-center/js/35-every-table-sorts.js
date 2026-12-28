@@ -133,7 +133,7 @@
     { sel: '.cc-matrix', title: ['Component'], key: ['Parity'], order: ['Accessibility', 'Figma', 'Code', 'Documentation', 'Last checked'] },
     { sel: '.cc-a11y-table', title: ['WCAG', 'Affects', 'Component'], key: ['Status'], order: ['Affects', 'Who acts', 'Task nr', 'Last checked'] },
     { sel: '.cc-log', title: ['Affects'], key: ['Date'], order: ['Source', 'Action', 'Author'] },
-    { sel: '.cc-ty-table table', title: ['Style'], key: ['Preview'], order: ['Size', 'Line height', 'Weight', 'Letter spacing', 'Case'], keepGo: true },   // Typography: on a small screen its style and sample, the row's panel the rest (the owner's, 3 December 2026)
+    { sel: '.cc-ty-table table', title: ['Style'], key: ['Preview'], order: ['Size', 'Line height', 'Weight', 'Letter spacing', 'Case'], keepGo: true, sample: '.cc-ty-room > span', giveWay: ['Line height', 'Weight', 'Letter spacing', 'Case'] },   // Typography: on a small screen its style and sample, the row's panel the rest (the owner's, 3 December 2026)
     { sel: '.cc-cards-table table', title: ['Component', 'Template', 'Name'], key: ['Updated'], order: ['Status', 'Version'], phone: true },   // Components and Templates as a list (the owner's, 3 December 2026), a phone's its name and its day alone (26 December 2026)
     { sel: '.cc-usage-most', title: ['Name'], key: ['Times used'], order: ['Version', 'Changed by', 'Used by', 'Type'] },   // Usage: its kind goes first, never which products change it
     { sel: '.cc-issues', title: ['What to do', 'What happens', 'When', 'Type', 'Where'], key: ['Status'], order: ['Where', 'WCAG', 'Level', 'Figma', 'Code', 'What changes', 'Who acts', 'Open since', 'Task nr', 'Last checked'] },
@@ -156,7 +156,7 @@
     Array.prototype.forEach.call(head.cells, function (c) { cols.push({ i: at, span: c.colSpan || 1, name: fitName(c), go: fitIsGo(c), th: c }); at += c.colSpan || 1; });
     if (cols.length < 3 || cols.some(function (c) { return c.span > 1; })) return null;   // nothing to drop, or a head of its own shape
     var spec = FIT_SPECS.filter(function (s) { try { return t.matches(s.sel); } catch (e) { return false; } })[0];
-    t._fitPhone = !!spec.phone; t._fitKeepGo = !!spec.keepGo;   // its arrow column kept whatever the room: the sample it sits beside gives way (Typography, the owner's, 9 December 2026)
+    t._fitSample = spec.sample; t._fitPhone = !!spec.phone; t._fitKeepGo = !!spec.keepGo;   // its arrow column kept whatever the room: the sample it sits beside gives way (Typography, the owner's, 9 December 2026)
     var low = function (n) { return String(n).toLowerCase(); };
     var named = function (n) { return cols.filter(function (c) { return !c.go && low(c.name) === low(n); })[0]; };
     var out = [], take = function (c, keep) { if (c && out.indexOf(c) < 0) { c.keep = keep; out.push(c); } };
@@ -167,6 +167,7 @@
     keys.forEach(function (c) { take(c, true); });
     spec.order.map(named).forEach(function (c) { take(c, false); });
     cols.forEach(function (c) { if (!c.go) take(c, false); });
+    out.forEach(function (c) { c.gives = !!spec.giveWay && spec.giveWay.some(function (n) { return low(n) === low(c.name); }); });
     cols.forEach(function (c) { if (c.go) take(c, true); });   // the arrow that opens a row always shown, its last item
     return out;
   }
@@ -207,6 +208,14 @@
     }
     return false;
   }
+  // A sample too large to say its first two words in the room the values leave it (320px letters): the values beside it
+  // that matter least give theirs, all of them at once, and stay in the row's panel (the owner's, 28 December 2026).
+  function fitSampleCut(t) {
+    return !!t._fitSample && Array.prototype.some.call(t.querySelectorAll(t._fitSample), function (s) {
+      var n = s.firstChild, end = n && n.nodeType === 3 ? n.nodeValue.split(' ').slice(0, 2).join(' ').length : 0; if (!end || !s.clientWidth) return false;
+      var r = document.createRange(); r.setStart(n, 0); r.setEnd(n, end); return r.getBoundingClientRect().width > s.clientWidth;
+    });
+  }
   function fitBox(t) { return t.closest('.pg-par-scroll, .cc-token-scroll') || t.parentElement; }
   function unfit(t) {
     if (!t.classList.contains('cc-fit')) return;
@@ -226,7 +235,7 @@
     var sig = [box.clientWidth, wide, t.rows.length, t.querySelectorAll('tr[hidden]').length, t.textContent.length, document.fonts ? document.fonts.status : ''].join('|');
     if (!force && t._fitSig === sig) return; t._fitSig = sig;
     var ranks = t._fitRanks || (t._fitRanks = fitRanks(t)); if (!ranks) return;
-    if (wide) { unfit(t); if (!fitSpills(t)) { t._fitW = box.clientWidth; t._fitFonts = !!(document.fonts && document.fonts.status === 'loaded'); return; } }
+    if (wide) { unfit(t); if (!fitSpills(t) && !fitSampleCut(t)) { t._fitW = box.clientWidth; t._fitFonts = !!(document.fonts && document.fonts.status === 'loaded'); return; } }
     fitLabel(t, ranks);
     Array.prototype.forEach.call(t.querySelectorAll('.cc-col-off'), function (c) { c.classList.remove('cc-col-off'); });
     t.classList.add('cc-fit'); t.classList.remove('cc-fit-cut', 'cc-fit-tight', 'cc-fit-go-off');
@@ -235,9 +244,10 @@
     // Its room is read each time, never once: with every column shown the rows grow, the page's scroll bar comes and its room
     // shrinks, and once some columns go the bar goes too. Against the room read first, every column but two was dropped for it.
     var over = function () { return t.offsetWidth > box.clientWidth + 1; }, off = 0, bare = t._fitPhone && matchMedia('(max-width: 720px)').matches;   // bare: only what always shows
+    if (fitSampleCut(t)) ranks.forEach(function (c) { if (!c.gives) return; fitCells(t, c, function (x) { x.classList.add('cc-col-off'); }); off++; });
     // Too wide for its box, or what a cell says running into the next one in columns made to fit.
     for (var k = ranks.length - 1; k >= 0 && (bare || over() || fitSpills(t)); k--) {
-      if (ranks[k].keep) continue;
+      if (ranks[k].keep || ranks[k].th.classList.contains('cc-col-off')) continue;
       fitCells(t, ranks[k], function (c) { c.classList.add('cc-col-off'); });
       off++;
     }

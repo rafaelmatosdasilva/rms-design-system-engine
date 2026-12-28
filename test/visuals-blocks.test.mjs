@@ -51,7 +51,7 @@ async function visuals(ramps, css = '', { typeInFigma = true, tag = 0, type = nu
       const fams = [...document.querySelectorAll('#typography .cc-ty-family')].map((e) => [e.querySelector('.cc-ty-fam-name').textContent, (e.querySelector('.cc-ty-var') || {}).textContent, getComputedStyle(e.querySelector('.cc-ty-aa')).fontFamily.split(',')[0].replace(/"/g, '')]);
       location.hash = '#typography'; await new Promise((ok) => setTimeout(ok, 300));
       const tops = [...document.querySelectorAll('#typography .cc-ty-family')].map((e) => Math.round(e.getBoundingClientRect().top));
-      const tail = (e) => { const c = getComputedStyle(e); return c.overflowY; }, row = document.querySelector('#typography tr[data-ty-row]'), cut = [row && tail(row.querySelector('.cc-ty-sample > span'))];
+      const tail = (e) => { const c = getComputedStyle(e); return c.overflowY; }, row = document.querySelector('#typography tr[data-ty-row]'), cut = [row && tail(row.querySelector('.cc-ty-sample span'))];
       if (row) { row.click(); await new Promise((ok) => setTimeout(ok, 300)); const s = document.querySelector('#cc-ty-panel .cc-ty-sample > span'); cut.push(s && tail(s)); }
       return { fams, tops, cut, bps: bps.map((e) => e.textContent), wide, ty, lines, pill: pill && getComputedStyle(pill).borderTopLeftRadius, blocks: [...kit.children].map((e) => e.getAttribute('data-bk-block')), greys: [...kit.querySelectorAll('.cc-bk-wall > span')].map((e) => e.textContent),
         sizes, durations: kit.querySelectorAll('.cc-bk-durs > i').length, curves: kit.querySelectorAll('.cc-bk-curve').length, layers: [...kit.querySelectorAll('.cc-bk-dp-call')].map((e) => e.textContent.slice(2)).reverse(),

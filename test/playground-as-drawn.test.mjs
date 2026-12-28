@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { findChrome, launchChrome, connectCDP, openPage } from '../lib/cdp.mjs';
 import { AT_THE_TOP, codeCases } from '../lib/component-harness.mjs';
 import { parseConnectFile } from '../lib/code-connect-map.mjs';
-import { READERS, compareExpression } from '../lib/playground-drawn.mjs';
+import { READERS, compareExpression, drawnExpression, drawnLine } from '../lib/playground-drawn.mjs';
 import { propMapOf } from '../lib/component-api.mjs';
 import { FAULTS_EXPRESSION } from '../lib/render-faults.mjs';
 import { templateText } from '../lib/control-center-template.mjs';
@@ -136,6 +136,30 @@ test('one drawing read while its document was on its way is no difference, and a
   assert.deepEqual(faults, ['loading']);
 });
 
+test('one style written two ways, and the room Inspect gives its copy, are no difference', chrome, async () => {
+  const got = await inPage(`(() => {${READERS}
+    const one = (a, b, o) => words(parsed(a), o).join('') === words(parsed(b), o).join('');
+    return [one('<p><i style="--shelf-length: 13">x</i></p>', '<p><i style="--shelf-length: 13;">x</i></p>'), one('<p><i style="--shelf-length: 13">x</i></p>', '<p><i style="--shelf-length: 14">x</i></p>'),
+      one('<p>x</p>', '<p style="max-width: none; box-sizing: border-box;">x</p>', { placed: true }), one('<p>x</p>', '<p style="max-width: none;">x</p>')]; })()`);
+  assert.deepEqual(got, [true, false, true, false]);
+});
+
+test('a code that leaves a web component’s content to its writer is drawn holding what the preview holds', chrome, async () => {
+  const codes = await inPage(`(() => {
+    const host = (inside, shadow) => { const e = document.createElement('acme-shelf'); if (shadow) e.attachShadow({ mode: 'open' }).innerHTML = '<slot></slot>'; e.innerHTML = inside; return e; };
+    const holding = ${/const holding = (\(now\) => \{.*\});\n/.exec(drawnExpression('x'))[1]};
+    return [holding({ el: host('<b slot="end">Now</b>Tools', true), code: '<acme-shelf wide>…</acme-shelf>' }), holding({ el: host('Tools', true), code: '<acme-shelf>Mine</acme-shelf>' }), holding({ el: host('Tools', false), code: '<acme-shelf>…</acme-shelf>' }), holding({ el: host('', true), code: '<acme-shelf>…</acme-shelf>' })]; })()`);
+  assert.deepEqual(codes, ['<acme-shelf wide><b slot="end">Now</b>Tools</acme-shelf>', '<acme-shelf>Mine</acme-shelf>', '<acme-shelf>Tools</acme-shelf>', '<acme-shelf>…</acme-shelf>']);
+});
+
+test('what goes inside a web component is no part of what its code is held to, what it draws around that is', chrome, async () => {
+  const faults = await inPage(`(() => {${READERS}
+    const sign = (around, inside) => '<acme-sign><template shadowrootmode="open"><p class="' + around + '"><slot></slot></p></template>' + inside + '</acme-sign>', was = words(parsed(sign('plain', '<acme-buoy>Moor</acme-buoy>')), { around: true });
+    window.__ccPlayKept = { sign: { rest: was, wide: was, own: words(parsed(sign('plain', 'Moor'))) } }; window.__ccPlayHeld = { sign: { rest: true, wide: true } };
+    return ${compareExpression('sign', [['rest', '<acme-sign><template shadowrootmode="open"><p class="plain"><slot></slot></p></template><acme-buoy role="listitem"><i>Moor</i></acme-buoy></acme-sign>'], ['wide', '<acme-sign><template shadowrootmode="open"><p class="wide"><slot></slot></p></template></acme-sign>'], ['own', '<acme-sign><template shadowrootmode="open"><p class="plain"><slot></slot></p></template></acme-sign>']])}.map((f) => f.control); })()`);
+  assert.deepEqual(faults, ['wide', 'own']);
+});
+
 test('where an element told to find its own side opened, and where a layer landed on its page, are no difference', chrome, async () => {
   const alike = await inPage(`(() => {${READERS}
     const one = (a, b) => words(parsed(a)).join('') === words(parsed(b)).join('');
@@ -169,4 +193,25 @@ test('a property its file only reads on the way to other props is still its own 
   assert.deepEqual(propMapOf([at('tagWords', { derived: true }), at('kind', { role: 'condition', equals: 'Boxed', fixed: 'boxed' })]), { Kind: 'kind' });
   assert.deepEqual(propMapOf([at('tagWords', { derived: true })]), { Kind: 'tagWords' }, 'the only one it reaches');
   assert.deepEqual(propMapOf([at('tagWords', { derived: true }), at('look')]), { Kind: 'look' });
+});
+
+test('Inspect over a story says when its marks sit elsewhere, and when Layers leaves parts out', () => {
+  const f = { kind: 'inspect-not-as-drawn', control: 'Inspect', layers: 1, parts: 4 };
+  assert.match(drawnLine({ ...f, off: 64 }), /marks sit 64px away/);
+  assert.match(drawnLine({ ...f, off: 0 }), /lists 1 of the 4 parts/);
+  for (const off of [0, 64]) assert.doesNotMatch(drawnLine({ ...f, off }), /undefined|;/);
+});
+
+test('a part laid over a story\'s page is given a screen as tall as what it holds, and a closed web component shows nothing', chrome, async () => {
+  const src = between('  function deepAll(root) {', '  // A copy of a drawing with everything') + between('  function drawnKids(n) {', '  // Where a drawing is: its box') + between('    function overScreen(d) {', '    // Sized to its page') + between('    function drawsNothing(root) {', '    function sayBare(again)');
+  const got = await inPage(`(() => {
+    ${src}
+    document.body.innerHTML = '<div id="storybook-root"></div>';
+    const at = (css, inner) => { const h = document.createElement('acme-panel'); h.attachShadow({ mode: 'open' }).innerHTML = '<div style="' + css + '">' + inner + '</div>'; document.getElementById('storybook-root').replaceChildren(h); return [overScreen(document), drawsNothing(h)]; };
+    return [at('position:fixed;inset:0', '<p>Words</p>'), at('position:fixed;inset:0;overflow:auto', '<div style="height:3000px">Long</div>'), at('position:fixed;inset:0;visibility:hidden', '<p>Words</p>'), at('height:40px', 'In the page')];
+  })()`);
+  assert.ok(got[0][0] >= 480 && !got[0][1]);
+  assert.ok(got[1][0] >= 3000, 'as tall as what it holds');
+  assert.deepEqual(got[2], [0, true], 'closed: no screen, and said');
+  assert.deepEqual(got[3], [0, false]);
 });

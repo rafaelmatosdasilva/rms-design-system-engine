@@ -1,7 +1,7 @@
 // Try components in a playground (playground-drawn.mjs): a small page built like a component's page in the control
 // center, its Playground answering as the real one does (sec._play): the drawing and its code for the options asked.
 // Planted, two options set together lose one of them, and the code left out of the page's drawing draws less than the
-// preview; clean, the same chip drawn and written whole.
+// preview; Inspect's copy of it has lost its word. Clean, the same chip drawn, written and copied whole.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkPages } from '../../lib/control-center-render.mjs';
@@ -15,7 +15,7 @@ const mark = (s, on) => '<span class="chip' + (s === 'l' ? ' l' : '') + (on ? ' 
 const props = [{ label: 'size', type: 'VARIANT', default: 's', options: [{ label: 's' }, { label: 'l' }] }, { label: 'on', type: 'BOOLEAN', default: false }];
 const c = { name: 'chip', cls: 'chip', markup: mark('s'), controls: props, renders: [{ label: 'default', props: { size: 's', on: false }, markup: mark('s') }], pairs: [{ label: 'size l + on', props: { size: 'l', on: true }, markup: mark('l', true) }] };
 const at = (set) => { const s = set.size || 's', on = !!set.on; pv.innerHTML = mark(s, planted && s === 'l' ? false : on); return { el: pv.firstElementChild, tag: false, syntax: 'html', code: planted && on ? mark(s, false) : pv.innerHTML }; };
-document.getElementById('c-chip')._play = { c, props, fills: [], choices: () => [], start: (p) => p.default, off: () => [], at, back: () => at({}) };
+document.getElementById('c-chip')._play = { c, props, fills: [], choices: () => [], start: (p) => p.default, off: () => [], at, inspected: () => { const live = pv.firstElementChild, el = live.cloneNode(true); if (planted) el.textContent = ''; return { live, el, layers: 1 }; }, back: () => at({}) };
 at({});
 </script></body></html>`;
 
@@ -28,5 +28,5 @@ const kinds = (which) => (runs[which] ??= (async () => {
   return r.pages.flatMap((p) => p.findings.map((f) => f.kind)).filter((k) => /-as-drawn$/.test(k));
 })());
 
-export const proofs = Object.fromEntries(['pair-not-as-drawn', 'code-not-as-drawn']
+export const proofs = Object.fromEntries(['pair-not-as-drawn', 'code-not-as-drawn', 'inspect-not-as-drawn']
   .map((k) => [`playground-drawn.mjs:${k}`, { planted: () => kinds('planted'), clean: () => kinds('clean') }]));

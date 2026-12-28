@@ -2360,7 +2360,7 @@ test('a smaller screen: its rules only ever under a max-width, the menu a panel 
   assert.match(js, /var FIT_OWN = '\.cc-row-open, \[data-token\]';/, 'a token\'s row opens its token\'s panel, never a second one over it');
   assert.equal((js.match(/tr\.matches\(FIT_OWN\)/g) || []).length, 2, 'by click and by Enter alike');
   assert.match(js, /function fitName\(c\) \{[^\n]*createTextNode\(' '\)/, 'a cell\'s parts never run into one word in its panel\'s title');
-  assert.match(js, /if \(wide\) \{ unfit\(t\); if \(!fitSpills\(t\)\) \{/, 'on a wide one, only a table whose cells spill over: one that fits keeps its look');
+  assert.match(js, /if \(wide\) \{ unfit\(t\); if \(!fitSpills\(t\) && !fitSampleCut\(t\)\) \{/, 'on a wide one, only a table whose cells spill over, or whose sample cannot say its first words: one that fits keeps its look');
   for (const sel of ['.cc-cx-table', '.cc-il', '.cc-dec-table', '.cc-proto-table', '.cc-req-table', '.cc-matrix', '.cc-a11y-table', '.cc-log', '.cc-issues']) assert.ok(js.includes(`sel: '${sel}'`), `${sel} says its important columns`);
 });
 
