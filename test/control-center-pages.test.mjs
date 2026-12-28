@@ -10,7 +10,8 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { drawnAgain, checkPages, pageFaultLines, SIZED } from '../lib/control-center-render.mjs';
 import { faultLine } from '../lib/render-faults.mjs';
-import { tempDir } from './helpers.mjs';
+import { findChrome } from '../lib/cdp.mjs';
+import { budget, tempDir } from './helpers.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -222,4 +223,10 @@ test('a code drawn otherwise is drawn once more before it is said: only what dif
   assert.deepEqual(asked, [[['s', 'm', 'l'], false], [['m', 'l'], true]], 'only those that differed, drawn anew');
   asked.length = 0; await drawnAgain(played, async (by) => { asked.push(1); return { cases: { Tile: by.Tile.map((c) => ({ label: c.label, markup: 'ok' })) } }; }, evalFor, out);
   assert.equal(asked.length, 1, 'nothing differed: drawn once');
+});
+
+test("the page is read at the system's own breakpoints, and at a phone, a tablet and a desktop when it names none", { skip: findChrome({ playwright: true }) ? false : 'no Chrome', timeout: budget(120000) }, async () => {
+  const dir = tempDir('cc-widths-'), page = (widths) => { const f = join(dir, `w${widths.length}.html`); writeFileSync(f, `<!doctype html><title>Acme</title><script id="cc-data" type="application/json">${JSON.stringify({ widths })}</script><nav class="cc-menu"><a href="#status">Status</a></nav><main><section id="status"><h1>Status</h1></section></main>`); return f; };
+  const own = await checkPages(page([{ value: 'sm', label: 'sm', px: 320 }, { value: '1056px', label: '1056px', px: 1056 }]), { schemes: ['light'] }), none = await checkPages(page([]), { schemes: ['light'] });
+  assert.deepEqual(own.widths, ['sm (320px)', '1056px'], own.why); assert.deepEqual(none.widths, ['Phone (375px)', 'Tablet (768px)', 'Desktop (1280px)'], none.why);
 });
