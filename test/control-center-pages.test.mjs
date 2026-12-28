@@ -15,7 +15,10 @@ import { budget, tempDir } from './helpers.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 
-test('every page of the engine\'s own control center draws clean at each width, light and dark', { timeout: 900000 }, async () => {
+// The site is built, and every page of it read, once for the three tests below: each has its own time, so a busy runner
+// that is slow at one is not out of time for the others (28 December 2026: all in one test, it ran past fifteen minutes).
+let read = null;
+const whole = () => (read ??= (async () => {
   const dir = tempDir('cc-pages-');
   cpSync(join(ENGINE, 'test', 'fixtures', 'harbor-ds'), dir, { recursive: true });
   symlinkSync(join(ENGINE, 'test', '.vue-tools', 'node_modules'), join(dir, 'node_modules'), 'dir');
@@ -27,7 +30,11 @@ test('every page of the engine\'s own control center draws clean at each width, 
   const built = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--quick', '--force'], { cwd: dir, encoding: 'utf8', timeout: 600000 });
   const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   assert.ok(existsSync(page), `the control center was built\n${built.stdout}\n${built.stderr}`);
-  const r = await checkPages(page);
+  return { dir, page, r: await checkPages(page) };
+})());
+
+test('every page of the engine\'s own control center draws clean at each width, light and dark', { timeout: 900000 }, async () => {
+  const { r } = await whole();
   assert.ok(!r.why, r.why);
   assert.deepEqual(r.themes, { read: ['dune'], left: [] }, 'every page read in the other theme too');
   assert.deepEqual(r.missed, [], 'each check found its own planted fault, so what it read is trusted');
@@ -37,6 +44,10 @@ test('every page of the engine\'s own control center draws clean at each width, 
   const faults = r.pages.flatMap((p) => p.findings.map((f) => `#${p.page}: ${faultLine(f)}`));
   assert.deepEqual(faults, [], (await pageFaultLines(r)).join('\n'));
   assert.deepEqual(r.unread, [], 'every page read in the time the step has');
+});
+
+test('three windows read the control center\'s pages as one does, and a theme\'s own fault is said in that theme', { timeout: 900000 }, async () => {
+  const { dir, page, r } = await whole();
   // The pages are read a few at a time, each in a window of its own. An error two pages report, planted here, is found
   // on those two and no other, and every page is said in the same order, whether one window reads them all or three do.
   const planted = join(dir, '.design-system-engine-out', 'control-center', 'planted.html');
@@ -61,6 +72,10 @@ test('every page of the engine\'s own control center draws clean at each width, 
   assert.ok(found.some((f) => f.kind === 'novalue' && f.variable === '--cc-planted-nowhere' && f.property === '--cc-bg'), 'the variable with no value is named');
   assert.ok(found.some((f) => f.kind === 'seenthrough'), 'and what the rows are read through');
   assert.match((await pageFaultLines(lost)).join('\n'), /#status, theme dune: .*--cc-planted-nowhere, which has no value there/);
+});
+
+test('out of time or with an answer lost, the control center\'s pages left are named and those read are kept', { timeout: 900000 }, async () => {
+  const { dir, page, r } = await whole();
   // Out of time, the rest are named, never read on and on: a library of hundreds of components has as many pages.
   const late = await checkPages(page, { timeoutMs: 1 });
   assert.equal(late.pages.length, 0);

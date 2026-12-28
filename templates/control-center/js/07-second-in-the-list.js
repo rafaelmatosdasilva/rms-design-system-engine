@@ -1974,6 +1974,10 @@
       });
       var lift = function (e) { if (!touch || touch.id !== e.pointerId || !scrub) return; scrub = false; box.classList.remove('is-scrub'); if (day >= 0) { show(day, zone, e.type === 'pointerup' ? e.clientY : rows[zone].getBoundingClientRect().top + rows[zone].offsetHeight / 2); said.textContent = sayOn(list[zone], day); } };
       box.addEventListener('pointerup', lift); box.addEventListener('pointercancel', lift);
+      // The page's scroll took the finger: it opens nothing when it lifts.
+      box.addEventListener('pointercancel', function (e) { if (touch && touch.id === e.pointerId) touch.went = true; });
+      // The button opens as the finger lifts, however long it was held: a press of half a second gets no click from a phone.
+      box.addEventListener('touchend', function (e) { if (!touch || !touch.go || touch.went || day < 0 || !e.cancelable || e.touches.length) return; e.preventDefault(); touch.went = true; open(); }, { passive: false });
       box.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hide(); });
       box.addEventListener('click', function (e) {
         if (touch && touch.went) return;

@@ -190,7 +190,7 @@ test('every page of the control center holds together on a phone', { skip: CHROM
     const seen = () => run(`(() => { const b = ${CHART}, box = (q) => { const r = b.querySelector(q).getBoundingClientRect(); return { l: r.left, r: r.right, x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, m = document.getElementById('cc-usage-panel'); return { on: b.matches('.is-on'), day: b.querySelector('.cc-usage-dayname').textContent, line: box('.cc-usage-at').l, bubble: box('.cc-usage-peek'), go: box('[data-day-go]'), plot: box('.cc-usage-plot'), open: !!m && m.matches('.is-open') && m.querySelector('.cc-row-detail').textContent }; })()`);
     const frames = () => run('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))');
     const touch = (type, x, y) => send('Input.dispatchTouchEvent', { type, touchPoints: x == null ? [] : [{ x, y }] }, sessionId);
-    // A tap is down and up at once: held half a second (a busy machine measuring in between), Chrome on Windows and on a phone takes it for a long press, with no click.
+    // A tap is down and up at once, as a finger's is.
     const finger = async (from, to) => { if (!to) { await Promise.all([touch('touchStart', ...from), touch('touchEnd')]); await frames(); return seen(); } await touch('touchStart', ...from); for (let i = 1; i <= 8; i++) await touch('touchMove', from[0] + (to[0] - from[0]) * i / 8, from[1] + (to[1] - from[1]) * i / 8); await frames(); const mid = await seen(); await touch('touchEnd'); await frames(); return mid; };
     const top = async () => { await run(`${CHART}.scrollIntoView({ block: 'start', behavior: 'instant' }); window.scrollBy({ top: -200, behavior: 'instant' })`); await frames(); return run(`${CHART}.querySelector('.cc-usage-plot').getBoundingClientRect().top + 20`); };
     let y = await top();
@@ -208,9 +208,16 @@ test('every page of the control center holds together on a phone', { skip: CHROM
     await finger([200, y], [260, y]); const held2 = await seen(), was = await run('window.scrollY');
     await finger([200, y + 160], [203, y]); await until(`Math.abs(window.scrollY - ${was}) > 40`, 'the page scrolls');
     assert.equal((await seen()).day, held2.day, 'the day is left alone');
+    // The button opens as the finger lifts, with no click from the browser: a phone gives none after a press of half a second.
+    y = await top(); await finger([200, y], [250, y]); const slow = await seen();
+    const lifted = await run(`(() => { const b = ${CHART}, at = { bubbles: true, cancelable: true, clientX: ${slow.go.x}, clientY: ${slow.go.y} }, p = (type) => b.dispatchEvent(new PointerEvent(type, { ...at, pointerId: 77, pointerType: 'touch', isPrimary: true })); p('pointerdown'); p('pointerup'); const e = new TouchEvent('touchend', { bubbles: true, cancelable: true }); b.dispatchEvent(e); return e.defaultPrevented; })()`);
+    assert.equal(lifted, true, 'the lift is the button\'s own, so no click follows it into the panel'); await until("(document.getElementById('cc-usage-panel') || document.body).matches('.is-open')", 'a press with no click opens the detail');
+    assert.ok((await seen()).open.includes(slow.day), `the detail of ${slow.day}`);
+    for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }, sessionId);
+    await until("!document.querySelector('#cc-usage-panel:not([hidden])')", 'and it closes');
     // One tap on the button, off its middle, opens that day. Closed, the day is there again. A drag from it opens nothing.
-    y = await top(); await finger([200, y], [250, y]); const pick = await seen();
-    const tapped = await finger([pick.go.x + 14, pick.go.y - 12]); await until("(document.getElementById('cc-usage-panel') || document.body).matches('.is-open')", `the button opens the detail: ${JSON.stringify({ pick, tapped })}`);
+    y = await top(); await finger([200, y], [250, y]); const pick = await seen(); await run("window.sent = []; for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'touchend', 'click', 'contextmenu']) addEventListener(t, (e) => window.sent.push(`${t} ${Math.round(e.timeStamp)}${e.defaultPrevented ? ' taken' : ''}`), true)");
+    const tapped = await finger([pick.go.x + 14, pick.go.y - 12]); await until("(document.getElementById('cc-usage-panel') || document.body).matches('.is-open')", `the button opens the detail: ${JSON.stringify({ pick, tapped, sent: await run('window.sent') })}`);
     assert.ok((await seen()).open.includes(pick.day), `the detail of ${pick.day}`);
     for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }, sessionId);
     await until(`${CHART}.matches('.is-on') && !document.querySelector('#cc-usage-panel:not([hidden])')`, 'closed, the day is chosen still'); const again2 = await seen(); assert.equal(again2.day, pick.day);
