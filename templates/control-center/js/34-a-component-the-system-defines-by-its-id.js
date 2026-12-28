@@ -745,7 +745,7 @@
   // brands, so a module's control always has one).
   window.CC = {
     pages: MENU_PAGES, areas: MENU_AREAS,   // the control center's pages and areas (00-start.js), which the menu is laid out from
-    rowDetail: function (i) { return ROW_DETAIL[i] || null; },   // a findings row as its table drew it: { r, area } (22-one-table-for-every-issue.js)
+    attachShadows: attachShadows,   // what draws a web component written into a page of ours (00-start.js)
     engine: ENGINE,   // what every request starts with
     esc: esc, releaseTag: releaseTag, whenShort: whenShort, dayShort: dayShort, dayKey: dayKey, atOf: atOf, linkGo: LINK_GO, sysButton: sysButton, menuButton: menuButton, customSelect: customSelect, searchField: searchField, tabsHTML: tabsHTML, viewSwitchHTML: viewSwitchHTML, zoomHTML: zoomHTML, editorFrame: editorFrame, sidePanelPage: sidePanelPage, rowMark: rowMark, ask: askDialog, panelCard: panelCard, cgridItemHTML: cgridItemHTML, cgridHTML: cgridHTML, gridOrTable: gridOrTable, saveFile: saveFile, pageBar: pageBar, brandFilter: brandFilter, brandKey: brandKey, themeSaid: themeSaid,
     tokens: TOKENS, allVars: DATA.allVars || [], mixedAway: DATA.mixedAway || [], brands: BRANDS, title: DATA.title || '', components: COMPONENTS,

@@ -225,7 +225,7 @@
       var s = componentStates(c);
       s.all.forEach(function (r) {
         if (r.area === 'Accessibility') a11yAll.push(r);
-        if (r.area === 'Documentation' && !c.codeOnly && r.kind !== 'Intent layer' && r.kind !== 'Properties') docOwn.push(r);
+        if (r.area === 'Documentation' && (!c.codeOnly || CODE_DOCS) && r.kind !== 'Intent layer' && r.kind !== 'Properties') docOwn.push(r);
       });
     });
     var bySc = a11yCriteria(a11yAll), scSplit = rowsSplit(Object.keys(bySc).map(function (k) { return { st: bySc[k].st }; }));

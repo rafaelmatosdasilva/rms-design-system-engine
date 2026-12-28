@@ -53,6 +53,9 @@ test('the handles stand on what is drawn, a drag changes it at once, and the bre
     await until(`!document.querySelector('${at} .pg-wsize').hidden && ${live}.off < 1.5`);
     const v = await run(live);
     assert.ok(v.row > v.drawn + 50, `the row is wider than what it draws: ${JSON.stringify(v)}`);
+    // A web component: what its shadow root draws, not only the words put in it.
+    const inShadow = await run(`(async () => { const p = document.querySelector('${at} .pg-preview'), was = p.firstElementChild, h = document.createElement('wide-list'); h.style.display = 'block'; h.style.width = '300px'; h.innerHTML = '<span>Words</span>'; h.attachShadow({ mode: 'open' }).innerHTML = '<div style="border-bottom:1px solid #000">Title</div><slot></slot>'; p.replaceChild(h, was); p.dispatchEvent(new Event('scroll')); const w = document.querySelector('${at} .pg-wsize').getBoundingClientRect().width, z = h.getBoundingClientRect().width; p.replaceChild(was, h); p.dispatchEvent(new Event('scroll')); return { handles: w, host: z }; })()`);
+    assert.ok(Math.abs(inShadow.handles - inShadow.host) < 1.5, `as wide as what the shadow root draws: ${JSON.stringify(inShadow)}`);
     // One step narrower with a key: what is drawn is narrower at once, with the handles on it.
     const frame = `(() => { const f = document.querySelector('${at} .pg-frame iframe'), d = f && f.contentDocument, k = d ? [...d.querySelectorAll('.tp-date-range__day')].map((n) => n.getBoundingClientRect()) : []; if (k.length < 2) return null; const w = document.querySelector('${at} .pg-wsize').getBoundingClientRect(), z = f.getBoundingClientRect(); return { drawn: k[1].right - k[0].left, days: k.map((x) => x.width), handles: w.width / (z.width / f.offsetWidth) }; })()`;
     await run(`document.querySelector('${at} .pg-wgrip[data-side="r"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }))`);

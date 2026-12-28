@@ -2940,7 +2940,8 @@
   var DOC_PAGE = null;
   // A system with no intent layer has the page too: one row a component, its documentation read from Figma and the code.
   var NO_LAYER = !(IL && (IL.pages || []).length);
-  if (!NO_LAYER || COMPONENTS.some(function (c) { return !c.codeOnly; })) {
+  var DOCUMENTED = COMPONENTS.filter(function (c) { return !c.codeOnly || CODE_DOCS; });
+  if (!NO_LAYER || DOCUMENTED.length) {
     if (NO_LAYER) IL = { pages: [], noPage: [] };
     hr(); navLink('documentation');
     var ilSec = section('documentation', 'System', 'Documentation', '');
@@ -3441,7 +3442,7 @@
       .concat((IL.noPage || []).slice().sort(function (a, b) { var r = IL.pagesToWrite || {}, x = (r[a] || {}).rank || 1e9, y = (r[b] || {}).rank || 1e9; return x - y; }).map(function (n) { return { action: 'missing', decision: 'Add', missingFor: n }; }))
       // An Add answered with no page, its component changed since: a row of its own, to review the decision again.
       .concat(Object.keys(IL.noPageRechecks || {}).sort().map(function (n) { var x = IL.noPageRechecks[n]; return { action: 'review', decision: 'Review', recheckFor: n, recheck: 1, decider: x.decider || null }; }))
-      .concat(NO_LAYER ? COMPONENTS.filter(function (c) { return !c.codeOnly; }).map(function (c) { return { action: 'keep', component: c.name, noLayer: true }; }).sort(function (x, y) { return x.component.localeCompare(y.component); }) : []);
+      .concat(NO_LAYER ? DOCUMENTED.map(function (c) { return { action: 'keep', component: c.name, noLayer: true }; }).sort(function (x, y) { return x.component.localeCompare(y.component); }) : []);
     // The Tokens row, first: every token a component uses, and those whose variable in Figma has no description yet.
     (function () {
       var used = {}, missing = {};
@@ -3619,7 +3620,7 @@
     doneCards(ilSec, srcWords.map(function (w) { return doneCard(w, rows.filter(function (p) { return (!p._part || p._part === p._parts[0]) && ilSourceWords(p).indexOf(w) >= 0; }).map(function (p) { return { state: srcState(p, w) }; }), 'The pages documented in ' + (w === 'Figma' ? w : 'the ' + w.toLowerCase()) + ' with nothing left to write there, out of all of them.', ['Done', 'Review', 'Missing']); }).join(''));
     };
   }
-  if (!document.getElementById('documentation')) emptyPage('documentation', null, 'System', 'Documentation', 'No documentation yet', DATA.noFigma ? 'How to use each component shows here once your intent layer says it.' : 'How to use each component, read from Figma and the code, shows here once a component is in both.', null);
+  if (!document.getElementById('documentation')) emptyPage('documentation', null, 'System', 'Documentation', 'No documentation yet', DATA.noFigma ? 'How to use each component shows here once the comment above it in the code says it (@useWhen, @dontUse).' : 'How to use each component, read from Figma and the code, shows here once a component is in both.', null);
   // Decisions: what the team decided, read as answers rather than as dated rows of Activity (DATA.decisions, decisions.mjs).
   // Each one is one of four kinds a person reads: a Choice (we do it this way), Ruled out (we don't do this), an
   // Exception (it differs on purpose, or for now) or Confirmed (checked, still holds). A rule or a proposal found from

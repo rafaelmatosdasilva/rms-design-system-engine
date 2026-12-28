@@ -78,6 +78,18 @@
   };
   var hueGap = function (a, b) { var d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
 
+  // A system that gives each text style a family of its own and names none for them all: its body text's (else the one
+  // most tokens follow), followed to the token that holds it, so a new family reaches every style that reads it.
+  T = Object.assign({}, T, T.typeFamily && T.typeFamily.var ? {} : { typeFamily: (function () {
+    var fams = VARS.filter(function (v) { return /font-?family/i.test(v.figma) && String(v.values && v.values[0] || '').trim(); });
+    var named = function (n) { return n && fams.filter(function (x) { return x.figma === n; })[0]; };
+    var root = function (v) { for (var n = 0, up; n < 8 && (up = named(v.aliases && v.aliases[0])); n++) v = up; return v; };
+    var body = fams.filter(function (v) { return /(^|[\/_-])(body|text|paragraph|base|default)([\/_-]|$)/i.test(v.figma) && !/(display|head|title|mono|code)/i.test(v.figma); }).sort(function (a, b) { return !/body/i.test(a.figma) - !/body/i.test(b.figma) || a.figma.length - b.figma.length; })[0];
+    if (body) { body = root(body); return { var: body.var, value: body.values[0] }; }
+    var roots = fams.map(root), many = function (v) { return roots.filter(function (x) { return x === v; }).length; };
+    var top = roots.slice().sort(function (a, b) { return many(b) - many(a); })[0];
+    return top ? { var: top.var, value: top.values[0] } : T.typeFamily;
+  })() });
   // The system's own choices, to start from: its families, its radii, its primary and secondary colours.
   var WEB_FONTS = ["Albert Sans", "Alegreya", "Anton", "Archivo", "Archivo Narrow", "Arimo", "Arvo", "Asap", "Atkinson Hyperlegible", "Barlow", "Barlow Condensed", "Be Vietnam Pro", "Bebas Neue", "Besley", "Bitter", "Bricolage Grotesque", "Cabin", "Caveat", "Chivo", "Cormorant Garamond", "Crimson Pro", "DM Mono", "DM Sans", "DM Serif Display", "Dosis", "EB Garamond", "Epilogue", "Exo 2", "Figtree", "Fira Code", "Fira Sans", "Fjalla One", "Fraunces", "Geist", "Geist Mono", "Hanken Grotesk", "Heebo", "Hind", "Inconsolata", "Instrument Sans", "Instrument Serif", "Inter", "Inter Tight", "JetBrains Mono", "Josefin Sans", "Jost", "Kanit", "Karla", "Lato", "Lexend", "Libre Baskerville", "Libre Franklin", "Literata", "Lobster", "Lora", "Manrope", "Merriweather", "Montserrat", "Mukta", "Mulish", "Newsreader", "Noto Sans", "Noto Serif", "Nunito", "Nunito Sans", "Onest", "Open Sans", "Oswald", "Outfit", "Oxygen", "PT Sans", "PT Serif", "Pacifico", "Playfair Display", "Plus Jakarta Sans", "Poppins", "Prompt", "Public Sans", "Quicksand", "Raleway", "Red Hat Display", "Red Hat Text", "Roboto", "Roboto Condensed", "Roboto Mono", "Roboto Serif", "Roboto Slab", "Rubik", "Schibsted Grotesk", "Signika", "Sora", "Source Code Pro", "Source Sans 3", "Source Serif 4", "Space Grotesk", "Space Mono", "Spectral", "Syne", "Titillium Web", "Ubuntu", "Unbounded", "Urbanist", "Varela Round", "Vollkorn", "Work Sans", "Young Serif", "Zilla Slab"];   // checked on Google Fonts, every weight asked for answered
   var OWN_FONTS = [], DEVICE_FONTS = ['Arial', 'Georgia', 'Helvetica', 'Times New Roman', 'Verdana'];
@@ -86,6 +98,7 @@
     var out = [], add = function (f) { f = firstFamily(f); if (f && !out.some(function (x) { return x.toLowerCase() === f.toLowerCase(); })) out.push(f); };
     if (T.typeFamily) add(T.typeFamily.value || T.typeFamily.css || T.typeFamily.family);
     (T.typography || []).forEach(function (t) { if (t.family) add(t.family.value || t.family.css); });
+    VARS.forEach(function (v) { if (/font-?family/i.test(v.figma) && !/^(ui-|system-ui|-apple|sans-serif|serif|monospace|inherit|var\()/i.test(firstFamily(v.values && v.values[0]))) add(v.values && v.values[0]); });
     OWN_FONTS = out.slice(); DEVICE_FONTS.forEach(add); WEB_FONTS.forEach(add);
     return out;   // the system's own first: what a new theme starts from (families[0])
   })();
@@ -130,7 +143,7 @@
     }
     return null;
   };
-  var PRIMARY = byName([/button-?primary\/(background|bg|fill)(\/default)?(\/colou?r)?$/i, /primary\/(background|bg|fill)/i]) || colourToken(/primary/i), SECONDARY = colourToken(/secondary/i);
+  var PRIMARY = byName([/button-?primary\/(background|bg|fill)(\/default)?(\/colou?r)?$/i, /primary\/(background|bg|fill)/i]) || colourToken(/primary/i) || byName([/(^|[\/-])(background|bg|fill)[\/-](brand|accent|primary)$/i, /(^|[\/-])(brand|accent)([\/-](background|bg|fill|default))?$/i]), SECONDARY = colourToken(/secondary/i);
   // The colour of the words on the main colour: a text token beside it (the same component or role), else none.
   var ON_PRIMARY = (function () {
     var main = PRIMARY && VARS.filter(function (v) { return v.var === PRIMARY.v; })[0]; if (!main) return null;
@@ -150,6 +163,8 @@
   var APP_BG = (function () {
     var v = VARS.filter(function (x) { return x.var && /(app|page|canvas)[\s_/-]*background|background[\s_/-]*(app|page)/i.test(x.figma) && hexOf(x.values && x.values[0]); })
       .sort(function (x, y) { return x.figma.length - y.figma.length; })[0];
+    // None named for the app: the background every surface starts from (color-background-default, surface/base).
+    if (!v) return byName([/(^|[\/-])colou?rs?([\/-]\w+)?[\/-](background|bg|surface|canvas)([\/-](default|base|page|body))?$/i, /(^|[\/-])(background|bg|surface|canvas)[\/-](default|base|page|body)$/i]);
     return v ? { v: v.var, hex: hexOf(v.values[0]) } : null;
   })();
   // The headers' background: every header's own background colour token (…header…/background[/default]/color), one
@@ -208,7 +223,7 @@
     if (!r.length && c.markup) r = [c.markup].concat(c.markups || []);
     var seen = {}; return r.filter(function (m) { if (seen[m]) return false; seen[m] = 1; return true; });
   };
-  var specText = (function () { var v = VARS.filter(function (x) { return x.var && /(text|content|foreground)[^/]*\/?(primary|default|main)?[^/]*colou?r?$/i.test(x.figma) && !/(button|disabled|inverse|on[A-Z]|link|placeholder)/i.test(x.figma) && hexOf(x.values && x.values[0]); }).sort(function (a, b) { return a.figma.length - b.figma.length; })[0]; return v ? v.var : null; })();
+  var specText = (function () { var v = VARS.filter(function (x) { return x.var && /(text|content|foreground)[^/]*\/?(primary|default|main)?[^/]*colou?r?$/i.test(x.figma) && !/(button|disabled|inverse|on[A-Z]|link|placeholder)/i.test(x.figma) && hexOf(x.values && x.values[0]); }).sort(function (a, b) { return a.figma.length - b.figma.length; })[0]; v = v || byName([/(^|[\/-])(content|text|foreground)[\/-](default|base|primary|body)$/i]); return v ? v.var || v.v : null; })();
   var prettyName = function (n) { return String(n).replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[-_/]+/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); }); };
   var stripIds = function (m) { return String(m).replace(/\s(id|for|aria-controls|aria-labelledby|aria-describedby)="[^"]*"/g, ''); };
   var specimen = function () {
@@ -229,7 +244,10 @@
     var flat = function (n) { return String(n).toLowerCase().replace(/[^a-z]/g, ''); };
     // A row a product fills as it runs is an empty shell in its code: no words, or an icon's place with no icon. Never a sample.
     var whole = function (m) {
-      var d = document.createElement('div'); d.innerHTML = m; if (d.textContent.trim().length < 2 && !d.querySelector('svg,input,img')) return false;
+      var d = document.createElement('div'); d.innerHTML = m; CC.attachShadows(d);
+      // What a web component draws is in its shadow root: its words and its pictures count as its own.
+      var inside = 0, look = function (r) { inside += r.querySelectorAll('svg,input,img').length; Array.prototype.forEach.call(r.querySelectorAll('*'), function (e) { if (!e.shadowRoot) return; Array.prototype.forEach.call(e.shadowRoot.children, function (k) { if (!/^(style|link)$/i.test(k.tagName)) inside += k.textContent.trim().length; }); look(e.shadowRoot); }); };
+      look(d); if (d.textContent.trim().length < 2 && !inside) return false;
       return !Array.prototype.some.call(d.querySelectorAll('button,[class*="title"],[class*="label"]'), function (x) { return !x.closest('svg') && !x.textContent.trim() && !x.querySelector('svg,img,input'); }) &&
         !Array.prototype.some.call(d.querySelectorAll('svg'), function (x) { return !x.children.length || Array.prototype.some.call(x.querySelectorAll('use'), function (u) { return !/#.+/.test(u.getAttribute('href') || u.getAttribute('xlink:href') || ''); }); });
     };
@@ -253,17 +271,22 @@
     var colourVar = function (t) { return t && t.v ? 'var(' + t.v + ')' : null; };
     var block = function (cls, label, v) { return v ? '<div class="cc-te-s-c ' + cls + '" style="--c:' + v + '"><span>' + esc(label) + '</span></div>' : ''; };
     var ramp = VARS.filter(function (v) { return v.var && /(neutral|gr[ae]y)[ /-]*\d+$/i.test(v.figma) && hexOf(v.values && v.values[0]); });
-    var sizes = VARS.filter(function (v) { return v.var && /(typo|text|type)/i.test(v.figma) && /font-?size$/i.test(v.figma) && parseFloat(v.values && v.values[0]); }).sort(function (a, b) { return parseFloat(b.values[0]) - parseFloat(a.values[0]); });
-    var sib = function (v, what) { var f = v.figma.replace(/font-?size$/i, ''), o = VARS.filter(function (x) { return x.var && x.figma.indexOf(f) === 0 && what.test(x.figma); })[0]; return o ? 'var(' + o.var + ')' : 'var(' + v.var.replace(/font-?size$/i, what.test('weight') ? 'font-weight' : 'line-height') + ', inherit)'; };
-    var line = function (at, words) { var v = sizes[Math.min(sizes.length - 1, at)]; return '<p' + (v ? ' style="font-size:var(' + v.var + ');line-height:' + sib(v, /line-?height$/i) + ';font-weight:' + sib(v, /weight$/i) + '"' : '') + '>' + words + '</p>'; };
+    // The four samples by the size each is read at, in pixels whatever unit the token has: a heading, a subtitle, body
+    // text and a caption. Never the largest sizes there are, which are a poster's and run over one another.
+    var pxOf = function (v) { var m = /^(-?[\d.]+)(px|rem|em)?$/.exec(String(v.values && v.values[0]).trim()); return m ? parseFloat(m[1]) * (/em$/.test(m[2] || '') ? 16 : 1) : 0; };
+    var sizes = VARS.filter(function (v) { return v.var && /(typo|text|type|font)/i.test(v.figma) && /font-?size([\/_-][\w]+)?$/i.test(v.figma) && pxOf(v) > 0; });
+    var sizeAt = function (px) { return sizes.slice().sort(function (a, b) { return Math.abs(pxOf(a) - px) - Math.abs(pxOf(b) - px) || !/size$/i.test(a.figma) - !/size$/i.test(b.figma) || a.figma.length - b.figma.length; })[0]; };
+    var sib = function (v, what) { if (!/font-?size$/i.test(v.figma)) return what.test('weight') ? 'inherit' : '1.3';   /* a step of a scale (font-size-16): it has no line height or weight beside it */
+      var f = v.figma.replace(/font-?size$/i, ''), o = VARS.filter(function (x) { return x.var && x.figma.indexOf(f) === 0 && what.test(x.figma); })[0]; return o ? 'var(' + o.var + ')' : 'var(' + v.var.replace(/font-?size$/i, what.test('weight') ? 'font-weight' : 'line-height') + ', inherit)'; };
+    var line = function (px, words) { var v = sizeAt(px); return '<p' + (v ? ' style="font-size:var(' + v.var + ');line-height:' + sib(v, /line-?height$/i) + ';font-weight:' + sib(v, /weight$/i) + '"' : '') + '>' + words + '</p>'; };
     var hero = '<section class="cc-spec-hero cc-te-s-cover"><div class="cc-te-s-face"><p class="cc-te-s-family"></p><p class="cc-te-s-abc">ABCDEFGHIJKLM<br>nopqrstuvwxyz<br>0123456789</p><span class="cc-te-s-aa">Aa</span></div>' +
       '<div class="cc-te-s-colours"><div class="cc-te-s-pair">' + block('cc-te-s-c-p', 'Primary', colourVar(PRIMARY)) + block('cc-te-s-c-s', 'Secondary', colourVar(SECONDARY)) + '</div>' + (ramp.length > 2 ? '<div class="cc-te-s-ramp" aria-hidden="true">' + ramp.map(function (v) { return '<i data-ramp="' + esc(v.var) + '" style="background:var(' + v.var + ')"></i>'; }).join('') + '</div>' : '') + '</div></section>' +
-      '<section class="cc-te-s-type">' + line(0, 'A clear heading') + line(1, 'A subtitle adds one detail') + line(3, 'Body text is short and calm, and wraps when it needs to.') + line(4, 'A caption, for the small things') + '</section>';
+      '<section class="cc-te-s-type">' + line(40, 'A clear heading') + line(24, 'A subtitle adds one detail') + line(16, 'Body text is short and calm, and wraps when it needs to.') + line(12, 'A caption, for the small things') + '</section>';
     var body = '<div class="cc-te-s-lay"><div class="cc-te-s-strip">' + strip + '</div><div class="cc-te-s-cols"><div class="cc-te-s-col">' + GROUPS.map(function (g) { return '<div class="cc-te-s-g ' + g[0] + '">' + g[1] + '</div>'; }).join('') + '</div></div></div>' +
       '<div class="cc-spec-grid">' + (CC.components || []).map(function (c) { return tile(c.name, codeMarkups(c).slice(0, 4), 'cc-te-more' + (over.indexOf(c.name) >= 0 ? ' is-overlay' : '')); }).join('') + '</div>';
     placed = placed.filter(function (x, n) { return placed.indexOf(x) === n; });
     return { key: 'cc-specimen', title: 'Specimen', size: [1280, 900], flow: true, uses: placed,
-      markup: '<div class="cc-spec" style="' + (PRIMARY && PRIMARY.v ? '--spec-accent:var(' + PRIMARY.v + ');' : '') + (SECONDARY && SECONDARY.v ? '--spec-accent-2:var(' + SECONDARY.v + ');' : '') + (CARD && CARD.v ? '--spec-r:var(' + CARD.v + ');' : '') + (APP_BG ? 'background:var(' + APP_BG.v + ');' : '') + (specText ? 'color:var(' + specText + ');' : '') + (T.typeFamily && T.typeFamily.var ? 'font-family:var(' + T.typeFamily.var + '), inherit;' : '') + '">' + hero + body + '</div>' };
+      markup: '<div class="cc-spec" style="' + (PRIMARY && PRIMARY.v ? '--spec-accent:var(' + PRIMARY.v + ');' : '') + (SECONDARY && SECONDARY.v ? '--spec-accent-2:var(' + SECONDARY.v + ');' : '') + (CARD && CARD.v ? '--spec-r:var(' + CARD.v + ');' : '') + (APP_BG ? 'background:var(' + APP_BG.v + ');' : '') + (specText ? 'color:var(' + specText + ');' : '') + (T.typeFamily && T.typeFamily.var ? 'font-family:var(' + T.typeFamily.var + '), system-ui, sans-serif;' : '') + '">' + hero + body + '</div>' };
   };
   CC.specimen = function () { previewScreens(); return SPECIMEN || null; };   // for the check and its tests
   // A page built for showing the editor (the demo) may ask for its screens side by side (row: true in its data): one
@@ -1016,7 +1039,7 @@
       screenEl = fdoc.createElement('div'); screenEl.id = 'ts-screen'; screenEl.className = 'cc-showroom cc-showroom-screen'; screenEl.setAttribute('aria-hidden', 'true');
       screenEl.style.cssText = 'position: relative; margin: 0; width: ' + size[0] + 'px; height: ' + size[1] + 'px;';
       screenEl._flow = !!s.flow;   // the specimen runs as long as the system has components: the frame scrolls it
-      screenEl.innerHTML = s.markup;
+      screenEl.innerHTML = s.markup; CC.attachShadows(screenEl);   // a web component draws what its shadow root holds
       // The screen's own other modes (its breakpoint, its language), as the Showroom sets them.
       var named = Object.keys(s.modes || {}).map(function (k) { return String(s.modes[k]).toLowerCase(); });
       (CC.axes || []).forEach(function (a) { if (a.colour || !a.attr) return; var v = (a.values || []).filter(function (x) { return named.indexOf(String(x.label).toLowerCase()) >= 0; })[0]; if (v && v.value) screenEl.setAttribute(a.attr, v.value); });
@@ -1206,6 +1229,19 @@
         r.decls.forEach(function (d) { var def = /^--/.test(d.prop); if (on && !def) d.vars.forEach(function (v) { used[v] = 1; }); if ((on || glob) && def) defs[d.prop] = (defs[d.prop] || []).concat(d.vars); });
       });
       (screenEl.innerHTML.match(/var\((--[\w-]+)/g) || []).forEach(function (m) { used[m.slice(4)] = 1; });
+      // A web component's own styles, kept in its shadow root: what each declaration draws with, and what it only passes on.
+      var seenCss = {}, inShadow = function (r) { Array.prototype.forEach.call(r.querySelectorAll('*'), function (e) {
+        if (!e.shadowRoot) return;
+        Array.prototype.forEach.call(e.shadowRoot.querySelectorAll('style'), function (st) {
+          var css = st.textContent; if (!css || seenCss[css]) return; seenCss[css] = 1;
+          (css.match(/[\w-]+\s*:[^;{}]*var\([^;{}]*/g) || []).forEach(function (d) {
+            var prop = d.slice(0, d.indexOf(':')).trim(), names = (d.match(/var\(\s*--[\w-]+/g) || []).map(function (m) { return m.replace(/var\(\s*/, ''); });
+            if (/^--/.test(prop)) defs[prop] = (defs[prop] || []).concat(names); else names.forEach(function (n) { used[n] = 1; });
+          });
+        });
+        inShadow(e.shadowRoot);
+      }); };
+      inShadow(screenEl);
       var todo = Object.keys(used);
       while (todo.length) { var v = todo.pop(); (defs[v] || []).forEach(function (w) { if (!used[w]) { used[w] = 1; todo.push(w); } }); }
       return used;

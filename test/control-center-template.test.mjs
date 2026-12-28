@@ -2452,3 +2452,7 @@ test('what the code says of a prop is drawn, not printed: its marks, its list, a
   assert.match(long, /<code>tile\. small<\/code> where there is none\.<span hidden>/);
   assert.doesNotMatch(apiSays('Short and whole.'), /More/);
 });
+
+test('picking findings into one plan is gone from every page (the owner\'s, 28 December 2026)', () => {
+  assert.doesNotMatch(templateText(), /Pick rows|Pick all like these|Send one plan|cc-pick-(?:start|bar|n)\b|data-pick-(?:start|done|send|like)\b/);
+});
