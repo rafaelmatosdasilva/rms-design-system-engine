@@ -174,6 +174,12 @@
       var THIN = 0.48, cut = an.w * (1 - THIN) / 2, wd = an.w * THIN, BIG_THIN = 0.62, bigCut = an.w * (1 - BIG_THIN) / 2, bigWd = an.w * BIG_THIN;
       var icon = function (x, y, k, c) {
         if (c == null) c = cut;
+        // One drawn with lines has no outline to eat into: its lines are drawn thinner, by as much.
+        if (/stroke(="|:\s*)(?!none)/.test(body)) {
+          var thin = 1 - 2 * c / an.w;
+          return '<svg x="' + x + '" y="' + y + '" width="' + (bx[2] * k) + '" height="' + (bx[3] * k) + '" viewBox="' + bx.join(' ') + '" class="cc-bk-lens-icon" fill="currentColor" stroke-width="' + num(thin) + '" overflow="visible">' +
+            body.replace(/(stroke-width(?:="|:\s*))([\d.]+)/g, function (all, at, n) { return at + num(n * thin); }) + '</svg>';
+        }
         var m = 'cc-bk-lens-thin-' + (lensTile.n = (lensTile.n || 0) + 1);
         return '<svg x="' + x + '" y="' + y + '" width="' + (bx[2] * k) + '" height="' + (bx[3] * k) + '" viewBox="' + bx.join(' ') + '" class="cc-bk-lens-icon" fill="currentColor" overflow="visible">' +
           '<mask id="' + m + '" maskUnits="userSpaceOnUse" x="' + (bx[0] - bx[2]) + '" y="' + (bx[1] - bx[3]) + '" width="' + (bx[2] * 3) + '" height="' + (bx[3] * 3) + '"><g style="color:#fff">' + body + '</g><g class="cc-bk-lens-erode" style="color:#000;--bk-line-w:' + (c * 2) + 'px">' + body + '</g></mask>' +
@@ -306,7 +312,7 @@
       for (var gh = gAt[1] - Math.floor((gAt[1] - fb[1]) / gStep) * gStep; gh <= fb[1] + fb[3] + 1e-6; gh += gStep) gLines += '<line x1="0" y1="' + pct(gh, fb[1], fb[3]) + '" x2="100%" y2="' + pct(gh, fb[1], fb[3]) + '"/>';
       var lensFrame = '<div class="cc-bk-lens-frame" style="left:' + (fL / VW * 100) + '%;top:' + (fT / VH * 100) + '%;width:' + (fW / VW * 100) + '%;height:' + (fH / VH * 100) + '%">' +
         '<svg aria-hidden="true"><clipPath id="cc-bk-lens-clip' + NS + '"><rect width="100%" height="100%"/></clipPath><g clip-path="url(#cc-bk-lens-clip' + NS + ')" class="cc-bk-lens-fgrid">' + gLines + '</g><rect width="100%" height="100%" class="cc-bk-lens-fline"/></svg>' +
-        '<span class="cc-bk-lens-name">' + esc(String(an.id).replace(/^(ic|icon)[-_]/i, '').replace(/^[smlx]{1,2}-/i, '').replace(/-[smlx]{1,2}$/i, '') + ' icon') + '</span></div>';   // the icon's name, inside its frame, said as an icon's: alone ("reset") it read as a button (the owner's, 6 December 2026)
+        '<span class="cc-bk-lens-name">' + esc(String(an.id).replace(/^(ic|icons?)[-_]/i, '').replace(/^[smlx]{1,2}-/i, '').replace(/-[smlx]{1,2}$/i, '') + ' icon') + '</span></div>';   // the icon's name, inside its frame, said as an icon's: alone ("reset") it read as a button (the owner's, 6 December 2026)
       // The colour squares, stacked at the left, the icon in each: drawn by the page, in the brand's corner radius.
       var sq = 105, sqGap = (583 - 117 * 4) / 3, sqTop = 48 + (583 - (sq * 4 + sqGap * 3)) / 2, squares = (sw || []).slice(0, 4).map(function (o, k) {
         return '<div class="cc-bk-lens-sw" style="left:' + ((105 - sq / 2) / VW * 100) + '%;top:' + ((sqTop + k * (sq + sqGap)) / VH * 100) + '%;width:' + (sq / VW * 100) + '%;height:' + (sq / VH * 100) + '%;background:' + esc(o.bg) + ';color:' + esc(o.fg) + '"><svg viewBox="' + bx.join(' ') + '" fill="currentColor" aria-hidden="true">' + body + '</svg></div>';
@@ -334,8 +340,9 @@
           else if (t === 'line') { p.moveTo(g('x1'), g('y1')); p.lineTo(g('x2'), g('y2')); }
           else { var pts = (el.getAttribute('points') || '').trim().split(/[\s,]+/).map(Number); for (var i = 0; i + 1 < pts.length; i += 2) p[i ? 'lineTo' : 'moveTo'](pts[i], pts[i + 1]); if (t === 'polygon') p.closePath(); }
           ctx.setTransform(S, 0, 0, S, -vb[0] * S, -vb[1] * S);
-          var tf = el.getAttribute('transform');
-          if (tf) try { var m = new DOMMatrix(tf.replace(/(\d)\s+(?=[-\d.])/g, '$1,')); ctx.transform(m.a, m.b, m.c, m.d, m.e, m.f); } catch (e) { /* drawn without it */ }
+          // Moved by its own transform and by each group's around it, the outermost first.
+          var tfs = []; for (var up = el; up && up !== sym; up = up.parentNode) if (up.getAttribute('transform')) tfs.unshift(up.getAttribute('transform'));
+          tfs.forEach(function (tf) { try { var m = new DOMMatrix(tf.replace(/(\d)\s+(?=[-\d.])/g, '$1,')); ctx.transform(m.a, m.b, m.c, m.d, m.e, m.f); } catch (e) { /* drawn without it */ } });
           ctx.fillStyle = ctx.strokeStyle = '#000';
           if (stroke && stroke !== 'none') { ctx.lineWidth = sw; ctx.lineCap = attr('stroke-linecap') || 'butt'; ctx.lineJoin = attr('stroke-linejoin') || 'miter'; ctx.stroke(p); drawn++; }
           if (fill !== 'none' || !stroke || stroke === 'none') { ctx.fill(p, attr('fill-rule') === 'evenodd' ? 'evenodd' : 'nonzero'); drawn++; }
@@ -1148,7 +1155,7 @@
       var sizeCount = {}; mono.forEach(function (id) { var z = natOf(id); sizeCount[z] = (sizeCount[z] || 0) + 1; });
       var usual = Number(Object.keys(sizeCount).sort(function (a, b) { return sizeCount[b] - sizeCount[a]; })[0]), monoStd = mono.filter(function (id) { return natOf(id) === usual; });
       if (!monoStd.length) monoStd = mono;
-      var nameOf = function (id) { return String(id).replace(/^(ic|icon)[-_]/i, '').replace(/^[smlx]{1,2}-/i, '').replace(/-[smlx]{1,2}$/i, ''); };
+      var nameOf = function (id) { return String(id).replace(/^(ic|icons?)[-_]/i, '').replace(/^[smlx]{1,2}-/i, '').replace(/-[smlx]{1,2}$/i, ''); };
       var IT = [], addI = function (cls, attrs, inner) { IT.push('<div class="cc-bk-t ' + cls + '" ' + attrs + '>' + inner + '</div>'); };
       if (mono.length) {
         // One icon, magnified on its grid, with two lenses: where its line ends and where it turns, each drawn again
@@ -2022,7 +2029,7 @@
     var nameOf = function (st) { return st.scale || st.size.figma; };
     var rowsAt = function (bp) {
       return sorted.map(function (st, i) {
-        return '<tr class="cc-row-open" tabindex="0" data-ty-row="' + i + '"><td><strong>' + esc(nameOf(st)) + '</strong></td><td class="cc-ty-sample"><span style="' + esc(styleOf(st, bp)) + '">' + SAMPLE + '</span></td>'
+        return '<tr class="cc-row-open" tabindex="0" data-ty-row="' + i + '"><td><strong>' + esc(nameOf(st)) + '</strong></td><td class="cc-ty-sample"><div class="cc-ty-room"><span style="' + esc(styleOf(st, bp)) + '">' + SAMPLE + '</span></div></td>'
           + PARTS.map(function (p) { var o = st[p[1]]; return o ? '<td' + (p[1] === 'size' ? ' data-sort-value="' + px(o) + '"' : '') + '>' + spanOf(o) + '</td>' : '<td class="pg-dim">—</td>'; }).join('')
           + '<td class="cc-row-go">' + rowMark() + '</td></tr>';
       }).join('');

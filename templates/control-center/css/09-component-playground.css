@@ -352,6 +352,7 @@ td:has(+ .cc-a11y-on.cc-col-off) .cc-tip { display: none; }   /* what the criter
 .pg-controls > .pg-ctl > .cc-select > select, .pg-controls > .pg-ctl > .cc-input, .pg-controls > .pg-ctl > input { min-height: var(--pg-row-ctl); padding-block: 0; }   /* every control in a property's row one height (32px), the switch too */
 .pg-controls > .pg-ctl > .cc-input, .pg-controls > .pg-ctl > input { flex: 0 1 55%; min-width: 0; width: auto; }
 .pg-ctl-none { font-size: var(--cc-xs); color: var(--cc-muted); }
+.pg-preview-col > .pg-bare { position: absolute; inset: 50% var(--cc-space-xl) auto; max-width: 36ch; margin: 0 auto; transform: translateY(-50%); text-align: center; text-wrap: balance; pointer-events: none; }
 .pg-mix { margin: 0; padding: var(--cc-space-m) var(--cc-cell-x) 0; }
 .cc-dd-pic { flex: none; width: 16px; height: 16px; margin-right: var(--cc-space-s); vertical-align: middle; }   /* an icon beside its name in a list of icons */
 .cc-select-trigger > .cc-dd-pic { margin-right: 0; }   /* the one chosen: the control's own gap, its name right after it */
@@ -903,8 +904,9 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 @media (max-width: 720px) { .cc-bk-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cc-bk-t:is(.w3, .w4) { grid-column: 1 / -1; } }
 @media (prefers-reduced-motion: reduce) {  .cc-bk-tile, .cc-bk-wall > span { transition: none; } }
 @media (max-width: 720px) { .cc-bk-hero { grid-template-columns: 1fr; } }
-/* Every line in the kit is the brand's border thickness (twice it for an emphasis), at any scale of its drawing. */
-.cc-bk svg:not(.cc-bk-pie) :is(line, path, rect, circle) { vector-effect: non-scaling-stroke; stroke-width: var(--bk-line-w, 1px); }
+/* Every line in the kit is the brand's border thickness (twice it for an emphasis), at any scale of its drawing. The
+   system's own icons keep the line they are drawn with: thinned to a hairline, one made of lines vanished. */
+.cc-bk svg:not(.cc-bk-pie) :is(line, path, rect, circle):not(:where(.cc-bk-icon *, .cc-bk-lens-icon *, .cc-bk-lens-sw *)) { vector-effect: non-scaling-stroke; stroke-width: var(--bk-line-w, 1px); }
 .cc-bk svg:not(.cc-bk-pie) .is-strong { stroke-width: var(--bk-line-w, 1px); }   /* a highlight in the theme's own border width, its colour sets it apart */
 /* The Tokens page, as Figma's panel: collections and groups on the left, the table on the right; on a narrow window the
    panel above the table, its groups scrolling in their own box. */

@@ -503,11 +503,11 @@ test('what an example writes on a component inside it is read apart, by that com
 import figma from 'figma';
 const instance = figma.selectedInstance;
 const size = instance.getEnum('Size', { Large: 'lg', Small: 'sm' });
-const label = instance.getString('Top words');
+const label = instance.getString('Field words');
 const readonly = instance.getBoolean('Read-only');
-export default { example: figma.code\`<acme-date \${readonly ? 'readonly' : ''}><acme-date-field size="\${size}" top-words="\${label}"></acme-date-field></acme-date>\` };
+export default { example: figma.code\`<acme-date \${readonly ? 'readonly' : ''}><acme-date-field size="\${size}" field-words="\${label}"></acme-date-field></acme-date>\` };
 `, 'date.figma.ts');
-  assert.deepEqual(m.parts.map((p) => [p.figma, p.part, p.code, p.role]), [['Size', 'acme-date-field', 'size', 'value'], ['Top words', 'acme-date-field', 'topWords', 'value']]);
+  assert.deepEqual(m.parts.map((p) => [p.figma, p.part, p.code, p.role]), [['Size', 'acme-date-field', 'size', 'value'], ['Field words', 'acme-date-field', 'fieldWords', 'value']]);
   assert.deepEqual(m.parts[0].values, { Large: 'lg', Small: 'sm' });
   assert.deepEqual(m.props.filter((p) => p.code).map((p) => [p.figma, p.code]), [['Read-only', 'readonly']]);
 });
