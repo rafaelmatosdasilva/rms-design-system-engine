@@ -132,6 +132,7 @@ test('a preview never uses an instance that is hidden at rest', () => {
   assert.equal(hiddenAtRest('<div class="chip" hidden>x</div>', 'chip'), true);
   assert.equal(hiddenAtRest('<div class="chip" style="display:none;">x</div>', 'chip'), true);
   assert.equal(hiddenAtRest('<button class="chip">x</button>', 'chip', css), false);
+  assert.equal(hiddenAtRest('<button class="${this.classesFor( w-1/2 md:flex">x</button>', 'chip', css), false, 'a class read from code as written, whatever marks it holds');
 });
 
 test('a component switched to Light on a Dark page inherits the Light text colour, not the page\'s', () => {

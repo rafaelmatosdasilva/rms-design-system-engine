@@ -357,6 +357,48 @@
     (function walk(n) { Array.prototype.forEach.call(n.children || [], function (k) { out.push(k); if (k.shadowRoot) walk(k.shadowRoot); if (k.tagName === 'TEMPLATE' && k.hasAttribute('shadowrootmode')) walk(k.content); walk(k); }); })({ children: [root] });
     return out;
   }
+  // A copy of a drawing with everything it draws: cloneNode leaves each shadow root behind, and with it all that a
+  // component drawing in one shows. Each root is copied too, its own stylesheets with it.
+  function deepCopy(el) {
+    var copy = el.cloneNode(true);
+    (function pair(a, b) {
+      if (a.shadowRoot && !b.shadowRoot) try {
+        var sr = b.attachShadow({ mode: 'open' });
+        Array.prototype.forEach.call(a.shadowRoot.childNodes, function (n) { sr.appendChild(n.cloneNode(true)); });
+        if (a.shadowRoot.adoptedStyleSheets && a.shadowRoot.adoptedStyleSheets.length) sr.adoptedStyleSheets = a.shadowRoot.adoptedStyleSheets;
+        Array.prototype.forEach.call(a.shadowRoot.children, function (n, i) { pair(n, sr.children[i]); });
+      } catch (e) { /* the element takes no shadow root */ }
+      Array.prototype.forEach.call(a.children, function (n, i) { if (b.children[i]) pair(n, b.children[i]); });
+    })(el, copy);
+    return copy;
+  }
+  // The elements drawn inside one, as the screen has them: a shadow root's in place of the tag's own, and each slot
+  // giving way to what is put in it. drawnUp is the way back, and drawnHolds asks whether one is drawn inside another.
+  function drawnKids(n) {
+    var out = [];
+    Array.prototype.forEach.call((n.shadowRoot || n).children, function add(k) {
+      if (/^(STYLE|SCRIPT|TEMPLATE|LINK)$/.test(k.tagName)) return;
+      if (k.tagName !== 'SLOT') { out.push(k); return; }
+      var put = k.assignedElements ? k.assignedElements() : []; Array.prototype.forEach.call(put.length ? put : k.children, add);
+    });
+    return out;
+  }
+  function drawnUp(n) { var p = n.assignedSlot || n.parentNode; while (p && (p.tagName === 'SLOT' || p.nodeType === 11)) p = p.nodeType === 11 ? p.host : p.assignedSlot || p.parentNode; return p || null; }
+  function drawnHolds(a, b) { while (b && b !== a) b = drawnUp(b); return !!b; }
+  // Those with a box of their own: one laid out as its contents (display: contents) gives way to them.
+  function drawnParts(n) { return drawnKids(n).reduce(function (l, k) { return l.concat(getComputedStyle(k).display === 'contents' ? drawnParts(k) : [k]); }, []); }
+  // Where a drawing is: its box, or round all it draws when it has none of its own.
+  function drawnBox(n) {
+    var r = n.getBoundingClientRect(); if (r.width || r.height || getComputedStyle(n).display !== 'contents') return r;
+    var bs = drawnParts(n).map(drawnBox).filter(function (b) { return b.width || b.height; }); if (!bs.length) return r;
+    var at = function (f, k) { return Math[f].apply(null, bs.map(function (b) { return b[k]; })); }, l = at('min', 'left'), t = at('min', 'top');
+    return new DOMRect(l, t, at('max', 'right') - l, at('max', 'bottom') - t);
+  }
+  // The words one shows, those in its shadow root and its slots too.
+  function shownWords(n) {
+    if (n.nodeType === 3) return n.nodeValue; if (n.nodeType === 1 && /^(STYLE|SCRIPT|TEMPLATE)$/.test(n.tagName)) return '';
+    var put = n.tagName === 'SLOT' && n.assignedNodes ? n.assignedNodes() : []; return Array.prototype.map.call(put.length ? put : (n.shadowRoot || n).childNodes, shownWords).join('');
+  }
   function deepHolds(root, k) { while (k && k !== root) k = k.parentNode || k.host; return !!k; }
   // Words that are a name or a hint and never text on the screen (aria-label, placeholder): the attributes that hold them.
   var SAID_ATTRS = ['aria-label', 'placeholder', 'title', 'alt'];

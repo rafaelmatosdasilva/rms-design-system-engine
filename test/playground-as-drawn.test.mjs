@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { findChrome, launchChrome, connectCDP, openPage } from '../lib/cdp.mjs';
 import { AT_THE_TOP, codeCases } from '../lib/component-harness.mjs';
 import { parseConnectFile } from '../lib/code-connect-map.mjs';
-import { READERS, compareExpression } from '../lib/playground-drawn.mjs';
+import { READERS, compareExpression, drawnExpression } from '../lib/playground-drawn.mjs';
 import { propMapOf } from '../lib/component-api.mjs';
 import { FAULTS_EXPRESSION } from '../lib/render-faults.mjs';
 import { templateText } from '../lib/control-center-template.mjs';
@@ -134,6 +134,22 @@ test('one drawing read while its document was on its way is no difference, and a
     window.__ccPlayCodes = { shelf: { rest: '<Shelf />', loading: '<Shelf loading />' } };
     return ${compareExpression('shelf', [['rest', '<div><i class="loader-wrapper"></i></div>'], ['loading', '<div><i class="loader-wrapper"></i></div>']])}.map((f) => f.control); })()`);
   assert.deepEqual(faults, ['loading']);
+});
+
+test('one style written two ways, and the room Inspect gives its copy, are no difference', chrome, async () => {
+  const got = await inPage(`(() => {${READERS}
+    const one = (a, b, o) => words(parsed(a), o).join('') === words(parsed(b), o).join('');
+    return [one('<p><i style="--shelf-length: 13">x</i></p>', '<p><i style="--shelf-length: 13;">x</i></p>'), one('<p><i style="--shelf-length: 13">x</i></p>', '<p><i style="--shelf-length: 14">x</i></p>'),
+      one('<p>x</p>', '<p style="max-width: none; box-sizing: border-box;">x</p>', { placed: true }), one('<p>x</p>', '<p style="max-width: none;">x</p>')]; })()`);
+  assert.deepEqual(got, [true, false, true, false]);
+});
+
+test('a code that leaves a web component’s content to its writer is drawn holding what the preview holds', chrome, async () => {
+  const codes = await inPage(`(() => {
+    const host = (inside, shadow) => { const e = document.createElement('acme-shelf'); if (shadow) e.attachShadow({ mode: 'open' }).innerHTML = '<slot></slot>'; e.innerHTML = inside; return e; };
+    const holding = ${/const holding = (\(now\) => \{.*\});\n/.exec(drawnExpression('x'))[1]};
+    return [holding({ el: host('<b slot="end">Now</b>Tools', true), code: '<acme-shelf wide>…</acme-shelf>' }), holding({ el: host('Tools', true), code: '<acme-shelf>Mine</acme-shelf>' }), holding({ el: host('Tools', false), code: '<acme-shelf>…</acme-shelf>' }), holding({ el: host('', true), code: '<acme-shelf>…</acme-shelf>' })]; })()`);
+  assert.deepEqual(codes, ['<acme-shelf wide><b slot="end">Now</b>Tools</acme-shelf>', '<acme-shelf>Mine</acme-shelf>', '<acme-shelf>…</acme-shelf>', '<acme-shelf>…</acme-shelf>']);
 });
 
 test('where an element told to find its own side opened, and where a layer landed on its page, are no difference', chrome, async () => {

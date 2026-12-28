@@ -129,7 +129,7 @@
     return '<div class="cc-thumb-spline"><svg viewBox="0 0 200 120" aria-hidden="true"><path class="cc-thumb-spline-axis" d="M12 12V108H188"/><path class="cc-thumb-spline-curve" d="' + d + '"/></svg><span class="cc-thumb-spline-dot" style="offset-path: path(\'' + d + '\')"></span></div>';
   }
   if (MOT && (MOT.overview || []).length) card(fGrid, 'motion', 'Foundations', 'motion', motTimings ? motTimings + (motTimings === 1 ? ' timing' : ' timings') + ' the components move with.' : motN + ' duration and easing tokens.', motionThumb());
-  if ((DATA.icons || []).length) card(fGrid, 'iconography', 'Foundations', 'iconography', DATA.icons.length + ' icons from the system\'s sheet.', DATA.icons.slice(0, 5).map(function (id) { return '<svg width="24" height="24" aria-hidden="true"><use href="#' + esc(id) + '"/></svg>'; }).join(''));
+  if ((DATA.icons || []).length) card(fGrid, 'iconography', 'Foundations', 'iconography', DATA.icons.length + ' icons from the system\'s sheet.', DATA.icons.slice(0, 5).map(function (id) { return '<svg width="24" height="24" fill="currentColor" aria-hidden="true"><use href="#' + esc(id) + '"/></svg>'; }).join(''));
   var cGrid = SHOWN.length ? group('Components', GROUPS.components || 'Each one drawn from the code itself, with what Figma and the code agree on. Open one to try it, read how to use it and see where it is used.', SHOWN.length) : null;
   if (cGrid) cGrid.classList.add('cc-cgrid');   // the component grid, as a token's Edit value shows components
   // Its Figma description, else its note, else the props it offers.
