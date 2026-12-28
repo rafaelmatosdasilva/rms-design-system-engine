@@ -201,3 +201,17 @@ test('Inspect over a story says when its marks sit elsewhere, and when Layers le
   assert.match(drawnLine({ ...f, off: 0 }), /lists 1 of the 4 parts/);
   for (const off of [0, 64]) assert.doesNotMatch(drawnLine({ ...f, off }), /undefined|;/);
 });
+
+test('a part laid over a story\'s page is given a screen as tall as what it holds, and a closed web component shows nothing', chrome, async () => {
+  const src = between('  function deepAll(root) {', '  // A copy of a drawing with everything') + between('  function drawnKids(n) {', '  // Where a drawing is: its box') + between('    function overScreen(d) {', '    // Sized to its page') + between('    function drawsNothing(root) {', '    function sayBare(again)');
+  const got = await inPage(`(() => {
+    ${src}
+    document.body.innerHTML = '<div id="storybook-root"></div>';
+    const at = (css, inner) => { const h = document.createElement('acme-panel'); h.attachShadow({ mode: 'open' }).innerHTML = '<div style="' + css + '">' + inner + '</div>'; document.getElementById('storybook-root').replaceChildren(h); return [overScreen(document), drawsNothing(h)]; };
+    return [at('position:fixed;inset:0', '<p>Words</p>'), at('position:fixed;inset:0;overflow:auto', '<div style="height:3000px">Long</div>'), at('position:fixed;inset:0;visibility:hidden', '<p>Words</p>'), at('height:40px', 'In the page')];
+  })()`);
+  assert.ok(got[0][0] >= 480 && !got[0][1]);
+  assert.ok(got[1][0] >= 3000, 'as tall as what it holds');
+  assert.deepEqual(got[2], [0, true], 'closed: no screen, and said');
+  assert.deepEqual(got[3], [0, false]);
+});

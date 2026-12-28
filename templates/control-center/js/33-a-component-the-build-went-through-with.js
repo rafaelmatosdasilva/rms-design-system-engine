@@ -800,11 +800,21 @@ var pgSelN = 0;
       // Seen only once its story is drawn and sized: Storybook's own loading screen never shows in the stage, and the
       // stage takes its height once, never the loading screen's and then the story's.
       storyReady = true;
-      P.channel.on('storyRendered', function () { storySize(); if (inspecting) requestAnimationFrame(drawAnatomy); });
+      P.channel.on('storyRendered', function () { storySize(); setTimeout(function () { storySize(); sayBare(); }, 400); if (inspecting) requestAnimationFrame(drawAnatomy); });
       try { new storyIfr.contentWindow.ResizeObserver(function () { storySize(); }).observe(d.body); } catch (e) { /* sized on each render */ }
       storySent = null; storySync(); storySize();
       var shown = function (n) { storySize(); if (n) { requestAnimationFrame(function () { shown(n - 1); }); return; } storyIfr.classList.add('is-drawn'); };
       setTimeout(function () { shown(2); }, 60);
+    }
+    // How tall a screen the parts laid over it need: none when the story has no such part showing.
+    function overScreen(d) {
+      var r = d.querySelector('#storybook-root') || d.querySelector('#root'), need = 0;
+      if (r) deepAll(r).forEach(function (n) {
+        if (d.defaultView.getComputedStyle(n).position !== 'fixed' || (n.checkVisibility && !n.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }))) return;
+        var b = n.getBoundingClientRect(); if (b.width <= 2 || b.height <= 2) return;
+        need = Math.max(need, 480, n.scrollHeight);
+      });
+      return need;
     }
     // Sized to its page, never by a pixel back and forth, and never growing for ever: a component as tall as its window
     // (100vh) grows its page with its frame, so it stops at six steps up in a row.
@@ -820,6 +830,9 @@ var pgSelN = 0;
       if (!storyReady || !d || !d.body) return;   // the loading screen is never measured
       // Its body's own height: the page's scroll height is never less than the frame, so it could grow but never shrink.
       var h = Math.ceil(d.body.getBoundingClientRect().height);
+      // One laid over the screen (a modal, a drawer) adds nothing to its page's height and takes the frame's for its own:
+      // it is given a screen to lie over, as tall as what it holds.
+      var over = overScreen(d); if (over) h = Math.max(h, over);
       // A frame on a page not shown (another component's, or an area not open) has nothing laid out: sized once it shows.
       if (!h || !storyIfr.offsetParent || Math.abs(h - storyH) <= 1) return;
       storyGrew = h > storyH ? storyGrew + 1 : 0;
@@ -2697,16 +2710,18 @@ var pgSelN = 0;
     // an empty stage is not taken for a drawing that failed. Read once it is laid out.
     var bareEl = null, bareAgain = 0;
     function drawsNothing(root) {
-      return ![root].concat(Array.prototype.slice.call(root.querySelectorAll('*'))).some(function (n) {
+      return ![root].concat(deepAll(root)).some(function (n) {
         if (n.tagName === 'STYLE' || n.checkVisibility && !n.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
         var r = n.getBoundingClientRect(); if (r.width <= 2 || r.height <= 2) return false;
-        for (var up = n.parentElement; up && root.contains(up); up = up.parentElement) { var b = up.getBoundingClientRect(); if ((b.width <= 2 || b.height <= 2) && /hidden|clip/.test(getComputedStyle(up).overflow)) return false; }
+        for (var up = drawnUp(n); up && drawnHolds(root, up); up = drawnUp(up)) { var b = up.getBoundingClientRect(); if ((b.width <= 2 || b.height <= 2) && /hidden|clip/.test(getComputedStyle(up).overflow)) return false; }
         return true;
       });
     }
     function sayBare(again) {
       if (drawingVariants || probing || checking || !cur || !controlsEl || !preview.getClientRects().length) return;
-      var on = cur.isConnected && !cur.shadowRoot && drawsNothing(cur);
+      var shown = STORY && !FAR ? storyRoot() : cur;   // a story is seen in its own frame, never in the copy under it
+      if (!shown) return;
+      var on = shown.isConnected && drawsNothing(shown);
       // Read while the page was still coming in, everything is unseen for a moment: asked again before it stands.
       if (again !== true) bareAgain = 0;
       if (on && bareAgain++ < 4) setTimeout(function () { sayBare(true); }, 250);
@@ -3123,8 +3138,9 @@ var pgSelN = 0;
         if (!inspectBtn || !anatBox) return null;
         var was = inspecting; if (!was) inspectBtn.click(); drawAnatomy();
         if (STORY) {
+          // An icon is one part, whatever it is drawn with.
           var on = anatOn(), base = on && layerRoot(on), mk = base && anatBox.querySelector('.pg-anat-root'), at = null;
-          if (mk) { drawLayers(); var f = storyIfr.getBoundingClientRect(), e = base.getBoundingClientRect(), m = mk.getBoundingClientRect(); at = { off: Math.round(Math.max(Math.abs(m.left - f.left - e.left), Math.abs(m.top - f.top - e.top))), layers: layersBox ? layersBox.querySelectorAll('[data-layer]').length : 0, parts: 1 + (base.localName === 'svg' ? 0 : drawnParts(base).filter(seenLayer).length) };   // an icon is one part, whatever it is drawn with }
+          if (mk) { drawLayers(); var f = storyIfr.getBoundingClientRect(), e = base.getBoundingClientRect(), m = mk.getBoundingClientRect(); at = { off: Math.round(Math.max(Math.abs(m.left - f.left - e.left), Math.abs(m.top - f.top - e.top))), layers: layersBox ? layersBox.querySelectorAll('[data-layer]').length : 0, parts: 1 + (base.localName === 'svg' ? 0 : drawnParts(base).filter(seenLayer).length) }; }
           if (!was) inspectBtn.click();
           return at;
         }
