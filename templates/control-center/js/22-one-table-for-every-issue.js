@@ -330,7 +330,7 @@
       Array.prototype.forEach.call(det.querySelectorAll('.cc-panel-body .pg-inspect'), function (c) { var h = c.querySelector(':scope > .pg-inspect-head'); if (h && h.offsetHeight) c.style.setProperty('--pg-card-head-h', stuckH(h) + 'px'); });
     };
     heads(); setTimeout(heads, 300);
-    if (typeof ResizeObserver !== 'undefined' && ph && !ph._sized) { ph._sized = true; new ResizeObserver(heads).observe(ph); }
+    if (typeof ResizeObserver !== 'undefined' && ph && !ph._sized) { ph._sized = true; new ResizeObserver(heads).observe(ph, { box: 'border-box' }); }   // its whole box: a head that steps down by its padding alone changed nothing the default box sees, and what sticks under it was left low, a strip of what scrolls showing between them
   }
   function panelShow(m, from) {
     m._from = from || null; m.hidden = false; m._open = true; panelLock();

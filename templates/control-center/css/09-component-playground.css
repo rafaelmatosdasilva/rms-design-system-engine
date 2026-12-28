@@ -20,9 +20,11 @@ a.pg-usage-name { color: var(--cc-text); }
 .pg-areas-scroll { position: relative; flex: 1 1 auto; min-width: 0; padding: var(--cc-focus-room); margin: calc(-1 * var(--cc-focus-room)); overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: none; }
 .pg-areas-scroll::-webkit-scrollbar { display: none; }   /* no bar, as the chips have none: the row fades where more of it is (below) */
 /* A row that scrolls sideways fades, on any screen, where more of it is (cc-more-start / cc-more-end, 35-every-table-sorts.js). */
-:is(.pg-areas-scroll, .cc-chips, .pg-par-filter, .cc-swipe).cc-more-end { mask-image: linear-gradient(to right, var(--cc-text) calc(100% - 2.5rem), transparent); }
-:is(.pg-areas-scroll, .cc-chips, .pg-par-filter, .cc-swipe).cc-more-start { mask-image: linear-gradient(to right, transparent, var(--cc-text) 2.5rem); }
-:is(.pg-areas-scroll, .cc-chips, .pg-par-filter, .cc-swipe).cc-more-start.cc-more-end { mask-image: linear-gradient(to right, transparent, var(--cc-text) 2.5rem, var(--cc-text) calc(100% - 2.5rem), transparent); }
+.cc-more-start, .cc-more-end { --cc-edge-from: 1.5rem; --cc-edge-to: 4rem; --cc-edge-a: 0rem; --cc-edge-b: 0rem; --cc-edge-c: 0rem; --cc-edge-d: 0rem; --cc-edge-fade: linear-gradient(to right, transparent var(--cc-edge-a), var(--cc-text) var(--cc-edge-b), var(--cc-text) calc(100% - var(--cc-edge-c)), transparent calc(100% - var(--cc-edge-d))); }
+.cc-swipe:is(.cc-more-start, .cc-more-end) { --cc-edge-from: 0rem; --cc-edge-to: 2.5rem; }   /* cards have their dots, no arrow to leave room for */
+.cc-more-start { --cc-edge-a: var(--cc-edge-from); --cc-edge-b: var(--cc-edge-to); }
+.cc-more-end { --cc-edge-c: var(--cc-edge-to); --cc-edge-d: var(--cc-edge-from); }
+:is(.pg-areas-scroll, .cc-chips, .pg-par-filter, .cc-swipe):is(.cc-more-start, .cc-more-end) { mask-image: var(--cc-edge-fade); }
 .pg-areas-scroll > * { width: max-content; max-width: none; flex-wrap: nowrap; }
 .cc-tabs { min-width: 100%; }   /* the row of tabs across the whole width, longer when they scroll */
 /* Every bar that stays at the top as a page scrolls (a component's areas, a page's title, a foundation's size switch)
@@ -276,6 +278,9 @@ html.cc-panel-open { padding-right: var(--cc-gutter, 0px); }   /* at every width
 /* The Accessibility page's table: the criterion takes the room, who acts and the status keep theirs, so neither runs into the next. */
 .cc-a11y-table { table-layout: fixed; } 
 .cc-a11y-table td.cc-todo-whocell { white-space: normal; }
+.cc-a11y-under { display: none; }
+td:has(+ .cc-a11y-on.cc-col-off) > .cc-a11y-under { display: block; margin-top: var(--cc-space-s); }
+td:has(+ .cc-a11y-on.cc-col-off) .cc-tip { display: none; }   /* what the criterion means is in the row's panel */
 /* The few short things a person does to check a criterion, numbered, and the command that records it. */
 .pg-a11y-steps { margin: var(--cc-space-xs) 0 0; padding-left: var(--cc-space-l); }
 .pg-a11y-steps li { margin: 0 0 var(--cc-space-xxs); }
@@ -292,7 +297,7 @@ html.cc-panel-open { padding-right: var(--cc-gutter, 0px); }   /* at every width
 .cc-issues td { overflow-wrap: break-word; }
 .cc-issues .cc-todo-area { white-space: normal; }
 .cc-issues .pg-at-date { display: block; color: var(--cc-muted); font-size: var(--cc-s); font-variant-numeric: tabular-nums; }   /* its own column: when it was last updated */   /* when it was last updated, under its status */
-.cc-todo-head > :last-child { margin-bottom: 0; }   /* the filter, then the counts under it */
+.cc-todo-head > :is(:last-child, :has(+ .cc-edge-more)) { margin-bottom: 0; }   /* the filter, then the counts under it */
 
 .pg-header { display: contents; }   /* its lines are the page's own, so its title row can stick for the whole page */
 .pg-header > * { margin-top: 0; margin-bottom: 0; }
@@ -805,6 +810,7 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-main table.cc-bk-dp-spec:not(#cc-none) > tbody > tr > td { padding: 0 var(--cc-space-m) var(--cc-space-xxs) 0; line-height: var(--cc-lh); height: auto; }   /* a legend, line under line: the tables' row padding is not its own */
 .cc-bk-dp-spec td:first-child, .cc-bk-dp-spec td:last-child, .cc-bk-dp-spec .cc-bk-dp-v { color: color-mix(in srgb, var(--t-fg) 55%, transparent); }
 .cc-bk-dp-spec .cc-bk-dp-v { white-space: nowrap; } .cc-bk-dp-spec b { color: var(--t-fg); } .cc-bk-dp-spec td span { opacity: .75; }
+@media (max-width: 720px) { .cc-bk-dp-spec td:last-child { overflow-wrap: anywhere; } }   /* a token's name breaks before it leaves a phone's screen */
 .cc-bk-dp-sw { display: inline-block; width: var(--cc-space-s); height: var(--cc-space-s); border-radius: var(--cc-space-xxs); margin-right: var(--cc-space-xs); vertical-align: -1px; box-shadow: inset 0 0 0 var(--bk-line-w, 1px) var(--cc-line-colour); }
 .cc-bk-dp-iso[data-state="flat"] { --dp-ex: 0; }   /* four spreads, the layers a third further apart each: flat on the page to exploded */
 .cc-bk-dp-iso[data-state="close"] { --dp-ex: .53; }
@@ -963,6 +969,11 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-usage-strip > .cc-health-label { margin: 0; }
 .cc-usage-plot { height: calc(var(--cc-row-h) + var(--cc-space-xl) + var(--cc-space-xs)); min-width: 0; }
 :is(.cc-usage-plot, .cc-usage-dates) > svg { display: block; overflow: visible; }
+/* A finger drags the day sideways, up and down still scrolls the page, and nothing is selected on the way */
+.cc-usage-strips { touch-action: pan-y; } @media (any-pointer: coarse) { .cc-usage-strips { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } }
+/* While it is dragged the bubble stands beside the line, the points under it in sight; its button is back once the finger lifts */
+.is-scrub > .cc-usage-hold .cc-usage-go.cc-usage-go:not(#cc-none), :is(.is-scrub > .cc-usage-hold, .cc-usage-hold.is-edge) > .cc-usage-peek::after { display: none; }
+.is-scrub > .cc-usage-hold.is-after .cc-usage-face { left: 0; padding-inline: var(--cc-space-l); }
 .cc-usage-axis { position: sticky; z-index: 2; height: calc(var(--cc-space-xxl) + var(--cc-space-xs)); box-sizing: border-box; padding-top: var(--cc-space-s); background: var(--cc-bg); }
 .cc-usage-dates { position: relative; }
 .cc-usage-tick { fill: var(--cc-muted); font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-variant-numeric: tabular-nums; } .cc-usage-tick.is-under { opacity: 0; }
@@ -1036,6 +1047,8 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-usage-fromto { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-xs) var(--cc-space-s); overflow-wrap: anywhere; }
 .cc-panel-body .cc-usage-table:not(#cc-none) :is(th, td):first-child { padding-left: 0; }   /* in the panel, its first and last columns start and end where the panel's words do */
 .cc-panel-body .cc-usage-table:not(#cc-none) :is(th, td):last-child { padding-right: 0; }
+/* A column of counts, in any table: right, digits of one width, its heading ending where they do */
+.cc-usage-table:not(#cc-none) :is(th, td).cc-num { text-align: right; font-variant-numeric: tabular-nums; }
 .cc-usage-props { display: flex; flex-wrap: wrap; gap: var(--cc-space-xs); }
 .cc-usage-most:not(#cc-none) th.cc-row-go { width: calc(var(--cc-icon-btn) + var(--cc-space-l)); }
 .cc-usage-most:not(#cc-none) .cc-usage-n { text-align: right; font-variant-numeric: tabular-nums; padding-right: var(--cc-space-xl); }
@@ -1064,7 +1077,7 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-cal-day { text-align: center; font-size: var(--cc-s); padding-block: var(--cc-space-s); border-radius: var(--cc-radius-s); cursor: pointer; font-variant-numeric: tabular-nums; outline: none; }
 .cc-cal-day:hover, .cc-cal-day:focus-visible { background: var(--cc-hover-fill); }
 .cc-cal-day:focus-visible { box-shadow: inset 0 0 0 2px var(--cc-accent); }
-.cc-cal-day.is-in { background: var(--cc-hover-fill); border-radius: 0; }
+.cc-cal-day.is-in { background: var(--cc-a2); border-radius: 0; }
 .cc-cal-day[aria-selected="true"] { background: var(--cc-text); color: var(--cc-bg); }
 .cc-cal-day.is-today:not([aria-selected="true"]) { font-weight: var(--cc-heading-weight); }
 .cc-cal-day[aria-disabled="true"] { color: color-mix(in srgb, var(--cc-muted) 50%, transparent); cursor: default; background: none; }
@@ -1072,7 +1085,7 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-cal-foot > .cc-usage-say { margin-right: auto; }
 /* On a narrow screen the two months sit one under the other, scrolled inside the picker; on a phone the ranges go over them. */
 @media (max-width: 820px) {
-  .cc-usage-range-dd > .cc-select-list.cc-usage-range:not([hidden]) { max-height: 70vh; overflow-y: auto; }
+  .cc-usage-range-dd > .cc-select-list.cc-usage-range:not([hidden]) { max-height: 70vh; max-height: 70dvh; overflow-y: auto; }
   .cc-cal-months { flex-direction: column; flex-wrap: nowrap; }
   .cc-cal-foot { position: sticky; bottom: 0; z-index: 1; background: var(--cc-surface); }
 }
@@ -1417,7 +1430,8 @@ tr.cc-row-open:focus-visible { outline: 2px solid var(--cc-accent); outline-offs
   .cc-layout { flex-direction: column; }
   #cc-menu { display: inline-flex; align-items: center; justify-content: center; order: -1; flex: none; width: var(--cc-control-h); height: var(--cc-control-h); min-width: 0; min-height: 0; padding: 0; gap: 0; }   /* the menu's three lines, first in the page's top bar: a square as tall as the search */
   #cc-menu > svg, #cc-menu .cc-menu-mark { width: var(--cc-mark-l, 1.25rem); height: var(--cc-mark-l, 1.25rem); }
-  .cc-sidebar { position: fixed; top: 0; left: 0; bottom: 0; z-index: 40; width: min(320px, 85vw); height: 100vh; transform: translateX(-100%); transition: transform var(--cc-overlay-out), visibility 0s linear 0.2s; visibility: hidden; }   /* hidden only once it has slid out, so it leaves as it came */
+  .cc-sidebar { position: fixed; top: 0; left: 0; bottom: 0; z-index: 40; width: min(320px, 85vw); height: 100vh; height: 100dvh; transform: translateX(-100%); transition: transform var(--cc-overlay-out), visibility 0s linear 0.2s; visibility: hidden; }   /* hidden only once it has slid out, so it leaves as it came */
+  .cc-sidebar .cc-rail:not(#cc-none) { overflow: hidden auto; padding-bottom: calc(var(--cc-space-m) + env(safe-area-inset-bottom, 0px)); scrollbar-width: none; }   /* as tall as what shows (100dvh): a phone's 100vh runs under its address bar, and Mode at the foot was never seen. On its side, the rail scrolls */
   body.cc-nav-open .cc-sidebar { transform: none; visibility: visible; transition: transform var(--cc-overlay-in), visibility 0s; }
   .cc-nav-close { align-items: center; justify-content: center; position: absolute; top: var(--cc-space-m); right: var(--cc-space-m); width: var(--cc-control-h); height: var(--cc-control-h); min-width: 0; min-height: 0; padding: 0; gap: 0; }   /* a square with a cross, as small as the menu's own button */
   .cc-nav-close .cc-menu-mark { width: var(--cc-mark-l, 1.25rem); height: var(--cc-mark-l, 1.25rem); }
@@ -1434,6 +1448,7 @@ tr.cc-row-open:focus-visible { outline: 2px solid var(--cc-accent); outline-offs
   #cc-search .cc-input, #cc-search input { width: 100%; min-width: 0; }
   #mode-controls { order: 2; }
 }
+:root { --cc-row-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8h10M9 4l4 4-4 4'/%3E%3C/svg%3E"); }   /* USERS_ARROW (00-start.js) */
 /* A table its box is too narrow for, on any screen (a laptop's, beside the menu, too) (cc-fit, 35-every-table-sorts.js): as wide as its box, never a width set for a
    wide window; the columns it dropped gone (in the row's panel), its rows still rows, each opening in full. */
 table.cc-fit { table-layout: auto !important; min-width: 0 !important; width: 100% !important; }
@@ -1448,14 +1463,15 @@ table.cc-fit > tbody > tr > td { white-space: normal; overflow-wrap: break-word;
 
 table.cc-fit-tight .cc-fit-title { min-width: 0; }
 table.cc-fit-tight > tbody > tr > td, table.cc-fit-tight > thead th, table.cc-fit-tight > tbody > tr > .cc-fit-title * { overflow-wrap: anywhere; white-space: normal; }   /* a status's line under its word wraps rather than widen the table */
-table.cc-fit-tight .pg-par-status { white-space: normal; align-items: baseline; } table.cc-fit-tight .pg-par-status > .pg-par-sign { position: relative; top: -1px; }   /* a status's words wrap under each other in a table even its kept columns do not fit ("Needs a decision" at 320px beside a scroll bar), its dot beside the first line */
+table.cc-fit-tight .pg-par-status { white-space: normal; align-items: flex-start; } table.cc-fit-tight .pg-par-status > .pg-par-sign { font-size: inherit; margin-top: calc((1lh - var(--cc-dot)) / 2); }   /* a status's words wrap under each other in a table even its kept columns do not fit ("Needs a decision" at 320px beside a scroll bar), its dot beside the first line */
 table.cc-fit .cc-col-off { display: none !important; }
 table.cc-fit-cut > tbody > tr { cursor: pointer; }
 /* The last column shown ends the row as the table's own last one does: its corner rounded, the card's padding after
    it, and, in a table with no arrow column of its own, the arrow saying the row opens, always the row's last item. */
 table.cc-fit :is(th, td).cc-fit-last { padding-right: var(--cc-cell-x); }
-table.cc-fit-cut:is(:not(.cc-fit-has-go), .cc-fit-go-off) > tbody > tr > td.cc-fit-last { position: relative; padding-right: calc(var(--cc-cell-x) + var(--cc-space-l)); }
-table.cc-fit-cut:is(:not(.cc-fit-has-go), .cc-fit-go-off) > tbody > tr > td.cc-fit-last::after { content: "\203A"; position: absolute; right: var(--cc-cell-x); top: 50%; transform: translateY(-50%); color: var(--cc-muted); font-weight: var(--cc-text-weight); }
+table.cc-fit-cut:is(:not(.cc-fit-has-go), .cc-fit-go-off) > tbody > tr > td.cc-fit-last:not(#cc-none):not(#cc-none-2) { position: relative; }
+table.cc-fit-cut:is(:not(.cc-fit-has-go), .cc-fit-go-off) > :is(thead, tbody) > tr > :is(th, td).cc-fit-last:not(#cc-none):not(#cc-none-2) { padding-right: calc(var(--cc-cell-x) + var(--cc-mark) + var(--cc-space-s)); }   /* its heading too, so a column of numbers and its heading end on one line (the owner's, 28 December 2026) */
+table.cc-fit-cut:is(:not(.cc-fit-has-go), .cc-fit-go-off) > tbody > tr > td.cc-fit-last::after { content: ""; position: absolute; right: var(--cc-cell-x); top: 50%; transform: translateY(-50%); width: var(--cc-mark); height: var(--cc-mark); background: var(--cc-muted); -webkit-mask: var(--cc-row-arrow) center / contain no-repeat; mask: var(--cc-row-arrow) center / contain no-repeat; }   /* the arrow every row that opens ends with (rowMark, 03-a-tip.js), drawn, never a character of its own */
 table.cc-fit-cut > tbody > tr:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: -2px; }
 @media (max-width: 720px) {
   .pg-inspect.cc-token-card .cc-token-sample { width: calc(var(--cc-space-xxl) * 2); }   /* a narrower sample column on a phone */
@@ -1471,7 +1487,7 @@ table.cc-fit-cut > tbody > tr:focus-visible { outline: 2px solid var(--cc-accent
   /* On a phone the stage gives the component room of its own below the mode switches, never squeezed under them. */
   .pg-preview-card, :root.cc-panel-sized .pg-preview-card { grid-template-columns: minmax(0, 1fr); } .pg-preview-card > .pg-preview-col { border-right: 0; border-bottom: var(--cc-line); } .pg-panel { min-width: 0; } .pg-panel-grip { display: none; }
   .pg-ctl { min-width: 0; } .pg-ctl > :not(.pg-ctl-label) { max-width: 100%; overflow-x: auto; }   /* a control with many options scrolls sideways on a narrow screen */
-  .pg-ctl > :not(.pg-ctl-label):not(input, textarea, select) { box-sizing: content-box; max-width: 100%; padding: var(--cc-focus-room); margin: calc(-1 * var(--cc-focus-room)); }   /* with room for the focus ring of what it holds, which the scroll would cut; a field draws its own ring outside itself and keeps its padding */
+  .pg-ctl > :not(.pg-ctl-label):not(input, textarea, select, .pg-switch) { box-sizing: content-box; max-width: 100%; padding: var(--cc-focus-room); margin: calc(-1 * var(--cc-focus-room)); }   /* with room for the focus ring of what it holds, which the scroll would cut; a field draws its own ring outside itself and keeps its padding */
   .pg-updated > div { grid-template-columns: 1fr; gap: 0; }   /* the documentation in one column: each name above its text */
   .pg-examples { grid-template-columns: 1fr; }   /* Parity and Do and Don't in one column on a phone */
 }
