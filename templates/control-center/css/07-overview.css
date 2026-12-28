@@ -190,6 +190,7 @@ html:has(.cc-showroom-full) { overflow: hidden; }   /* the page under it never s
 :where(.cc-thumb, .cc-row-thumb) > li.cc-thumb-live { list-style: none; }   /* an item alone: its list, not here, is what says it has no bullet */
 .cc-thumb-none { font-size: var(--cc-s); color: var(--cc-text-2); text-align: center; padding: 0 var(--cc-space-l); }
 .cc-row-thumb > .cc-thumb-none { display: none; }
+.cc-prod-thumb:has(> .cc-thumb-none) { display: grid; place-content: center; }
 .cc-thumb-live { transform-origin: center; flex-shrink: 0; align-self: center; margin: 0; }   /* centred in its card, whatever its own rule says of where it sits in a row */
 #cc-search { margin-left: auto; width: 280px; flex: none; }   /* at the bar's right end */
 :is(#cc-search, .cc-search-field) > input { font: inherit; width: 100%; }
