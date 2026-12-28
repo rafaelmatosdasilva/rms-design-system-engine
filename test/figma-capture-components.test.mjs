@@ -502,8 +502,8 @@ test('components: kept by component id, so a component added mid-capture shifts 
   assert.match(importLines(r, 'cap').join('\n'), /ℹ️ {2}Figma has 1 more component than when the checksums were read: rms-design-system-engine --capture-script components sums new reads it next time\./);
   // The next capture: new checksums, and only the new component and the one a designer made taller are read.
   for (const v of f.sets[6].children) v.height = 40;
-  const asked = [];
-  r = await captureWithFigmaCli(root, cfg, { run: async (code) => { asked.push(/^const CALL="(\w+)"/m.exec(code)[1]); return JSON.stringify(await runIn(f)(code)); }, dir, kind: 'components' });
+  const asked = [];   // with time to spare: a slow computer's clock would have it ask for the checksums in two pages
+  r = await captureWithFigmaCli(root, cfg, { run: async (code) => { asked.push(/^const CALL="(\w+)"/m.exec(code)[1]); return JSON.stringify(await runIn(f)(code)); }, dir, kind: 'components', time: 1e9 });
   assert.equal(r.ok, true, JSON.stringify(r));
   assert.deepEqual(asked, ['sums', 'read'], 'the checksums, then one chunk holding the two');
   assert.equal(json(root, 'src/figma-structure.snapshot.json').components.button7.h, 40);
@@ -854,16 +854,16 @@ test('components: a component no call can finish is read lighter or left out by 
 
 // A first read through figma-cli reads each component once: the same snapshots as the checksums and reads apart.
 test('components: read whole through figma-cli, the snapshots are the ones the parted read gives, in fewer calls', async () => {
-  const out = [];
+  const out = [];   // time to spare throughout, so the calls counted are the same on a slow computer
   for (const via of ['figma-cli', 'Figma Console MCP']) {
     const root = project(), calls = [], f = makeFile();
-    const r = await captureWithFigmaCli(root, cfg, { run: async (code) => { calls.push(/^const CALL="(\w+)"/m.exec(code)[1]); return JSON.stringify(await runIn(f)(code)); }, dir: join(root, 'cap'), kind: 'components', via });
+    const r = await captureWithFigmaCli(root, cfg, { run: async (code) => { calls.push(/^const CALL="(\w+)"/m.exec(code)[1]); return JSON.stringify(await runIn(f)(code)); }, dir: join(root, 'cap'), kind: 'components', via, time: 1e9 });
     assert.equal(r.ok, true, JSON.stringify(r).slice(0, 300));
     out.push({ calls, components: json(root, 'src/figma-structure.snapshot.json').components });
   }
   // Stopped part-way, it goes on from there: no component is read a second time.
   const cut = project(), at = join(cut, 'cap'), f2 = makeFile(), seen = [];
-  const go = (stop) => captureWithFigmaCli(cut, cfg, { dir: at, kind: 'components', via: 'Figma Console MCP', run: async (code) => {
+  const go = (stop) => captureWithFigmaCli(cut, cfg, { dir: at, kind: 'components', via: 'Figma Console MCP', time: 1e9, run: async (code) => {
     if (seen.length === stop) throw new Error('the terminal was closed');
     seen.push(/^const CALL="(\w+)"/m.exec(code)[1]); return JSON.stringify(await runIn(f2)(code));
   } });
