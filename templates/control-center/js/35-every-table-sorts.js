@@ -272,11 +272,12 @@
       // Once a frame for a table, however many changes came (a table whose rows are drawn again one by one was fitted
       // for each of them).
       if (t._fitQueued) return; t._fitQueued = true;
-      var target = e.target;
       requestAnimationFrame(function () {
-        t._fitQueued = false; if (!t.isConnected) return;
-        if (target === t) { var b = fitBox(t); if (b && t.offsetWidth > b.clientWidth + 1) { t._fitW = null; fitTable(t, true); } return; }   // the table grew past its box (its fonts arrived, a row drawn again)
-        if (t._fitW !== target.clientWidth) fitTable(t);
+        t._fitQueued = false; var b = t.isConnected && fitBox(t); if (!b) return;
+        // Both are looked at, whichever changed: a row's icons drawn late make the table wider and its box taller at once,
+        // and only the first of the two is heard here.
+        if (t.offsetWidth > b.clientWidth + 1) { t._fitW = null; fitTable(t, true); }   // the table grew past its box (its fonts arrived, a row drawn again)
+        else if (t._fitW !== b.clientWidth) fitTable(t);
       });
     });
   }) : null;

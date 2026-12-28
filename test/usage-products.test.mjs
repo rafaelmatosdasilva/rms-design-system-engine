@@ -155,16 +155,20 @@ test('in the page: cards, filters and counts for a product read from its files, 
   write(sys, { 'package.json': JSON.stringify({ name: '@acme/ds', version: '2.0.0', source: 'src/index.js' }), 'src/index.js': "export { Button } from './components/Button';\nexport { Chip } from './components/Chip';\n",
     'products.json': JSON.stringify({ products: [{ repo: 'acme/shelf', name: 'Shelf' }, { repo: 'acme/desk', name: 'Desk' }] }) });
   const page = (n) => `import { Button } from '@acme/ds';\nexport const Page = () => <main>${many('<Button>Buy</Button>', n)}</main>;`, pkg = JSON.stringify({ name: 'shelf', dependencies: { '@acme/ds': '1.4.0' } });
-  repo(join(sys, '.design-system-engine-out/products/shelf'), [[daysBefore(20), { 'package.json': pkg, 'src/a.jsx': page(12) }], [daysBefore(4), { 'src/a.jsx': page(15) }]]);
+  repo(join(sys, '.design-system-engine-out/products/shelf'), [[daysBefore(20), { 'package.json': pkg, 'src/a.jsx': page(12), 'src/a.css': '.shelf { color: var(--text-primary); }' }], [daysBefore(4), { 'src/a.jsx': page(15), 'src/a.css': '.shelf { color: var(--text-primary); background: var(--surface-page); }' }]]);
   const desk = repo(join(sys, '.design-system-engine-out/products/desk'), [[daysBefore(0), { 'package.json': pkg, 'src/a.jsx': page(7) }]]);
   writeFileSync(join(desk, '.git', 'shallow'), git(desk, ['rev-parse', 'HEAD']));   // as a clone cut at its newest commit
   const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake', '--offline'], { cwd: sys, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const built = join(sys, PAGE), d = pageData(built);
-  assert.deepEqual(d.usageNow.products.map((p) => [p.key, !!p.byFiles, !!p.tokens]), [['gallery', false, true], ['desk', true, false], ['shelf', true, false]]);
-  // The same page for a system with no product of the first kind.
+  assert.deepEqual(d.usageNow.products.map((p) => [p.key, !!p.byFiles, !!p.tokens]), [['gallery', false, true], ['desk', true, true], ['shelf', true, true]]);
+  assert.deepEqual(d.usageNow.products.map((p) => p.tokens).slice(1), [{}, { '--text-primary': 1, '--surface-page': 1 }]);
+  const shelfDays = d.usageOverTime.products.find((p) => p.key === 'shelf').tokens; assert.deepEqual([shelfDays.at(-22), shelfDays.at(-6), shelfDays.at(-1)], [null, 1, 2]);
+  // The same page for a system with no product of the first kind, and no token in its code to look for.
   const { withData, readPage } = await import('../lib/control-center-files.mjs');
   const alone = structuredClone(d); alone.usageNow.products = alone.usageNow.products.filter((p) => p.byFiles); alone.usageNow.tokens = []; alone.usageOverTime.products = alone.usageOverTime.products.filter((p) => p.byFiles);
+  for (const p of alone.usageNow.products) for (const f of ['tokens', 'tokenWhere', 'tokensChanged']) delete p[f];
+  for (const p of alone.usageOverTime.products) for (const f of ['tokens', 'usedTokens', 'tokenTimes', 'changedTokens']) delete p[f];
   for (const c of alone.components) c.usage = (c.usage ?? []).filter((u) => u.key !== 'gallery');
   const only = join(dirname(built), 'only', 'index.html'); mkdirSync(dirname(only)); writeControlCenter(only, withData(readPage(built), alone));
   const c = await launchChrome(chromePath);
@@ -206,16 +210,17 @@ test('in the page: cards, filters and counts for a product read from its files, 
     // Both kinds together, and one of each chosen.
     const all = await look(built);
     assert.deepEqual([Object.keys(all.cards), all.kinds], [['Components', 'Tokens', 'Products', 'Outside'], 1]);
-    assert.match(all.cards.Tokens, /2 products not counted/);
+    assert.doesNotMatch(all.cards.Tokens, /ot counted/, 'a product read from its files has its tokens counted too');
     assert.match(all.cards.Outside, /2 products not counted/);
     assert.match(all.rows.button.join(' '), /Shelf/);
     const shelf = await look(built, '?product=shelf');
-    assert.match(shelf.cards.Tokens, /Not counted/);
+    assert.match(shelf.cards.Tokens, /^\d+used/);
     assert.match(shelf.cards['Component uses'], /^15times \| \+3 since /);
-    assert.ok(!Object.keys(shelf.rows).some((n) => n.startsWith('--')), 'no token is called unused in a product whose tokens nobody read');
     const tokens = await look(built, '?product=shelf&show=tokens');
-    assert.deepEqual([Object.keys(tokens.cards), Object.keys(tokens.rows)], [['Tokens'], []]);
-    assert.match(await tokens.run(`document.querySelector('#usage .cc-cards-none').textContent`), /Not counted/);
+    assert.ok(!('Hardcoded' in tokens.cards), 'nothing said of what nobody read');
+    const typed = Object.keys(tokens.rows).find((n) => /text-primary/.test(n)); assert.ok(typed, 'the tokens it types are listed');
+    await tokens.run(`[...document.querySelectorAll('#usage .cc-usage-most tbody tr')].find((x) => /text-primary/.test(x.textContent)).click()`);
+    assert.match(await tokens.run(`document.querySelector('#cc-usage-panel').innerText.replace(/\\s+/g, ' ')`), /Where in Shelf File Times Code a\.css 1/i, 'each place is in its own file');
     const site = await look(built, '?product=gallery');
     assert.doesNotMatch(JSON.stringify(site.cards), /ot counted/, 'the product read from its page has every number');
     const cut = await look(only, '?product=desk');

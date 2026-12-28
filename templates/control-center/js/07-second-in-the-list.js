@@ -809,7 +809,8 @@
     // Its thumbnail: the picture kept of its hosted page, in the page's own mode when it was pictured in both (light and dark,
     // the page showing the one it is in) (product-hosted.mjs). A product with no hosted link: its own web page as it opens,
     // built from its source, the same way. Never a picture the product keeps of itself (a cover in its docs): those are old
-    // and are not the app (the owner's, 13 December 2026), so a product with neither has no thumbnail.
+    // and are not the app (the owner's, 13 December 2026), so a product with neither has no thumbnail, unless the team chose
+    // a picture for it in products.json (28 December 2026).
     var shotOf = function (x) {
       var p = DATA.productHosted && DATA.productHosted[x.key];
       if (p && (p.light || p.dark)) return { light: p.light, dark: p.dark, framed: true };
@@ -817,6 +818,7 @@
       if (l && (l.light || l.dark)) return { light: l.light, dark: l.dark, framed: true };
       return null;
     };
+    var NO_PICTURE = '<span class="cc-thumb-none"><svg class="cc-thumb-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M1.5 5.5h13M3.5 4h.01M5 4h.01"/></svg></span>';
     var shotHTML = function (s, alt, lazy) {
       var img = function (src, k) { return '<img' + (lazy ? ' loading="lazy"' : '') + (k ? ' class="cc-prod-shot cc-prod-shot--' + k + '"' : '') + ' src="' + esc(src) + '" alt="' + esc(alt) + '">'; };
       return s.light && s.dark ? img(s.light, 'light') + img(s.dark, 'dark') : img(s.light || s.dark);
@@ -919,8 +921,11 @@
     };
     // Its thumbnail, in the page's own words: where it comes from, and when the page did not answer, that and the picture kept.
     var hostedLines = function (x) {
-      if (!x.url) { var l = DATA.productPreviews && DATA.productPreviews[x.key]; return line(esc((l && (l.light || l.dark) ? 'Taken from its own web page, built from its source. ' : 'It has no hosted link and no web page of its own to picture, so it has no thumbnail. ') + 'Give the link of the page the team hosts for it as url in products.json, or with --url when adding it, and the thumbnail is taken from that page instead.')); }
+      var own = 'picture in products.json, an image in its repository or the address of one';
+      if (!x.url && !x.chosen) { var l = DATA.productPreviews && DATA.productPreviews[x.key]; return line(esc((l && (l.light || l.dark) ? 'Taken from its own web page, built from its source. ' : 'It has no hosted link and no web page of its own to picture, so it has no thumbnail. ') + 'Give the link of the page the team hosts for it as url in products.json, or with --url when adding it, and the thumbnail is taken from that page instead. With no page to show, give it a ' + own + '.')); }
       var h = x.hosted || { state: 'waiting' }, kept = h.kept ? ' The picture kept is from ' + dayShort(h.at) + '.' : '';
+      if (x.chosen && h.state === 'pictured') return line(esc('A picture the team chose for it in products.json, not taken from the product as it is now.'));
+      if (x.chosen) return line(esc('The picture chosen for it could not be shown' + (h.why ? ': ' + h.why : '') + '.' + (h.state === 'waiting' ? ' The next full build of the control center takes it.' : kept)));
       if (h.state === 'pictured') return line(esc('Taken from its hosted page on ' + dayShort(h.at) + '.'));
       if (h.state === 'unanswered') return line(esc('The page did not answer' + (h.why ? ': ' + h.why : '') + '.' + (kept || ' There is no picture of it yet.')));
       if (h.state === 'unpictured') return line(esc('The page answered but could not be pictured.' + (kept || ' There is no picture of it yet.')));
@@ -967,7 +972,7 @@
     var cardHTML = function (x, i) {
       var shot = shotOf(x);
       return cgridItemHTML({ box: true, href: '#products?panel=' + esc(encodeURIComponent('prod:' + x.key)), cls: 'cc-prod-card', attrs: ' data-prod-card="' + i + '" data-name="' + esc(x.name.toLowerCase()) + '"',
-        stageCls: thumbCls(shot), stageAttrs: ' aria-hidden="true"', stage: shot ? shotHTML(shot, '') : '<span class="cc-thumb-none">No preview yet</span>',   // said, never an empty tile
+        stageCls: thumbCls(shot), stageAttrs: ' aria-hidden="true"', stage: shot ? shotHTML(shot, '') : NO_PICTURE,   // a mark, never an empty tile and never a promise of one to come (the owner's, 28 December 2026)
         name: esc(x.name),
         // One quiet line (the owner's, 9 December 2026): its version. Whether it is up to date is the table's and the panel's to say (26 December 2026).
         // On a component's own page, which versions of that component it has of its own is what the card is there for.
@@ -1301,8 +1306,8 @@
     var T = usageTables(COMPONENTS, DATA.showroom), COMP = T.comps;
     var NOW = DATA.usageNow || null, OVER = DATA.usageOverTime && (DATA.usageOverTime.days || []).length > 1 ? DATA.usageOverTime : null;
     var PRODS = NOW ? NOW.products : [];
-    // Some products are read from their own files (usage-products.mjs): how often they use a component is counted, and the
-    // tokens they type, their hardcoded values and what they draw themselves are not. What was not counted is said so or
+    // Some products are read from their own files (usage-products.mjs): how often they use a component or a token is
+    // counted, and their hardcoded values and what they draw themselves are not. What was not counted is said so or
     // left out, never 0 and never Never. TOK: whether the tokens were read in any product.
     var TOK = PRODS.some(function (p) { return p.tokens; });
     if (!COMPONENTS.length || !(DATA.productsRead || T.read || PRODS.length)) {
@@ -1316,6 +1321,7 @@
     var FIRST = OVER ? (OVER.days.find(function (d, i) { return OVER.products.some(function (p) { return ['hardcoded', 'own', 'places'].some(function (m) { return (p[m] || [])[i] != null; }); }); }) || OVER.days[0]) : LAST;
     var ALL = 'all';   // the range the page opens on: since counting began (the owner's, 23 December 2026)
     var PRESETS = [['7d', 'Last 7 days', 7], ['4w', 'Last 4 weeks', 28], ['12w', 'Last 12 weeks', 84], ['6m', 'Last 6 months', 182], ['1y', 'Last year', 365], ['all', 'Since counting began', 0]];
+    var WEEKLY = !!OVER && OVER.days.some(function (d, i) { return i && ms(d) - ms(OVER.days[i - 1]) > DAY; });
     // The last day counted by then: a chart of large products has a day a week.
     var countedBy = function (d) { return OVER ? OVER.days.reduce(function (a, x) { return x <= d ? x : a; }, FIRST) : d; };
     var presetRange = function (k) { var p = PRESETS.find(function (x) { return x[0] === k; }) || PRESETS[PRESETS.length - 1]; return { key: p[0], from: p[2] ? countedBy(iso(Math.max(ms(LAST) - p[2] * DAY, ms(FIRST)))) : FIRST, to: LAST }; };
@@ -1458,7 +1464,7 @@
       var c = through(name), typed = usedBySome('tokens', name);
       var by = typed || !tokenUsed(name) ? usedBy('tokens', name) : c.length ? tableOf(['Inside', 'Times used'], c.map(function (n) { return [compLink(n), String(chosen().reduce(function (a, p) { return a + ((p.places || {})[n] || 0); }, 0))]; })) : '<p class="cc-il-line">Inside components</p>';
       wherePanel(name, 'Tokens', [['Token', '<p class="cc-il-line">' + tokenLink(name) + '</p>'], ['Used by', by]].concat(whereCards(name, 'tokenWhere'))
-        .concat(((tokenChangedBy(name) || {}).by || []).map(function (x) { return ['Changed by ' + x.p.name, tableOf(['From → to', 'Code'], x.list.map(function (w) { return ['<span class="cc-usage-fromto">' + (w.from ? value(w.from) : dim('Not set')) + '<span role="img" aria-label="to">→</span>' + (w.to ? value(w.to) : dim('Set by script')) + '</span>', codeLink(x.p, w.line)]; }), 'cc-usage-where')]; }))
+        .concat(((tokenChangedBy(name) || {}).by || []).map(function (x) { return ['Changed by ' + x.p.name, tableOf(['From → to', 'Code'], x.list.map(function (w) { return ['<span class="cc-usage-fromto">' + (w.from ? value(w.from) : dim('Not set')) + '<span role="img" aria-label="to">→</span>' + (w.to ? value(w.to) : dim('Set by script')) + '</span>', codeLink(x.p, w.line, w.file)]; }), 'cc-usage-where')]; }))
         .concat([['Typed by hand instead', tableOf(['Product', 'Value', 'Code'], hardRows(chosen()).filter(function (r) { return r[4] === code(name); }).map(function (r) { return [r[0], r[2], r[1]]; }))]]), from);
     };
     // What the products make without the system: the pieces they draw themselves, a name a product, and the layers detached
@@ -1527,7 +1533,7 @@
     var WORDS = { all: 'All', used: 'Used', same: 'Unchanged', changed: 'Changed', not: 'Unused', own: 'Rebuilt', deprecated: 'Deprecated', rare: 'Rarely used', outside: 'Custom', detached: 'Detached', hard: 'Hardcoded' };
     var KINDS = { all: 'Both', components: 'Components', tokens: 'Tokens' };
     var STATES = { components: ['all', 'used', 'same', 'changed', 'not', 'own', 'deprecated', 'rare', 'outside', 'detached'], tokens: ['all', 'used', 'same', 'changed', 'not', 'rare', 'hard'] };
-    var statesOf = function (k) { return Object.keys(WORDS).filter(function (w) { return (k !== 'tokens' && STATES.components.indexOf(w) >= 0) || (k !== 'components' && TOK && STATES.tokens.indexOf(w) >= 0); }); };
+    var statesOf = function (k) { return Object.keys(WORDS).filter(function (w) { return (k !== 'tokens' && STATES.components.indexOf(w) >= 0) || (k !== 'components' && TOK && STATES.tokens.indexOf(w) >= 0 && (w !== 'hard' || has('hardcoded'))); }); };
     // What the filters leave, in words: the filter's own name (Tokens: Unused) and the table's heading.
     var kindsSaid = function () { return ['components', 'tokens'].filter(stateOf).map(function (k) { return KINDS[k]; }).join(' and ').replace(' T', ' t') || KINDS[S.k]; };
     var filtered = function () { return S.k !== 'all' || S.s !== 'all'; };
@@ -1618,7 +1624,7 @@
       var minM = FIRST.slice(0, 7), maxM = monthAdd(LAST.slice(0, 7), -1);
       box.innerHTML = '<div class="cc-cal-presets" role="listbox" aria-label="Ranges">' + PRESETS.map(function (p) { return '<span class="cc-dd-option" role="option" tabindex="-1" data-preset="' + p[0] + '" aria-selected="' + (C.key === p[0]) + '"><span>' + esc(p[1]) + '</span></span>'; }).join('') + '</div>'
         + '<div class="cc-cal-side"><div class="cc-cal-nav">' + sysButton('button', '', ' data-cal-move="-1" aria-label="Earlier months"' + (C.view <= minM ? ' disabled' : ''), null, null, CHEV(-1)) + sysButton('button', '', ' data-cal-move="1" aria-label="Later months"' + (C.view >= maxM ? ' disabled' : ''), null, null, CHEV(1)) + '</div>'
-        + '<div class="cc-cal-months">' + monthHTML(C.view) + monthHTML(monthAdd(C.view, 1)) + '</div>'
+        + '<div class="cc-cal-months">' + monthHTML(C.view) + monthHTML(monthAdd(C.view, 1)) + '</div>' + (WEEKLY ? '<p class="cc-under cc-cal-note">Large products are counted once a week, on Sundays</p>' : '')
         + '<div class="cc-cal-foot"><p class="cc-usage-say">' + (C.from ? esc(usageDay(C.from) + ' – ' + (C.to ? usageDay(C.to) : '…')) : 'Pick the first day, then the last') + '</p>'
         + sysButton('button', 'Cancel', ' data-cal-cancel') + sysButton('button', 'Apply', ' data-cal-apply data-tone="primary"' + (C.from && C.to ? '' : ' disabled')) + '</div></div>';
       Array.prototype.forEach.call(box.querySelectorAll('.cc-cal-nav > *'), function (b) { b.classList.add('cc-icon-only'); });
@@ -1764,7 +1770,7 @@
       var card = function (label, k, v, word, fewer) { return tile(label, v, word, since(all[k], fewer), ''); };
       var kind = function (label, k, of) {
         var same = [k + '-same', of.used.length - of.changed.length, 'Unchanged'], changed = [k + '-changed', of.changed.length, 'Changed'], not = [k + '-not', of.not.length, 'Unused'], only = stateOf(k), field = k === 'tokens' ? 'tokens' : 'places';
-        if (k === 'tokens' && !has(field)) return S.k === 'components' || STATES.tokens.indexOf(S.s) < 0 ? '' : none(label, 'Typed tokens and hardcoded values are only read in a product whose page is one file');
+        if (k === 'tokens' && !has(field)) return S.k === 'components' || STATES.tokens.indexOf(S.s) < 0 ? '' : none(label, 'No token was found in the code of the system, so none could be looked for');
         if (only && !has(field)) return none(label, 'The code of ' + (chosen().length > 1 ? 'these products' : 'this product') + ' could not be counted');
         if (only === 'all') return tile(label, of.used.length, 'used', partly(field, since(all[k])), bar100([same, changed, not]));
         if (only === 'used') return tile(label, of.used.length, 'used', partly(field, since(all[k])), bar100([same, changed]));
@@ -1837,7 +1843,8 @@
     var PAST = OVER && Object.assign({}, OVER, { products: OVER.products.map(function (p) {
       if (!p.cut) return p;
       var n = p.places.filter(function (v) { return v != null; }).length, f = p.places.findIndex(function (v) { return v != null; });
-      return n < 2 ? { key: p.key, name: p.name } : Object.assign({}, p, { places: p.places.map(function (v, i) { return i < f ? p.places[f] : v; }), usedComponents: [[0, p.usedComponents[0][1]]].concat(p.usedComponents.slice(1)) });
+      return n < 2 ? { key: p.key, name: p.name } : Object.assign({}, p, { places: p.places.map(function (v, i) { return i < f ? p.places[f] : v; }), usedComponents: [[0, p.usedComponents[0][1]]].concat(p.usedComponents.slice(1)) },
+        p.tokens && p.usedTokens && p.usedTokens.length ? { tokens: p.tokens.map(function (v, i) { return i < f ? p.tokens[f] : v; }), usedTokens: [[0, p.usedTokens[0][1]]].concat(p.usedTokens.slice(1)), changedTokens: [[0, (p.changedTokens[0] || [0, []])[1]]].concat(p.changedTokens.slice(1)) } : {});
     }) });
     // A day of the chart, opened in the side panel: what changed on it, then which ones each line counted, for the products
     // and the lines chosen (the owner's, 25 December 2026).
@@ -2098,7 +2105,7 @@
       box.id = 'cc-usage-list-' + S.k + '-' + S.s;   // each selection opens in its own order, never the last one's (sortKey reads the id)
       var rows = rowsOf(n).filter(function (x) { var f = stateOf(x.type + 's'); return !!f && (f === 'all' || (f === 'hard' ? x.hand.length : f === 'same' ? x.is === 'used' && !x.ga : f === 'changed' ? x.ga : f === 'own' ? x.own : f === 'deprecated' ? x.retired && x.is === 'used' : f === 'rare' ? (x.type === 'token' ? isRareToken(x.name) : !x.outside && isRare(x.name)) : f === 'detached' ? true : x.is === f)); });
       // By name at first, A to Z, a token's dashes and a class's dot aside (the owner's, 25 December 2026).
-      var nameOf = function (x) { return x.name.replace(/^[-.]+/, ''); };
+      var nameOf = function (x) { return x.name.replace(/^[-.$]+/, ''); };
       rows.sort(function (a, b) { return sortCompare(nameOf(a), nameOf(b)); });
       var head = S.s === 'own' || S.s === 'hard' ? WORDS[S.s] : kindsSaid() + (S.s === 'all' ? '' : ' ' + WORDS[S.s].toLowerCase().replace('figma', 'Figma'));
       var few = 10, what = ['component', 'token'].filter(function (t) { return stateOf(t + 's'); }).join(' or ') || 'token';
@@ -2111,7 +2118,7 @@
             + '<td data-sort-value="' + x.hand.length + '">' + (x.type === 'token' ? handHTML(x.hand) : dim('-')) + '</td>' + '<td class="cc-row-go">' + rowMark() + '</td></tr>';
         }).join('') + '</tbody></table></div></div>' + (rows.length > few ? '<div class="cc-usage-more">' + pillsMore(rows.length - few, 'data-more') + '</div>' : '');
       // A column that would say the same in every row is left out: the type of one kind, a token's version and who changes it.
-      var drop = (what.indexOf(' or ') < 0 ? ['Type'] : []).concat(what === 'token' || S.s === 'outside' || S.s === 'detached' ? ['Version'] : [], S.s === 'outside' || S.s === 'detached' || (what === 'token' && !rows.some(function (x) { return x.ga; })) ? ['Changed by'] : [], S.k === 'tokens' || S.s === 'hard' ? [] : ['Hardcoded']);
+      var drop = (what.indexOf(' or ') < 0 ? ['Type'] : []).concat(what === 'token' || S.s === 'outside' || S.s === 'detached' ? ['Version'] : [], S.s === 'outside' || S.s === 'detached' || (what === 'token' && !rows.some(function (x) { return x.ga; })) ? ['Changed by'] : [], (S.k === 'tokens' || S.s === 'hard') && has('hardcoded') ? [] : ['Hardcoded']);
       Array.prototype.forEach.call(box.querySelectorAll('thead th'), function (th) { return drop.indexOf(th.textContent) >= 0 && drop.push(th.cellIndex); });
       drop.filter(function (x) { return typeof x === 'number'; }).reverse().forEach(function (i) { Array.prototype.forEach.call(box.querySelectorAll('tr'), function (tr) { tr.deleteCell(i); }); });
       // The first ten, all of them once asked for or sorted, or those whose name holds what is typed in the name column.
@@ -2161,7 +2168,7 @@
       },
       product: function () { return [['Product', 'Version', 'Releases behind'].concat(both('Times components used'), both('Hardcoded'), both('Rebuilt'), OVER ? ['Times tokens used today'] : ['Times components used', 'Hardcoded', 'Rebuilt', 'Times tokens used'])].concat(chosen().map(function (p) { return [p.name, p.uses || '', p.gap ? p.gap.minors + p.gap.majors : 0].concat(OVER ? ends(p, 'places').concat(ends(p, 'hardcoded'), ends(p, 'own')) : [p.places ? usageSum(p.places) : '', p.hardcoded ? p.hardcoded.length : '', p.own ? p.own.length : ''], [p.tokens ? usageSum(p.tokens) : '']); })); },
       component: function () { var at = usersAt('usedComponents', OVER ? OVER.names.components : []); return [['Component', 'Version', 'Products behind today'].concat(both('Products'), OVER ? [] : ['Products'], ['Times used today', 'Products changing it today', 'Rebuilt today', 'Deprecated', 'Use instead'])].concat(rowsOf(counts()).filter(function (x) { return x.type === 'component' && !x.outside; }).map(function (x) { return [x.name, compVersion(x.name), behindOn(x.name, chosen()).length].concat(OVER ? at(x.name) : [x.by.filter(Boolean).length], [x.n, x.ga ? x.ga.products : 0, x.own, x.retired ? 'Yes' : 'No', (x.retired && x.retired.instead) || '']); })); },
-      token: function () { var at = usersAt('usedTokens', OVER ? OVER.names.tokens || NOW.tokens : []); return [['Token'].concat(both('Products typing it'), OVER ? [] : ['Products typing it'], ['Times used today', 'Products changing it today', 'Hardcoded today'])].concat(rowsOf(counts()).filter(function (x) { return x.type === 'token'; }).map(function (x) { return [x.name].concat(OVER ? at(x.name) : [x.by.filter(Boolean).length], [x.n, x.ga ? x.ga.products : 0, x.hand.length]); })); },
+      token: function () { var at = usersAt('usedTokens', OVER ? OVER.names.tokens || NOW.tokens : []); return [['Token'].concat(both('Products typing it'), OVER ? [] : ['Products typing it'], ['Times used today', 'Products changing it today', 'Hardcoded today'])].concat(rowsOf(counts()).filter(function (x) { return x.type === 'token'; }).map(function (x) { return [x.name].concat(OVER ? at(x.name) : [x.by.filter(Boolean).length], [x.n, x.ga ? x.ga.products : 0, has('hardcoded') ? x.hand.length : '']); })); },
       outside: function () {
         return [['Product', 'What', 'Name or value', 'Times', 'Token to use', 'Where']].concat(chosen().flatMap(function (p) {
           return (p.hardcoded || []).map(function (h) { return [p.name, 'Hardcoded', h.value, 1, h.token, 'Line ' + h.line]; })
