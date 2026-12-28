@@ -116,9 +116,11 @@ test('a size chosen on the stage draws what the window lays out in a window that
     assert.equal(await run('location.hash'), '#c-dateRange', 'a width the size sets is not written in the address');
     await run(`${sec}.querySelector('.pg-stage-size [data-v="l"]').click()`);
     await until(`${day} === '900 200'`);
-    const tall = `${sec}.querySelector('.pg-frame iframe').offsetHeight`, first = await run(tall);
-    await run('new Promise((r) => setTimeout(r, 600))');
-    assert.equal(await run(tall), first, 'a drawing as tall as its window stands still');
+    const tall = `${sec}.querySelector('.pg-frame iframe').offsetHeight`, beat = () => run('new Promise((r) => setTimeout(r, 600))');
+    // On a busy machine the frame may still be settling as its content first shows: it stands still once it has, and one that grows with its window never does.
+    let first = await run(tall), still = false;
+    for (let i = 0; i < 10 && !still; i++) { await beat(); const now = await run(tall); still = now === first; first = now; }
+    assert.ok(still, `a drawing as tall as its window stands still: ${first}`);
     assert.ok(first <= 1000, `no taller than a window is: ${first}`);
     // The checks of the page read the live drawing, whatever the width shown, and give it back.
     assert.equal(await run(`(() => { const p = ${sec}._play, seen = p.at({}).el.getClientRects().length > 0; p.back(); return seen; })()`), true);

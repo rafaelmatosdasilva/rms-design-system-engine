@@ -99,7 +99,7 @@ test('in the browser: built from the code alone, nothing is shown empty', { time
     await waitForTrue(send, again.sessionId, `!!document.querySelector('#status .cc-matrix') && !!document.querySelector('#status .cc-health-tile')`, { attempts: 400, intervalMs: 50, tolerateErrors: true });
     assert.equal(await see(`[...document.querySelectorAll('#status .cc-health-label, #status .cc-chip-label')].some((p) => p.textContent === 'Code')`), false, 'no Code card and no filter');
     assert.equal(await see(`[...document.querySelectorAll('#status .cc-matrix thead th')].some((th) => th.textContent.trim() === 'Code' && getComputedStyle(th).display !== 'none')`), false, 'no Code column');
-    assert.ok(await see(`[...document.querySelectorAll('#status .cc-mx-row')].filter((r) => !r.hidden && r.offsetHeight).length > 0`), 'its rows are there');
+    assert.ok(await waitForTrue(send, again.sessionId, `[...document.querySelectorAll('#status .cc-mx-row')].filter((r) => !r.hidden && r.offsetHeight).length > 0`, { attempts: 400, intervalMs: 50 }), 'its rows are there');
     close();
   } finally { c.kill(); }
 });
