@@ -298,6 +298,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Writes the whole system in the DSDS format for teams that document their system that way: components, tokens and themes, the patterns and foundations of your pages, and the rules they share, in the DSDS version your pages use.
 - Writes the contracts in the open component specs format too: each component's parts, props, slots and the tokens each part uses.
 - Exports your tokens straight from a Figma file, with no project, as CSS, SCSS, DTCG JSON, Style Dictionary, Tokens Studio or a WordPress `theme.json`: every mode, and aliases kept as references.
+- Gives each theme back in your own token files too: same names, order, comments and units, with only the values you changed different.
 - Checks each export against its own format's rules, then reads it back into your tokens, and names any token it lost, changed or dropped a mode of.
 - Writes your system as a WordPress theme, only what `theme.json` can say: your tokens as presets the editor offers, your button, link, headings, caption, citation, divider, quote, table and disclosure as its styles, a style variation for each other look, and a patch that brings your theme in line, or applied to it when you choose.
 - Records each breaking change as a release of the system, so products know what moved.
@@ -463,6 +464,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Works out dark from light the way your system does, so a new colour keeps each step of a scale as light as yours, and every text it sits under stays readable (WCAG AA).
 - Click a component on the screen to see the tokens it really draws with, then change one of them alone.
 - A theme you make is applied across the whole guide, kept as a file in your own themes folder, and named in the link, so the link opens it.
+- Gives a theme you made or changed as the file your system already keeps themes in, ready to drop into your code.
 - It changes no code: a theme is tokens over your system, and the team's themes store shares it with everyone.
 
 ### What to ask

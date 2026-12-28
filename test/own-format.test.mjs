@@ -207,6 +207,9 @@ test('in the page: the engine\'s own code gives a theme back as it is, changed, 
     assert.deepEqual(linesChanged(text, e.text), { out: ['  --fg: #111;'], put: ['  --fg: #222;'] });
     // One told to stay as it was while what it points at moves is written, not lost.
     assert.match(get({ key: '', changes: { light: { '--fg': '#222', '--link': '#111' }, dark: { '--fg': '#222', '--link': '#111' } } }).files[0].text, /--link: #111;/);
+    // Pointed by the page at another name for the same value: the file's own link stays, unless a person pointed it there.
+    const at = (o) => get({ key: '', changes: { light: { '--fg': '#222', '--link': 'var(--fg2)', '--fg2': '#222' }, dark: { '--fg': '#222' } }, ...o });
+    assert.doesNotMatch(at({}).files[0].text, /fg2/); assert.deepEqual(at({}).absent, ['--fg2'], 'one the files do not say is left out, and said');
     const n = get({ name: 'My sea', slug: 'my-sea', from: 'reef', changes: { light: { '--bg': '#0a7b3c' } } }).files;
     assert.equal(n[0].path, 'src/my-sea.css'); assert.match(n[0].text, /extends: reef/); assert.match(n[0].text, /--bg: #0a7b3c/);
     assert.deepEqual(get({ name: 'Same', slug: 'same', from: '', changes: { light: { '--bg': '#fff' } } }), { why: 'same' });

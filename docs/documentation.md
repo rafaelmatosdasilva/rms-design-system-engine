@@ -173,10 +173,11 @@ The contracts' tokens are one dictionary, `contracts/tokens.json`, in the W3C De
 - **A reference stays a reference** (`{color.blue}`).
 - **A token and a group of the same name.** One file cannot hold both (`xs` a token, and `xs/raised` a token inside a group `xs`). The first is kept, and the audit names both, each with its Figma collection, so you know which to rename in Figma.
 - **What you read is unchanged.** Whatever the engine shows you or an agent says the value as CSS writes it: `#0a84ff`, `24px`. The Style Dictionary and Tokens Studio files carry the same text their formats always held.
-- **The same tokens from the control center.** The Tokens page's **Export** button opens a menu of the six formats `--export-tokens` writes, each with its mark. They are made from one dictionary when the page is built:
+- **The same tokens from the control center.** The Tokens page's **Export** button opens a menu that starts with [your own token file](#a-theme-in-your-own-token-files), then the six standard formats `--export-tokens` writes, each with its mark. Those six are made from one dictionary when the page is built:
 
 | Export | What it holds |
 |---|---|
+| Your own file | The file the theme is kept in, under its real name, ready to take its place. |
 | DTCG | Every token of Figma's variables, at its Figma name's path. An alias is the reference to its token. Every mode of its collection, its collection, what it styles and its name in the code are under `$extensions` (`com.rms.design-system-engine`). A word or a yes or no, which DTCG has no type for, keeps its value with no `$type`. |
 | CSS | Each token as a custom property in `:root`, and each other mode a block of what differs in it, as [the command](#the-tokens-straight-from-figma-with-no-project) writes it. |
 | SCSS | A `$variable` per token, and every mode in a map. |
@@ -194,6 +195,28 @@ The contracts' tokens are one dictionary, `contracts/tokens.json`, in the W3C De
 - **Two names that come out as one.** `Text Default` and `text-default` are two tokens in the other files and one name in CSS and SCSS. The second is left out of those two, and [a token that points at it](#the-tokens-straight-from-figma-with-no-project) still gets its value. The CSS and SCSS hints name both.
 - **Watched like the other standards.** Its version is pinned in `lib/dtcg.mjs`. A newer one moves the writer through a pull request.
 
+### A theme in your own token files
+
+The first choice in **Export** (Tokens page) and in **Download tokens** (each theme's menu on the Themes page) is the file your system already keeps that theme in. It has the file's real name, so you drop it over the old one.
+
+- **Only what changed is different.** The file keeps its names, selectors, order, comments, spacing and units. A theme nobody edited comes back byte for byte, and one changed value changes that value's line in each mode it was changed in. A hex colour stays hex, a size in `rem` stays in `rem`.
+- **An alias stays an alias.** A token that points at another still does, unless you gave it a value of its own.
+- **CSS, SCSS and JSON.** JSON means DTCG, the Style Dictionary shape, or plain names and values. Themes can share one file, or one theme can be split into several (`light` and `dark`). Several files come as a .zip with their folders.
+- **A new theme** is a file of its own, written like the theme it starts from (or like your system's own) and holding only what it changes. To use it, put it in your project, add it to `brands.css` in `ds-config.json` and run `--brands-css`.
+- **The source, never what a build wrote.** When a build makes your stylesheets, you get the token files it makes them from. They are found by comparing every value, so the folder's name does not matter.
+- **Read back first.** The result is read again before you get it. When a value was lost, changed or moved to another mode, nothing is saved and the page names the token.
+
+Some files cannot be given back. The choice then stays in the menu, turned off, with the reason under it:
+
+| Reason | What it means |
+|---|---|
+| Made by a build | The files are built, and their source was not found in the project. |
+| Worked out by a script | A script computes most of the values, so no file says them. When a script computes only some, you get the file, and a change to one of those is refused by name. |
+| Published at an address | The project only has a copy the engine took from a web address. |
+| No file | The project has no token file for this theme. |
+
+A token the theme sets and your files do not have is left out, and the page says which. Token files in JavaScript or TypeScript are not read yet.
+
 ### The tokens straight from Figma, with no project
 
 One command gets your tokens out of a Figma file in the format your code reads. It needs no project: no `ds-config.json`, no `package.json`, no git.
@@ -206,6 +229,7 @@ rms-design-system-engine --export-tokens "<Figma link>" --as css
 
 | `--as` | Files in `./tokens/` | What they hold |
 |---|---|---|
+| `own` | `own/` and the file's own path | [Your project's own token files](#a-theme-in-your-own-token-files) with Figma's values where they differ. It needs the project of that Figma file: anywhere else the run says why it wrote none. |
 | `css` | `tokens.css` | Each token as a custom property in `:root`, in its first mode. Each other mode is a block of what differs in it, switched with a data attribute named after its collection (`[data-theme="dark"]`). A dark mode also follows the reader's own setting (`prefers-color-scheme`) until the page picks one. |
 | `scss` | `_tokens.scss` | A `$variable` per token in its first mode, each after the ones it refers to. A collection with several modes is also a map of maps (`$theme-modes: (light: (…), dark: (…))`), for your own mixin to loop over. |
 | `json` | `tokens.json` | The DTCG dictionary above. A Figma boolean, which DTCG 2025.10 has no type for, is kept under `$extensions` with its value in each mode, so a strict DTCG tool still reads the file. |
