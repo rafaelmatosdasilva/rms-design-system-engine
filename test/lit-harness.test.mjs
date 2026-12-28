@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { startLitHarness, renderedLit, litBuild, harnessModule, registeredTag, kebab } from '../lib/lit-harness.mjs';
+import { startLitHarness, renderedLit, litBuild, harnessModule, registeredTag, kebab, renderedInGroups } from '../lib/lit-harness.mjs';
 import { scanned } from '../lib/react-stories.mjs';
 import { codeComponents } from '../lib/component-source.mjs';
 import { findChrome, launchChrome, connectCDP, openPage, waitForTrue } from '../lib/cdp.mjs';
@@ -478,4 +478,14 @@ customElements.define('${tag}', ${cls});`;
   const result = JSON.parse(said.slice(at, said.lastIndexOf('}') + 1));
   assert.equal(result.notChecked, undefined, JSON.stringify(result.notChecked));
   assert.deepEqual(Object.keys(result.measured.instances), ['acme-key']);
+});
+
+test('a large library is drawn a group a page, and read back as one', async () => {
+  const names = ['a', 'b', 'c', 'd', 'e'], asked = [];
+  const draw = (some) => { asked.push(some); return some[0] === 'c' ? { none: true, why: 'none of this kind' } : { markup: Object.fromEntries(some.map((n) => [n, `<acme-${n}>`])), cases: {}, sheets: { same: 'x' }, notAside: some, failed: [{ name: some[0] }], styles: ['.all{}', `.${some[0]}{}`], css: 'its own', build: 'Vite' }; };
+  const r = await renderedInGroups(names, draw, { most: 2 });
+  assert.deepEqual(asked, [['a', 'b'], ['c', 'd'], ['e']]);
+  assert.deepEqual([Object.keys(r.markup), r.notAside, r.failed.map((f) => f.name), r.css, r.sheets, r.build, r.why], [['a', 'b', 'e'], ['a', 'b', 'e'], ['a', 'e'], '.all{}\n.a{}\n.e{}', { same: 'x' }, 'Vite', undefined], 'a style every page has is kept once, and a group with none of its kind is passed over');
+  assert.equal((await renderedInGroups(names, () => ({ why: 'broke', broke: true }), { most: 2 })).broke, true, 'a page that breaks is never a part missing in silence');
+  assert.equal((await renderedInGroups(['a'], (some) => ({ css: some.join() }))).css, 'a', 'a small one on one page, as it was');
 });
