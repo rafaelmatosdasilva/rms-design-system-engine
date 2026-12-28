@@ -253,7 +253,7 @@ html:has(.cc-showroom-full) { overflow: hidden; }   /* the page under it never s
    them until it is closed (cc-at-screen, 06-overview.js), never by setting each one's hidden. */
 .cc-at-screen > :not([data-screen-part]) { display: none !important; }
 /* The search beside the Grid and List switch: at the row's left, as wide as a name needs, the switch at its right */
-.cc-proto-view.cc-cards-view { justify-content: space-between; align-items: center; gap: var(--cc-space-m); }
+.cc-cards-view { display: flex; align-items: center; gap: var(--cc-space-m); margin-bottom: var(--cc-space-m); }   /* it starts at the left, as every page's switch does */
 /* Grid or list: two icon buttons in the menu's look, square, muted at rest, the text's colour under the pointer, the
    chosen one on the menu's chosen fill; the view shown eases in when it changes (the owner's, 3 December 2026) */
 .cc-view-icons { display: inline-flex; gap: var(--cc-space-xxs); flex: none; }

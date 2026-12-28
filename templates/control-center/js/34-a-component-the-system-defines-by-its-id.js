@@ -377,7 +377,7 @@
       }).join('') + (BRANDS ? BRANDS.list.filter(function (b) { return !brandGroupOf(b.key); }).map(function (b) { return bRow(b.key, b.name, b.name, upOf(b)); }).join('') : '');
     bSel.addEventListener('change', function () { if (setBrand) setBrand(bSel.value); else redrawAll(); });
     var MENU = themeMenu({ themes: bSel, says: function () { return BG.length ? 'Brand' : 'Theme'; }, modes: MODES_CTL, colour: brandColour });
-    BRAND_CTL = { fonts: BRANDS ? function (k) { brandFonts(); checkFonts(k, true); } : null, select: bSel, set: setBrand || function () {}, refresh: MENU.refresh, sync: MENU.sync, open: MENU.open, said: MENU.said };
+    BRAND_CTL = { fonts: BRANDS ? function (k) { brandFonts(); checkFonts(k, true); } : null, select: bSel, set: setBrand || function () {}, refresh: MENU.refresh, sync: MENU.sync, open: MENU.open, said: MENU.said, tree: MENU.tree };
     MENU.wrap._sync = function () { if (MODES_CTL) MODES_CTL.sync(); MENU.sync(); };
     if (fontNote) MENU.wrap.appendChild(fontNote);
     mount.appendChild(MENU.wrap); SGModes.register(MENU.wrap);
@@ -750,7 +750,7 @@
     icons: { figma: FIGMA_SVG }, navMarks: NAV_MARK,   // the menu's marks, so a module draws the same ones
     underTitle: underTitle,   // what sticks under a page's title measured again (00-start.js): every frame while the title eases (38)
     redraw: function () { redrawAll(); },   // every page drawn again: a module's theme applied over the brand   // the page's own marks, so a module draws them alike
-    brandChoice: BRAND_CTL,   // the theme menu's choice: { select, set(brand), refresh(), sync(), open(from), said() }
+    foldMark: FOLD_MARK, brandChoice: BRAND_CTL,   // the theme menu's choice: { select, set(brand), refresh(), sync(), open(from), said() }
     products: DATA.productList || [], needLater: needLater, noFigma: !!DATA.noFigma,
     screens: DATA.showroom || [],
     drawScreen: function (s, box) {

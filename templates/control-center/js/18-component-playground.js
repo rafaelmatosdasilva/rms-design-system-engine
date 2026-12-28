@@ -412,7 +412,7 @@
   // of the page's options under it, each with its icon, and the keys a menu takes (arrows, Home, End, Enter, Escape).
   // o: { id, label, aria, lead (a mark before the words), cls (the wrapper's), btnCls, menuCls, itemCls,
   //      head: [what it is about, its name] over the options, so each menu says what it acts on,
-  //      items: [{ key, tone (danger: what removes), label, sub (a quieter line under it, as a table's status cell has), icon, title, fold (the group it is in: { name, icon, now }), its items under one row that opens and closes them, one group open at a time }],
+  //      items: [{ key, tone (danger: what removes), label, sub (a quieter line under it, as a table's status cell has), icon, title, fold (the group it is in: { name, icon, now, in: the group that one is in }): one row that slides the menu to a panel of the group's own, in place of the list, with its way back at the top }],
   //      or a function that gives them, read each time it opens, current() → key, onChoose(key, button) } → the wrapper
   function menuButton(o) {
     var wrap = document.createElement('div'); wrap.className = 'cc-dd cc-menu-dd' + (o.cls ? ' ' + o.cls : '');
@@ -422,41 +422,62 @@
       '</div>';
     var its0 = function () { return typeof o.items === 'function' ? o.items() : o.items; };
     var head0 = o.head ? '<div class="cc-menu-head" role="presentation"><small>' + esc(o.head[0]) + '</small>' + (o.head[1] ? '<b>' + esc(o.head[1]) + '</b>' : '') + '</div>' : '';
-    var rows = function () { var was = ''; return head0 + its0().map(function (x, i) { var f = x.fold, head = f && f.name !== was; was = f ? f.name : ''; return (head ? '<div class="cc-dd-option cc-menu-item cc-menu-fold" role="menuitem" tabindex="-1" id="' + esc(o.id) + '-f' + i + '" aria-expanded="false" data-fold="' + esc(f.name) + '">' + (f.icon || '') + '<span>' + esc(f.name) + '</span>' + (f.now ? '<span class="cc-menu-now">' + esc(f.now) + '</span>' : '') + DD_MARK + '</div>' : '') + '<div class="cc-dd-option cc-menu-item' + (o.itemCls ? ' ' + o.itemCls : '') + (x.tone ? ' is-' + x.tone : '') + '" role="menuitem" tabindex="-1" id="' + esc(o.id) + '-' + i + '" data-key="' + esc(x.key) + '"' + (f ? ' data-in="' + esc(f.name) + '" hidden' : '') + (x.title ? ' title="' + esc(x.title) + '"' : '') + '>' + (x.icon || '') + (x.sub ? '<span class="cc-menu-text"><span class="pg-par-status">' + esc(x.label) + '</span><span class="pg-par-val">' + esc(x.sub) + '</span></span>' : '<span>' + esc(x.label) + '</span>') + '</div>'; }).join(''); };
+    // Each group's own place: its name after those it is in, '' the menu's first list.
+    var pathOf = function (f) { return f ? (f.in ? pathOf(f.in) + ' / ' : '') + f.name : ''; };
+    var rows = function () {
+      var made = {}, n = 0, backs = '';
+      var inOf = function (at) { return at ? ' data-in="' + esc(at) + '" hidden' : ''; };
+      var group = function (f) {
+        var k = pathOf(f), up = pathOf(f.in), out = ''; if (made[k]) return ''; made[k] = true; if (f.in) out = group(f.in);
+        backs += '<div class="cc-menu-head cc-menu-back" role="menuitem" tabindex="-1" id="' + esc(o.id) + '-b' + n + '" data-back="' + esc(up) + '" data-in="' + esc(k) + '" aria-label="' + esc('Back from ' + f.name) + '" title="Back" hidden>' + BACK_MARK + '<span>' + (f.in || o.head ? '<small>' + esc(f.in ? f.in.name : o.head[1] || o.head[0]) + '</small>' : '') + '<b>' + esc(f.name) + '</b></span></div>';
+        return out + '<div class="cc-dd-option cc-menu-item cc-menu-fold" role="menuitem" tabindex="-1" id="' + esc(o.id) + '-f' + (n++) + '" aria-haspopup="menu" data-fold="' + esc(k) + '"' + inOf(up) + '>' + (f.icon || '') + '<span>' + esc(f.name) + '</span>' + (f.now ? '<span class="cc-menu-now">' + esc(f.now) + '</span>' : '') + DD_MARK + '</div>';
+      };
+      var list = its0().map(function (x, i) { return (x.fold ? group(x.fold) : '') + '<div class="cc-dd-option cc-menu-item' + (o.itemCls ? ' ' + o.itemCls : '') + (x.tone ? ' is-' + x.tone : '') + '" role="menuitem" tabindex="-1" id="' + esc(o.id) + '-' + i + '" data-key="' + esc(x.key) + '"' + inOf(pathOf(x.fold)) + (x.title ? ' title="' + esc(x.title) + '"' : '') + '>' + (x.icon || '') + (x.sub ? '<span class="cc-menu-text"><span class="pg-par-status">' + esc(x.label) + '</span><span class="pg-par-val">' + esc(x.sub) + '</span></span>' : '<span>' + esc(x.label) + '</span>') + '</div>'; }).join('');
+      return head0 + backs + list;
+    };
     var btn = wrap.querySelector('[data-menu-open]'), menu = wrap.querySelector('[role="menu"]'), at = 0;
     menu.innerHTML = rows();
     if (!o.label && !o.btnCls) btn.classList.add('cc-icon-only');   // no words: the shared square button, its icon alone, its name said on pointing (Export: the owner's, 9 December 2026)
     var items = function () { return Array.prototype.slice.call(menu.querySelectorAll('[role="menuitem"]:not([hidden])')); };
-    // A group's row pressed: its items shown under it, any other group's put away.
-    var fold = function (h) {
-      var open = h.getAttribute('aria-expanded') !== 'true';
-      Array.prototype.forEach.call(menu.querySelectorAll('[data-fold]'), function (x) { x.setAttribute('aria-expanded', open && x === h ? 'true' : 'false'); });
-      Array.prototype.forEach.call(menu.querySelectorAll('[data-in]'), function (x) { x.hidden = !(open && x.getAttribute('data-in') === h.getAttribute('data-fold')); });
-      mark(items().indexOf(h));
+    // A group's row pressed: the menu slides to the group's own panel, and back the other way. It keeps its width and the
+    // side of its button it opened on, and only its height follows what it holds.
+    var panel = '', side = null, settle = null;
+    var goTo = function (k, back) {
+      var h0 = menu.offsetHeight, from = panel; panel = k;
+      Array.prototype.forEach.call(menu.children, function (x) { x.hidden = (x.getAttribute('data-in') || '') !== k; });
+      menu.setAttribute('aria-label', k ? k.split(' / ').pop() : aria); menu.scrollTop = 0;
+      clearTimeout(settle); menu.style.height = ''; if (o.over) place();
+      var h1 = menu.offsetHeight; menu.classList.remove('is-in', 'is-back'); menu.style.height = h0 + 'px'; void menu.offsetHeight;
+      menu.classList.add(back ? 'is-back' : 'is-in'); menu.style.height = h1 + 'px';
+      settle = setTimeout(function () { menu.classList.remove('is-in', 'is-back'); menu.style.height = ''; }, 420);
+      var its = items(); mark(back ? Math.max(0, its.map(function (x) { return x.getAttribute('data-fold'); }).indexOf(from)) : 1);   // in: its first choice, the way back over it. Back: the row it came from
     };
-    var mark = function (i) { var its = items(); at = (i + its.length) % its.length; its.forEach(function (x, k) { x.classList.toggle('is-active', k === at); }); menu.setAttribute('aria-activedescendant', its[at].id); };
+    var goBack = function () { var b = menu.querySelector('[data-back]:not([hidden])'); if (b) goTo(b.getAttribute('data-back'), true); return !!b; };
+    var mark = function (i) { var its = items(); at = (i + its.length) % its.length; Array.prototype.forEach.call(menu.querySelectorAll('.is-active'), function (x) { x.classList.remove('is-active'); }); its[at].classList.add('is-active'); menu.setAttribute('aria-activedescendant', its[at].id); };
     var outside = function (e) { if (!wrap.contains(e.target)) shut(false); };
     // over: shown over everything (the top layer) and placed by its button, for a menu in a tile or a table that cuts what
     // comes out of it. It closes when the page scrolls under it.
     var moved = function (e) { if (!menu.contains(e.target)) shut(false); };
     var place = function () {
       if (!menu.popover && menu.showPopover) menu.popover = 'manual'; if (menu.showPopover && !menu.matches(':popover-open')) menu.showPopover();
-      menu.style.maxHeight = ''; var r = btn.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight, gap = 4, under = innerHeight - r.bottom - 2 * gap, over = r.top - 2 * gap, below = h <= under || under >= over;
+      menu.style.maxHeight = ''; var r = btn.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight, gap = 4, under = innerHeight - r.bottom - 2 * gap, over = r.top - 2 * gap, below = side = side == null ? h <= under || under >= over : side;
       menu.style.left = Math.max(gap, Math.min(r.right - w, innerWidth - w - gap)) + 'px';
       menu.style.top = below ? r.bottom + gap + 'px' : 'auto'; menu.style.bottom = below ? 'auto' : innerHeight - r.top + gap + 'px';
-      menu.style.maxHeight = (below ? under : over) + 'px';   // a group unfolded grows into the room there is, the menu staying where it is
+      menu.style.maxHeight = (below ? under : over) + 'px';   // a group's panel taller than the list grows into the room there is, the menu staying where it is
     };
     if (o.over) menu.classList.add('cc-menu--over');
     var shut = function (back) { if (o.over && !menu.hidden) { if (menu.popover) menu.hidePopover(); removeEventListener('scroll', moved, true); removeEventListener('resize', place); } menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('mousedown', outside, true); if (back) btn.focus(); };
     var show = function () {
-      if (typeof o.items === 'function') menu.innerHTML = rows();
+      menu.innerHTML = rows(); panel = ''; side = null; clearTimeout(settle); menu.style.minWidth = menu.style.height = ''; menu.classList.remove('is-in', 'is-back'); menu.setAttribute('aria-label', aria);   // each time from its first list
       menu.hidden = false; btn.setAttribute('aria-expanded', 'true');
+      // As wide as its widest panel from the start, so its width never changes as it slides.
+      if (menu.querySelector('[data-fold]')) { var off = Array.prototype.filter.call(menu.children, function (x) { return x.hidden; }); if (o.over && menu.showPopover) place(); off.forEach(function (x) { x.hidden = false; }); var wide = menu.getBoundingClientRect().width; off.forEach(function (x) { x.hidden = true; }); menu.style.minWidth = Math.ceil(wide) + 'px'; side = null; }
       if (o.over) { place(); addEventListener('scroll', moved, true); addEventListener('resize', place); }
       var now = o.current ? o.current() : null, cur = o.current ? items().map(function (x) { return x.getAttribute('data-key'); }).indexOf(now) : 0;
       Array.prototype.forEach.call(menu.querySelectorAll('[data-key]'), function (x) { if (o.current && x.getAttribute('data-key') === now) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); });   // the chosen one checked (04-modes css)
       mark(cur < 0 ? 0 : cur); menu.focus({ preventScroll: true }); document.addEventListener('mousedown', outside, true);
     };
-    var choose = function (i) { var x = items()[i], k = x.getAttribute('data-key'); if (x.hasAttribute('data-fold')) { fold(x); return; } shut(false); o.onChoose(k, btn); };
+    var choose = function (i) { var x = items()[i], k = x.getAttribute('data-key'); if (x.hasAttribute('data-fold')) { goTo(x.getAttribute('data-fold')); return; } if (x.hasAttribute('data-back')) { goBack(); return; } shut(false); o.onChoose(k, btn); };
     btn.addEventListener('click', function () { if (menu.hidden) show(); else shut(true); });
     menu.addEventListener('click', function (e) { var x = e.target.closest('[role="menuitem"]'); if (x) choose(items().indexOf(x)); });
     menu.addEventListener('mousemove', function (e) { var x = e.target.closest('[role="menuitem"]'); if (x) mark(items().indexOf(x)); });
@@ -466,7 +487,9 @@
       else if (e.key === 'Home') { e.preventDefault(); mark(0); }
       else if (e.key === 'End') { e.preventDefault(); mark(items().length - 1); }
       else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(at); }
-      else if (e.key === 'Escape') { e.preventDefault(); shut(true); }
+      else if (e.key === 'ArrowRight' && items()[at].hasAttribute('data-fold')) { e.preventDefault(); choose(at); }
+      else if (e.key === 'ArrowLeft') { if (goBack()) e.preventDefault(); }
+      else if (e.key === 'Escape') { e.preventDefault(); if (!goBack()) shut(true); }   // one step at a time: out of the group, then out of the menu
       else if (e.key === 'Tab') shut(false);
     });
     return wrap;

@@ -32,6 +32,7 @@ The theme editor is on in every control center the engine builds, and needs no e
 
 The page also makes and keeps themes:
 
+- The table shows each theme under the one it extends, at any depth. The arrow before a name folds what is under it, as in the theme menu, and sorting keeps each theme in its place.
 - **New theme** (the **+** button) starts from a theme you have, or from scratch.
 - **Rename** and **Delete** are for the themes made here, never for the ones your system's code gives. **Undo** brings back a theme you deleted.
 - **Edit** opens any theme. One your system already has keeps its name and its place, with the number of changes beside it.

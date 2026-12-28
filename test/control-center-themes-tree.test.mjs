@@ -1,0 +1,112 @@
+// The Themes page's table is a tree (templates/control-center/js/36-b-themes-page.js), the theme menu's own: each theme
+// under the one it extends at any depth, folded by the same arrow, and sorted without leaving its place. And every page's
+// view switch (Grid or Table) starts the row under the title, at the left, before every filter (the owner's, 28 December
+// 2026). Invented names only.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, mkdirSync, cpSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { systemSlug } from '../lib/theme-editor.mjs';
+import { fixtureProject, budget, tempDir } from './helpers.mjs';
+
+const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
+
+test('the Themes table nests, folds and sorts as the theme menu does, and every view switch starts at the left', { timeout: budget(300000) }, async (t) => {
+  const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
+  const chromePath = findChrome({ playwright: true });
+  if (!chromePath || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }
+  const top = tempDir('tp-tree-'), dir = join(top, 'system');
+  cpSync(fixtureProject(join(ENGINE, 'test', 'fixtures', 'tidepool-figma'), 'tp-tree-src-'), dir, { recursive: true });
+  const ref = join(ENGINE, 'test', 'skill-evals', 'build-reference');
+  for (const p of ['src/styles/tokens.css', 'src/components/chip.css', 'src/components/Chip.jsx', 'src/components/button.css', 'src/components/Button.jsx']) { mkdirSync(dirname(join(dir, p)), { recursive: true }); writeFileSync(join(dir, p), readFileSync(join(ref, p), 'utf8')); }
+  // Two products, so their page has its switch and its filters.
+  for (const [name, version] of [['acme-shop', '1.2.0'], ['acme-desk', '1.0.0']]) { mkdirSync(join(top, name, 'src'), { recursive: true }); writeFileSync(join(top, name, 'package.json'), JSON.stringify({ name, designSystem: version })); writeFileSync(join(top, name, 'src', 'a.css'), '.a { color: var(--button-background); }\n'); }
+  const cfg = JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8')), themes = tempDir('themes-tree-'), sys = systemSlug(cfg);
+  mkdirSync(join(themes, sys), { recursive: true });
+  const theme = (id, name, from, fromKey) => writeFileSync(join(themes, sys, `${id}.theme.json`), JSON.stringify({ id, v: 6, name, from, ...(fromKey ? { fromKey } : {}), base: '', changed: '2026-11-01T00:00:00.000Z', css: `:is(html[data-ts-theme="${id}"][data-ts-theme], html[data-ts-theme="${id}"][data-ts-theme] [data-theme]) { --button-background: #0f766e; }` }));
+  theme('tsharbour', 'Harbour', 'Standard'); theme('tsarbor', 'Arbor', 'Standard');
+  theme('tsquay', 'Quay', 'Harbour', 'ts:tsharbour'); theme('tsdock', 'Dock', 'Harbour', 'ts:tsharbour'); theme('tsbuoy', 'Buoy', 'Quay', 'ts:tsquay');
+  writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ ...cfg, controlCenter: { ...(cfg.controlCenter ?? {}), themes }, pluginDirs: { 'acme-shop': '../acme-shop', 'acme-desk': '../acme-desk' } }));
+  const built = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  assert.equal(built.status, 0, built.stdout + built.stderr);
+  const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
+  const c = await launchChrome(chromePath);
+  try {
+    const { send, on, close } = await connectCDP(c.wsUrl);
+    const errors = []; on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
+    const visit = async (hash, width) => {
+      const { sessionId } = await openPage(send, 'about:blank');
+      await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false }, sessionId);
+      await send('Page.navigate', { url: `file://${page}${hash}` }, sessionId);
+      await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
+      const run = async (expression) => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId); assert.ok(!r.exceptionDetails, r.exceptionDetails?.exception?.description); return r.result.value; };
+      const until = async (expr) => { const end = Date.now() + budget(30000); let v; while (Date.now() < end) { v = await run(expr); if (v) return v; await new Promise((r) => setTimeout(r, 100)); } assert.fail(`never ready: ${expr}`); };
+      return { run, until };
+    };
+
+    await t.test('the tree', async () => {
+      const { run, until } = await visit('#themes?view=table', 1440);
+      await until(`document.querySelectorAll('#themes [data-th-row]').length === 6 && !document.querySelector('#themes .cc-th-tablecard').hidden`);
+      // Each row in view, stepped in by its depth, with its arrow's state (none: nothing extends it).
+      const rows = () => run(`[...document.querySelectorAll('#themes [data-th-row]')].filter((x) => x.getClientRects().length).map((x) => { const b = x.querySelector('[data-tog]'), n = x.querySelector('.cc-th-in'); return '>'.repeat(+n.style.getPropertyValue('--tm-d')) + x.querySelector('strong').textContent.trim() + (b ? (b.getAttribute('aria-expanded') === 'true' ? ' open' : ' shut') : ''); })`);
+      const tog = (name) => run(`(() => { const b = [...document.querySelectorAll('#themes [data-th-row]')].find((x) => x.querySelector('strong').textContent.trim() === '${name}').querySelector('[data-tog]'); b.click(); return b.getAttribute('aria-expanded'); })()`);
+      const sort = () => run(`document.querySelector('#themes .cc-th-table th .cc-mx-sort').click()`);
+      const names = async () => (await rows()).map((x) => x.replace(/^>+| (open|shut)$/g, ''));
+      assert.deepEqual((await rows()).slice().sort(), ['>>>Buoy', '>>Dock', '>>Quay open', '>Arbor', '>Harbour open', 'Standard open'].sort(), 'each under the one it extends, two levels and more');
+      await sort(); if ((await names())[1] !== 'Arbor') await sort();
+      assert.deepEqual(await rows(), ['Standard open', '>Arbor', '>Harbour open', '>>Dock', '>>Quay open', '>>>Buoy'], 'by name: a theme stays under its own, its siblings in order');
+      await sort();
+      assert.deepEqual(await names(), ['Standard', 'Harbour', 'Quay', 'Buoy', 'Dock', 'Arbor'], 'and the other way');
+      const at = await run('location.hash');
+      assert.equal(await tog('Harbour'), 'false');
+      assert.deepEqual(await rows(), ['Standard open', '>Harbour shut', '>Arbor'], 'folded: everything under it is put away');
+      assert.equal(await run('location.hash'), at, 'the arrow only folds, it never opens the theme');
+      await sort();
+      assert.deepEqual(await names(), ['Standard', 'Arbor', 'Harbour'], 'sorted, it stays folded');
+      assert.equal(await tog('Harbour'), 'true');
+      assert.equal((await rows()).length, 6);
+      // At least 40 px each way takes the press, and the names of one depth line up, with an arrow or with none.
+      assert.ok(await run(`(() => { const m = document.querySelector('#themes [data-tog] .cc-tm-tog').getBoundingClientRect(), x = m.left + m.width / 2, y = m.top + m.height / 2; return [[-19, 0], [19, 0], [0, -19], [0, 19]].every(([a, b]) => document.elementFromPoint(x + a, y + b)?.closest('[data-tog]')); })()`), 'an arrow of 40 by 40 px');
+      const left = await run(`Object.fromEntries([...document.querySelectorAll('#themes [data-th-row]')].map((x) => [x.querySelector('strong').textContent.trim(), Math.round(x.querySelector('strong').getBoundingClientRect().left)]))`);
+      assert.equal(left.Arbor, left.Harbour); assert.equal(left.Dock, left.Quay); assert.ok(left.Standard < left.Harbour && left.Harbour < left.Quay && left.Quay < left.Buoy);
+      assert.doesNotMatch(await run(`document.querySelector('#themes .cc-th-table').textContent`), /from (Standard|Harbour|Quay)/, 'what is over it is not said again');
+      // Something filtered out: what a match extends is shown over it, whatever was folded.
+      await tog('Harbour');
+      await run(`document.querySelectorAll('#themes [data-th-row]').forEach((x) => { x.hidden = x.querySelector('strong').textContent.trim() !== 'Buoy'; })`);
+      await until(`document.querySelectorAll('#themes [data-th-row].is-way').length === 3`);
+      assert.deepEqual(await names(), ['Standard', 'Harbour', 'Quay', 'Buoy']);
+      await run(`document.querySelectorAll('#themes [data-th-row]').forEach((x) => { x.hidden = false; })`);
+      await until(`!document.querySelector('#themes [data-th-row].is-way')`);
+      assert.deepEqual(await names(), ['Standard', 'Arbor', 'Harbour'], 'and folded again as it was');
+      // The rest of the row still opens its theme.
+      await run(`[...document.querySelectorAll('#themes [data-th-row]')].find((x) => x.querySelector('strong').textContent.trim() === 'Arbor').cells[2].click()`);
+      assert.equal(await until(`location.hash.startsWith('#identity') && document.documentElement.getAttribute('data-ts-theme')`), 'tsarbor');
+    });
+
+    // Found by the page itself, so a page made later is held to it too. A component's Playground has its own, in its panel.
+    const switches = `(() => { const out = []; for (const s of document.querySelectorAll('.cc-view-switch, .cc-view-icons')) {
+      const r = s.getBoundingClientRect(), sec = s.closest('section'); if (!r.width || r.left < -1000 || !sec || s.closest('.pg-panel-seg, [role="tabpanel"], .cc-panel')) continue;
+      const h = sec.querySelector(':scope > h2, .cc-top-title') , pad = sec.getBoundingClientRect().left + parseFloat(getComputedStyle(sec).paddingLeft);
+      const before = [...sec.querySelectorAll('.cc-chip, .cc-chip-dd, .cc-search, .cc-mx-clear, input, select')].filter((x) => { const b = x.getBoundingClientRect(); return b.width && !x.closest('table') && b.top < r.bottom && ((s.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_PRECEDING) || (b.bottom > r.top && b.left < r.left)); }).map((x) => x.className || x.tagName);
+      out.push({ page: sec.id, off: Math.round(r.left - (h && h.getClientRects().length ? h.getBoundingClientRect().left : pad)), before }); } return out; })()`;
+    for (const width of [1440, 1024, 390]) {
+      await t.test(`every view switch at ${width}px`, async () => {
+        const { run, until } = await visit('#components', width);
+        const ids = await run(`[...new Set([...document.querySelectorAll('nav a[href^="#"]')].map((a) => a.getAttribute('href').slice(1).split('?')[0]))].filter((x) => x && !/^c-/.test(x))`), seen = new Set(), wrong = [];
+        for (const id of ids) {
+          await run(`new Promise((done) => { if (location.hash === '#${id}') return done(); addEventListener('hashchange', () => setTimeout(done), { once: true }); location.hash = '#${id}'; })`);   // the page is shown once its own listeners have run
+          for (let v = 0; v < 2; v++) {   // as it opens, and in its other view
+            for (const x of await run(switches)) { seen.add(x.page); if (Math.abs(x.off) > 1 || x.before.length) wrong.push(`${x.page}: ${x.off}px from the left, after ${x.before.join(', ') || 'nothing'}`); }
+            await run(`[...document.querySelectorAll('.cc-view-switch [aria-pressed="false"], .cc-view-icons [aria-pressed="false"]')].find((b) => b.getClientRects().length && b.getBoundingClientRect().left > -1000 && !b.closest('.pg-panel-seg'))?.click()`);
+          }
+        }
+        assert.deepEqual([...new Set(wrong)], [], 'a view switch comes first, at the left');
+        for (const id of ['components', 'tokens', 'products', 'themes']) assert.ok(seen.has(id), `${id} has its switch, and it was looked at: ${[...seen]}`);
+      });
+    }
+    assert.deepEqual(errors, [], 'the page threw nothing');
+    close();
+  } finally { c.kill(); }
+});

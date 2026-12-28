@@ -841,6 +841,8 @@
   // The mark every control that opens a list to choose from wears, a select or a tab with a list alike: one filled
   // arrow pointing down, turned up while its list is open (the owner's, 12 December 2026). A filter keeps its own mark
   // below: a filter is a filter, a list to choose from is another thing.
+  // The arrow that folds what extends a theme, here and in the Themes page's table.
+  var FOLD_MARK = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 5 5 5-5"/></svg>';
   var DD_MARK = '<svg class="cc-dd-mark cc-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.6 6.2h6.8a.6.6 0 0 1 .46.98l-3.4 4.08a.6.6 0 0 1-.92 0L4.14 7.18a.6.6 0 0 1 .46-.98z" fill="currentColor"/></svg>';
   // A filter's mark: three lines, each shorter, centred. Shared, as the sort mark is: the pages that filter are built
   // before the Status page's part runs.

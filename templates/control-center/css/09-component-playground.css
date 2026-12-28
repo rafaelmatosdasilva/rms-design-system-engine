@@ -926,7 +926,6 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-proto-screen img { display: block; max-width: 100%; height: auto; border: 1px solid var(--cc-border); }
 /* The Prototypes page: its Grid or Table switch at the right under the title, and each card its widest screen in small,
    from the top of the page down. */
-.cc-proto-view { display: flex; justify-content: flex-end; margin-bottom: var(--cc-space-m); }
 .cc-proto-grid[hidden], .cc-proto-tablecard[hidden], .cc-prod-tablecard[hidden], .cc-prod-grid[hidden] { display: none; }   /* the view not chosen, whatever display its own class gives it */
 .pg-par-table.cc-proto-table thead th, .pg-par-table.cc-proto-table thead th .cc-mx-sort { white-space: normal; text-align: left; }   /* a two-word head (System version) wraps rather than running into the next */
 /* Usage: a product's components take the room the numbers leave, so they wrap across its row as pills, never

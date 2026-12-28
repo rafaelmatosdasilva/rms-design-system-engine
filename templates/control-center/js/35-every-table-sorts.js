@@ -45,6 +45,7 @@
         var keyed = group.map(function (tr, i) { var sv = tr._sv || (tr._sv = {}); if (!(col in sv)) sv[col] = sortValueOf(sortCellAt(tr, col)); return { tr: tr, v: sv[col], i: i }; });
         keyed.sort(function (x, y) { if (!x.v !== !y.v) return x.v ? -1 : 1; return dir * sortCompare(x.v, y.v) || x.i - y.i; });
         keyed.forEach(function (k, i) { group[i] = k.tr; });
+        if (t._tree) t._tree(group);   // rows under rows (the Themes page): each stays under its own, sorted among its siblings
       });
       // A long table's rows kept aside are put in the new order with the rest, and only those in the page move in it;
       // the table draws itself again on cc-sorted.

@@ -1,7 +1,7 @@
 /* The one menu for the system's themes and its modes (js/34-b-the-theme-menu.js): two columns under one button, each theme
    a step in from the one it extends with a dim line between them, Manage themes at its foot. */
 .cc-theme-ctl[hidden] { display: none; }
-.cc-theme-ctl { --tm-step: 20px; --tm-line: color-mix(in srgb, var(--cc-text) 16%, var(--cc-surface)); --tm-move: 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }   /* folding moves as the menu's areas do */
+:is(.cc-theme-ctl, .cc-th-table) { --tm-step: 20px; --tm-line: color-mix(in srgb, var(--cc-text) 16%, var(--cc-surface)); --tm-move: 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }   /* folding moves as the menu's areas do */
 .cc-theme-ctl :is(.cc-dd, .cc-select-trigger):not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { max-width: 320px; }
 .cc-tm-now { display: flex; min-width: 0; white-space: pre; }
 .cc-tm-mode { flex: none; }
@@ -32,11 +32,11 @@
 
 /* Its arrow: 32px drawn, 40px and more to press, which only folds */
 .cc-tm-tog { position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: var(--cc-control-h-s); height: var(--cc-control-h-s); border-radius: var(--cc-control-radius); color: var(--cc-muted); transition: background-color var(--cc-fast), color var(--cc-fast); }
-.cc-tm-tog[data-tog]::before { content: ""; position: absolute; inset: calc(-1 * var(--cc-space-xs)); }
+.cc-tm-tog:is([data-tog], [data-tog-mark])::before { content: ""; position: absolute; inset: calc(-1 * var(--cc-space-xs)); }
 .cc-tm-tog > svg { width: 12px; height: 12px; pointer-events: none; transition: transform var(--cc-fast); }
 .cc-tm-node.is-shut > .cc-tm-row > .cc-tm-tog > svg { transform: rotate(-90deg); }
 .cc-tm-row:hover > .cc-tm-tog { color: var(--cc-text); }
-.cc-tm-tog[data-tog]:hover { background: color-mix(in srgb, var(--cc-text) 13%, var(--cc-surface)); }
+.cc-tm-tog:is([data-tog], [data-tog-mark]):hover { background: color-mix(in srgb, var(--cc-text) 13%, var(--cc-surface)); }
 
 /* What extends it, folding by its height, and the dim lines from it */
 .cc-tm-node { position: relative; }

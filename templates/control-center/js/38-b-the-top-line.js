@@ -40,7 +40,9 @@
     acts().forEach(function (x, n) {
       var b = x.matches('button') ? x : x.querySelector('[data-menu-open]'), said = b.getAttribute('aria-label');
       if (x === b) { add('act:' + n, { label: said, icon: (b.querySelector('svg') || { outerHTML: '' }).outerHTML }, function () { b.click(); }); return; }
-      Array.prototype.forEach.call(x.querySelectorAll('[role="menuitem"]'), function (m, k) { var t = m.querySelector('.pg-par-status') || m, sub = m.querySelector('.pg-par-val'); add('act:' + n + ':' + k, { label: t.textContent.trim(), sub: sub ? sub.textContent.trim() : '', icon: (m.querySelector('svg') || { outerHTML: '' }).outerHTML, title: m.title, fold: { name: said, icon: (b.querySelector('svg') || { outerHTML: '' }).outerHTML } }, function () { m.click(); }); });
+      var top = { name: said, icon: (b.querySelector('svg') || { outerHTML: '' }).outerHTML };
+      // Each choice of that menu, in a panel of the menu's name, and in the group it has there. Its mark is the one it has there too.
+      Array.prototype.forEach.call(x.querySelectorAll('[data-key]'), function (m, k) { var g = m.getAttribute('data-in'), gr = g && x.querySelector('[data-fold="' + CSS.escape(g) + '"]'), markOf = function (r) { var f = r && r.firstElementChild; return f && !f.matches('.cc-menu-text, .cc-dd-mark') && (f.matches('svg') || f.querySelector('svg, .cc-token-swatch')) ? f.outerHTML : ''; }; var t = m.querySelector('.pg-par-status') || m, sub = m.querySelector('.pg-par-val'); add('act:' + n + ':' + k, { label: t.textContent.trim(), sub: sub ? sub.textContent.trim() : '', icon: markOf(m), title: m.title, fold: gr ? { name: g.split(' / ').pop(), icon: markOf(gr), in: top } : top }, function () { m.click(); }); });
     });
     return out;
   };

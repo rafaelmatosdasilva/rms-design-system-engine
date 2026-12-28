@@ -12,7 +12,6 @@
   // → { wrap, refresh (the list changed), sync (the choice did), open(from), close, said() }
   function themeMenu(o) {
     var MANY = 10, sel = o.themes, modes = o.modes, wrap = document.createElement('div'); wrap.className = 'cc-brand-ctl cc-theme-ctl';
-    var DOWN = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 5 5 5-5"/></svg>';
     wrap.innerHTML = '<span class="cc-mode-label cc-dd-named" id="cc-theme-menu-label"></span><span class="cc-dd"><button type="button" class="cc-select-trigger" id="cc-theme-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="cc-theme-menu" aria-labelledby="cc-theme-menu-label cc-theme-trigger">' +
       '<span class="cc-dd-label" aria-hidden="true"></span><span class="cc-tm-now"><span class="cc-dd-value"></span><span class="cc-tm-mode"></span></span>' + listMark() + '</button><div class="cc-select-list cc-tm" id="cc-theme-menu" role="dialog" aria-labelledby="cc-theme-menu-label" hidden></div></span>';
     var btn = wrap.querySelector('button'), panel = wrap.querySelector('.cc-tm'), back = null, folds = {}, finding = false, stale = true;
@@ -39,14 +38,15 @@
     var under = function (k) { return LIST.filter(function (t) { return t.up === k; }); };
     var above = function (k) { var out = []; for (var u = AT[k] && AT[AT[k].up]; u; u = AT[u.up]) out.push(u.k); return out; };
     var many = function () { return LIST.filter(function (t) { return !t.group; }).length; };
-    var isShut = function (k) { return !finding && (k in folds ? folds[k] : many() > MANY && k !== ROOT && above(sel.value).indexOf(k) < 0); };
+    var shutFirst = function (k) { return many() > MANY && k !== ROOT && above(sel.value).indexOf(k) < 0; };   // folded before a person folds or opens anything
+    var isShut = function (k) { return !finding && (k in folds ? folds[k] : shutFirst(k)); };
     var says = function () { return many() > 1 ? o.says() : modes ? modes.name : o.says(); };
 
     var n = 0, node = function (t, depth) {
       var in_ = under(t.k);
       return '<div class="cc-tm-node' + (in_.length ? '' : ' is-leaf') + '" data-k="' + esc(t.k) + '" style="--tm-d:' + depth + '" role="none">' +
         '<div class="cc-dd-option cc-tm-row" role="treeitem" id="cc-tm-' + (n++) + '" tabindex="-1" aria-level="' + (depth + 1) + '"' + (t.group ? ' data-group="' : ' data-v="') + esc(t.k) + '"' + (t.full !== t.name ? ' aria-label="' + esc(t.full) + '"' : '') + '>' +
-        '<span class="cc-tm-tog"' + (in_.length ? ' data-tog title="Themes that extend ' + esc(t.name) + '">' + DOWN : '>') + '</span><span class="cc-token-swatch cc-dd-swatch" aria-hidden="true"></span><span class="cc-dd-name">' + esc(t.name) + '</span></div>' +
+        '<span class="cc-tm-tog"' + (in_.length ? ' data-tog title="Themes that extend ' + esc(t.name) + '">' + FOLD_MARK : '>') + '</span><span class="cc-token-swatch cc-dd-swatch" aria-hidden="true"></span><span class="cc-dd-name">' + esc(t.name) + '</span></div>' +
         (in_.length ? '<div class="cc-tm-kids" role="group"><div class="cc-tm-in" role="none">' + in_.map(function (x) { return node(x, depth + 1); }).join('') + '</div></div>' : '') + '</div>';
     };
     var draw = function () {
@@ -158,5 +158,7 @@
     window.addEventListener('hashchange', function () { close(false); });
     sel.addEventListener('change', sync); if (modes) modes.select.addEventListener('change', sync);
     return { wrap: wrap, sync: sync, open: open, close: close, refresh: function () { read(); stale = true; if (!panel.hidden) { draw(); fold(); } sync(); },
+      // The same tree for the Themes page's table: which theme each extends, and which branches start folded.
+      tree: function () { read(); return { above: above, shutFirst: shutFirst }; },
       said: function () { return { name: says(), now: btn.querySelector('.cc-tm-now').textContent, shown: !wrap.hidden }; } };
   }

@@ -95,7 +95,7 @@ test('the theme editor in the page: New theme opens its starts, From scratch its
     assert.equal(await run(`[...document.querySelectorAll('#cc-controlbar button, #cc-controlbar [role="option"]')].filter((x) => /(new|create).*theme/i.test(x.textContent + ' ' + (x.getAttribute('aria-label') || ''))).length`), 0, 'no way to make a theme in the top bar');
     await run(`location.hash = '#themes'`); await until(`!!document.querySelector('#themes .cc-th-new [data-menu-open]')?.offsetParent`);   // the page shown, not only its button there
     // Opened and read in one step: a page that scrolls as it settles shuts a menu left open.
-    assert.deepEqual(await run(`(() => { document.querySelector('#themes .cc-th-new [data-menu-open]').click(); const m = document.getElementById('cc-th-start'); return m.hidden ? null : [...m.querySelectorAll('[role="menuitem"]')].map((x) => x.textContent.trim()); })()`), ['From another theme', 'Standard', 'Harbour', 'From scratch'], 'two starts and no other (the owner\'s, 28 December 2026)');
+    assert.deepEqual(await run(`(() => { document.querySelector('#themes .cc-th-new [data-menu-open]').click(); const m = document.getElementById('cc-th-start'); return m.hidden ? null : [...m.querySelectorAll('[role="menuitem"]')].filter((x) => !x.hasAttribute('data-back')).map((x) => x.textContent.trim()); })()`), ['From another theme', 'Standard', 'Harbour', 'From scratch'], 'two starts and no other (the owner\'s, 28 December 2026)');
     // One asked for by the name of a start not offered opens From scratch, never an empty form.
     const formShown = `(() => { const p = document.getElementById('cc-theme-panel'); return p && !p.hidden && p.querySelector('#ts-name')?.offsetParent ? [...p.querySelectorAll('[data-pane]')].filter((x) => !x.hidden).map((x) => x.dataset.pane).filter((x, i, all) => all.indexOf(x) === i).join() : null; })()`;
     for (const kind of ['', 'figma', 'file', 'references']) {
@@ -177,7 +177,7 @@ test('light and dark are read by name: sizes listed first, and colours Dark befo
   // change is carried by a theme that is edited.
   const saved = [{ id: 'tsmint', v: 6, name: 'Mint', base: '', css: '', changed: '2026-11-01T00:00:00.000Z', brief: { name: 'Mint', tokens: { light: { '--neutral-900': '#cfe8dc' }, dark: {}, all: {}, text: {}, bp: {}, detached: {}, alias: {} } } }];
   // The chip placed in the preview, as the plan of a whole system places its components: a theme's values are read there.
-  const plan = '"specimen":{"sections":[]'; assert.ok(html.includes(plan));
+  const plan = /"specimen":\{"sections":\[.*?\](?=,"composition")/.exec(html)?.[0]; assert.ok(plan, 'the page holds the preview\'s plan');
   writeFileSync(page, html.replace(mark, () => `<script>window.CC.allVars = ${JSON.stringify(allVars)}; window.CC.tokens.colors = ${JSON.stringify([{ items: [{ figma: 'ink/primary/color', var: '--ink-primary', values: { light: '#404040', dark: '#bfbfbf' } }] }])}; localStorage.setItem('cc-ts-themes:' + ${JSON.stringify(sys)}, ${JSON.stringify(JSON.stringify(saved))});</script>` + mark).replace(plan, '"specimen":{"sections":[{"components":["chip"]}]'));
   const c = await launchChrome(chromePath);
   try {

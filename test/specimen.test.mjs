@@ -2,7 +2,7 @@
 // catalog's own check lets through, in families named the way the industry names them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { familyOf, codeRendered, specimenPlan } from '../lib/specimen.mjs';
+import { catalogOf, familyOf, codeRendered, specimenPlan } from '../lib/specimen.mjs';
 
 const comp = (name, extra = {}) => ({ name, renders: [{ markup: `<div class="${name}">x</div>` }], ...extra });
 const catalog = (...names) => ({ components: Object.fromEntries(names.map((n) => [n, { props: {} }])) });
@@ -43,4 +43,12 @@ test('no catalog yet (no audit has run): nothing is placed, since nothing can be
   const plan = specimenPlan([comp('buttonPrimary')], null);
   assert.deepEqual(plan.sections, []);
   assert.equal(plan.unchecked, true);
+});
+
+test('a system with no catalog yet is held to one made of the components it has, and still places nothing it does not', () => {
+  const made = catalogOf(['buttonPrimary', 'inputAcme', 'buttonPrimary', '_meta']);
+  assert.deepEqual(Object.keys(made.components).sort(), ['buttonPrimary', 'inputAcme']);
+  const plan = specimenPlan([comp('buttonPrimary'), comp('inputAcme'), comp('ghostWidget')], made);
+  assert.deepEqual([plan.unchecked, plan.composition.children.map((c) => c.component), plan.refused.map((r) => r.name)], [undefined, ['buttonPrimary', 'inputAcme'], ['ghostWidget']]);
+  assert.equal(catalogOf([]), null, 'nothing read, nothing to check with');
 });

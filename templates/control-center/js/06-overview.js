@@ -158,7 +158,7 @@
   // switch beside the title, as Prototypes has, kept in the address and on this device.
   function cardsView(sec, grid, key, cols) {
     var what0 = function () { return key === 'templates' ? 'template' : 'component'; };
-    var h2 = sec.querySelector(':scope > h2'), bar = document.createElement('div'); bar.className = 'cc-proto-view cc-cards-view';
+    var h2 = sec.querySelector(':scope > h2'), bar = document.createElement('div'); bar.className = 'cc-cards-view';
     // Grid or list as two icon buttons in the page's own look, the menu's chosen fill on the one shown (the owner's,
     // 3 December 2026: icons alone, not the system's switch)
     var VIEW_IC = { grid: '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/></svg>', list: '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 4h7.5M6 8h7.5M6 12h7.5"/><path d="M2.75 4h.01M2.75 8h.01M2.75 12h.01" stroke-width="2"/></svg>' };
