@@ -128,6 +128,7 @@
   // --cc-seen what is left, so a dialog, a side panel and the search end over it (their CSS). Neither is set with no
   // keyboard, nor while a person zooms in, which leaves less to see too.
   (function () {
+    if (typeof window === 'undefined') return;   // read with no window (the build's own reading of the page)
     var v = window.visualViewport, html = document.documentElement, was = 0; if (!v) return;
     var look = function () {
       if (Math.abs(v.scale - 1) > 0.01) return;
