@@ -809,7 +809,8 @@
     // Its thumbnail: the picture kept of its hosted page, in the page's own mode when it was pictured in both (light and dark,
     // the page showing the one it is in) (product-hosted.mjs). A product with no hosted link: its own web page as it opens,
     // built from its source, the same way. Never a picture the product keeps of itself (a cover in its docs): those are old
-    // and are not the app (the owner's, 13 December 2026), so a product with neither has no thumbnail.
+    // and are not the app (the owner's, 13 December 2026), so a product with neither has no thumbnail, unless the team chose
+    // a picture for it in products.json (28 December 2026).
     var shotOf = function (x) {
       var p = DATA.productHosted && DATA.productHosted[x.key];
       if (p && (p.light || p.dark)) return { light: p.light, dark: p.dark, framed: true };
@@ -817,6 +818,7 @@
       if (l && (l.light || l.dark)) return { light: l.light, dark: l.dark, framed: true };
       return null;
     };
+    var NO_PICTURE = '<span class="cc-thumb-none"><svg class="cc-thumb-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M1.5 5.5h13M3.5 4h.01M5 4h.01"/></svg></span>';
     var shotHTML = function (s, alt, lazy) {
       var img = function (src, k) { return '<img' + (lazy ? ' loading="lazy"' : '') + (k ? ' class="cc-prod-shot cc-prod-shot--' + k + '"' : '') + ' src="' + esc(src) + '" alt="' + esc(alt) + '">'; };
       return s.light && s.dark ? img(s.light, 'light') + img(s.dark, 'dark') : img(s.light || s.dark);
@@ -919,8 +921,11 @@
     };
     // Its thumbnail, in the page's own words: where it comes from, and when the page did not answer, that and the picture kept.
     var hostedLines = function (x) {
-      if (!x.url) { var l = DATA.productPreviews && DATA.productPreviews[x.key]; return line(esc((l && (l.light || l.dark) ? 'Taken from its own web page, built from its source. ' : 'It has no hosted link and no web page of its own to picture, so it has no thumbnail. ') + 'Give the link of the page the team hosts for it as url in products.json, or with --url when adding it, and the thumbnail is taken from that page instead.')); }
+      var own = 'picture in products.json, an image in its repository or the address of one';
+      if (!x.url && !x.chosen) { var l = DATA.productPreviews && DATA.productPreviews[x.key]; return line(esc((l && (l.light || l.dark) ? 'Taken from its own web page, built from its source. ' : 'It has no hosted link and no web page of its own to picture, so it has no thumbnail. ') + 'Give the link of the page the team hosts for it as url in products.json, or with --url when adding it, and the thumbnail is taken from that page instead. With no page to show, give it a ' + own + '.')); }
       var h = x.hosted || { state: 'waiting' }, kept = h.kept ? ' The picture kept is from ' + dayShort(h.at) + '.' : '';
+      if (x.chosen && h.state === 'pictured') return line(esc('A picture the team chose for it in products.json, not taken from the product as it is now.'));
+      if (x.chosen) return line(esc('The picture chosen for it could not be shown' + (h.why ? ': ' + h.why : '') + '.' + (h.state === 'waiting' ? ' The next full build of the control center takes it.' : kept)));
       if (h.state === 'pictured') return line(esc('Taken from its hosted page on ' + dayShort(h.at) + '.'));
       if (h.state === 'unanswered') return line(esc('The page did not answer' + (h.why ? ': ' + h.why : '') + '.' + (kept || ' There is no picture of it yet.')));
       if (h.state === 'unpictured') return line(esc('The page answered but could not be pictured.' + (kept || ' There is no picture of it yet.')));
@@ -967,7 +972,7 @@
     var cardHTML = function (x, i) {
       var shot = shotOf(x);
       return cgridItemHTML({ box: true, href: '#products?panel=' + esc(encodeURIComponent('prod:' + x.key)), cls: 'cc-prod-card', attrs: ' data-prod-card="' + i + '" data-name="' + esc(x.name.toLowerCase()) + '"',
-        stageCls: thumbCls(shot), stageAttrs: ' aria-hidden="true"', stage: shot ? shotHTML(shot, '') : '<span class="cc-thumb-none">No preview yet</span>',   // said, never an empty tile
+        stageCls: thumbCls(shot), stageAttrs: ' aria-hidden="true"', stage: shot ? shotHTML(shot, '') : NO_PICTURE,   // a mark, never an empty tile and never a promise of one to come (the owner's, 28 December 2026)
         name: esc(x.name),
         // One quiet line (the owner's, 9 December 2026): its version. Whether it is up to date is the table's and the panel's to say (26 December 2026).
         // On a component's own page, which versions of that component it has of its own is what the card is there for.

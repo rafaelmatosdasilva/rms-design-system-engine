@@ -157,3 +157,30 @@ test('a hosted page is pictured in Chrome from its address, as it is served, nev
     assert.equal(shots.x.from, 'page');
   } finally { await h.stop(); }
 });
+
+test('a picture the team chose is the thumbnail, before the page\'s own, and one that cannot be read is said', { timeout: 120000 }, async (t) => {
+  const top = tempDir('hosted-chosen-'), sys = join(top, 'system'), app = join(top, 'acme-app');
+  put(sys, 'ds-config.json', JSON.stringify({ name: 'Acme', pluginDirs: { 'acme-app': '../acme-app' } }));
+  put(app, 'package.json', '{"name":"acme-app"}');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  put(app, 'shots/home.png', png); put(top, 'secret.png', png);
+  const cfg = JSON.parse(readFileSync(join(sys, 'ds-config.json'), 'utf8')), list = (p) => { put(sys, 'products.json', JSON.stringify({ products: [{ repo: 'acme/acme-app', ...p }] })); return productList(sys, cfg, {})[0]; };
+  const one = list({ url: 'https://proto.example.com/acme/', picture: 'shots/home.png' });
+  assert.deepEqual([one.url, one.chosen, one.hosted.state], ['https://proto.example.com/acme/', 'shots/home.png', 'waiting'], 'it still opens at its page');
+  const seen = [], shots = async (items) => { seen.push(readFileSync(items[0].page, 'utf8')); return shot(1)(items); };
+  const take = (picture, more = {}) => takeHosted(sys, [{ key: 'acme-app', url: null, picture, dir: app }], { shots, check: async () => assert.fail('no page is asked'), ...more });
+  await take('shots/home.png');
+  assert.match(seen[0], /src="data:image\/png;base64,.*object-position:left top/);
+  const kept = hostedOf(sys, 'acme-app', 'shots/home.png', { pictures: true });
+  assert.equal(kept.state, 'pictured'); assert.ok(kept.light); assert.equal(kept.dark, null, 'one picture, in light and in dark');
+  assert.equal(list({ picture: 'shots/home.png' }).hosted.state, 'pictured');
+  for (const [picture, why] of [['shots/gone.png', /no such file/], ['../secret.png', /no such file/], ['notes.txt', /not a PNG/]]) { await take(picture); const h = hostedOf(sys, 'acme-app', picture); assert.equal(h.state, 'unread'); assert.match(h.why, why); }
+  const answer = (type, status = 200) => ({ fetch: async () => new Response(png, { status, headers: { 'content-type': type } }) }), at = 'https://example.com/home';
+  await take(at, answer('image/png')); assert.equal(hostedOf(sys, 'acme-app', at).state, 'pictured');
+  await take(at + '2', answer('text/html')); assert.match(hostedOf(sys, 'acme-app', at + '2').why, /not a picture/);
+  await take(at + '3', answer('image/png', 404)); assert.match(hostedOf(sys, 'acme-app', at + '3').why, /404/);
+  // Drawn for real: one size for every product.
+  const { findChrome } = await import('../lib/cdp.mjs'); if (!findChrome({ playwright: true })) { t.diagnostic('no Chrome: not drawn here'); return; }
+  await takeHosted(sys, [{ key: 'acme-app', picture: 'shots/home.png', dir: app }]);
+  assert.equal(hostedOf(sys, 'acme-app', 'shots/home.png').state, 'pictured');
+});
