@@ -148,7 +148,7 @@ The page is built from what the engine last read: Figma, the intent layer, the c
 
 | Area | What you find there |
 |---|---|
-| Governance | How the system is kept: Status (how far it has come, in one number and by area, and everything still open with who acts and what to do), Rules, Accessibility, Documentation and Activity (everything that changed or was decided, as a table or a timeline) |
+| Governance | How the system is kept: Status (how far it has come, in one number and by area, and everything still open with where it is fixed and what to do), Rules, Accessibility, Documentation and Activity (everything that changed or was decided, as a table or a timeline) |
 | Brand | How the brand looks and feels: Visuals (the system at a glance), Personality (what its tokens say about it, in light and dark), Voice (coming soon) and Themes (every theme of the system side by side, and the ones you make from it) |
 | Foundations | Tokens, Components (a table or a grid of the components, each drawn as it is built and opening its own page, in areas you switch between), Templates (a card for each page template, each opening its own page: what it is made of and the frame it comes from, when you list templates), Typography, Iconography and Motion |
 | Adoption | What is made with the system (Prototypes), what it is asked for (Requests) and where it is used (Usage) |
@@ -161,10 +161,10 @@ What every page shares:
 - **One count for the components.** The menu's Components number is the Code card's Built number. The menu lists every component the Status table counts as built, a part inside its component however deep it sits, and a component only the code has too.
 - **Findings sent together.** Pick rows, over every findings table (Rules, Documentation, a component's areas) but never an Accessibility one, nor a component's Parity or Motion area, puts a tick on each open row. Tick the ones to fix together, or tick one and press Pick all like these for every row that needs the same kind of fix, then Send one plan: one request for your agent, its rows grouped by the fix each needs, in place of one request per row.
 - **Every table sorts.** Click a column's name to sort by it, and again for the other way round.
-- **Filters in one order.** All first, then the filters (Who acts), then the statuses, all as far apart as each other.
+- **Filters in one order.** All first, then the filters (Where), then the statuses, all as far apart as each other.
 - **Column widths by what they hold.** Each column has its share of the table, so leaving one out never squeezes the rest. A column with nothing in any row is left out.
 - **A row's panel reads as text.** Every line in one colour and weight, and never a table or a box drawn like one: what a table would say is said as labelled values.
-- **Every panel in one order.** What to do comes first, with See in Figma or See in code when it has one. Then what it changes or where (the components, the places), then its Status, then the rest: who acts, why, where it was read and when it was last checked. A panel says each date once.
+- **Every panel in one order.** What to do comes first, with See in Figma or See in code when it has one. Then what it changes or where (the components, the places), then its Status, then the rest: where it is fixed, why, where it was read and when it was last checked. A panel says each date once.
 - **What to do is the action only.** It says what to do, each name or value in it a pill. What was found is in Why, or is the value inside the action.
 - **Every panel has its own link.** A rule's, a task's, a documentation row's, a change in Figma's and a token's: copy the address and it opens again.
 - **A panel says what it is.** A small label over its title names the kind of panel (Details, Edit value, Theme). When one panel opens over another, its back link names the one under it.
@@ -184,13 +184,13 @@ One page for how the system stands and what is left. It is second in the list, u
 - **Each number says how it was measured.** The (i) beside a card's name opens how it is counted, in a sentence, and under it three facts: what it was counted from, when that side was last read, and what the number could not see. A number with no method behind it is trusted blindly or not at all.
 - **One table of the components.** A row for each component, with its state in Figma, Code, Parity, Accessibility and Documentation, and when it was last checked. A row opens the component's page in a side panel. Filters narrow the table by state, and a link keeps what you chose. How the table works is in [The Status table](#the-status-table).
 
-Every row says what to do and who acts.
+Every row says what to do and where.
 
-- **You in Figma.** A change you make in the Figma file, a colour that fails contrast included.
-- **A developer in the code.** Whoever your team chooses: a developer, or an agent such as Claude given the task numbers (do 3 and 7). The page's words never assume which.
+- **In Figma.** A change to make in the Figma file, a colour that fails contrast included.
+- **In the code.** Done by whoever your team chooses: a developer, or an agent such as Claude given the task numbers (do 3 and 7). The page's words never assume which.
 - **A known exception.** Wherever only one side has something, keeping it on purpose is an option too, with its reason.
-- **You decide.** Figma and the code each have a case.
-- **You check by hand.** What only a person can judge. Once you have, [tell Claude](features.md#test-accessibility) and the row is Done, with your name and the date, until the component changes.
+- **In Figma or in the code.** Each side has a case. Decide which is right, then change the other.
+- **By hand.** What only a person can judge. Once you have, [tell Claude](features.md#test-accessibility) and the row is Done, with your name and the date, until the component changes.
 
 Each row also shows its status (To fix, To check, New in the last audit), when it was last updated and where it was read. The system's own items come first. Under The system you find what the tokens owe, such as descriptions to write in Figma, a token named after a product, an alias that points nowhere, and a retired token still in use.
 
@@ -249,7 +249,7 @@ At the top, the component's name and how a product imports it, with buttons to c
 | Variants | Variant, above the properties in the Playground, chooses any variant by its name. Where Figma's variants are read part by part, this area shows What each option changes: a row for each part, a column for each option, and in each cell the values that option changes on that part in Figma (a fill, a padding, a text style, whether it shows), against where the component starts. A binding lost in that variant is marked, and so is a value Figma changes that your code draws the same, measured in the browser. Choose a cell to see the part drawn both ways, outlined |
 | Parity | Every prop, token and value compared with Figma, each marked Done, To fix, To check or Not compared. Open since says the day each open one was first found, once a full build has kept a record: sort by it to read what has waited longest first. A row opens its panel; a token there is listed with the components that use it |
 | Rules | The Rules page's own table, filtered to the rules that change this component, in Figma or in the code, to fix or to decide. The same columns, filters and sorting, and each row opens the same panel as on the Rules page, with its own link. Shown only when a rule changes it |
-| Accessibility | The Accessibility page's own table, limited to this component's criteria at A and AA: its task number, the criterion, its level, who acts, its status and when it was last checked (the Component column left out, every row being this one). The same filters and sorting, and each row opens the same panel as on the Accessibility page, with its own link. Under it, in a table of its own, what the page leaves out: what is looked at beyond A and AA and the Figma notes no check reads. Drawn at once with every result already known, a row still being tried in this browser saying so until its try ends |
+| Accessibility | The Accessibility page's own table, limited to this component's criteria at A and AA: its task number, the criterion, its level, where it is fixed, its status and when it was last checked (the Component column left out, every row being this one). The same filters and sorting, and each row opens the same panel as on the Accessibility page, with its own link. Under it, in a table of its own, what the page leaves out: what is looked at beyond A and AA and the Figma notes no check reads. Drawn at once with every result already known, a row still being tried in this browser saying so until its try ends |
 | Documentation | The Documentation page's own table, filtered to the rows it has for this component: its page in the intent layer (a row for each decision it asks for), or the page still to write. The same columns, filters (Source, Area) and status words (Missing, Review, Done), and each row opens the same panel as on the Documentation page, with its own link. Its tab's dot counts those rows: Done when none is open, Missing when every one is still to write, else Review. What it is, when to use it, Do and Don't pictures, its role, an example and what is still to write are in that panel |
 | Motion | Everything that moves in it: when and what changes in the table, the code's timing beside Figma's and what to do in each row's panel |
 | Parts | The components placed only inside it (a dropdown's row, a table's cell), each with its own documentation, written in this component's page. Under Also uses, the system's components it is made of, read from its own code. When that code cannot be read whole, the list says so and why |

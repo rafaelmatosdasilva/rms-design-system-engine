@@ -6,7 +6,7 @@ import { cpSync, existsSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { pickComponent, mainFindings, withFixes, whoActs, firstResultLines } from '../lib/first-result.mjs';
+import { pickComponent, mainFindings, withFixes, whereOf, firstResultLines } from '../lib/first-result.mjs';
 import { budget, tempDir } from './helpers.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -40,10 +40,10 @@ test('its main findings: what fails first, one a check, its fix when the run pri
   assert.equal(found.find((f) => f.check === 'Token values').fix, 'styles/tokens.css:10 - change --acme-radius-control: 4px → 6px');
   const main = mainFindings(found, 'cardTile');
   assert.deepEqual(main.map((f) => f.check), ['Figma file hygiene', 'Structure', 'Token values'], 'its own first, one a check, then the system\'s; never the data\'s age');
-  assert.equal(whoActs(main[0]), 'In Figma, by whoever keeps the file');
+  assert.equal(whereOf(main[0]), 'In Figma');
   const out = firstResultLines({ component: 'cardTile', findings: main, report: 'out/first-result.txt' });
   assert.match(out[0], /^🎯 First result: cardTile, the component Figma and the code pair most fully, checked against Figma \(its whole report: out\/first-result\.txt\)\.$/);
-  assert.ok(out.includes('      What to do: styles/tokens.css:10 - change --acme-radius-control: 4px → 6px (you decide which side is right, then one side changes).'));
+  assert.ok(out.includes('      What to do: styles/tokens.css:10 - change --acme-radius-control: 4px → 6px (in Figma or in the code).'));
   assert.deepEqual(out.slice(-3), ['   /rms-design-system-engine check the cardTile and show it in the control center', '   /rms-design-system-engine which component should I fix first?', '   /rms-design-system-engine check everything']);
   assert.match(firstResultLines({ component: 'chip', findings: [], asked: true })[1], /Nothing to fix in chip/);
 });

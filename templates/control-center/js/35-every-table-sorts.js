@@ -131,12 +131,12 @@
     { sel: '.cc-th-table', title: ['Theme'], key: ['Changed tokens'], order: ['Products', 'Exists in'] },
     { sel: '.cc-prod-table', title: ['Product'], key: ['Release'], order: ['Version', 'Theme', 'Last updated'] },
     { sel: '.cc-matrix', title: ['Component'], key: ['Parity'], order: ['Accessibility', 'Figma', 'Code', 'Documentation', 'Last checked'] },
-    { sel: '.cc-a11y-table', title: ['WCAG', 'Affects', 'Component'], key: ['Status'], order: ['Affects', 'Who acts', 'Task nr', 'Last checked'] },
+    { sel: '.cc-a11y-table', title: ['WCAG', 'Affects', 'Component'], key: ['Status'], order: ['Affects', 'Where', 'Task nr', 'Last checked'] },
     { sel: '.cc-log', title: ['Affects'], key: ['Date'], order: ['Source', 'Action', 'Author'] },
     { sel: '.cc-ty-table table', title: ['Style'], key: ['Preview'], order: ['Size', 'Line height', 'Weight', 'Letter spacing', 'Case'], keepGo: true },   // Typography: on a small screen its style and sample, the row's panel the rest (the owner's, 3 December 2026)
     { sel: '.cc-cards-table table', title: ['Component', 'Template', 'Name'], key: ['Updated'], order: ['Status', 'Version'], phone: true },   // Components and Templates as a list (the owner's, 3 December 2026), a phone's its name and its day alone (26 December 2026)
     { sel: '.cc-usage-most', title: ['Name'], key: ['Times used'], order: ['Version', 'Changed by', 'Used by', 'Type'] },   // Usage: its kind goes first, never which products change it
-    { sel: '.cc-issues', title: ['What to do', 'What happens', 'When', 'Type', 'Where'], key: ['Status'], order: ['Where', 'WCAG', 'Level', 'Figma', 'Code', 'What changes', 'Who acts', 'Open since', 'Task nr', 'Last checked'] },
+    { sel: '.cc-issues', title: ['What to do', 'What happens', 'When', 'Type', 'Where'], key: ['Status'], order: ['Where', 'WCAG', 'Level', 'Figma', 'Code', 'What changes', 'Open since', 'Task nr', 'Last checked'] },
     { sel: '.cc-token-card:not(.cc-tk-table) table', title: ['Name'], key: ['Preview', 'Value'], order: [] },   // the Tokens table keeps every mode (the owner's, 1 December 2026: a mode was dropped), and past four says the one the page is in and whether the others differ (tkShort)
     { sel: '.cc-tk-table table', title: ['Name'], key: [], order: [], only: true, phone: true },   // Tokens: a phone's its name alone, and the arrow (the owner's, 27 December 2026): every mode's value is in the panel the row opens
     { sel: '.cc-motion-table, #motion table', title: ['Timing'], key: ['Tokens'], order: ['For', 'Used by', 'Figma', 'For the system'] },

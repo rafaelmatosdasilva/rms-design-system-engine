@@ -650,9 +650,9 @@ What the engine's template shows (`control-center-data.mjs` decides it):
   variants that lead to each other after a delay and back); each transition Figma's prototype animates between its
   variants against each one the code plays then, compared from the code as it is now (`projectMotion`, the last audit's
   `motion.json` when it cannot be read); and every other transition or animation the code gives it. When the code has durations or easings and Figma has no motion
-  variables at all, the system's tasks say so, for You in Figma: add them to a variable collection named Motion
+  variables at all, the system's tasks say so, In Figma: add them to a variable collection named Motion
   (`motionTodos`). Each that differs is a row of the component's Motion tab and of the Status page's Motion: one Figma
-  animates and the code does not, Claude's; one the code animates and Figma does not, You in Figma.
+  animates and the code does not, In the code; one the code animates and Figma does not, In Figma.
 - **Components**: each drawn from the project's own markup (the contract's probe, else the first instance in its
   own pages, else what its source renders: a React component as the project's own React renders it (built by its Vite,
   its webpack, or the webpack config Next.js or Create React App makes for it; `react-harness.mjs`), else its return read as text, a Vue component as the project's own build
@@ -710,7 +710,7 @@ What the engine's template shows (`control-center-data.mjs` decides it):
   component has, whatever the Playground shows (each prop, each variable, each value the audit compares), the same
   table as the Status page's Parity (`issueTableHTML`, `ISSUE_COLS`): Task nr (the Status page's number, open rows
   only), Type, Figma (its name and value), Code (its name and value, and where in the
-  code a difference is), What to do (who acts above it) and Status (a sign and the system's colour, To fix, To check,
+  code a difference is), What to do (where it is fixed in its row's panel) and Status (a sign and the system's colour, To fix, To check,
   Done or Not compared, with what it is under any but Done, differs from Figma, only in Figma, only in code, both not
   compared, New in the last audit when the last audit found it first, and when it last held). Each difference the audit found is merged into
   the row it is about (`parityIssueRows`); what it found beyond those rows, a prop Figma has that the code does not build
@@ -722,10 +722,10 @@ What the engine's template shows (`control-center-data.mjs` decides it):
   states, Found, What to do, Status), Documentation's the Documentation area's (Task nr, Kind, Source, Status,
   Last checked; what is written, what to do and each source's file in the row's panel), only its kinds not written yet (`docRows`), and the rest Task nr, Where or Type, What to do and
   Status. The count at the top is the shown kind's, and every open row is numbered, Documentation's too. Under The system, what the tokens owe (`tokenTodos`, area System): the
-  semantic tokens with no description in Figma (You in Figma), Figma variables that point at one no longer in the file
-  (You in Figma), tokens in the code that point at one declared nowhere (Claude in the code), colour tokens the code
-  mixes at 0%, so they never show (Colour never shows, Claude in the code), the same value written by
-  hand in two tokens (You decide), each one row with its first names (a token one component uses is the system's own
+  semantic tokens with no description in Figma (In Figma), Figma variables that point at one no longer in the file
+  (In Figma), tokens in the code that point at one declared nowhere (In the code), colour tokens the code
+  mixes at 0%, so they never show (Colour never shows, In the code), the same value written by
+  hand in two tokens (In Figma or in the code), each one row with its first names (a token one component uses is the system's own
   choice, not a row). A token belongs to every component that uses it: in its code, named after it, bound on its
   Figma component (the structure snapshot), or pointed at by one of those; its missing description shows on each of
   them, a component with no page included (its Status row's Documentation tab), and one description written in Figma
@@ -741,7 +741,7 @@ What the engine's template shows (`control-center-data.mjs` decides it):
   label edit writes only its words into its part. An option the contract maps to another element's selector (a
   product's own markup) is not the component's (`ownSelector`): a chosen state (Selected, Checked, On) falls back to
   the component's own `:checked` rule, and an option the code does not build is offered as not built.
-- **Documentation** (its first card): the table every task shares (`docIssueRows`, `ISSUE_COLS.Documentation`), as Parity and Accessibility are, a count of each status above it (with an intent layer, the Documentation page gathers it for every component, its rows Review, Missing or Keep; `#documentation`, `#intent-layer` and `#coverage` open it, else `#status/documentation`). Role and Do and don't are read from its page in the intent layer first (a rule `Role: button`; a section titled Do and don't, or rules that start `Do:` / `Don't:`), where agents read them without Figma, and a missing one is to write there; Figma's role annotation naming another role is to check, and its do and don't pictures stay for people. Its columns are Task nr, Kind, Source (where it was read, by name only: Figma, Intent layer, Code, Contract, Guidelines; the file in the row's panel), Status and Last checked; what is written and what to do (who writes it, You in Figma, and where) are in the row's panel (`PANEL_ONLY`). One row for every kind (What it is, When to use, When not to use, Common mistakes, Limitations, Do and don't, Role, Example, Properties: done, naming its contract file), what is still to write first; the Status page's Documentation shows the same rows, only those still to write, under the same numbers. Then the API, and Details (Figma's notes, the slots, the code's own note). Where the component is used is its own area, Used in. The usage kinds (`guidanceView`): When to use, When not to use, Common mistakes, Limitations, from a
+- **Documentation** (its first card): the table every task shares (`docIssueRows`, `ISSUE_COLS.Documentation`), as Parity and Accessibility are, a count of each status above it (with an intent layer, the Documentation page gathers it for every component, its rows Review, Missing or Keep; `#documentation`, `#intent-layer` and `#coverage` open it, else `#status/documentation`). Role and Do and don't are read from its page in the intent layer first (a rule `Role: button`; a section titled Do and don't, or rules that start `Do:` / `Don't:`), where agents read them without Figma, and a missing one is to write there; Figma's role annotation naming another role is to check, and its do and don't pictures stay for people. Its columns are Task nr, Kind, Source (where it was read, by name only: Figma, Intent layer, Code, Contract, Guidelines; the file in the row's panel), Status and Last checked; what is written and what to do (who writes it, and where) are in the row's panel (`PANEL_ONLY`). One row for every kind (What it is, When to use, When not to use, Common mistakes, Limitations, Do and don't, Role, Example, Properties: done, naming its contract file), what is still to write first; the Status page's Documentation shows the same rows, only those still to write, under the same numbers. Then the API, and Details (Figma's notes, the slots, the code's own note). Where the component is used is its own area, Used in. The usage kinds (`guidanceView`): When to use, When not to use, Common mistakes, Limitations, from a
   line of Figma's description or annotations or the code's note that starts with the section's name, else
   `contract.authored.json` → `components.<name>.guidance` (`whenToUse`, `whenNotToUse`, `mistakes`, `limitations`,
   `examples`, a string or a list); a missing one is said in its Documentation. An example that starts `**Draft:**` (the
@@ -852,7 +852,7 @@ What the engine's template shows (`control-center-data.mjs` decides it):
   HTML and CSS system a slot or component swap is the markup's content, with code props a slot is `children`) and
   per code prop Figma lacks; per CSS variable its rules use (the token check's values in each mode, the same or differs;
   no Figma variable, only in code) and per Figma variable named after it with no CSS variable; per value the agreed
-  record has seen (the same since both sides agreed, or differs since it last moved). Each open difference is in its row, with who acts and what to do.
+  record has seen (the same since both sides agreed, or differs since it last moved). Each open difference is in its row, with where it is fixed and what to do.
 - **Links** (`component-changelog.mjs`): on the overview, the Figma file (`figmaFileKey`), the code repository
   (`package.json` repository, else the origin remote) and `controlCenter.links` (`[{ "label", "url" }]`); on each
   component, its Figma node, its code (its own file, else the line of its rule in the theme stylesheet, on
@@ -904,8 +904,8 @@ What the engine's template shows (`control-center-data.mjs` decides it):
   under it: turns a full circle, `.modal-card`, `.modal.is-closing .modal-overlay`), Code (its duration, curve and delay,
   the variables it is written with, the rule's file and line, and whether a prefers-reduced-motion rule that wins stops
   it), Figma (its duration and curve, and where in Figma: its Motion timeline, an animation style, the overlay its
-  prototype opens or a transition between its variants), What to do (Claude in the code when the code differs from Figma
-  or does not animate what Figma does; You in Figma when the code animates a loop, an opening or a closing Figma does
+  prototype opens or a transition between its variants), What to do (In the code when the code differs from Figma
+  or does not animate what Figma does; In Figma when the code animates a loop, an opening or a closing Figma does
   not) and Status (Done when the two match; To fix; Only in the code, nothing to do, for a hover or focus Figma's
   prototype does not animate; Figma not read yet). Its tab carries the alert icon while a row is to fix (`motionOpen`),
   and the Status page's Motion lists those rows under the same numbers; with this table, motion is no longer a row of
@@ -914,11 +914,11 @@ What the engine's template shows (`control-center-data.mjs` decides it):
 - **Accessibility**, one table by WCAG 2.2 criterion at A and AA (`a11yIssueRows`), the same table as the Status page's Accessibility, in
   the same card as the Playground's tables: Task nr (open rows only), WCAG (the criterion and its level; a click, a
   key or the pointer resting on it opens what it means in plain words and how it is checked, the token panel's own
-  pop-up, Escape closing it), Who acts, Status and Last checked. The row's panel holds the rest: What to do (each
+  pop-up, Escape closing it), Where (In Figma, In the code or By hand, one row a place, `where.mjs`), Status and Last checked. The row's panel holds the rest: What to do (each
   finding's own fix, what a person checks, "On badge, its Label part, a person checks that…", or what has still to
   run, else what the criterion asks), what Figma's annotations state for it, and what was found (each finding or duty
   on its own line with its sign, naming the component, its variant or its part, `onWhat`, and what passed and where).
-  Above the table All, then Who acts, then a chip a status. Status (✕ To fix, ! To
+  Above the table All, then Where, then a chip a status. Status (✕ To fix, ! To
   check, ✓ Done, a sign and the system's colour, with New in the last audit, when it was last tried and where each
   finding is read from under it: a Figma annotation, `contract.authored.json`, its code, the control center in the
   browser, the last audit or the audit's code capture, a person). A criterion only a person can judge (1.3.3, 1.4.5,
@@ -935,7 +935,7 @@ What the engine's template shows (`control-center-data.mjs` decides it):
   advisory and are not counted. Above it a count of
   each status, and when the audit last ran (or that it has not), with what is excused (`behaviourExceptions`).
   Under each criterion: what the audit found on it that is about accessibility rather than Figma (a text's contrast
-  in one variant and mode, `splitFindings`, with who acts and what to do); the last browser check's findings
+  in one variant and mode, `splitFindings`, with where it is fixed and what to do); the last browser check's findings
   from `.design-system-engine-out/a11y.json`; what its code does (`a11y-static.mjs` findings given to it by
   `wcagStatics`); its role's duties and Figma's notes (`role-markup.mjs`, `behaviour-contract.mjs`: element, name,
   keys, part roles), to fix only when the audit found that kind of problem; and what this page finds trying every

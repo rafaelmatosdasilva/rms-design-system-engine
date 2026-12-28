@@ -5939,12 +5939,12 @@
    "strict mode"
   ]
  },
- "docs/test-accessibility.md#who-acts-on-each-finding": {
+ "docs/test-accessibility.md#where-each-finding-is-fixed": {
   "q": [
    "Who fixes each accessibility issue, design or development?",
-   "Can I filter accessibility tasks by role?",
-   "What happens when an issue needs both a designer and a developer?",
-   "Does the a11y JSON say who owns each finding?"
+   "Can I filter accessibility tasks by where they are fixed?",
+   "What happens when an issue needs a change in Figma and in the code?",
+   "Does the a11y JSON say where each finding is fixed?"
   ],
   "syn": [
    "owner",

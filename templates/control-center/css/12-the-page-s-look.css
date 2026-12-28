@@ -488,7 +488,7 @@
 .cc-comp-panel .cc-tk-detail { overflow-anchor: none; }
 /* Who owns or acts on a row is said on one line ("Design and engineering"): its column takes the width it needs
    (the owner's, 1 December 2026) */
-.cc-main td:is([data-label="Owned by"], [data-label="Who acts"]):not(#cc-none) { white-space: nowrap; }
+.cc-main td:is([data-label="Owned by"], .cc-todo-whocell):not(#cc-none) { white-space: nowrap; }
 /* The page's own text rendering, whatever the system's stylesheet sets on html and body (a system that turns on
    antialiased smoothing drew the whole page thinner): the browser's default, as on any system that sets none. What
    the system draws (its previews) keeps the system's own (the owner's, 1 December 2026) */

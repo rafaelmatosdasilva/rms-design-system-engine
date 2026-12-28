@@ -67,7 +67,7 @@
     {
       q: ['how do i check a component against figma', 'how do i check just one component', 'how do i check one component with the engine', 'can i audit a single component', 'check a single component', 'compare a component with figma', 'does the code match figma', 'run the parity check'],
       a: 'Open its page in the control center: its Parity area shows every difference. To check it again, ask your agent, by its name.',
-      more: ['It draws the component in a real browser and compares colours, sizes, spacing, states and options with Figma, in every mode.', 'Each difference is listed with who fixes it: the designer in Figma or a developer in the code.', 'From a terminal: rms-design-system-engine --component input (or a few: input,button).'],
+      more: ['It draws the component in a real browser and compares colours, sizes, spacing, states and options with Figma, in every mode.', 'Each difference says where it is fixed: in Figma or in the code.', 'From a terminal: rms-design-system-engine --component input (or a few: input,button).'],
       askAfter: "Your agent compares it with Figma and lists each difference, with the side to change.",
       ask: 'rms-design-system-engine check the button',
       link: D + 'features.md#measure-figma-code-parity'

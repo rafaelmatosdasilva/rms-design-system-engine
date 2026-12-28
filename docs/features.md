@@ -54,8 +54,8 @@ Name a component the way your system does (button primary, Button Primary and pr
 - One site with every token and component of your system.
 - For each component: its specs, every variant, parity, accessibility and history. Its playground is [a part of its own](#try-components-in-a-playground).
 - A status page: how far each component is in Figma, code, accessibility and documentation.
-- An Accessibility page: every WCAG A and AA criterion of every component in one table, filtered by status, level and who acts, with the share of WCAG criteria met at level A and at level AA ([how it is counted](test-accessibility.md#the-accessibility-page)).
-- A task list that says who acts and which team owns each component or token layer.
+- An Accessibility page: every WCAG A and AA criterion of every component in one table, filtered by status, level and where it is fixed, with the share of WCAG criteria met at level A and at level AA ([how it is counted](test-accessibility.md#the-accessibility-page)).
+- A task list that says where each fix is made and which team owns each component or token layer.
 - An Activity page: every change and every decision, with who made it, [a part of its own](#follow-your-teams-activity).
 - Foundations: colours, type, spacing, corners, motion and icons, every mode side by side.
 - A Templates page: each page template, the components it is made of in Figma's order, whether its code uses each one, and its frame from Figma. A link to the frames your pages are built from fills it (`--templates-from`).
@@ -216,7 +216,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Checks that a brand changes only values, never which parts a component draws or how they are laid out.
 - Compares each brand in Figma with the brand's own stylesheet in the code, variable by variable and mode by mode: a brand the code lacks, a value it does not set, and one it sets otherwise.
 - Warns when a Figma frame changed since the version you approved.
-- Puts every difference in one list, with who fixes it: the designer in Figma or a developer in the code.
+- Puts every difference in one list, with where it is fixed: in Figma or in the code.
 - Works out which one is right when Figma, the code and the docs disagree, without asking anyone: from which side had each component first (your team's record of Figma reads and git, with no token; sharper with a Figma token) and from token values one side holds rounded from the other's, it takes Figma, the code, or split (Figma for names and structure, the code for values and behaviour), and every report says which side it took and the facts behind it. When those facts do not point one way, Figma leads as before and the report says it is the engine's default, then lists what the audit shows about each side, by names and structure, values and behaviour, and activity and use: components and props on one side only, names off the system's own pattern, variables one side has and the other lacks, modes the code fills with another mode's value, Figma values the code wrote by hand, values one side changed first or rounded, how often each side changed, and whether the products use the code. A team can still write its own choice (Figma, the code, split or the docs), which comes first.
 - Looks at a system as it is, untidy or never set up, and says where Figma, the code and the docs already disagree, with nothing written in your project.
 - Runs 25 checks, called gates, each listed in the [technical documentation](audit.md#the-gates).
@@ -257,7 +257,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Measures touch targets, on the page and again on a small 320 pixel screen.
 - Checks reading needs: text spacing, zoom, high-contrast mode and colour blindness.
 - Says how sure each finding is: blocker, warning or advisory, in one verdict per component.
-- Turns each finding into a task for a named person: a designer, a developer, whoever writes the words, whoever owns the flow, or a check by hand. One criterion often needs two of them (a colour pair is picked in Figma, then used in the code), so each gets their own task, in order. The control center filters by person, so a team sees only its own work.
+- Turns each finding into a task that says where it is done: in Figma, in the code, or by hand. One criterion often needs two of them (a colour pair is picked in Figma, then used in the code), so each is its own task, in order. The control center filters by place, so a team sees only the work it does there.
 - Tells a person how to check what no machine can decide: a few short steps per criterion (zoom to 200%, try to select the text), the command that records it, and who checked, when and with which browser and screen reader. The record expires on its own when the component changes, and the page says it is to check again. It is shown as their word, not a measurement, and what meets the standard says how much of it rests on one.
 - Sorts the judgement calls for whoever checks them, when you ask: a model reads your headings, labels, link words and error messages and lists the ones worth looking at first, with why. It decides nothing — no criterion passes or fails on it.
 - Listens with a real screen reader when you ask: VoiceOver on a Mac or NVDA on Windows is moved through each control of each component, and what it said is held against the name, role and states the browser gives. A measurement of one reader, shown on the 4.1.2 row. It never turns a setting of your computer on.

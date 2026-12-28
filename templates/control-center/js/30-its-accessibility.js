@@ -32,7 +32,7 @@
     return ((c.a11y || {}).sources || []).filter(function (x) { return x.st === 'agents'; }).map(function (x) {
       var figma = /annotation|Figma/.test(x.from);
       return { key: c.name + '\u0000u:' + x.from + ':' + x.what, area: 'Accessibility', kind: x.from, figma: figma ? esc(x.what) : '', code: '', todo: unreadFix(x).todo, why: (figma ? '' : '<p>' + esc(x.what) + '</p>') + (unreadFix(x).why ? '<p>' + unreadFix(x).why + '</p>' : ''),
-        who: x.todo ? (/annotation/.test(x.from) ? WHO.designer : WHO.a11y) : '', st: x.todo ? 'check' : 'none', rel: 'Read by the agents, no check uses it', at: DATA.builtAt || null, src: [x.from] };
+        who: x.todo ? (/annotation/.test(x.from) ? WHO.figma : WHO.person) : '', st: x.todo ? 'check' : 'none', rel: 'Read by the agents, no check uses it', at: DATA.builtAt || null, src: [x.from] };
     });
   }
   // What to do with it, only the action, and why when there is nothing to do. → { todo, why } (HTML)
@@ -78,18 +78,16 @@
   function a11yStaticItems(c, live) {
     var a = c.a11y || {}, ch = a.checked, ran = ch && !ch.notRead, items = [];
     // The tasks each finding kind owes, worked out by the engine (wcag21.mjs) and carried here: the page never works
-    // out who acts a second way.
+    // out where it is fixed a second way.
     var TASKS = (DATA.wcag21 && DATA.wcag21.tasks) || {};
-    // html: what was found (or what is asked); todo: what to do about it, when said apart; who: who acts, when said;
-    // tasks: the steps it owes, each with the person who does it.
-    var add = function (label, st, html, from, todo, who, fresh, tasks) { var sc = scOfLabel(label); if (sc) items.push({ sc: sc, label: label, st: st, html: html, from: from, todo: todo || '', who: who || '', fresh: !!fresh, tasks: (tasks && tasks.length ? tasks : null) }); };
+    // html: what was found (or what is asked); todo: what to do about it, when said apart; who: where it is fixed, when said;
+    // tasks: the steps it owes, each in its place.
+    var add = function (label, st, html, from, todo, who, fresh, tasks) { var sc = scOfLabel(label); if (sc) items.push({ sc: sc, label: label, st: st, html: html, from: from, todo: todo || '', who: who || '', fresh: !!fresh, tasks: stepsHere(tasks) }); };
     findingsOf(c).forEach(function (x) {
       var contrast = /contrast/i.test((x.check || '') + ' ' + (x.what || ''));
-      // A difference found against Figma says where it is fixed (figma, code, both); in the Accessibility area that is
-      // said as the person who does it, so the whole area speaks of people and not of places.
-      var side = { figma: 'designer', code: 'developer' };
-      var who = x.todo ? (WHO[side[x.who]] || a11yWho(scOfLabel(x.wcag) || '', '', [], '')) : '';
-      // A contrast task names each token as the person who acts names it, as its pairs below do (pairNamesIn).
+      // Where it is fixed is where its own words say the change is made, else the side the finding names.
+      var who = x.todo ? (WHO[placeSaid(x.todo) || (x.who === 'both' ? '' : x.who)] || a11yWho(scOfLabel(x.wcag) || '', '', [], '')) : '';
+      // A contrast task names each token as that side names it, as its pairs below do (pairNamesIn).
       var todo = x.todo ? doWhat(x.todo) : '';
       var label = x.wcag || (contrast ? 'WCAG 1.4.3 Contrast (Minimum) (AA)' : '');
       add(label, 'todo', onWhat(c, x.plain || x.what), x.from || 'Found in the code by the last audit', todo ? pillNamesIn(PAIR_KINDS[scOfLabel(label)] ? pairNamesIn(todo, pairDev({ who: who })) : todo) + pairMark(x.pair) : '', who, x.new);
@@ -98,13 +96,13 @@
     if (ran) ch.issues.forEach(function (i) {
       if (other && live && i.kind === 'contrast') return;
       var said = other && COLOUR_KIND.test(i.kind) ? ' Measured in the Standard theme.' : '';
-      add(i.wcag, 'todo', onWhat(c, i.title + '.' + said) + placesTag(i.items || i.details.map(placeOf)), auditOn(ch.at), pillNamesIn(capital(i.fix)), '', false, i.tasks || TASKS[i.issue]);
+      add(i.wcag, 'todo', onWhat(c, i.title + '.' + said) + placesTag(i.items || i.details.map(placeOf)), auditOn(ch.at), pillNamesIn(capital(i.fix)), '', false, TASKS[i.kind]);
     });
     var stat = {};
     (a.static || []).forEach(function (f) { (stat[f.kind] = stat[f.kind] || []).push(f); });
     Object.keys(stat).forEach(function (k) { add(wcagLabelOf(wcagScOf(k)), 'todo', esc(wcagTitle(k, stat[k].length) + '.') + placesTag(stat[k].map(function (f) { var p = placeOf(f.desc); p.where = f.file + ':' + f.line; return p; })), 'Its code', esc(wcagFix(k, stat[k][0].fix)), '', false, TASKS[k]); });
     // Its role: what it is and what that role and Figma's notes ask of it (the first duty says what it is).
-    if (!a.role) add('WCAG 4.1.2 Name, Role, Value (A)', 'check', 'The role of ' + esc(c.name) + ' is not stated yet.', 'From Figma, once it is annotated', 'In Figma, add an annotation to the ' + esc(c.name) + ' component' + (figmaOf(c) ? ' (<a class="cc-uses-link" href="' + esc(figmaOf(c)) + '" target="_blank" rel="noopener">open it in Figma</a>)' : '') + ' that says its role in the form Role: name (Role: dialog, Role: button, Role: list), and its duties are listed here.', WHO.designer);
+    if (!a.role) add('WCAG 4.1.2 Name, Role, Value (A)', 'check', 'The role of ' + esc(c.name) + ' is not stated yet.', 'From Figma, once it is annotated', 'In Figma, add an annotation to the ' + esc(c.name) + ' component' + (figmaOf(c) ? ' (<a class="cc-uses-link" href="' + esc(figmaOf(c)) + '" target="_blank" rel="noopener">open it in Figma</a>)' : '') + ' that says its role in the form Role: name (Role: dialog, Role: button, Role: list), and its duties are listed here.', WHO.figma);
     // A duty fails when the audit found its own kind of problem (the role's markup, a behaviour, a part, a name, the
     // keys), not when another finding shares its criterion.
     var DUTY = /^(rolecontract|behaviour|partrole|annotation|semantics|name|keyboard|activate|arrows|escape|focusreturn)$/;
@@ -457,7 +455,7 @@
   // numbers, each opening the same panel (openRowPanel): one way to work out a row, two places to see it. A component's
   // Accessibility area is this table, built by the same code and limited to its rows (the owner's, 16 November 2026).
   // Filtered as Rules and Documentation are (filterBar): a chip a status and one for what differs by browser, then the
-  // level and who acts (what a criterion depends on, its component's name and its principle are in each row and its
+  // level and where it is fixed (what a criterion depends on, its component's name and its principle are in each row and its
   // panel, never a filter: the owner's, 15 November 2026). Above them one card a level, the Status page's number.
   // The table is drawn at once with every result already known (baked into the page or kept by this browser). A
   // component still being tried in this browser has its rows say so, and each of them is drawn again in place when its
@@ -472,13 +470,13 @@
   // The page's own rows for one component: the criteria WCAG 2.2 AA asks for, levels A and AA, and nothing else. What is
   // looked at beyond them (forced colours, reduced motion, AAA advice) and a Figma note no check reads are the
   // component's own area's, under this table, so every row here is one the page's numbers count (the owner's, 15
-  // November 2026). A row of a component still being tried reads Being tried in this browser, with no one to act yet.
+  // November 2026). A row of a component still being tried reads Being tried in this browser, with no place yet.
   function a11yPageRows(c) {
     var out = [], t = c.__a11y, pending = a11yPending(c);
     try {
       a11yIssueRows(c, t ? t.items : c.a11y ? a11yStaticItems(c) : [], t ? t.live : null).forEach(function (r) {
         if (!(A11Y_ST[r.st] && !r.extra && r.k && (r.k.level === 'A' || r.k.level === 'AA'))) return;
-        out.push({ c: c, r: pending ? Object.assign({}, r, { st: 'pending', who: '', whoKey: '', at: null, rel: '', fresh: false }) : r });
+        out.push({ c: c, r: pending ? Object.assign({}, r, { st: 'pending', who: '', at: null, rel: '', fresh: false }) : r });
       });
     } catch (e) { /* its accessibility is read on its own page */ }
     return out;
@@ -488,7 +486,7 @@
   function a11yMoreRows(c) {
     var t = c.__a11y, pending = a11yPending(c), out = [];
     try {
-      a11yIssueRows(c, t ? t.items : c.a11y ? a11yStaticItems(c) : [], t ? t.live : null).forEach(function (r) { if (!(A11Y_ST[r.st] && !r.extra && r.k && (r.k.level === 'A' || r.k.level === 'AA'))) out.push(pending && r.extra ? Object.assign({}, r, { st: 'pending', who: '', whoKey: '', at: null, rel: '' }) : r); });
+      a11yIssueRows(c, t ? t.items : c.a11y ? a11yStaticItems(c) : [], t ? t.live : null).forEach(function (r) { if (!(A11Y_ST[r.st] && !r.extra && r.k && (r.k.level === 'A' || r.k.level === 'AA'))) out.push(pending && r.extra ? Object.assign({}, r, { st: 'pending', who: '', at: null, rel: '' }) : r); });
       unreadRows(c).forEach(function (r) { out.push(r); });
     } catch (e) { /* its accessibility is read on its own page */ }
     return out;
@@ -508,7 +506,7 @@
     // 1 December 2026: those were a table of their own).
     ['Affects', function (x) { return x.c.system && x.c.name === 'System' ? '' : x.c.name.toLowerCase(); }, function (x) { return x.c.system ? '<td>' + esc(x.c.name) + '</td>' : '<td><a class="cc-uses-link" href="#' + esc(cid(x.c.name)) + '">' + esc(x.c.name) + '</a></td>'; }, 'cc-a11y-comp'],
     // No Level column: the criterion's name already says its level, "2.1.1 Keyboard (A)" (the owner's, 1 December 2026).
-    ['Who acts', function (x) { return a11yWhoOf(x.r).toLowerCase() || 'zzz'; }, function (x) { return ISSUE_CELL.whoCell(x.r); }, 'cc-a11y-who'],
+    ['Where', function (x) { return a11yWhoOf(x.r).toLowerCase() || 'zzz'; }, function (x) { return ISSUE_CELL.whoCell(x.r); }, 'cc-a11y-who'],
     ['Status', function (x) { return A11Y_ORDER[x.r.st]; }, function (x) { return ISSUE_CELL.status(x.r); }, 'cc-a11y-st'],
     ['Last checked', function (x) { return x.r.at || ''; }, function (x) { return ISSUE_CELL.updated(x.r); }, 'cc-a11y-at']
   ];
@@ -535,7 +533,7 @@
   // kept, it held that page whole, and a large system's sweep grew to some 6 GB.
   function a11yTablesKept() { Object.keys(A11Y_TABLES).forEach(function (k) { if (k !== '*' && !A11Y_TABLES[k].scope.isConnected) delete A11Y_TABLES[k]; }); }
   var a11yStatusChips = function () { return ['todo', 'check', 'done'].map(function (k) { return { key: k, label: rowWord(k, 'Accessibility'), dot: STATUS[k][2], col: 'status', word: rowWord(k, 'Accessibility') }; }).concat([{ key: 'differs', label: 'Differs by browser' }]); };
-  var a11yBarOpts = function () { return { said: 'criteria', chips: a11yStatusChips(), cols: [{ key: 'status' }, { key: 'level', label: 'Level', order: A11Y_LEVELS }, { key: 'who', label: 'Who acts' }] }; };
+  var a11yBarOpts = function () { return { said: 'criteria', chips: a11yStatusChips(), cols: [{ key: 'status' }, { key: 'level', label: 'Level', order: A11Y_LEVELS }, { key: 'who', label: 'Where', order: PLACES.map(function (k) { return WHO[k]; }) }] }; };
   // The table in scope, drawn the first time with its filters, its sorting and its rows; after that its rows are
   // brought up to date in place (a11yUpdate). only: a component's name, its rows alone and no Component column.
   // Returns true when anything in the table changed.
@@ -632,13 +630,13 @@
   // A contrast task can hold several pairs, each with its own tokens, and its words alone cannot show the colours. So
   // its panel draws each pair the engine found (DATA.contrastSwaps, contrast-swaps.mjs) in a card of its own: the text,
   // icon or edge on its background in each mode, as it is now and with the colour proposed at its opacity, the contrast
-  // under each, and one short line naming the token to use, in the name the person who acts uses (Figma's for a
-  // designer, the code's for a developer). A pair no colour of the system passes says so, with no picture of a proposal.
+  // under each, and one short line naming the token to use, in the name its side uses (Figma's for a
+  // task in Figma, the code's for one in the code). A pair no colour of the system passes says so, with no picture of a proposal.
   // The table keeps one row per criterion, which its counts rest on: the pairs are only in the panel.
   var PAIR_KINDS = { '1.4.3': ['text'], '1.4.11': ['icon', 'edge'] };
   // The pairs a task's panel shows: its component's, of its criterion, read in Figma or measured in the browser. A pair
-  // found on both sides is shown once, as the side whose person acts on it found it.
-  var pairDev = function (r) { var who = (r && r.who) || ''; return who.indexOf(WHO.developer) === 0 || who.indexOf(WHO.code) === 0; };
+  // found on both sides is shown once, as the side the task is on found it.
+  var pairDev = function (r) { return !!r && r.who === WHO.code; };
   function pairsOf(comp, r) {
     var kinds = r && r.k && PAIR_KINDS[r.k.sc]; if (!kinds || !comp) return [];
     var mine = pairDev(r) ? 'browser' : 'figma', seen = {};

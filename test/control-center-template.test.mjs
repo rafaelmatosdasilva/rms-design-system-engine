@@ -99,7 +99,7 @@ test('a prop both sides agree on is a control with Figma\'s label and the code\'
   assert.deepEqual(button.controls, [{ label: 'Disabled', prop: 'disabled', type: 'BOOLEAN', default: false, on: { add: [], attrs: { disabled: '' } }, at: 1 }]);   // Tone differs: not shown; Tone, a variant, leads Figma's order
   assert.equal(v.components.some((c) => c.name === 'field'), false, 'a component not built yet is not shown');
   assert.equal(v.notAgreed.differences, 2);   // the chip prop only the code has, the button's other default
-  assert.equal(v.notAgreed.line, 'Left off this page until Figma and the code agree: 2 values where Figma and the code differ and 1 component the code does not have yet (field). Each one is on the Status page, with who does it and what to do.');
+  assert.equal(v.notAgreed.line, 'Left off this page until Figma and the code agree: 2 values where Figma and the code differ and 1 component the code does not have yet (field). Each one is on the Status page, with where it is fixed and what to do.');
 });
 
 test('the values left off are said by kind: a token counted in each mode it differs in, apart from a component\'s', () => {
@@ -484,7 +484,7 @@ test('in the browser: no script error, a control changes the real component, the
     // number, the criterion, the status with when and where it was read, and the arrow that opens the row; what the
     // Figma notes say, what was found and what to do are read in the row's panel, so the table has room for the rest. A count above
     // it and when the audit last ran. Only what applies. No separate table of sources.
-    assert.match(a11y, /Task nr.*WCAG.*Who acts.*Status.*Last checked/, 'the task, its criterion, the person who does it, its status and when it was checked');
+    assert.match(a11y, /Task nr.*WCAG.*Where.*Status.*Last checked/, 'the task, its criterion, where it is fixed, its status and when it was checked');
     // What the checks look at beyond WCAG 2.2 at A and AA (wcag21.mjs BEYOND_AA): a row of its own, in words, after
     // the criteria, and never read as a criterion that failed.
     assert.match(a11y, /Forced colours: icons, borders, states and the focus ring stay visible/, 'high contrast mode is a row of its own');
@@ -511,7 +511,7 @@ test('in the browser: no script error, a control changes the real component, the
     // Its filters are the Accessibility page's: the same chips, in the Status page's words, counting its rows.
     assert.match(await until(`[...document.querySelectorAll('#c-chip .pg-a11y .cc-todo-head .cc-chip[data-chip]')].map((b) => b.textContent).join('|')`, (v) => /Met/.test(v)), /Met \(\d+\)/, 'its chips count what is met, in the Status page\'s word');
     assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-a11y tbody tr')].every((r) => /^(done|todo|check|none|pending)$/.test(r.dataset.status) && r.querySelector('.pg-par-sign'))`), true);
-    assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-a11y .cc-a11y-table thead th[data-sort]')].map((th) => th.textContent).join('|')`), 'Task nr|WCAG|Who acts|Status|Last checked', 'the Accessibility page\'s columns, the component left out');
+    assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-a11y .cc-a11y-table thead th[data-sort]')].map((th) => th.textContent).join('|')`), 'Task nr|WCAG|Where|Status|Last checked', 'the Accessibility page\'s columns, the component left out');
     // The page tries the keyboard on every variant after it is drawn: wait for that result (its 2.1.1 row says what Tab
     // reached), never for a fixed time, so a busy machine reads it as a quiet one does.
     let live = '';
@@ -750,7 +750,7 @@ test('in the browser: no script error, a control changes the real component, the
     assert.match(docPanel, /What to do[\s\S]*Mark this component as \w+\?/);
     assert.match(docPanel, /Say when to use it\?An agent picks it for the wrong job\./);
     assert.match(await run(areaSays('#c-chip', 'docs')), /^Documentation, (Review|Missing)$/, 'its tab says its Status state, as Parity and Accessibility do');
-    assert.doesNotMatch(await run(`document.querySelector('#c-chip .pg-knowledge').textContent`), /Not written yet|You in Figma/, 'what is written and what to do: in the panel only');
+    assert.doesNotMatch(await run(`document.querySelector('#c-chip .pg-knowledge').textContent`), /Not written yet|In Figma/, 'what is written and what to do: in the panel only');
     // The menu: three lines named Menu, first in the page's top bar on a smaller screen, and a worded Close menu; on a
     // wide screen it is always there, with nothing to hide it.
     assert.equal(await run(`document.getElementById('cc-menu').getAttribute('aria-label') + '|' + !!document.querySelector('#cc-controlbar > #cc-menu svg') + '|' + document.getElementById('cc-nav-close').getAttribute('aria-label')`), 'Show the menu|true|Close menu');
@@ -1267,33 +1267,33 @@ test('parity per component: what agrees (since when), its props and tokens, what
   assert.equal(v.notCompared, null);
 });
 
-test('To do: an accessibility row with no task of its own still says the person - the code\'s when the code fails it, a designer\'s when Figma has not stated it yet, a person\'s when only a person can judge', () => {
+test('To do: an accessibility row with no task of its own still says where it is fixed - in the code when the code fails it, in Figma when Figma has not stated it yet, by hand when only a person can judge', () => {
   const tpl = templateText();
   const src = tpl.slice(tpl.indexOf('var WHO = {'), tpl.indexOf('function doWhat('));
   const a11yWho = new Function(src + 'return a11yWho;')();
   const audit = { st: 'todo', from: 'Tested on 5 Oct' };
   // The rendered role differs from the note: the note is right, the code changes.
-  assert.equal(a11yWho('4.1.2', 'audit', [audit, { st: 'todo', from: 'Figma annotation Role: button' }], ''), 'A developer, in the code');
-  assert.equal(a11yWho('1.3.1', 'audit', [{ st: 'todo', from: 'Figma annotation on the "Label" layer' }], ''), 'A developer, in the code');
-  // Nothing failed and what is missing is in Figma: its role is not stated yet, so it is a designer's.
-  assert.equal(a11yWho('4.1.2', 'audit', [{ st: 'check', from: 'From Figma, once it is annotated' }], ''), 'A designer, in Figma');
+  assert.equal(a11yWho('4.1.2', 'audit', [audit, { st: 'todo', from: 'Figma annotation Role: button' }], ''), 'In the code');
+  assert.equal(a11yWho('1.3.1', 'audit', [{ st: 'todo', from: 'Figma annotation on the "Label" layer' }], ''), 'In the code');
+  // Nothing failed and what is missing is in Figma: its role is not stated yet.
+  assert.equal(a11yWho('4.1.2', 'audit', [{ st: 'check', from: 'From Figma, once it is annotated' }], ''), 'In Figma');
   // What a Figma note's role asks, not tried yet: the audit tries it on the code, so nothing is to do in Figma.
-  assert.equal(a11yWho('4.1.2', 'audit', [{ st: 'check', from: 'Figma annotation Role: toolbar', html: 'On actionBar, it carries role="toolbar". Tried once the audit runs it in a browser.' }], ''), 'A developer, in the code');
+  assert.equal(a11yWho('4.1.2', 'audit', [{ st: 'check', from: 'Figma annotation Role: toolbar', html: 'On actionBar, it carries role="toolbar". Tried once the audit runs it in a browser.' }], ''), 'In the code');
   // What only a person judges is checked by hand; the code's own finding is the code's. A colour pair is no longer
-  // answered here: its finding owes a designer a step and a developer another (wcag21.mjs), one row each.
-  assert.equal(a11yWho('1.3.3', 'person', [], 'On chip, a person checks that the instructions do not rely on shape.'), 'A person checks it by hand');
-  assert.equal(a11yWho('2.1.1', 'static', [{ st: 'todo', from: 'Read from the code' }], ''), 'A developer, in the code');
-  assert.equal(a11yWho('1.4.3', 'audit', [audit], ''), 'A developer, in the code');
+  // answered here: its finding owes a step in Figma and one in the code (wcag21.mjs), one row each.
+  assert.equal(a11yWho('1.3.3', 'person', [], 'On chip, a person checks that the instructions do not rely on shape.'), 'By hand');
+  assert.equal(a11yWho('2.1.1', 'static', [{ st: 'todo', from: 'Read from the code' }], ''), 'In the code');
+  assert.equal(a11yWho('1.4.3', 'audit', [audit], ''), 'In the code');
   // A non-text contrast is the same: two steps, two rows, so the fallback answers for the code alone.
-  assert.equal(a11yWho('1.4.11', 'audit', [audit], ''), 'A developer, in the code');
+  assert.equal(a11yWho('1.4.11', 'audit', [audit], ''), 'In the code');
 });
 
 test('To do: AAA advice is to check and to decide, never a must-fix; a component the audit could not try says why', async () => {
   const tpl = templateText();
   // A comfortable 44px target or a 2px ring (AAA) found short is advice: checked, and yours to decide, as its size is the design's.
   assert.match(tpl, /if \(its\.some\(function \(it\) \{ return it\.st === 'todo'; \}\)\) st = k\.extra \? 'check' : 'todo';/);
-  // Still to check and decide, but owed to a person by role like every accessibility task, never "You decide".
-  assert.match(tpl, /who: r\.st === 'todo' \|\| r\.st === 'check' \? \(own \|\| a11yWho\(/);
+  // Still to check and decide, but in a place like every accessibility task, never one still to decide.
+  assert.match(tpl, /if \(!places\.length && r\.st !== 'done'\) give\(home, '', r\.st\);/);
   // The code has no markup for it: build it first; the audit stopped before it: run it again, never "run the audit" as if it had not.
   assert.match(tpl, /\/no markup\/\.test\(why\) \? 'Build ' \+ c\.name \+ ' in the code: the audit tries this once the page draws it from the code\.'/);
   assert.match(tpl, /'The last audit could not try ' \+ c\.name \+ ': ' \+ plainWhy\(why\) \+ '\. Run it again once that is fixed\.'/, 'why it was not tried, in plain words');

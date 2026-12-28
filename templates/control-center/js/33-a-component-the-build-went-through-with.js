@@ -239,7 +239,7 @@ var pgSelN = 0;
   // Its Accessibility rows, one per criterion, in the table every issue shares: the criterion (what it means opens from
   // its name) under the area; what Figma's annotations state for it; what was found (each finding with its own sign, or
   // what passed and where); what to do (each finding's fix, else what a person checks or what still has to run, else
-  // what the criterion asks); who acts; its status; when and where it was read. To fix first, then to check, then done;
+  // what the criterion asks); where it is fixed; its status; when and where it was read. To fix first, then to check, then done;
   // what goes beyond WCAG 2.2 A and AA last, apart. Each row keeps its criterion, items and note (k, its, note) for the
   // Status page.
   // A colour task's way to fix it: its change sent to the person's agent (copyAction, the page's one way to hand work
@@ -292,6 +292,7 @@ var pgSelN = 0;
       // fix of its own, what the criterion asks.
       var todos = [];
       r.its.forEach(function (it) { if (it.todo && it.st !== 'done' && todos.indexOf(it.todo) < 0) todos.push(it.todo); });
+      var ownN = todos.length;   // what comes after these is the criterion's own, not a finding's
       if (act) todos.push(esc(act));
       // The few short things to do to see it (wcag21.mjs), so two people checking the same criterion check the same
       // way, and the command that records it with who checked and what they checked with.
@@ -300,7 +301,7 @@ var pgSelN = 0;
           '<p class="pg-a11y-say">Then say so: <code>rms-design-system-engine --checked ' + esc(c.name) + ' ' + esc(r.k.sc) + ' --by "&lt;name&gt;" --with "&lt;browser and screen reader&gt;"</code></p>');
       }
       // A finding with no fix of its own: what the criterion asks, said where it is fixed (the colours in Figma and in the
-      // code when the system has both, else the code), as who acts says.
+      // code when the system has both, else the code), as Where says.
       if (!todos.length && r.st === 'todo' && r.k.says) todos.push(esc((COLOUR_SC.test(r.k.sc) ? (HAS_FIGMA ? 'Change the colours in Figma and in the code so ' : 'Change the colours in the code so ') : 'Change the code so ') + r.k.says.replace(/^\w/, function (k) { return k.toLowerCase(); })));
       // The wordings a model listed for this criterion on this component (--judge-a11y): what to look at first, in
       // its own words, marked as a reading of the words and not a decision - the row's status is untouched by it.
@@ -320,27 +321,33 @@ var pgSelN = 0;
           (heard.apart.length ? '<ul class="pg-a11y-listed-list">' + heard.apart.map(function (l) { return '<li>' + esc(l.desc + ': the browser says "' + l.want + '" and ' + heard.reader + ' said "' + (l.said || 'nothing') + '"' + (l.why ? ', ' + l.why : '')) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
       }
       var open = r.its.filter(function (it) { return it.st !== 'done'; });
-      // Who acts: a designer for a colour pair Figma found (below), else the code's when the code fails it (a role not
-      // stated in Figma beside it waits its turn), else the first finding's own, else how the criterion is known.
+      // What the checks found with nobody's place on it: the code fails it.
       var failed = open.some(function (it) { return it.st === 'todo' && !it.who; });
-      // A colour pair found in Figma's variables is the designer's to fix, even where the browser measured it too: the
-      // code's colours come from those variables (the owner's, 21 December 2026).
-      var fromFigma = COLOUR_SC.test(r.k.sc) ? open.filter(function (it) { return it.who === WHO.designer; }).map(function (it) { return it.who; })[0] : null;
-      var own = fromFigma || (failed ? null : r.its.map(function (it) { return it.who; }).filter(Boolean)[0]);
-      // The people this criterion owes work to, each with their own steps: a finding can owe two of them a step each
-      // (a colour pair picked in Figma, then used in the code), so one criterion becomes one row per person. A row
-      // with nothing of its own keeps the single answer a11yWho gives.
-      // A row that is done still says who did it, so a team can see its own work as well as its own backlog.
-      var byWho = [], seen = {}, from = r.st === 'done' ? r.its : open;
-      from.forEach(function (it) {
-        (it.tasks || []).forEach(function (t) {
-          var g = seen[t.who] || (seen[t.who] = { who: t.who, todos: [], step: t.step, steps: t.steps });
-          if (g.todos.indexOf(t.todo) < 0) g.todos.push(t.todo);
-          if (t.step > g.step) { g.step = t.step; g.steps = t.steps; }
-          if (byWho.indexOf(g) < 0) byWho.push(g);
-        });
+      // Where it is fixed: a row a place, each with that place's own steps alone (the owner's words, In Figma, In the code
+      // and By hand), so a task in Figma never holds the code's work, nor the reverse. A finding can owe a step in two of
+      // them (a size drawn in Figma, then built), and two findings of one criterion can be in two. Each row's status is
+      // its own: a note still to write in Figma is to check beside a failure in the code.
+      var places = [], at = {}, SUFFIX = { figma: 'designer', code: 'developer', person: 'a11y' };   // the row's key keeps the words it had, so how long it has been open holds
+      var give = function (place, todo, todoSt, t) {
+        var g = at[place]; if (!g) places.push(g = at[place] = { who: place, st: 'check', todos: [], step: 0, steps: 0 });
+        if (g.todos.indexOf(todo) < 0) g.todos.push(todo);
+        if (todoSt === 'todo' && r.st === 'todo') g.st = 'todo';
+        if (t && t.step > g.step) { g.step = t.step; g.steps = t.steps; }
+      };
+      if (r.st !== 'done') open.forEach(function (it) {
+        var ts = it.tasks || [];
+        if (ts.length > 1) { ts.forEach(function (t) { give(t.who, esc(capital(t.todo)), it.st, t); }); return; }
+        var words = it.todo || (ts.length ? esc(capital(ts[0].todo)) : it.st === 'todo' && r.k.says ? esc('Change the code so ' + r.k.says.replace(/^\w/, function (k) { return k.toLowerCase(); })) : '');
+        if (words) give(ts.length ? ts[0].who : WHO_OF[it.who] || WHO_OF[a11yWho(r.k.sc, r.k.how, [it], '')], words, it.st);
       });
-      byWho.sort(function (p, q) { return p.step - q.step || ORDER.indexOf(p.who) - ORDER.indexOf(q.who); });
+      // What the criterion itself asks, beside its findings: what a person checks is by hand, the rest goes with the code's.
+      var byHand = r.st === 'check' && (/a person checks that/.test(act) || (r.k.steps || []).length > 0);
+      var rest = r.st === 'done' ? [] : todos.slice(ownN);
+      var home = byHand ? 'person' : at.code ? 'code' : places.length ? places[0].who : WHO_OF[a11yWho(r.k.sc, r.k.how, open, r.note)];
+      var homeSt = at[home] ? 'check' : r.st;
+      rest.forEach(function (x) { give(home, x, homeSt); });
+      if (!places.length && r.st !== 'done') give(home, '', r.st);
+      places.sort(function (p, q) { return p.step - q.step || PLACES.indexOf(p.who) - PLACES.indexOf(q.who); });
       // Where it is read from: each finding's own source, else how the criterion is known; Figma's annotations stand in
       // the Figma column.
       var src = [];
@@ -362,6 +369,7 @@ var pgSelN = 0;
       // Several colours to change on one criterion: one title over them, each change a line of its own under it (the
       // owner's, 20 December 2026), never a heading each. Anything else, a block each.
       var todoOf = function (sc, list) {
+        list = list.filter(Boolean);
         // The title counts only the colours the system can give: a pair no colour of the system passes is said apart.
         var none = list.filter(function (x) { return /^\s*no colour (in the system is readable|the system has passes)/i.test(plainText(x)); }).length, can = list.length - none;
         var title = (can ? 'Change ' + (can === 1 ? 'one colour' : can + ' colours') + ' to ' + (can === 1 ? 'one' : 'ones') + ' the system already has' : 'No colour the system has passes here') + (can && none ? '. ' + (none === 1 ? 'One has' : none + ' have') + ' none that passes' : '');
@@ -370,36 +378,32 @@ var pgSelN = 0;
       };
       var base = { key: c.name + '\u0000a:' + r.k.sc, area: 'Accessibility', kind: name, kindHTML: ALL ? esc(name) : tipHTML((r.k.beyond ? '' : 'WCAG ') + name, '', { label: name, parts: [['What it means', r.k.says], ['How it is checked', r.how]] }),
         figma: r.fig.map(function (x) { return '<div>' + esc(x) + '</div>'; }).join(''), code: found, todo: todoOf(r.k.sc, todos),
-        who: r.st === 'todo' || r.st === 'check' ? (own || a11yWho(r.k.sc, r.k.how, open, r.note)) : '', st: r.st, at: rowAt, src: src, extra: !!r.k.extra, said: !!r.said, fresh: open.some(function (it) { return it.fresh; }), k: r.k, its: r.its, note: r.note,
+        who: places.length ? WHO[places[0].who] : '', st: r.st, at: rowAt, src: src, extra: !!r.k.extra, said: !!r.said, fresh: open.some(function (it) { return it.fresh; }), k: r.k, its: r.its, note: r.note,
         // To check only because its check has not run yet (no audit, not reached, not built, not opened): not a check that ran.
         unrun: r.st === 'check' && (/^(Run the audit|Build .* in the code: the audit|The last audit did not|Tried on .* when its Accessibility area is open|Read once the audit runs)/.test(act || r.note || '') || r.its.some(function (it) { return /Tried once the audit runs/.test(it.html); })) };
       // A colour criterion that fails in the code of a system that has Figma is fixed in two stages, each a task of its
-      // own (the owner's, 21 December 2026): the colours in Figma first, by a designer, then in the code, by a
-      // developer, each with only its own side's What to do and its own way to send the fix to the person's agent.
+      // own (the owner's, 21 December 2026): the colours in Figma first, then in the code, each with only its own side's
+      // What to do and its own way to send the fix to the person's agent.
       if (COLOUR_SC.test(r.k.sc) && r.st === 'todo' && HAS_FIGMA && failed) {
         var says = r.k.says.replace(/^\w/, function (k) { return k.toLowerCase(); });
-        var inFigma = []; open.forEach(function (it) { if (it.who === WHO.designer && it.todo && inFigma.indexOf(it.todo) < 0) inFigma.push(it.todo); });
+        var inFigma = []; open.forEach(function (it) { if (it.who === WHO.figma && it.todo && inFigma.indexOf(it.todo) < 0) inFigma.push(it.todo); });
         if (!inFigma.length) inFigma.push(esc('Change the colours in Figma so ' + says));
         // The code's side is the same change in the code's own variables, once Figma's is made: each name said as a
         // developer says it (pairName), so neither task names the other side's tokens.
         var inCode = inFigma[0] === esc('Change the colours in Figma so ' + says) ? [esc('Change the colours in the code so ' + says)]
           : inFigma.map(function (x) { return x.replace(/(<code class="cc-name"[^>]*>)([^<]+)(<\/code>)/g, function (m, a, n, b) { return a + esc(pairName(unescapeHTML(n), true)) + b; }); });
-        return [['designer', 1, todoOf(r.k.sc, inFigma), 'figma'], ['developer', 2, todoOf(r.k.sc, inCode), 'code']].map(function (s) {
-          return Object.assign({}, base, { key: base.key + '\u0000' + s[0], whoKey: s[0], who: WHO[s[0]], step: s[1], steps: 2, todo: s[2], decide: colourFix(c, r.k.sc, s[2], s[3]) });
+        return [['figma', 1, todoOf(r.k.sc, inFigma)], ['code', 2, todoOf(r.k.sc, inCode)]].map(function (s) {
+          return Object.assign({}, base, { key: base.key + '\u0000' + SUFFIX[s[0]], who: WHO[s[0]], step: s[1], steps: 2, todo: s[2], decide: colourFix(c, r.k.sc, s[2], s[0]) });
         });
       }
-      if (COLOUR_SC.test(r.k.sc) && r.st === 'todo') base.decide = colourFix(c, r.k.sc, base.todo, base.who === WHO.designer ? 'figma' : HAS_FIGMA && base.who !== WHO.developer ? 'both' : 'code');
-      // Owed to one person, or to nobody yet: the row as it was. Owed to several: one row each, with that person's
-      // steps alone, and the step said (1 of 2) so a row read on its own still says it follows another's.
-      // Nothing open to split (a row that is done, or one with no task of its own): one row, carrying every person it
-      // touches, so a filter on any of them still finds it.
-      if (!base.who || byWho.length < 2) {
-        base.whoKey = byWho.length ? byWho.map(function (g) { return g.who; }).join(' ') : (WHO_OF[base.who] || '');
-        return [base];
-      }
-      return byWho.map(function (g) {
-        return Object.assign({}, base, { key: base.key + '\u0000' + g.who, whoKey: g.who, who: WHO[g.who],
-          step: g.step, steps: g.steps, todo: g.todos.map(function (x) { return '<div>' + esc(capital(x)) + '</div>'; }).join('') });
+      var fixable = COLOUR_SC.test(r.k.sc) && r.st === 'todo';
+      // In one place, or done: the row as it was. In several: a row each, with the step said (1 of 2) when one follows
+      // the other, so a row read on its own still says so.
+      if (places.length < 2) { if (fixable) base.decide = colourFix(c, r.k.sc, base.todo, places[0].who); return [base]; }
+      return places.map(function (g) {
+        var todo = todoOf(r.k.sc, g.todos);
+        return Object.assign({}, base, { key: base.key + '\u0000' + SUFFIX[g.who], who: WHO[g.who], st: g.st, step: g.step, steps: g.steps, todo: todo },
+          fixable && g.who !== 'person' ? { decide: colourFix(c, r.k.sc, todo, g.who) } : {});
       });
     }).reduce(function (a, b) { return a.concat(b); }, []);
   }
@@ -2293,7 +2297,7 @@ var pgSelN = 0;
         if (themeLeft()) return;
         order.forEach(function (key) {
           var f = found[key];
-          liveItems.push({ sc: f.sc, label: wcagLabelOf(f.sc), st: 'todo', from: FROM_PAGE, html: esc(wcagTitle(f.kind, 1) + '. ' + wcagFix(f.kind) + (f.where.length === combos.length ? (combos.length > 1 ? ' In all ' + combos.length + ' variants tried.' : '') : ' In ')) + (f.where.length === combos.length ? '' : namePills(f.where)) + placesTag([placeOf(f.desc)]) });
+          liveItems.push({ sc: f.sc, label: wcagLabelOf(f.sc), st: 'todo', from: FROM_PAGE, html: esc(wcagTitle(f.kind, 1) + '. ' + wcagFix(f.kind) + (f.where.length === combos.length ? (combos.length > 1 ? ' In all ' + combos.length + ' variants tried.' : '') : ' In ')) + (f.where.length === combos.length ? '' : namePills(f.where)) + placesTag([placeOf(f.desc)]), tasks: stepsHere(((WCAG && WCAG.tasks) || {})[f.kind]) });
         });
         a11yRender(live);
         if (bgRun) { var f = bgRun; bgRun = null; f(); }

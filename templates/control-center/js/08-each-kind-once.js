@@ -250,7 +250,7 @@
       todo: lines.length ? '' : esc('Write it in ' + (page ? page.file : root + '\'s page') + ', under Parts, as ### ' + c.name + ': what it is in ' + root + ' and how it is used there.'), who: lines.length ? '' : WHO.person, st: lines.length ? 'done' : 'todo', part: { name: c.name, root: root, file: page ? page.file : '' }, rel: '', at: DATA.builtAt || null, src: page ? [capital('the intent layer') + ' (' + page.file + ')'] : [] };
   };
   // Its notes no agent is given (Figma's annotations, the code's notes): each with why, what to do, and whether to remove
-  // it; who acts is whoever wrote it.
+  // it, and it is fixed there.
   var leftRow = function (c) {
     var l = c.notesLeft || []; if (!l.length) return null;
     var whoOf = function (n) { return n.who === 'figma' ? WHO.figma : n.who === 'code' ? WHO.code : WHO.person; };
