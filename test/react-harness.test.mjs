@@ -186,6 +186,9 @@ test('what React threw while drawing is said, a part is drawn inside its parent,
     assert.equal(of('KeyHint').length, 0, 'one that needs content draws with its stories\' props');
     assert.equal(await inPage(`document.querySelector('[data-dse-component="KeyHint"] [data-dse-case]').getAttribute('data-dse-example') + ':' + document.querySelector('[data-dse-component="KeyHint"] .bc-keys')?.textContent`), 'Default:Mod + K');
   } finally { browser.kill(); await h.close?.(); }
+  // A page of some of them (a large library is drawn a group a page) still finds a part's whole among all of them.
+  const some = await startReactHarness(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['ChoiceListItem'], { locate: locate(dir), among: names });
+  assert.equal(some.groups?.[0]?.parent?.name, 'ChoiceList', some.why); await some.close();
 });
 
 test("a component's example props are its stories' args, read as text: the meta's under the first story's", () => {

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { playgroundFills, openAsDrawn, declaredNames, drawnValues, caseCode, neverGiven, unsaidWords, unsetCases, propsAnswered, slotFor, iconNamed, stillControls, onElement, handedOn, unsetChoices, reachablePairs, pairsAsGiven } from '../lib/playground-controls.mjs';
 import { apiView, codeControls } from '../lib/control-center-data.mjs';
-import { asCode, codeCases, optionCases, offCases, asideOut, pairCases, pairLimit, playgroundCases, slotMark, slotChanges, wordsChange, givenMore, saidIn, SLOT_CASE } from '../lib/component-harness.mjs';
+import { asCode, codeCases, optionCases, offCases, asideOut, pairCases, pairLimit, playgroundCases, slotMark, slotChanges, wordsChange, givenMore, askedIn, saidIn, SLOT_CASE } from '../lib/component-harness.mjs';
 import { playgroundRead, playgroundLines } from '../lib/playground-check.mjs';
 
 const ICONS = ['icon-spark', 'icon-shut'];
@@ -444,6 +444,11 @@ test("words drawn with a property only the example gives are placed by the page 
   assert.equal(givenMore(rest, rest.replace('<acme-rows', '<acme-rows data-filled=""'), ['label']), false, 'what the component says of itself is no property');
   assert.equal(givenMore(rest, rest.replace('<acme-rows', '<acme-rows help-text="A"'), ['helpText']), true);
   assert.equal(givenMore('<acme-row label="">', '<acme-row label="Bold">', ['label']), true, 'empty at rest');
+  // A property the component gives itself for what is in it is none of its example's.
+  const headed = rest.replace('<acme-rows', '<acme-rows with-header=""'), own = ['withHeader', 'label'];
+  assert.equal(givenMore(rest, headed, askedIn({ props: { label: '' } }, own)), false);
+  assert.equal(givenMore(rest, headed, askedIn({ props: { 'with-header': true } }, own)), true, 'one its example writes still is');
+  assert.deepEqual([askedIn(null, own), askedIn({ props: {}, left: ['label'] }, own)], [own, ['label']]);
   assert.equal(saidIn('<acme-tick><template><style>a{}</style><b>Name</b></template>Tick <i>me</i> &amp; go</acme-tick>', 'Tick me & go'), true);
   assert.equal(saidIn('<acme-tick><template><b>Name</b></template></acme-tick>', 'Tick me'), false);
   const c = { api: { props: [], slots: ['default', 'children'] } }, drawn = '<acme-pile><b data-dse-slot="default"></b><b data-dse-slot="children"></b></acme-pile>';

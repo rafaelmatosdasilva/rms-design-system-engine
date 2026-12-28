@@ -9,6 +9,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startLitHarness, renderedLit, litBuild, harnessModule, registeredTag, kebab } from '../lib/lit-harness.mjs';
+import { renderedInGroups } from '../lib/component-harness.mjs';
 import { scanned } from '../lib/react-stories.mjs';
 import { codeComponents } from '../lib/component-source.mjs';
 import { findChrome, launchChrome, connectCDP, openPage, waitForTrue } from '../lib/cdp.mjs';
@@ -334,6 +335,26 @@ export const Default = { render: () => html\`<acme-tray aria-label="Shelf"><acme
   assert.doesNotMatch(places, /Books/);
 });
 
+test('a field filled in one place keeps the label it opens with, and is kept once what it does a moment later is done', { skip: READY, timeout: budget(120000) }, async () => {
+  const dir = acme('lit-label-kept-'), at = join(dir, 'src', 'components');
+  writeFileSync(join(at, 'field.ts'), `import { LitElement, html } from 'lit';
+import { customElement } from 'lit/decorators.js';
+@customElement('acme-field')
+export class AcmeField extends LitElement {
+  firstUpdated() { const mark = (n) => setTimeout(() => { this.shadowRoot.querySelector('p').classList.add('late-' + n); if (n < 4) mark(n + 1); }, 150); mark(1); }
+  render() { return html\`<label><slot name="label"></slot></label><input><p><slot name="hint"></slot></p>\`; }
+}
+`);
+  const r = await renderedLit(dir, CFG, ['acme-field'], { locate: () => join(at, 'field.ts'), max: 2, playground: { max: 0 } });
+  assert.equal(r.why, undefined, r.why);
+  assert.match(r.markup['acme-field'], /<span slot="label">Acme Field<\/span>/);
+  const by = Object.fromEntries(r.aside['acme-field'].map((c) => [c.label, c.markup]));
+  assert.match(by['slot hint worded'], /<span slot="label">Acme Field<\/span>/, 'the label stays');
+  assert.match(by['slot hint marked'], /<span slot="label">Acme Field<\/span>/);
+  assert.doesNotMatch(by['slot label worded'], /Acme Field/, 'what is put in its place takes its place');
+  for (const m of [r.markup['acme-field'], ...Object.values(by)]) assert.match(m, /late-1 late-2 late-3 late-4/, 'nothing is kept half done');
+});
+
 test('a button that says what is put in it is given no second name in the slot beside it', { skip: READY, timeout: budget(120000) }, async () => {
   const dir = acme('lit-said-once-'), at = join(dir, 'src', 'components');
   writeFileSync(join(at, 'head.ts'), `import { LitElement, html } from 'lit';
@@ -458,4 +479,14 @@ customElements.define('${tag}', ${cls});`;
   const result = JSON.parse(said.slice(at, said.lastIndexOf('}') + 1));
   assert.equal(result.notChecked, undefined, JSON.stringify(result.notChecked));
   assert.deepEqual(Object.keys(result.measured.instances), ['acme-key']);
+});
+
+test('a large library is drawn a group a page, and read back as one', async () => {
+  const names = ['a', 'b', 'c', 'd', 'e'], asked = [];
+  const draw = (some) => { asked.push(some); return some[0] === 'c' ? { none: true, why: 'none of this kind' } : { markup: Object.fromEntries(some.map((n) => [n, `<acme-${n}>`])), cases: {}, sheets: { same: 'x' }, notAside: some, failed: [{ name: some[0] }], styles: ['.all{}', `.${some[0]}{}`], css: 'its own', build: 'Vite' }; };
+  const r = await renderedInGroups(names, draw, { most: 2 });
+  assert.deepEqual(asked, [['a', 'b'], ['c', 'd'], ['e']]);
+  assert.deepEqual([Object.keys(r.markup), r.notAside, r.failed.map((f) => f.name), r.css, r.sheets, r.build, r.why], [['a', 'b', 'e'], ['a', 'b', 'e'], ['a', 'e'], '.all{}\n.a{}\n.e{}', { same: 'x' }, 'Vite', undefined], 'a style every page has is kept once, and a group with none of its kind is passed over');
+  assert.equal((await renderedInGroups(names, () => ({ why: 'broke', broke: true }), { most: 2 })).broke, true, 'a page that breaks is never a part missing in silence');
+  assert.equal((await renderedInGroups(['a'], (some) => ({ css: some.join() }))).css, 'a', 'a small one on one page, as it was');
 });

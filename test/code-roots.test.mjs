@@ -6,7 +6,7 @@ import { mkdirSync, writeFileSync, cpSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { codeRoots } from '../lib/code-roots.mjs';
+import { codeRoots, inFetchedCopy } from '../lib/code-roots.mjs';
 import { projectStyleText } from '../lib/a11y-static.mjs';
 import { uiFiles } from '../lib/route.mjs';
 import { tempDir } from './helpers.mjs';
@@ -51,4 +51,15 @@ test('audit: a variable only a sibling uses is not unused; a class named only in
   const out = r.stdout + r.stderr;
   assert.doesNotMatch(out, /unused \(scanned[^\n]*--brand/);
   assert.match(out, /\.orphan/);
+});
+
+test("a file of a product the engine fetched is told from the system's own, wherever its path is said from", () => {
+  const { ds } = workspace(), at = '.design-system-engine-out/products/shop';
+  writeFileSync(join(ds, 'products.json'), JSON.stringify({ products: [{ repo: 'acme/shop' }] }));
+  mkdirSync(join(ds, at), { recursive: true });
+  writeFileSync(join(ds, at, 'package.json'), '{"name":"shop"}');
+  writeFileSync(join(ds, at, 'kit.css'), '.chip { color: #123456; }\n');
+  const copied = inFetchedCopy(ds);
+  assert.deepEqual([`${at}/kit.css`, join(ds, at, 'kit.css'), 'src/theme.css', '../app/app.css', `${at}-two/kit.css`, null].map(copied), [true, true, false, false, false, false]);
+  assert.deepEqual(['src/theme.css'].map(inFetchedCopy(workspace().ds)), [false], 'a system with none fetched');
 });
