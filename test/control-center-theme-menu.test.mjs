@@ -127,6 +127,8 @@ test('the theme editor draws the theme the system starts from on that theme\'s o
   await withPage(url, 'dark', async ({ run, until }) => {
     await run(`location.hash = 'themes'`);
     const click = (sel, words) => `(() => { const e = [...document.querySelectorAll('${sel}')].find((x) => x.getClientRects().length && ${words}.test(x.getAttribute('aria-label') || x.textContent.trim())); if (e) e.click(); return !!e; })()`;
+    // Greys only the system's colour package holds, as the build reads them.
+    await run(`window.CC.coloursFromPackage = [{ name: 'Sand', steps: [['1', '#ffeecc'], ['2', '#ccbb99'], ['3', '#665533']] }, { name: 'Gray', steps: [['1', '#eeeeee'], ['2', '#999999'], ['3', '#222222']] }]`);
     await until(click('button', '/^More for/'));
     await until(click('button, [role="menuitem"]', '/^Edit$/'));
     const frame = `document.querySelector('iframe.cc-ts-frame').contentDocument`;
@@ -135,6 +137,7 @@ test('the theme editor draws the theme the system starts from on that theme\'s o
     assert.equal(await run(`document.documentElement.getAttribute('data-cc-scheme')`), 'dark', 'the control center stays in its own dark');
     assert.deepEqual(await run(`(() => { const h = ${frame}.documentElement; return [h.classList.contains('t-paper'), h.getAttribute('data-cc-scheme')]; })()`), [true, 'light']);
     assert.equal(await run(`document.querySelector('#ts-bg').closest('.pg-ctl').querySelector('.cc-ts-mode-tag').textContent`), 'Paper', 'a colour is named by the theme it is of');
+    assert.deepEqual(await run(`[...${frame}.querySelectorAll('.cc-te-s-ramp i')].map((i) => i.style.background)`), ['rgb(34, 34, 34)', 'rgb(153, 153, 153)', 'rgb(238, 238, 238)'], 'the greys, darkest first');
     const hidden = await run(`['ts-font', 'ts-btn-r', 'ts-space'].filter((id) => { const r = document.getElementById(id); return !r || r.closest('.pg-ctl').hidden; }).length`);
     assert.equal(await run(`document.getElementById('ts-not-here').hidden`), hidden === 0 && await run(`!document.querySelector('[data-sw="shadows"]').closest('.pg-ctl').hidden`), 'what a theme cannot change is said');
   });

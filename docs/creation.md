@@ -69,7 +69,7 @@ Inside a component or a group, **Undo changes** and **Done** are about that one 
 
 Each setting reaches the tokens named for it and every token that follows them, so the whole chain changes and nothing else does.
 
-- **Only what the screens use.** A setting is listed only when the screens on show draw with its token, so every setting changes something you see. When the font, the roundness, the spacing or the shadows are left out, a line under the settings says a theme can't change them there, because the components take them from no token.
+- **Only what the screens use.** A setting is listed only when the screens on show draw with its token, so every setting changes something you see. When the font, the roundness, the spacing or the shadows are left out, a line under the settings says they are fixed in the system's CSS and are changed in its code.
 - **Spacing says what it changes.** Under its percentage, a list of each spacing token the screens use, its size now and at the percentage chosen (`spacing/gap/l 16px → 20px`), in whole pixels. Hovering one outlines what draws with it.
 - **A shadow colour** for every shadow at once (the system gives each component its own), and the shadow settings locked while shadows are off.
 - **Shadows off reaches every component with a shadow**: components draw their shadow from its colour token, never from the system's on-off switch, so off sets every shadow's colour to transparent, besides the switch.

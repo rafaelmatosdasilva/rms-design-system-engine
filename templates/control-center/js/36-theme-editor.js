@@ -255,11 +255,17 @@
     var colourVar = function (t) { return t && t.v ? 'var(' + t.v + ')' : null; };
     var block = function (cls, label, v) { return v ? '<div class="cc-te-s-c ' + cls + '" style="--c:' + v + '"><span>' + esc(label) + '</span></div>' : ''; };
     var ramp = VARS.filter(function (v) { return v.var && /(neutral|gr[ae]y)[ /-]*\d+$/i.test(v.figma) && hexOf(v.values && v.values[0]); });
+    // Greys the system's colour package holds and no variable does: drawn as they are, darkest first, and never offered to be changed.
+    var greys = (function () {
+      var of = function (r) { return Math.max.apply(null, r.steps.map(function (x) { return toLch(x[1]).c; })); };
+      var g = (CC.coloursFromPackage || []).filter(function (r) { return /(neutral|gr[ae]y)/i.test(r.name) && r.steps.length > 2; }).sort(function (a, b) { return of(a) - of(b) || b.steps.length - a.steps.length; })[0];
+      return g ? g.steps.map(function (x) { return x[1]; }).sort(function (a, b) { return toLch(a).l - toLch(b).l; }) : [];
+    })();
     var sizes = VARS.filter(function (v) { return v.var && /(typo|text|type)/i.test(v.figma) && /font-?size$/i.test(v.figma) && parseFloat(v.values && v.values[0]); }).sort(function (a, b) { return parseFloat(b.values[0]) - parseFloat(a.values[0]); });
     var sib = function (v, what) { var f = v.figma.replace(/font-?size$/i, ''), o = VARS.filter(function (x) { return x.var && x.figma.indexOf(f) === 0 && what.test(x.figma); })[0]; return o ? 'var(' + o.var + ')' : 'var(' + v.var.replace(/font-?size$/i, what.test('weight') ? 'font-weight' : 'line-height') + ', inherit)'; };
     var line = function (at, words) { var v = sizes[Math.min(sizes.length - 1, at)]; return '<p' + (v ? ' style="font-size:var(' + v.var + ');line-height:' + sib(v, /line-?height$/i) + ';font-weight:' + sib(v, /weight$/i) + '"' : '') + '>' + words + '</p>'; };
     var hero = '<section class="cc-spec-hero cc-te-s-cover"><div class="cc-te-s-face"><p class="cc-te-s-family"></p><p class="cc-te-s-abc">ABCDEFGHIJKLM<br>nopqrstuvwxyz<br>0123456789</p><span class="cc-te-s-aa">Aa</span></div>' +
-      '<div class="cc-te-s-colours"><div class="cc-te-s-pair">' + block('cc-te-s-c-p', 'Primary', colourVar(PRIMARY)) + block('cc-te-s-c-s', 'Secondary', colourVar(SECONDARY)) + '</div>' + (ramp.length > 2 ? '<div class="cc-te-s-ramp" aria-hidden="true">' + ramp.map(function (v) { return '<i data-ramp="' + esc(v.var) + '" style="background:var(' + v.var + ')"></i>'; }).join('') + '</div>' : '') + '</div></section>' +
+      '<div class="cc-te-s-colours"><div class="cc-te-s-pair">' + block('cc-te-s-c-p', 'Primary', colourVar(PRIMARY)) + block('cc-te-s-c-s', 'Secondary', colourVar(SECONDARY)) + '</div>' + (ramp.length < 3 && greys.length ? '<div class="cc-te-s-ramp" aria-hidden="true">' + greys.map(function (x) { return '<i style="background:' + esc(x) + '"></i>'; }).join('') + '</div>' : ramp.length > 2 ? '<div class="cc-te-s-ramp" aria-hidden="true">' + ramp.map(function (v) { return '<i data-ramp="' + esc(v.var) + '" style="background:var(' + v.var + ')"></i>'; }).join('') + '</div>' : '') + '</div></section>' +
       '<section class="cc-te-s-type">' + line(0, 'A clear heading') + line(1, 'A subtitle adds one detail') + line(3, 'Body text is short and calm, and wraps when it needs to.') + line(4, 'A caption, for the small things') + '</section>';
     var body = '<div class="cc-te-s-lay"><div class="cc-te-s-strip">' + strip + '</div><div class="cc-te-s-cols"><div class="cc-te-s-col">' + GROUPS.map(function (g) { return '<div class="cc-te-s-g ' + g[0] + '">' + g[1] + '</div>'; }).join('') + '</div></div></div>' +
       '<div class="cc-spec-grid">' + (CC.components || []).map(function (c) { return tile(c.name, codeMarkups(c).slice(0, 4), 'cc-te-more' + (over.indexOf(c.name) >= 0 ? ' is-overlay' : '')); }).join('') + '</div>';
@@ -1232,7 +1238,7 @@
       var fr = rowOf('ts-font'); if (fr) fr.hidden = !FONT;   // no token holds the family: choosing one would change nothing
       // What a theme cannot change here is said, so a short list never looks like a fault.
       var no = $('ts-not-here'), off = [['ts-font', 'font family'], ['ts-btn-r', 'roundness'], ['ts-space', 'spacing'], ['shadows', 'shadows']].filter(function (x) { var r = rowOf(x[0]); return (!r || r.hidden) && !(x[0] === 'ts-btn-r' && rowOf('ts-card-r') && !rowOf('ts-card-r').hidden); }).map(function (x) { return x[1]; });
-      if (no) { no.hidden = !off.length; if (off.length) { var list = off.length > 1 ? off.slice(0, -1).join(', ') + ' and ' + off[off.length - 1] : off[0]; no.textContent = 'A theme can\u2019t change ' + list + ' here: the components shown don\u2019t take ' + (off.length > 1 || off[0] === 'shadows' ? 'them' : 'it') + ' from tokens.'; } }
+      if (no) { no.hidden = !off.length; if (off.length) { var list = off.length > 1 ? off.slice(0, -1).join(', ') + ' and ' + off[off.length - 1] : off[0]; no.textContent = (list.charAt(0).toUpperCase() + list.slice(1)) + (off.length > 1 || off[0] === 'shadows' ? ' are' : ' is') + ' fixed in this system\u2019s CSS. Change ' + (off.length > 1 || off[0] === 'shadows' ? 'them' : 'it') + ' in its code.'; } }
     };
     var usedBy = function (c) {
       tokRules();
