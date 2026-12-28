@@ -520,6 +520,11 @@
     var tb = document.createElement('tbody');
     tb.innerHTML = '<tr class="cc-row-open" tabindex="0" data-row-detail="' + id + '" data-status="' + r.st + '" data-a11y-comp="' + esc(x.c.name) + '"' + (r.said ? ' data-said="1"' : '') + ' data-f' + Object.keys(f).map(function (k) { return f[k] ? ' data-f-' + k + '="' + esc(f[k]) + '"' : ''; }).join('') + (a11yDiffers(x) ? ' data-f-differs="1"' : '') + '>' +
       cols.map(function (col) { return col[2](x); }).join('') + '<td class="cc-row-go">' + rowMark() + '</td></tr>';
+    // What it affects again under its criterion, shown where the table has no room for its own column (a phone): the
+    // criterion names the row there, or many rows of one component read the same (the owner's, 27 December 2026).
+    var names = cols.map(function (col) { return col[0]; }), on = tb.firstChild.cells[names.indexOf('Affects')], sc = tb.firstChild.cells[names.indexOf('WCAG')];
+    if (on && sc) { on.classList.add('cc-a11y-on'); sc.insertAdjacentHTML('beforeend', '<span class="cc-a11y-under">' + on.innerHTML + '</span>'); }
+    pillLinks(tb);   // its link a pill from the start: a row drawn again showed it underlined for a moment
     var tr = tb.firstChild; tr._x = x; tr._sig = a11ySig(x); return tr;
   }
   // What a row shows: when it changes, the row is drawn again (in its place).

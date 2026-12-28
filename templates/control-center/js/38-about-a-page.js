@@ -333,6 +333,7 @@
     var left = function (pr) {
       if (!t0 || !pr || pr.done <= d0) return '';
       var per = (Date.now() - t0 - pausedFor) / (pr.done - d0), ms = per * (pr.total - pr.done), m = Math.round(ms / 60000);
+      if (m > 20) return '';   // a long wait is a guess from the first few components: how far it is says enough
       return ms < 45000 ? ' · less than a minute left' : ' · about ' + m + ' minute' + (m === 1 ? '' : 's') + ' left';
     };
     var say = function () {
@@ -342,7 +343,8 @@
       var where = [pct, eta].filter(Boolean).join(' · ');
       note.classList.toggle('is-paused', p);
       // The owner's words (1 December 2026): what runs on one line, how far it is and the time left under it.
-      sayEl.textContent = p ? 'Accessibility tests paused. Resume whenever you like.' : 'Running accessibility tests in the background. This may take a little longer the first time.';
+      // On a phone it is one line at the screen's foot, so it says what runs in three words (the CSS shows one or the other).
+      sayEl.innerHTML = '<span class="cc-running-long">' + (p ? 'Accessibility tests paused. Resume whenever you like.' : 'Running accessibility tests in the background. This may take a little longer the first time.') + '</span><span class="cc-running-short">Accessibility tests' + (p ? ' paused' : '') + '</span>';
       whereEl.textContent = p ? pct : where; whereEl.hidden = !(p ? pct : where);
       pause.textContent = p ? 'Resume' : 'Pause';
     };
@@ -365,7 +367,8 @@
       // moment and the new page's head dropped then jumped up (the owner's, 1 December 2026). Eased out only when the
       // check ends on the page it ran on.
       if (!on && !note.hidden && Date.now() - navAt < 1000) { note.hidden = true; note.classList.remove('is-leaving'); }
-      else if (!on) { if (!note.hidden && !note.classList.contains('is-leaving')) { note.classList.add('is-leaving'); setTimeout(function () { note.hidden = true; note.classList.remove('is-leaving'); }, 320); } } else if (note.hidden && !showT) showT = setTimeout(function () { showT = 0; if (document.documentElement.hasAttribute('data-cc-trying') && (!window.__sgSweepProgress || window.__sgSweepProgress.done < window.__sgSweepProgress.total)) note.hidden = false; }, 1500);
+      else if (!on) { if (!note.hidden && !note.classList.contains('is-leaving')) { note.classList.add('is-leaving'); setTimeout(function () { note.hidden = true; note.classList.remove('is-leaving'); }, 320); } } else if (note.hidden && !showT) showT = setTimeout(function () { showT = 0; if (document.documentElement.hasAttribute('data-cc-trying') && (!window.__sgSweepProgress || window.__sgSweepProgress.done < window.__sgSweepProgress.total)) note.hidden = false; window.dispatchEvent(new Event('cc:running')); }, 1500);
+      document.documentElement.classList.toggle('cc-testing', on);   // a phone's page keeps the line's height free under its last row
       if (on && !tick) { var pr = window.__sgSweepProgress; t0 = Date.now(); d0 = pr ? pr.done : 0; pausedFor = 0; say(); tick = setInterval(say, 1000); }
       if (!on && tick) { clearInterval(tick); tick = 0; }
     };
@@ -451,9 +454,7 @@ function chipSeps(g) {
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && on() && !document.fullscreenElement && !e.defaultPrevented && !root.classList.contains('cc-panel-open')) set(false); });
   if (rail) rail.insertBefore(b, rail.querySelector('.cc-rail-mode')); else bar.appendChild(b);
   paint();
-  // Not on a phone, nor where the browser cannot go full screen (an iPhone's lets only a video): there it changed
-  // nothing (the owner's, 7 December 2026). Made narrow while full, the page gives the window back.
+  // On every screen, a phone's too, in its menu (the owner's, 27 December 2026), but where the browser cannot go full
+  // screen (an iPhone's lets only a video): there it changed nothing.
   if (!document.fullscreenEnabled) b.hidden = true;
-  var phone = window.matchMedia && window.matchMedia('(max-width: 720px)');
-  if (phone && phone.addEventListener) phone.addEventListener('change', function () { if (phone.matches && on()) { set(false); if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); } });
 })();

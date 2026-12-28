@@ -1338,7 +1338,7 @@
       panelShow(m, from || null);
     };
     // Two or three columns fit a phone too, so such a table stays one (cc-fit) rather than stacking its cells.
-    var tableOf = function (head, rows, cls) { return rows.length ? '<div class="pg-par-scroll"><table class="pg-par-table cc-usage-table' + (head.length < 4 ? ' cc-fit' : '') + (cls ? ' ' + cls : '') + '"><thead><tr>' + head.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function (r) { return '<tr>' + r.map(function (x) { return '<td>' + x + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' : ''; };
+    var tableOf = function (head, rows, cls) { var nums = head.map(function (h, i) { return rows.some(function (r) { return /\d/.test(r[i]); }) && rows.every(function (r) { return /^(-|[\d.,]+%?)$/.test(String(r[i]).replace(/<[^>]*>/g, '').trim()); }) ? ' class="cc-num"' : ''; }); return rows.length ? '<div class="pg-par-scroll"><table class="pg-par-table cc-usage-table' + (head.length < 4 ? ' cc-fit' : '') + (cls ? ' ' + cls : '') + '"><thead><tr>' + head.map(function (h, i) { return '<th' + nums[i] + '>' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function (r) { return '<tr>' + r.map(function (x, i) { return '<td' + nums[i] + '>' + x + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' : ''; };
     var code = function (t) { return '<code class="cc-name">' + esc(t) + '</code>'; };
     // A place in a product's code: a link that opens that line on its host, or the line itself where there is nowhere to
     // open. When the page read is not the one on the host, the link opens the file and the line is said beside it.
@@ -1890,7 +1890,7 @@
       var plots = find('.cc-usage-plot'), rows = find('.cc-usage-strip'), faces = find('.cc-usage-face'), axis = one('.cc-usage-axis'), dates = one('.cc-usage-dates'), line = one('.cc-usage-at'), hold = one('.cc-usage-hold'), peek = one('.cc-usage-peek'), go = one('[data-day-go]'), cv = one('canvas'), said = one('[aria-live]');
       go.classList.add('cc-icon-only', 'cc-usage-go');
       var phone = window.matchMedia('(max-width: 720px)'), calm = window.matchMedia('(prefers-reduced-motion: reduce)');
-      var wide = 0, step = 1, stands = [], inks = [], room = null, day = -1, zone = -1, left = [], run = 0;   // left: the days just left, whose points fade
+      var wide = 0, step = 1, scrub = false, back = null, stands = [], inks = [], room = null, day = -1, zone = -1, left = [], run = 0;   // left: the days just left, whose points fade
       var paint = function () {
         step = wide / n; room = null;
         var main = sec.closest('.cc-main').getBoundingClientRect(), a = plots[0].getBoundingClientRect(), H = plots[0].clientHeight;
@@ -1941,22 +1941,49 @@
         if (zone !== z) { zone = z; faces.forEach(function (f, i) { f.classList.toggle('is-here', i === z); }); }
         // The bubble goes left of the day, right where there is no room, its button over the day's line. It stays whole
         // between the dates and the end of the chart; near them its button goes on with the pointer.
-        var near = small ? 25 : 37, X = PL + x, w = room[z].w, h = room[z].h, before = X + near - w >= (small ? 4 : 12);
+        var near = scrub ? -12 : small ? 25 : 37, X = PL + x, w = room[z].w - (scrub ? small ? 58 - 16 : 78 - 16 : 0), h = room[z].h, before = X + near - w >= (small ? 4 : 12);
         if (small) { before = x >= wide / 2; w = Math.min(w, near - 4 + (before ? X : g.width - X)); }
         var low = Math.min(g.bottom, innerHeight) - g.top, high = axis.getBoundingClientRect().bottom - g.top, to = y - g.top, mid = Math.max(high + 8 + h / 2, Math.min(low - 8 - h / 2, to)), off = Math.max(0, h / 2 - (small ? 25 : 37));
         go.style.marginTop = Math.max(-off, Math.min(off, to - mid)) + 'px';
-        hold.classList.toggle('is-after', !before); hold.style.transform = 'translateX(' + (before ? X + near : X - near) + 'px)';
+        hold.classList.toggle('is-after', !before); var side = before ? X + near : X - near, edge = small ? before ? Math.max(0, g.left + side - innerWidth + 4) : Math.max(0, 4 - g.left - side) : 0; side += before ? -edge : edge;   // whole on a phone's screen: at the first days and the last it steps off the line
+        hold.classList.toggle('is-edge', edge > 0); hold.style.transform = 'translateX(' + side + 'px)';
         peek.style.width = w + 'px'; peek.style.height = h + 'px'; peek.style.transform = 'translateY(' + (mid - h / 2) + 'px)';
         if (!box.classList.contains('is-on')) { peek.getBoundingClientRect(); box.classList.add('is-on'); }   // placed first, then shown: it never flies in from the side
       };
-      var open = function () { var d = days[day], x = list[zone]; hide(); dayPanel(d, x, box); };
+      // Opened by a finger or the keys, the day is there again when the panel closes and gives the focus back.
+      var open = function (mouse) { var d = days[day], x = list[zone]; back = mouse ? null : { d: day, z: zone }; hide(); dayPanel(d, x, box); };
+      box.addEventListener('focus', function () { if (!back) return; var b = back, r = rows[b.z].getBoundingClientRect(); back = null; show(b.d, b.z, r.top + r.height / 2); });
       var dayAt = function (e) { var a = plots[0].getBoundingClientRect(); return e.clientX < a.left || e.clientX > a.right ? -1 : Math.max(0, Math.min(n - 1, Math.floor((e.clientX - a.left) / step))); };
       var stripAt = function (e) { var z = 0; rows.forEach(function (t, i) { if (e.clientY >= t.getBoundingClientRect().top) z = i; }); return z; };
       var move = function (e) { var j = dayAt(e); if (j < 0) hide(); else show(j, stripAt(e), e.clientY); return j; }, landed = null;
-      box.addEventListener('pointermove', move);
-      box.addEventListener('pointerdown', function (e) { landed = e.pointerType === 'mouse' ? null : day + '|' + zone; });
+      box.addEventListener('pointermove', function (e) { if (e.pointerType !== 'touch') move(e); });
+      box.addEventListener('pointerdown', function (e) { back = null; landed = e.pointerType === 'mouse' ? null : day + '|' + zone; });
+      // A finger: its first direction says what it is. Sideways, the day goes with it, held at the first and the last, and
+      // stays when it lifts. Up and down is the page's own scroll (touch-action), which takes the pointer away. A finger on
+      // the bubble's button opens the day the bubble says, and never picks another; the button is met 44px across.
+      var touch = null, onGo = function (e) { var b = go.getBoundingClientRect(); return day >= 0 && !!b.width && Math.abs(e.clientX - b.left - b.width / 2) <= 22 && Math.abs(e.clientY - b.top - b.height / 2) <= 22; };
+      var drag = function (e) { var a = plots[0].getBoundingClientRect(); show(Math.max(0, Math.min(n - 1, Math.floor((e.clientX + touch.off - a.left) / step))), stripAt(e), e.clientY); };
+      box.addEventListener('pointerdown', function (e) {
+        if (e.pointerType !== 'touch') { touch = null; return; } if (!e.isPrimary) return;
+        var on = onGo(e); touch = { id: e.pointerId, x: e.clientX, y: e.clientY, go: on, off: on ? plots[0].getBoundingClientRect().left + (day + 0.5) * step - e.clientX : 0, went: false };
+      });
+      box.addEventListener('pointermove', function (e) {
+        if (!touch || touch.id !== e.pointerId) return;
+        if (!touch.went) { var dx = Math.abs(e.clientX - touch.x), dy = Math.abs(e.clientY - touch.y); if (dx < 6 || dx <= dy) return; touch.went = scrub = true; box.classList.add('is-scrub'); try { box.setPointerCapture(e.pointerId); } catch (x) { /* already lifted */ } }
+        drag(e);
+      });
+      var lift = function (e) { if (!touch || touch.id !== e.pointerId || !scrub) return; scrub = false; box.classList.remove('is-scrub'); if (day >= 0) { show(day, zone, e.type === 'pointerup' ? e.clientY : rows[zone].getBoundingClientRect().top + rows[zone].offsetHeight / 2); said.textContent = sayOn(list[zone], day); } };
+      box.addEventListener('pointerup', lift); box.addEventListener('pointercancel', lift);
+      // The page's scroll took the finger: it opens nothing when it lifts.
+      box.addEventListener('pointercancel', function (e) { if (touch && touch.id === e.pointerId) touch.went = true; });
+      // The button opens as the finger lifts, however long it was held: a press of half a second gets no click from a phone.
+      box.addEventListener('touchend', function (e) { if (!touch || !touch.go || touch.went || day < 0 || !e.cancelable || e.touches.length) return; e.preventDefault(); touch.went = true; open(); }, { passive: false });
       box.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hide(); });
-      box.addEventListener('click', function (e) { if (move(e) >= 0 && (landed === null || landed === day + '|' + zone)) open(); });   // by touch, a first tap shows and a second opens
+      box.addEventListener('click', function (e) {
+        if (touch && touch.went) return;
+        if (touch && touch.go) { if (day >= 0) open(); return; }
+        if (move(e) >= 0 && (landed === null || landed === day + '|' + zone)) open(landed === null);   // by touch, a first tap shows and a second opens
+      });
       box.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && day >= 0) { e.stopPropagation(); hide(); return; }
         if ((e.key === 'Enter' || e.key === ' ') && day >= 0) { e.preventDefault(); open(); return; }

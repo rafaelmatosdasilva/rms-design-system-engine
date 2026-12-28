@@ -93,7 +93,8 @@
 /* The open menu's fold button keeps one place whatever the rail's width, names shown or not (the owner's, 3 December
    2026): the inset a narrow rail's centred button has. */
 .cc-sidebar { --cc-fold-x: calc((var(--cc-space-xxl) * 2.25 - var(--cc-control-h)) / 2); }
-.cc-rail { padding-left: var(--cc-space-m); padding-right: var(--cc-space-m); }
+.cc-sidebar { --cc-nav-side: var(--cc-space-m); }   /* the room beside a chosen icon and beside a chosen row, one value */
+.cc-rail { padding-left: var(--cc-nav-side); padding-right: var(--cc-nav-side); }
 .cc-area-list.cc-nav a { padding: var(--cc-space-m) var(--cc-space-xl); }
 
 /* An area's items told apart as the rail's and the tabs' are (the owner's, 1 December 2026): at rest muted, their mark
@@ -203,7 +204,7 @@
 /* More room inside the menu's list (the owner's, 1 December 2026: it looked tight): the items' fills 12px in from each
    side, their text and the section titles on one 20px line */
 
-.cc-area-list.cc-nav a { margin-left: var(--cc-space-m); margin-right: var(--cc-space-m); }
+.cc-area-list.cc-nav a { margin-left: var(--cc-nav-side); margin-right: var(--cc-nav-side); }
 /* Folding and opening the menu (the owner's, 1 December 2026): one smooth move on the page's own easing, the list and
    the name fading out as it closes and in as it opens, so it reads as the same menu narrowing, never a new panel; and
    its right-hand line drawn above everything in it, so nothing inside covers it at any width. */
@@ -252,7 +253,7 @@
    as the compact rail; the menu as wide as the screen gives, 32px of the page still showing beside it so it reads as
    laid over the page */
 @media (max-width: 1100px) {
-  .cc-sidebar.cc-sidebar:has(.cc-rail) { --cc-rail-w: calc(var(--cc-space-xxl) * 2.25); width: min(calc(100vw - var(--cc-space-xxl)), 480px); }
+  .cc-sidebar.cc-sidebar:has(.cc-rail) { --cc-rail-w: calc(var(--cc-space-xxl) + var(--cc-space-s) + var(--cc-nav-side) * 2 + var(--cc-line-width, 1px)); width: min(calc(100vw - var(--cc-space-xxl)), 480px); }
   .cc-sidebar.cc-sidebar .cc-rail-lb { display: none; }
   .cc-sidebar .cc-rail { --cc-rail-gap: calc(var(--cc-space-s) + var(--cc-space-xs)); }
 }
@@ -1560,6 +1561,8 @@ table.cc-issues.is-picking input.cc-pick { margin: 0 var(--cc-space-s) 0 0; vert
   .pg-preview-card:not(.pg-props-on) > .pg-panel--props:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { display: none; }
   .pg-preview-card.pg-props-on > .pg-panel--side > .pg-panel-pane:not(#cc-none) { display: none; }   /* what Inspect picked stays said above them */
   .pg-preview-card > .pg-panel--props .pg-props-head:not(#cc-none):not(#cc-none-2), .pg-preview-card > .pg-panel--props .pg-panel-pane .pg-ctl:is(.pg-width, .pg-controls > *):not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5):not(#cc-none-6) { padding-right: var(--cc-main-pad); }
+  .pg-preview-card > .pg-panel > .pg-vpick:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { padding-right: var(--cc-main-pad); }   /* one right edge for all of it: Variant, the values, the stage's buttons */
+  .pg-preview-card .pg-vpick > .cc-select-list.pg-vlist:not(#cc-none):not(#cc-none-2), .pg-preview-card > .pg-preview-col > .pg-zoom:not(#cc-none) { right: var(--cc-main-pad); }
 }
 /* The stage's tools in one column down its left side (the owner's, 8 December 2026): the size, then Resize, Inspect and
    what only some components have (Slots, Figma beside the code), a short line between the groups.
