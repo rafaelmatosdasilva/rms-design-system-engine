@@ -25,6 +25,19 @@ test('each kind of fault is said in words', () => {
   for (const k of PHONE_KINDS) assert.doesNotMatch(phoneLine({ kind: k, where: 'Rules', ...each[k] }), /undefined|;/, k);
 });
 
+// A table is fitted a frame or two after its width changes: what is too wide only on the way is no fault, what stays is.
+test('a page is read once it stands still', { skip: CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome available', timeout: budget(60000) }, async () => {
+  const browser = await launchChrome(CHROME, { tmpPrefix: 'phone-still-' }), { send, close } = await connectCDP(browser.wsUrl);
+  try {
+    const { sessionId } = await openPage(send, 'about:blank');
+    const read = async (frames) => (await send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: `(() => { document.body.innerHTML = '<section id="p"><h2>Page</h2><div style="width:200vw">Row</div></section>';
+      let n = ${frames}; const step = () => { if (n-- > 0) requestAnimationFrame(step); else document.querySelector('#p div').style.width = 'auto'; }; if (n) requestAnimationFrame(step);
+      return ${phoneExpression('p')}; })()` }, sessionId)).result.value.map((f) => f.kind);
+    assert.deepEqual(await read(3), [], 'too wide for three frames, then fitted');
+    assert.deepEqual(await read(0), ['pastedge'], 'too wide for good');
+  } finally { close(); browser.kill(); }
+});
+
 // What a page at rest or scrolled must keep, whatever is on it. Each fault in words, none when all is right.
 const KEEPS = (id) => `(() => {
   const s = document.getElementById(${JSON.stringify(id)}), wide = document.documentElement.clientWidth, out = [], near = (a, b, by) => Math.abs(a - b) <= by;
@@ -177,7 +190,8 @@ test('every page of the control center holds together on a phone', { skip: CHROM
     const seen = () => run(`(() => { const b = ${CHART}, box = (q) => { const r = b.querySelector(q).getBoundingClientRect(); return { l: r.left, r: r.right, x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, m = document.getElementById('cc-usage-panel'); return { on: b.matches('.is-on'), day: b.querySelector('.cc-usage-dayname').textContent, line: box('.cc-usage-at').l, bubble: box('.cc-usage-peek'), go: box('[data-day-go]'), plot: box('.cc-usage-plot'), open: !!m && m.matches('.is-open') && m.querySelector('.cc-row-detail').textContent }; })()`);
     const frames = () => run('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))');
     const touch = (type, x, y) => send('Input.dispatchTouchEvent', { type, touchPoints: x == null ? [] : [{ x, y }] }, sessionId);
-    const finger = async (from, to) => { await touch('touchStart', ...from); for (let i = 1; to && i <= 8; i++) await touch('touchMove', from[0] + (to[0] - from[0]) * i / 8, from[1] + (to[1] - from[1]) * i / 8); await frames(); const mid = await seen(); await touch('touchEnd'); await frames(); return mid; };
+    // A tap is down and up at once: held half a second (a busy machine measuring in between), Chrome on Windows and on a phone takes it for a long press, with no click.
+    const finger = async (from, to) => { if (!to) { await Promise.all([touch('touchStart', ...from), touch('touchEnd')]); await frames(); return seen(); } await touch('touchStart', ...from); for (let i = 1; i <= 8; i++) await touch('touchMove', from[0] + (to[0] - from[0]) * i / 8, from[1] + (to[1] - from[1]) * i / 8); await frames(); const mid = await seen(); await touch('touchEnd'); await frames(); return mid; };
     const top = async () => { await run(`${CHART}.scrollIntoView({ block: 'start', behavior: 'instant' }); window.scrollBy({ top: -200, behavior: 'instant' })`); await frames(); return run(`${CHART}.querySelector('.cc-usage-plot').getBoundingClientRect().top + 20`); };
     let y = await top();
     await finger([200, y]); await until(`${CHART}.matches('.is-on')`, 'a tap picks a day'); const first = await seen();
@@ -196,7 +210,7 @@ test('every page of the control center holds together on a phone', { skip: CHROM
     assert.equal((await seen()).day, held2.day, 'the day is left alone');
     // One tap on the button, off its middle, opens that day. Closed, the day is there again. A drag from it opens nothing.
     y = await top(); await finger([200, y], [250, y]); const pick = await seen();
-    await finger([pick.go.x + 14, pick.go.y - 12]); await until("(document.getElementById('cc-usage-panel') || document.body).matches('.is-open')", 'the button opens the detail');
+    const tapped = await finger([pick.go.x + 14, pick.go.y - 12]); await until("(document.getElementById('cc-usage-panel') || document.body).matches('.is-open')", `the button opens the detail: ${JSON.stringify({ pick, tapped })}`);
     assert.ok((await seen()).open.includes(pick.day), `the detail of ${pick.day}`);
     for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }, sessionId);
     await until(`${CHART}.matches('.is-on') && !document.querySelector('#cc-usage-panel:not([hidden])')`, 'closed, the day is chosen still'); const again2 = await seen(); assert.equal(again2.day, pick.day);
