@@ -13,7 +13,8 @@ const SHELF = 'flex:none;width:120px;height:40px;background:#246';
 const tile = (name, style, inside = '') => `<div class="cc-cgrid-item"><div class="cc-cgrid-stage"><div class="cc-thumb-live" style="${style}">${inside}</div></div><span class="cc-cgrid-name">${name}</span></div>`;
 const GOOD = tile('Tile', SHELF);
 const BAD = [tile('Empty', 'flex:none;width:80px;height:20px'), tile('Cut', 'flex:none;width:120px;height:300px;background:#246'), tile('Tight', 'flex:none;width:120px;height:236px;background:#246'),
-  tile('Off', SHELF + ';transform:translateX(40px)'), tile('Bare', 'flex:none', '<i style="display:block;width:60px;height:40px;background:#246"></i><button style="all:unset;display:block;width:40px;height:40px"></button>')].join('');
+  tile('Off', SHELF + ';transform:translateX(40px)'), tile('Bare', 'flex:none', '<i style="display:block;width:60px;height:40px;background:#246"></i><button style="all:unset;display:block;width:40px;height:40px"></button>'),
+  tile('Lost', SHELF, '<img src="" alt="A cover">'), tile('Covered', SHELF + ';position:relative', '<b style="position:absolute;left:20px;top:8px">Kenning</b><i style="position:absolute;left:0;top:0;width:40px;height:40px;background:#a30"></i>')].join('');
 const SCORES = '<div class="cc-health-box">Scores</div>', FILTERS = '<div class="cc-todo-head">Filters</div>', TABLE = '<div class="pg-par-card">Table</div>';
 const chip = (id, px, fill) => `<div class="icon-chip"><svg width="${px}" height="${px}" style="color:#111;fill:${fill}"><use href="#${id}"/></svg><span class="color-chip-value">${id}</span></div>`;
 const SHEET = '<svg style="display:none"><symbol id="buoy" viewBox="0 0 24 24"><path d="M2 2h20v20H2z"/></symbol><symbol id="rope" viewBox="0 0 24 24"><path fill="#b00" d="M2 2h20v20H2z"/></symbol></svg>';

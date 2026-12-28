@@ -17,16 +17,18 @@ const READY = !NO_CHROME && existsSync(join(TOOLS, 'vite')) && existsSync(join(T
 
 const STORIES = {
   'shelf--default': '<acme-shelf label="New books" class="demo" onclick="x()"><acme-book name="One"></acme-book><!--lit--><acme-book name="Two"></acme-book></acme-shelf>',
+  'stand-of-old--default': '<acme-stand tall><b>Hats</b></acme-stand>',
   'panel--closed': '<acme-panel></acme-panel>',
   'panel--open': '<acme-panel open><p>Your order is on its way</p></acme-panel>',
 };
 const storybook = (root) => {
   const dir = join(root, 'storybook-static'); mkdirSync(dir, { recursive: true });
   const entry = (id, title, name) => [id, { id, title, name, type: 'story', importPath: './src/' + title + '.stories.js' }];
-  writeFileSync(join(dir, 'index.json'), JSON.stringify({ v: 5, entries: Object.fromEntries([entry('shelf--default', 'Shelf', 'Default'), entry('panel--closed', 'Panel', 'Closed'), entry('panel--open', 'Panel', 'Open')]) }));
+  writeFileSync(join(dir, 'index.json'), JSON.stringify({ v: 5, entries: Object.fromEntries([entry('shelf--default', 'Shelf', 'Default'), entry('panel--closed', 'Panel', 'Closed'), entry('panel--open', 'Panel', 'Open'),
+    ['stand-of-old--default', { id: 'stand-of-old--default', title: 'Stand of old', name: 'Default', type: 'story', importPath: './src/stand/stand.stories.ts' }]]) }));
   writeFileSync(join(dir, 'iframe.html'), `<!doctype html><div id="storybook-root"></div><script>document.getElementById('storybook-root').innerHTML = (${JSON.stringify(STORIES)})[new URLSearchParams(location.search).get('id')] || ''</script>`);
 };
-const GROUPS = [{ name: 'shelf', tag: 'acme-shelf' }, { name: 'panel', tag: 'acme-panel' }, { name: 'book', tag: 'acme-book' }, { name: 'lamp', tag: 'acme-lamp' }];
+const GROUPS = [{ name: 'shelf', tag: 'acme-shelf' }, { name: 'panel', tag: 'acme-panel' }, { name: 'book', tag: 'acme-book' }, { name: 'lamp', tag: 'acme-lamp' }, { name: 'stand', tag: 'acme-stand' }];
 
 test('each component gets what its story writes, the first that shows something, and one with no story is read in another’s', { skip: NO_CHROME, timeout: budget(120000) }, async () => {
   const root = tempDir('built-stories-'); storybook(root);
@@ -35,6 +37,7 @@ test('each component gets what its story writes, the first that shows something,
   assert.equal(r.shelf.html, '<acme-book name="One"></acme-book><acme-book name="Two"></acme-book>');
   assert.deepEqual([r.panel.attrs, r.panel.html], [{ open: '' }, '<p>Your order is on its way</p>']);
   assert.deepEqual([r.book.attrs, r.book.round], [{ name: 'One' }, [['acme-shelf', [['label', 'New books']]]]]);
+  assert.deepEqual([r.stand?.attrs, r.stand?.html], [{ tall: '' }, '<b>Hats</b>'], 'a story titled something else is found by its file');
   assert.equal(r.lamp, undefined, 'a component in no story is left as it is');
   assert.ok(existsSync(join(root, '.design-system-engine-out', 'built-stories.json')), 'kept, so the next check does not open every story again');
   assert.deepEqual(await builtStories(root, {}, GROUPS, { chromePath: '/nowhere' }), r);

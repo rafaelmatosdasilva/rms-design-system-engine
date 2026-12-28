@@ -623,6 +623,8 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - A component's picture on the Components page with too little room round it.
 - A component's picture on the Components page that sits off the middle of its tile.
 - A component's picture on the Components page with a button holding nothing, or without the words or the picture nearly all its other cases have.
+- A component's picture on the Components page with an image of its own that never loaded.
+- A component's picture on the Components page with words drawn under another of its parts.
 - An icon on the Iconography page whose file names no colour, drawn in another colour than the words beside it.
 - An icon on the Iconography page drawn far larger than an icon, or past the edge of its cell.
 - The system's icon drawn large on the Visuals page with no line to see.
