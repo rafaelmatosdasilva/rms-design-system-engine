@@ -2432,3 +2432,18 @@ test('a component whose styles are in its own file uses every token its rules na
   assert.deepEqual(allComponentTokens('.flag { gap: var(--gap) }', 'flag', []).map((t) => t.var), ['--gap']);
   assert.deepEqual(allComponentTokens(css, null), []);
 });
+
+test('what the code says of a prop is drawn, not printed: its marks, its list, and the rest behind More', () => {
+  const js = templateText(), at = js.indexOf('function apiSays(');
+  assert.ok(at > 0);
+  const apiSays = new Function('esc', `${js.slice(at, js.indexOf('function apiHTML(', at))}; return apiSays;`)((x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;'));
+  assert.equal(apiSays(''), '');
+  assert.match(apiSays('The `<tile>` it is, *never* two.'), /<code>&lt;tile><\/code> it is, <em>never<\/em> two\./);
+  const listed = apiSays('How big it is - **small** the least room - **large** the most');
+  assert.match(listed, /How big it is<ul hidden><li><b>small<\/b> the least room<\/li><li><b>large<\/b> the most<\/li><\/ul>/);
+  assert.match(listed, /data-pills-more>More</);
+  // A long one stops at a sentence, never inside a mark nor after an abbreviation.
+  const long = apiSays(`What stands beside the words, e.g. a mark of the pier, or \`tile. small\` where there is none. ${'It keeps its own room and never moves the words. '.repeat(4)}`);
+  assert.match(long, /<code>tile\. small<\/code> where there is none\.<span hidden>/);
+  assert.doesNotMatch(apiSays('Short and whole.'), /More/);
+});
