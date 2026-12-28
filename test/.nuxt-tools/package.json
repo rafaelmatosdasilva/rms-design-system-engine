@@ -8,6 +8,7 @@
   "overrides": {
     "glob": "^14.0.2",
     "minimatch": "^11.0.10",
+    "node-forge": "^1.5.0",
     "tar": "^8.0.5"
   }
 }
