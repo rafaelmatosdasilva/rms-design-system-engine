@@ -57,6 +57,7 @@ test("a file of a product the engine fetched is told from the system's own, wher
   const { ds } = workspace(), at = '.design-system-engine-out/products/shop';
   writeFileSync(join(ds, 'products.json'), JSON.stringify({ products: [{ repo: 'acme/shop' }] }));
   mkdirSync(join(ds, at), { recursive: true });
+  writeFileSync(join(ds, at, 'package.json'), '{"name":"shop"}');
   writeFileSync(join(ds, at, 'kit.css'), '.chip { color: #123456; }\n');
   const copied = inFetchedCopy(ds);
   assert.deepEqual([`${at}/kit.css`, join(ds, at, 'kit.css'), 'src/theme.css', '../app/app.css', `${at}-two/kit.css`, null].map(copied), [true, true, false, false, false, false]);
