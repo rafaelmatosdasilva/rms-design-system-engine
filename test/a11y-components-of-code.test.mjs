@@ -9,7 +9,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { makeFixture, budget } from './helpers.mjs';
 import { findChrome, launchChrome, connectCDP, openPage } from '../lib/cdp.mjs';
-import { steadyDesc, a11yFindingRecord, whoSays, SET_ALONE, axeFindings } from '../lib/a11y-check.mjs';
+import { settledInModal, steadyDesc, a11yFindingRecord, whoSays, SET_ALONE, axeFindings } from '../lib/a11y-check.mjs';
 import { inkBeside, inverseBeside } from '../lib/theme-page.mjs';
 import { codeGrammarOf } from '../lib/code-grammar.mjs';
 import { preferenceStyles, listSamples } from '../lib/vue-harness.mjs';
@@ -23,9 +23,16 @@ const CHROME = findChrome({ playwright: true });
 const SKIP_ALONE = !CHROME || typeof WebSocket === 'undefined' ? 'no Chrome available' : false;
 const skip = CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome available';
 const page = (body, css = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Parts</title><style>body{background:#fff;color:#111;font:16px sans-serif}button{min-width:48px;min-height:48px}${css}</style></head><body>${body}</body></html>`;
-const run = (dir, file) => new Promise((done) => {
+const run = (dir, file) => new Promise((done, fail) => {
   execFile(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--url', pathToFileURL(join(dir, file)).href, '--json', '--no-axe'], { cwd: dir, encoding: 'utf8', timeout: budget(240000), maxBuffer: 1 << 26, env: { ...process.env, CHROME_PATH: CHROME ?? '' } },
-    (e, out, err) => { const at = out.indexOf('{'); assert.ok(at > -1, out + err); done(JSON.parse(out.slice(at)).issues); });
+    (e, out, err) => {
+      const at = out.indexOf('{');
+      if (at < 0) return fail(new Error(`no report: ${out}${err}`));
+      const { issues, notRead } = JSON.parse(out.slice(at));
+      // A page the check says it could not read is neither right nor wrong: with no issue on it, it would pass as right.
+      if (notRead?.length) return fail(new Error(`${file} was not read whole: ${notRead.join(' | ')}\n${err}`));
+      done(issues);
+    });
 });
 const all = (issues) => JSON.stringify(issues.map((i) => [i.issue, i.selector, i.text, i.contrast, i.theme]));
 const of = (issues, kind) => issues.filter((i) => i.issue === kind).map((i) => i.selector);
@@ -482,4 +489,13 @@ test('what a theme picker writes on the page as it is tried is taken back before
   const dir = makeFixture({ 'p.html': page(`<main id="dse-harness">${example('acme-picker', ['default', picker])}${example('acme-line', ['default', '<div class="line"><label>Name <input type="text"></label></div>'])}</main>${script}`, css), 'ds-config.json': config });
   const issues = await run(dir, 'p.html');
   assert.deepEqual(of(issues, 'boundary'), [], all(issues));
+});
+
+test('where the focus stayed outside a dialog is waited for once in a walk, and one put back from a timer still counts as kept', async () => {
+  let asked = 0; const says = (list) => async () => { asked++; return list.length > 1 ? list.shift() : list[0]; };
+  const left = new Set();
+  assert.equal(await settledInModal(says(['page']), 60, left), 'page'); assert.ok(asked > 1, 'waited for');
+  asked = 0; assert.equal(await settledInModal(says(['page']), 60, left), 'page'); assert.equal(asked, 1, 'and not again');
+  asked = 0; assert.equal(await settledInModal(says(['button "Next"', null]), 60, left), null, 'another place is waited for on its own');
+  assert.deepEqual([...left], ['page'], 'a place the focus came back from is not one it stayed at');
 });

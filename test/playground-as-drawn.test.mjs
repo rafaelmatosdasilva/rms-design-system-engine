@@ -86,8 +86,11 @@ test('which day is today, and a name made anew in each drawing, are no differenc
       one('<div class="open arrowTop">x</div>', '<div class="open arrowBottom">x</div>'),
       one('<acme-row><template shadowrootmode="open"><slot></slot><acme-more aria-haspopup="true">x</acme-more></template><b data-hidden="">A</b><i data-offset=""></i><i data-offset=""></i></acme-row>', '<acme-row><template shadowrootmode="open"><slot></slot></template><b>A</b><i data-offset="" data-hidden=""></i></acme-row>'),
       one('<acme-row><template shadowrootmode="open"><slot></slot><acme-more aria-haspopup="true">x</acme-more></template><b>A</b></acme-row>', '<acme-row><template shadowrootmode="open"><slot></slot></template><b>A</b></acme-row>'),
-      one('<i title="Tile\\n   header">x</i>', '<i title="Tile header">x</i>'), one('<div class="flatpickr-calendar open">x</div>', '<div class="flatpickr-calendar">x</div>'), one('<div class="acme-menu open">x</div>', '<div class="acme-menu">x</div>')]; })()`);
-  assert.deepEqual(alike, [true, true, true, true, false, false, true, false, true, true, true, false, true, true, false]);
+      one('<i title="Tile\\n   header">x</i>', '<i title="Tile header">x</i>'), one('<div class="flatpickr-calendar open">x</div>', '<div class="flatpickr-calendar">x</div>'), one('<div class="acme-menu open">x</div>', '<div class="acme-menu">x</div>'),
+      // How a part inside measured the room it stood in is no difference; what is said of the whole, or a prop with a value, still is.
+      one('<div><acme-body no-fade="" is-scrollable="">x</acme-body></div>', '<div><acme-body>x</acme-body></div>'), one('<acme-body is-scrollable="">x</acme-body>', '<acme-body>x</acme-body>'), one('<div><acme-body fade-in="">x</acme-body></div>', '<div><acme-body>x</acme-body></div>'),
+      one('<p><b class="flatpickr-calendar" style="top: 64px; left: 0px; right: auto;">x</b></p>', '<p><b class="flatpickr-calendar">x</b></p>'), one('<p><b class="acme-tip" style="top: 64px;">x</b></p>', '<p><b class="acme-tip">x</b></p>')]; })()`);
+  assert.deepEqual(alike, [true, true, true, true, false, false, true, false, true, true, true, false, true, true, false, true, false, false, true, false]);
 });
 
 test('the code of one choice gives what its own case was given, and a mix drawn as set wins over it', () => {

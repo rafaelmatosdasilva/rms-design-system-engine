@@ -108,7 +108,7 @@ A file is not read when none of the imports it draws with could be followed, or 
 | An import that leads to no file | Correct the import, or make the file |
 | A way of writing the engine does not read | Write it the way the line says: JSX in a `.jsx` file instead of `.js`, tags instead of `h()` or `createElement()` calls, HTML instead of Pug, markup in a template string instead of quotes |
 | A file that cannot be opened | Let whoever runs the engine open it |
-| Past what one run reads | Raise `usage.depth` (folders deep, 8 by default) or `usage.files` (files in all, 4000 by default) in `ds-config.json` |
+| Past what one run reads | Raise `usage.depth` (folders deep, 8 by default) or `usage.files` (files of each product, 4000 by default) in `ds-config.json` |
 
 - **The same for React, Vue, Angular and Web Components**, Lit and plain custom elements alike.
 - **One use, or a whole file.** A use that could not be followed in a file otherwise read stays under `livesIn.unfollowed`, and its file counts as read.
@@ -184,7 +184,7 @@ The contracts' tokens are one dictionary, `contracts/tokens.json`, in the W3C De
 | Tokens Studio | A set per collection. A collection with modes has its first mode in its own set, a set per other mode with only what differs in it (`Theme/Dark`), and a theme per mode that turns them on. |
 | WordPress | A `theme.json` (version 3): colours, font sizes, font families, spacing, radii and shadows as presets, each named by the code's variable when there is one. A border, a duration and every other token go under `settings.custom`. A font size with a value per screen width is fluid. The other looks (Dark) are style variations, which [the WordPress view](#the-whole-system-in-a-wordpress-theme) writes beside it, with your components as its styles. |
 
-- **The theme you are looking at.** With a theme chosen in the page's Theme choice, Export gives that theme's values, in every format and every mode. Each file has the theme's name in its own (`tokens-classic.css`), so two themes' files sit side by side. Only what the theme changes differs from the system's own files.
+- **The theme you are looking at.** With a theme chosen in the page's theme menu, Export gives that theme's values, in every format and every mode. Each file has the theme's name in its own (`tokens-classic.css`), so two themes' files sit side by side. Only what the theme changes differs from the system's own files.
 - **Opacity is kept.** A translucent colour is written with its opacity (`#2b2b2be0`), and never as a value that is none. A token with no value that could be read is left out, and each format's hint names it.
 - **A wrong value is stopped where it comes in.** A theme's stylesheet or Figma collection with a value that is none (`NaN`, `#12345`) is refused when it is read, with the theme, the variable and the mode.
 - **Each file is checked before you get it.** Every file is read back and compared with the values the Tokens page shows. A build stops when a value is lost, changed or is none, and names the token and the file. The page checks a chosen theme's file the same way as it makes it, and never saves one with a wrong value.

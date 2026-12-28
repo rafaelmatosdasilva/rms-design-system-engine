@@ -1507,6 +1507,7 @@ test('built with: said in its Parts, each component the overview\'s card with it
   // Used in is the Products page's own grid (the owner's, 13 December 2026): a product a tile, never a card of its own.
   assert.match(tpl, /'<div class="cc-card-grid cc-cgrid cc-prod-grid pg-usedin-prods" aria-label="In the products">'/);
   assert.match(tpl, /return cgridItemHTML\(\{ href: href, cls: 'cc-prod-card'/);
+  assert.match(tpl, /stage: shot \? shotHTML\(shot, ''\) : '<span class="cc-thumb-none">No preview yet<\/span>'/, 'a product nothing was drawn of says so, never an empty tile');
   assert.match(tpl, /function productsView\(sec, LIST, comp\) \{/, 'the Products page\'s view, one implementation');
   assert.match(tpl, /productsView\(ua, usedProducts\(c\), c\.name\)/, 'a component\'s Products area is that view, grid and table');
   // Each is a tile of the component grid (cgridItemHTML), plain tiles under one line, never cards (the owner, 11 December 2026).

@@ -105,6 +105,16 @@ test('a tag whose import leads to a package installed from somewhere else is not
   assert.equal(usesIn('button', null, kit.file, kit.text), 1, 'without its imports read, the tag\'s name alone counted it');
 });
 
+test('in a product read from its repository a React component is used by its import, never by a tag or a class spelled like it', () => {
+  const uses = (text, links, defined = 'src/Tile.tsx') => usesIn('Tile', 'tile', 'docs/help.mdx', text, null, links, defined, null, true);
+  const none = { uses: [], covered: new Set(), unfollowed: [] };
+  assert.equal(uses('<Tile>\n<p className="tile">A</p>\n</Tile>', none), 0, 'a tag its site gives, and its own class');
+  assert.equal(uses('const Tile = lazy(() => import("@acme/ui/tile"));\n<Tile />', none), 1, 'one it loads by itself');
+  assert.equal(uses('<Tile />', { ...none, unfollowed: [{ local: 'Tile', name: 'Tile' }] }), 1, 'one whose import could not be followed');
+  assert.equal(uses('<Tile /><p className="tile">A</p>', none, 'src/tile.vue'), 2, 'another framework registers a component for every file, so it is read as before');
+  assert.equal(usesIn('Tile', 'tile', 'docs/help.mdx', '<Tile />', null, none, 'src/Tile.tsx'), 1, 'and so is a product beside the system');
+});
+
 test('a product\'s own component that wraps the system\'s is no parallel, and one that imports something else of the system\'s still is', () => {
   const dir = project({ ...SYSTEM, ...PRODUCTS,
     'apps/shop/src/Card.tsx': "import { Button } from '@acme/ds';\nexport function Card() { return <div className=\"shop-card\"><Button /></div>; }\n",
@@ -140,4 +150,64 @@ test('the system\'s own page that imports a retired component from the system\'s
   const productOf = productResolver(dir, {}, { systemFiles: [] });
   const lines = usesOf({ kind: 'component', name: 'button', from: '.acme-btn', own: [] }, files, { linksOf: linksFor(dir, {}, { productOf }) }).map((u) => `${u.file}:${u.line}`);
   assert.deepEqual(lines, ['src/pages/Home.tsx:2']);
+});
+
+// A package whose entry hands on each folder whole, as a large system's does: an index file a folder, one file that
+// holds two components, and a name nothing exports.
+const WHOLE = {
+  'package.json': JSON.stringify({ name: '@acme/ds', version: '3.2.0', source: 'src/index.ts' }),
+  'src/index.ts': "export * from './Fold';\nexport * from './Notice';\nexport * from './Tile';\nexport * from './menu.component';\nexport { default as Tag } from './AcmeTag.vue';\n",
+  'src/Fold/index.tsx': "import Fold from './Fold';\nexport default Fold;\nexport { Fold };\nexport { default as FoldItem } from './FoldItem';\n",
+  'src/Fold/Fold.tsx': 'export default function Fold(p) { return <ul>{p.children}</ul>; }',
+  'src/Fold/FoldItem.tsx': 'export default function FoldItem(p) { return <li>{p.children}</li>; }',
+  'src/Notice/index.tsx': "export * from './Notice';\n",
+  'src/Notice/Notice.tsx': 'export function InlineNotice() { return <p />; }\nexport function ToastNotice() { return <p />; }',
+  'src/Tile/index.tsx': 'export const Tile = () => <div />;',
+  'src/AcmeTag.vue': SYSTEM['src/components/AcmeTag.vue'], 'src/menu.component.ts': SYSTEM['src/menu.component.ts'], 'src/acme-switch.ts': SYSTEM['src/acme-switch.ts'],
+};
+const HELD = { Fold: 'src/Fold/Fold.tsx', 'Fold item': 'src/Fold/FoldItem.tsx', 'Notice - Inline': 'src/Notice/Notice.tsx', 'Notice - Toast': 'src/Notice/Notice.tsx', Tile: 'src/Tile/index.tsx', Tag: 'src/AcmeTag.vue', Menu: 'src/menu.component.ts', Switch: 'src/acme-switch.ts' };
+const AT = '.design-system-engine-out/products/shop/';
+const FETCHED = {
+  'products.json': JSON.stringify({ products: [{ repo: 'acme/shop', name: 'The Shop' }] }),
+  // The system's own folder has its package installed: that is never the version a product inside it uses.
+  'node_modules/@acme/ds/package.json': JSON.stringify({ name: '@acme/ds', version: '3.2.0' }),
+  [`${AT}package.json`]: JSON.stringify({ name: 'shop', private: true }),
+  [`${AT}packages/web/package.json`]: JSON.stringify({ name: 'web', dependencies: { '@acme/ds': '^2.4.0', '@other/kit': '1.0.0' } }),
+  [`${AT}packages/old/package.json`]: JSON.stringify({ name: 'old', dependencies: { '@acme/ds': '1.9.0' } }),
+  [`${AT}packages/any/package.json`]: JSON.stringify({ name: 'any', peerDependencies: { '@acme/ds': '1.x' } }),
+  [`${AT}packages/web/src/App.jsx`]: "import { Fold, FoldItem, InlineNotice, Tile } from '@acme/ds';\nexport const App = () => <Fold><FoldItem /><FoldItem /><InlineNotice /><Tile /></Fold>;\n",
+  [`${AT}packages/web/src/Kit.jsx`]: "import { Tile } from '@other/kit';\nexport const Kit = () => <Tile />;\n",
+  [`${AT}packages/web/src/Post.vue`]: "<script setup>\nimport { Tag } from '@acme/ds';\n</script>\n<template><Tag>New</Tag></template>\n",
+  [`${AT}packages/web/src/top.component.ts`]: "import { Component } from '@angular/core';\nimport { AcmeMenuComponent } from '@acme/ds';\n@Component({ selector: 'app-top', standalone: true, imports: [AcmeMenuComponent], template: '<nav acme-menu></nav>' })\nexport class TopComponent {}",
+  [`${AT}packages/web/src/panel.ts`]: "import { LitElement, html } from 'lit';\nexport class ShopPanel extends LitElement { render() { return html`<acme-switch></acme-switch>`; } }",
+};
+
+test('a name handed on whole (export * from) is followed to the file that exports it, in Vue, React, Angular and Web Components', () => {
+  const dir = project({ ...WHOLE, ...FETCHED });
+  const files = productFiles(dir, {}, { systemFiles: Object.values(HELD), definedIn: HELD }).filter((f) => f.productName);
+  const u = usageMap(Object.keys(HELD), { files, definedIn: HELD });
+  assert.deepEqual(Object.fromEntries(Object.entries(u).map(([n, x]) => [n, x.products.reduce((t, p) => t + p.uses, 0)])),
+    { Fold: 1, 'Fold item': 2, 'Notice - Inline': 1, 'Notice - Toast': 0, Tile: 1, Tag: 1, Menu: 1, Switch: 1 }, "each its own, and another library's Tile is none of the system's");
+  assert.equal(u.Fold.products[0].wants, '^2.4.0', "what the product asks for, never the system's own copy");
+  const linker = importLinker(dir, {}, { systemFiles: Object.values(HELD), definedIn: HELD });
+  assert.deepEqual(linker.linksOf(`${AT}packages/web/src/Gone.jsx`, "import { Gone } from '@acme/ds';\nexport default () => <Gone />;").uses.map((x) => [x.name, x.file]), [['Gone', null]], 'a name nothing exports is no other component');
+});
+
+test('a product known by its repository is counted on the Products page and in each component, with the oldest version its packages ask for', async () => {
+  const { countProducts } = await import('../lib/products-page.mjs'), { productsOf } = await import('../lib/releases.mjs');
+  const dir = project({ ...WHOLE, ...FETCHED }), view = { components: Object.keys(HELD).map((name) => ({ name })) };
+  const pairing = { pairOf: (n) => ({ file: HELD[n] }) };
+  await countProducts(dir, {}, view, { pairing });
+  await countProducts(dir, {}, view, { pairing });
+  assert.deepEqual(Object.fromEntries(view.components.map((c) => [c.name, (c.usage ?? []).map((x) => `${x.key} ${x.name} ${x.places}`)])),
+    { Fold: ['shop The Shop 1'], 'Fold item': ['shop The Shop 2'], 'Notice - Inline': ['shop The Shop 1'], 'Notice - Toast': [], Tile: ['shop The Shop 1'], Tag: ['shop The Shop 1'], Menu: ['shop The Shop 1'], Switch: ['shop The Shop 1'] }, 'once, however often it is counted');
+  assert.equal(productsOf(dir, {})[0].uses, '1.9.0');
+});
+
+test('each product has the whole limit of files, so a large one never leaves the next unread', () => {
+  const many = Object.fromEntries([0, 1, 2, 3].map((i) => [`.design-system-engine-out/products/big/src/p${i}/P.jsx`, 'export const P = () => <i />;']));
+  const dir = project({ ...WHOLE, ...FETCHED, ...many, '.design-system-engine-out/products/big/package.json': '{"name":"big"}', 'products.json': JSON.stringify({ products: [{ repo: 'acme/big' }, { repo: 'acme/shop' }] }) });
+  const files = productFiles(dir, { usage: { files: 2 } }, { systemFiles: Object.values(HELD), definedIn: HELD });
+  assert.ok(files.some((f) => f.productName === 'Shop'), 'the second product is read');
+  assert.ok(files.missed.some((m) => /big/.test(m.file) && m.at.setting === 'files'), 'and what the first leaves out is said');
 });

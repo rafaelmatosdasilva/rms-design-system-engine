@@ -413,5 +413,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `2026-12-27-the-config-reference-says-how` | The 26 guide tasks on Haiku (engine 31a1faf6) | "Declaring which themes belong to which brand" |
 | `2026-12-27-activity-lists-changes-only` | The 26 guide tasks on Haiku (engine 35a1e694) | "Activity lists only what someone changed or decided" |
 | `2026-12-27-activity-one-documentation-source` | The 26 guide tasks on Haiku (engine 452721e9) | "Activity's Documentation is one source" |
+| `2026-12-27-opacity-variable` | The 2 guide tasks on Haiku (engine 9684f9b3) | "A colour whose opacity is a variable" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.

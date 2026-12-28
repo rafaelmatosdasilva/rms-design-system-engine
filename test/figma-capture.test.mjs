@@ -493,3 +493,27 @@ test('figma-cli: a long read runs on in Figma and is asked for until it answers;
   const never = figmaCliEval(project(), { background: true, clock: () => clock, pause: async (ms) => { clock += ms; }, spawn: (_, args) => { const c = readFileSync(args[2], 'utf8'), id = /rms-job (\S+) /.exec(c)[1]; return { status: 0, stdout: `rms-job ${id} ${/started/.test(c) ? 'started' : 'running'}\n` }; } });
   await assert.rejects(never('return 1;'), (e) => OUT_OF_TIME.test(e.message));
 });
+
+test('a colour at a library\'s opacity is read through the checked chunks', async () => {
+  const f = makeFile(), root = project();
+  f.vars.scrim.valuesByMode = { L: { color: rgb(0, 0, 0), opacity: alias('lib2') }, D: { color: rgb(0, 0, 0), opacity: alias('lib2') } };
+  f.vars.lib2 = { id: 'lib2', name: 'shared/opacity', resolvedType: 'FLOAT', variableCollectionId: 'library', valuesByMode: { X: 50 }, scopes: [], description: '', remote: true };
+  const r = await captureWithFigmaCli(root, cfg, { run: async (code) => JSON.stringify(await runIn(f)(code)), dir: join(root, 'cap') });
+  assert.equal(r.ok, true);
+  const snap = JSON.parse(readFileSync(join(root, 'src/figma-vars.snapshot.json'), 'utf8'));
+  assert.deepEqual([snap.color.light['overlay/scrim/color'], snap.color.dark['overlay/scrim/color']], ['#00000080', '#00000080']);
+  assert.equal(snap.figmaTokens.tokens.find((t) => t.name === 'overlay/scrim/color').values.Light, '#00000080');
+});
+
+test('a value that is none is refused as it comes in, by name, and the snapshot before stays', async () => {
+  const f = makeFile(), root = project(), dir = join(root, 'cap');
+  const read = (code) => ({ run: async (c) => JSON.stringify(await runIn(f)(c)), dir, ...code });
+  await captureWithFigmaCli(root, cfg, read());
+  const path = join(root, 'src/figma-vars.snapshot.json'), before = readFileSync(path, 'utf8');
+  f.vars.m1 = { ...f.vars.m1, resolvedType: 'STRING', valuesByMode: { M: '#b2b2b2NaN' } };
+  const r = await captureWithFigmaCli(root, cfg, read());
+  assert.equal(r.ok, false);
+  assert.ok(r.wrong.some((w) => w.at === 'motion / duration/fast' && w.value === '#b2b2b2NaN'));
+  assert.match(importLines(r, 'cap').join('\n'), /read from Figma (is|are) none, so the snapshot was not written[\s\S]*motion \/ duration\/fast is #b2b2b2NaN/);
+  assert.equal(readFileSync(path, 'utf8'), before);
+});
