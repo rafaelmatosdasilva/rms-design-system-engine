@@ -23,7 +23,6 @@
 .cc-ts-range input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 var(--cc-space-xs) var(--cc-bg), 0 0 0 calc(var(--cc-space-xs) + var(--cc-line-width, 1px)) var(--cc-text-2); }
 .cc-ts-range input[type="range"]:disabled { cursor: default; opacity: .5; }
 .cc-ts [hidden] { display: none !important; }   /* a field shown only for Other… or Custom: hidden means hidden, whatever display the page gives its inputs */
-.cc-ts-open svg { flex: none; width: 1em; height: 1em; }
 .cc-ts { display: flex; flex-direction: column; gap: var(--cc-space-l); }
 .cc-ts .pg-controls { padding: 0 var(--cc-cell-x); }
 .cc-ts .pg-controls > .pg-ctl { align-items: flex-start; }
@@ -59,9 +58,6 @@
 .cc-ts-split > * { margin-top: 0; }
 .cc-ts .pg-ctl.is-off { opacity: 0.5; }
 .cc-ts .pg-ctl.is-off input { cursor: not-allowed; }
-/* New theme: an icon button, its menu the Theme choice's own dropdown, opening under it to the right. */
-.cc-brand-ctl .cc-ts-new { position: relative; width: auto; }
-.cc-ts-new .cc-ts-menu { left: 0; right: auto; min-width: 15rem; }
 /* A slider's number: a field like the colours', its unit inside it. */
 .cc-ts-num.cc-input { flex: none; display: flex; align-items: center; gap: var(--cc-space-xxs); width: auto; padding: var(--cc-space-xxs); cursor: text; }   /* its inset the same on all four sides: its − and + sit in it as an option in a switch */
 .cc-ts-num .cc-ts-hex { text-align: right; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
@@ -70,38 +66,10 @@
 #cc-theme-panel .cc-comp-panel-close { display: none; }
 #cc-theme-panel .cc-panel-head { position: sticky; }
 #cc-theme-panel .cc-panel-head > .cc-ts-actions { position: absolute; right: var(--cc-space-xl); bottom: var(--cc-space-l); display: flex; gap: var(--cc-space-s); }
-.cc-ts-start { display: flex; align-items: center; gap: var(--cc-space-s); }
 .cc-ts-icon { flex: none; width: var(--cc-mark); height: var(--cc-mark); color: var(--cc-text-2); }
-/* The plus: a square as tall as the controls beside it. */
-.cc-ts-new .cc-ts-open { width: var(--cc-control-h); height: var(--cc-control-h); min-width: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
-/* A saved theme in the Theme list: its name, then a pencil and a trash. */
-.cc-dd-option.cc-ts-saved { display: flex; align-items: center; gap: var(--cc-space-s); }
-.cc-ts-saved-name { flex: 1 1 auto; min-width: 0; }
-.cc-ts-saved-acts { flex: none; display: flex; gap: var(--cc-space-xxs); margin-block: calc(-1 * var(--cc-space-xs)); }   /* its buttons never make the row taller than the others */
-
-#cc-brand-select-list { min-width: 15rem; }
-#cc-brand-select-list .cc-dd-option { white-space: nowrap; }
-.cc-ts-saved-name { overflow: hidden; text-overflow: ellipsis; }
-/* Create new theme…, last in the Theme list, a line above it. */
-/* The four starts, each a card: its icon, its name, what it does. */
-.cc-ts-starts { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--cc-space-l); max-width: 64rem; }
-.cc-ts-start-card { display: flex; flex-direction: column; align-items: flex-start; gap: var(--cc-space-s); padding: var(--cc-space-xl); text-align: left; font: inherit; color: var(--cc-text); cursor: pointer; }
-.cc-ts-start-card .cc-ts-icon { width: 1.5rem; height: 1.5rem; color: var(--cc-text); }
-.cc-ts-start-name { font-weight: var(--cc-heading-weight); font-size: var(--cc-m); }
-.cc-ts-start-says { font-size: var(--cc-s); color: var(--cc-text-2); line-height: var(--cc-lh); }
-#cc-brand-select-list .cc-ts-new-row { display: flex; align-items: center; gap: var(--cc-space-s); }
-/* The line above Create new theme…: between the list's items, outside them. */
-#cc-brand-select-list .cc-ts-sep { height: 0; margin: var(--cc-space-xs) calc(-1 * var(--cc-space-xs)); border-top: var(--cc-line); }
 .cc-ts-act svg { width: var(--cc-mark); height: var(--cc-mark); }
 .cc-ts-actions [disabled] { opacity: 0.3; cursor: not-allowed; }
 .cc-ts-field > .cc-ts-dd { display: block; width: 100%; }
-/* Create new theme… unfolded: its four starts under it, a step in. */
-/* Create new theme… and its starts: a mark and its name as far apart as the export menu's (12px), every line 1.5px drawn.
-   Figma's mark 1px smaller and From scratch's pencil 2px larger, so the four read one size (the owner's, 7 December 2026);
-   each line drawn thicker or thinner by its size, so it stays 1.5px. */
-#cc-brand-select-list .cc-dd-option.cc-ts-new-row:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { gap: var(--cc-space-m); }
-/* Its rows read from the left, the name by its mark: the lists' rows otherwise spread their two ends apart. */
-#cc-brand-select-list .cc-dd-option.cc-ts-new-row:not(#cc-none):not(#cc-none-2) { justify-content: flex-start; }
 /* A component picked in the preview: its tokens by what they are for, each with its control. */
 #cc-theme-panel .cc-panel-body .pg-inspect-head.cc-ts-pick-head { position: sticky; top: var(--ts-head, 0px); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--cc-space-m); background: var(--cc-bg-2); border-bottom: var(--cc-line); border-radius: calc(var(--cc-radius) - var(--cc-line-width, 1px)) calc(var(--cc-radius) - var(--cc-line-width, 1px)) 0 0; }   /* as a table's header: stays under the panel's own while its tokens scroll */
 .cc-ts-pick { overflow: visible; }

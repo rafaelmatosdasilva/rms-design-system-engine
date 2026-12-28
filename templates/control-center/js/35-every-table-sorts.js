@@ -377,6 +377,7 @@
       if (again === true && list.classList.contains('cc-list-placed')) { list.classList.remove('cc-list-placed'); list.style.top = list.style.left = ''; }
       if (open && scrolls(row)) {
         var r = btn.getBoundingClientRect(); list.classList.add('cc-list-placed');
+        list.style.setProperty('--cc-list-wide', document.documentElement.clientWidth + 'px');   // the page's width, a scroll bar that takes room left out
         list.style.top = (r.bottom + 4) + 'px'; list.style.left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - list.offsetWidth - 8)) + 'px';
         var note = document.querySelector('.cc-running:not([hidden])'), foot = window.innerHeight - (note && note.getClientRects().length ? note.offsetHeight + (parseFloat(getComputedStyle(note).bottom) || 0) : 0);   // where it stands, also while it still slides in
         list.style.setProperty('--cc-list-room', Math.max(160, Math.round(foot - r.bottom - 12)) + 'px');   // it ends over the screen's foot and the note of a check that runs, its last items never under them

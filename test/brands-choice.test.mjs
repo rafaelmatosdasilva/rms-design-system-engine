@@ -1,5 +1,5 @@
-// The choice beside a page's title in a system with several brands (customSelect in templates/control-center/js/34-…): each
-// brand a row that opens onto its themes, by pointer and by keys, and every theme named with its brand wherever it stands.
+// The theme menu beside a page's title in a system with several brands (templates/control-center/js/34-b-the-theme-menu.js):
+// each theme under the one it extends, by pointer and by keys, and every theme named with its brand wherever it stands.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -42,38 +42,52 @@ test('a brand opens onto its themes, a theme is named with its brand, and a them
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId)).result.value;
     const until = async (expr) => { const end = Date.now() + budget(30000); let v; while (Date.now() < end) { v = await run(expr); if (v) return v; await new Promise((r) => setTimeout(r, 100)); } assert.fail(`never ready: ${expr}`); };
-    const LIST = `document.getElementById('cc-brand-select-list')`, ROWS = `[...${LIST}.querySelectorAll('.cc-dd-option')].filter((x) => !x.hidden && x.dataset.v !== '__ts-new').map((x) => x.textContent.trim() + (x.dataset.group ? (x.getAttribute('aria-expanded') === 'true' ? ' -' : ' +') : ''))`;
-    const key = (k) => run(`${LIST}.dispatchEvent(new KeyboardEvent('keydown', { key: '${k}', bubbles: true, cancelable: true }))`);
-    const active = () => run(`${LIST}.querySelector('.is-active').textContent.trim()`);
-    const value = () => run(`document.querySelector('#cc-brand-select-trigger .cc-dd-value').textContent`);
-    await until(`!!document.querySelector('#cc-brand-select-trigger .cc-dd-swatch')`);
+    const LIST = `document.getElementById('cc-theme-menu')`, TREE = `document.getElementById('cc-tm-tree')`, ROWS = `[...${TREE}.querySelectorAll('.cc-tm-row')].filter((x) => x.checkVisibility({ visibilityProperty: true })).map((x) => x.textContent.trim() + ({ true: ' -', false: ' +' }[x.getAttribute('aria-expanded')] || ''))`;
+    const rowsAre = async (want) => { const end = Date.now() + budget(10000); let got; do { got = await run(ROWS); if (JSON.stringify(got) === JSON.stringify(want)) return; await new Promise((r) => setTimeout(r, 50)); } while (Date.now() < end); assert.deepEqual(got, want); };   // folding is drawn over a moment
+    const key = (k) => run(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: '${k}', bubbles: true, cancelable: true }))`);
+    const active = () => run(`document.activeElement.textContent.trim()`);
+    const value = () => run(`document.querySelector('#cc-theme-trigger .cc-dd-value').textContent`);
+    await until(`!!document.querySelector('#cc-theme-trigger .cc-dd-swatch')`);
     assert.equal(await value(), 'Harbor · Summer');
-    assert.equal(await run(`document.querySelector('#cc-brand-select-trigger .cc-dd-label').textContent`), 'Brand');
-    assert.equal(await run(`document.querySelector('#cc-brand-select-trigger .cc-dd-swatch').style.background`), 'rgb(194, 65, 12)', 'the theme\'s own main colour');
-    // It opens on the choice, with only its own brand open.
+    assert.equal(await run(`document.querySelector('#cc-theme-trigger .cc-dd-label').textContent`), 'Brand');
+    assert.equal(await run(`document.querySelector('#cc-theme-trigger .cc-dd-swatch').style.background`), 'rgb(194, 65, 12)', 'the theme\'s own main colour');
+    // It opens on the choice, each theme under the one it extends.
     await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false }, sessionId);   // a small screen's button has no room for the word
-    await until(`getComputedStyle(document.querySelector('#cc-brand-select-trigger .cc-dd-label')).display !== 'none'`);
-    await run(`document.getElementById('cc-brand-select-trigger').click()`);
-    assert.deepEqual(await run(ROWS), ['Base system', 'Harbor -', 'Standard', 'Summer', 'Winter', 'Reef']);
-    assert.deepEqual([await active(), await run(`${LIST}.getAttribute('role')`), await run(`${LIST}.querySelector('[aria-selected="true"]').getAttribute('aria-label')`)], ['Summer', 'tree', 'Harbor · Summer']);
-    // Open, it still says what is being chosen: in the button, and at the top of its list as a menu's head does. The
-    // colour is nearer to the name it goes with than to the word before it (the owner's, 27 December 2026).
-    const named = await run(`(() => { const b = document.getElementById('cc-brand-select-trigger'), box = (q) => b.querySelector(q).getBoundingClientRect(), dot = box('.cc-dd-swatch'); return { label: getComputedStyle(b.querySelector('.cc-dd-label')).display !== 'none', head: ${LIST}.firstElementChild.matches('.cc-menu-head') && ${LIST}.firstElementChild.textContent, before: Math.round(dot.left - box('.cc-dd-label').right), after: Math.round(box('.cc-dd-value').left - dot.right) }; })()`);
+    await until(`getComputedStyle(document.querySelector('#cc-theme-trigger .cc-dd-label')).display !== 'none'`);
+    await run(`document.getElementById('cc-theme-trigger').click()`);
+    await rowsAre(['Base system -', 'Harbor -', 'Summer', 'Winter', 'Reef']);
+    assert.deepEqual([await active(), await run(`${TREE}.getAttribute('role')`), await run(`${TREE}.querySelector('[aria-selected="true"]').getAttribute('aria-label')`)], ['Summer', 'tree', 'Harbor · Summer']);
+    // Open, it still says what is being chosen, in the button and over its list. The colour is nearer to the name it goes
+    // with than to the word before it (the owner's, 27 December 2026).
+    const named = await run(`(() => { const b = document.getElementById('cc-theme-trigger'), box = (q) => b.querySelector(q).getBoundingClientRect(), dot = box('.cc-dd-swatch'); return { label: getComputedStyle(b.querySelector('.cc-dd-label')).display !== 'none', head: ${LIST}.querySelector('.cc-tm-head').textContent, before: Math.round(dot.left - box('.cc-dd-label').right), after: Math.round(box('.cc-dd-value').left - dot.right) }; })()`);
     assert.deepEqual(named, { label: true, head: 'Brand', before: 12, after: 8 });
-    // A brand only opens and closes: nothing is chosen, and the list stays.
-    await run(`${LIST}.querySelector('[data-group]').click()`);
-    assert.deepEqual([await run(ROWS), await value(), await run(`${LIST}.hidden`)], [['Base system', 'Harbor +', 'Reef'], 'Harbor · Summer', false]);
+    // Its arrow only opens and closes: nothing is chosen, and the menu stays.
+    await run(`${TREE}.querySelector('[data-v="harbor"] [data-tog]').click()`);
+    await rowsAre(['Base system -', 'Harbor +', 'Reef']); assert.deepEqual([await value(), await run(`${LIST}.hidden`)], ['Harbor · Summer', false]);
     // By keys: right opens it and steps in, left goes back up and closes it, Enter chooses.
-    await key('ArrowRight'); assert.equal((await run(ROWS)).length, 6);
-    await key('ArrowRight'); assert.equal(await active(), 'Standard');
+    await run(`${TREE}.querySelector('[data-v="harbor"]').focus()`);
+    await key('ArrowRight'); await rowsAre(['Base system -', 'Harbor -', 'Summer', 'Winter', 'Reef']);
+    await key('ArrowRight'); assert.equal(await active(), 'Summer');
     await key('ArrowLeft'); assert.equal(await active(), 'Harbor');
-    await key('ArrowLeft'); assert.equal((await run(ROWS)).length, 3);
-    await key('End'); await run(`${LIST}.querySelector('[data-v="reef"]').click()`);
-    assert.deepEqual([await value(), await run(`document.documentElement.getAttribute('data-brand')`), await run(`${LIST}.hidden`)], ['Reef', 'reef', true]);
+    await key('Enter'); assert.equal(await value(), 'Harbor · Standard', 'the brand is a theme of its own too');
+    await key('ArrowLeft'); await rowsAre(['Base system -', 'Harbor +', 'Reef']);
+    await key('ArrowDown'); assert.equal(await active(), 'Reef'); await key('Enter');
+    assert.deepEqual([await value(), await run(`document.documentElement.getAttribute('data-brand')`), await run(`${LIST}.hidden`)], ['Reef', 'reef', false], 'chosen, and still open for the mode');
+    // The menu only says what can be viewed: every row of it a theme there is, nothing to make one. Its foot opens the page that does.
+    const offered = await run(`({ values: [...document.getElementById('cc-brand-select').options].map((o) => o.value), rows: [...${LIST}.querySelectorAll('.cc-dd-option, a, button')].map((x) => x.textContent.trim()), foot: ${LIST}.querySelector('.cc-tm-manage').getAttribute('href') })`);
+    assert.deepEqual([offered.values, offered.foot], [['', 'harbor', 'summer', 'winter', 'reef'], '#themes']);
+    assert.ok(!offered.rows.some((x) => /new|create/i.test(x)), offered.rows.join());
+    await key('Escape'); assert.deepEqual([await run(`${LIST}.hidden`), await run(`document.activeElement.id`)], [true, 'cc-theme-trigger']);
     // The Themes page has them in the same order and by the same names.
     await run(`location.hash = '#themes'`);
     const cards = await until(`(() => { const l = [...document.querySelectorAll('#themes [data-th-card] .cc-cgrid-name a')].map((x) => x.textContent.trim()); return l.length && l; })()`);
     assert.deepEqual(cards, ['Base system', 'Harbor · Standard', 'Harbor · Summer', 'Harbor · Winter', 'Reef']);
+    // A theme is made there, from its +, which opens the editor's panel; made, the choice lists it and can choose it.
+    await until(`!!document.querySelector('#themes .cc-th-new [data-menu-open]')?.offsetParent`);   // the page shown, not only its button there
+    await run(`(() => { document.querySelector('#themes .cc-th-new [data-menu-open]').click(); document.querySelector('#cc-th-start:not([hidden]) [data-key="scratch"]').click(); })()`);
+    await until(`(() => { const p = document.getElementById('cc-theme-panel'); return p && !p.hidden && !!p.querySelector('#ts-name'); })()`);
+    await run(`document.querySelector('#cc-theme-panel .cc-ts-actions [data-ts="cancel"]').click()`);
+    await until(`!document.getElementById('cc-theme-panel').classList.contains('is-open')`);
     // The Brand filter: each brand with how many it has, in the same order, on the themes and on the products alike.
     const filter = (page) => run(`[...document.querySelectorAll('#${page} [data-pb-in]')].map((x) => x.textContent.trim())`);
     const pick = (page, k) => run(`document.querySelector('#${page} [data-pb-in="${k}"]').click()`);

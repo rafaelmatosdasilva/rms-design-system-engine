@@ -101,7 +101,7 @@
 .cc-agent-menu-head { padding: var(--cc-space-xs) var(--cc-space-m) var(--cc-space-s); font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-muted); text-transform: uppercase; letter-spacing: 0.05em; }
 .cc-agent-menu-name { margin-right: auto; padding-right: var(--cc-space-l); }
 .cc-agent-menu-key { flex: none; width: 1em; height: 1em; }   /* the tick on the agent in use, drawn in line as the marks are */
-.cc-agent-menu [aria-checked="true"] { background: var(--cc-a2); font-weight: var(--cc-heading-weight); }   /* the agent in use, plainly apart from the rest (the owner's, 8 December 2026) */
+.cc-agent-menu [aria-checked="true"] { background: var(--cc-a2); }   /* the agent in use, plainly apart from the rest (the owner's, 8 December 2026) */
 .cc-agent-menu [aria-checked="false"] { color: var(--cc-text-2); }   /* the others quieter: words a little, marks more (the owner's, 8 December 2026) */
 .cc-agent-menu [aria-checked="true"] > svg:first-child { color: var(--cc-text); }   /* each mark placed as the Export menu's are (.cc-menu-item > svg) */
 .cc-agent-menu [aria-checked="false"] > svg:first-child { color: var(--cc-muted); }

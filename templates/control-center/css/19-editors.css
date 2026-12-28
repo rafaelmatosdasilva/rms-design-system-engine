@@ -3,8 +3,6 @@
 .cc-te-under:not(#cc-none#cc-none#cc-none) { display: none; }
 /* The editors' own measures: the bar over the preview, the head over the column and the foot under it */
 :is(#cc-theme-panel, #cc-whatif-panel) { --te-bar: 57px; --te-head: 81px; --te-foot: 72px; }
-#cc-theme-panel .cc-ts-start-card:not(#cc-none) { padding: calc(var(--cc-space-l) + var(--cc-space-xs)); gap: var(--cc-space-s); }
-[data-v^="ts:tsof-"] .cc-ts-saved-acts { display: none; }
 #cc-theme-panel .cc-panel-head:not(#cc-none#cc-none) { display: flex; flex-flow: wrap; align-items: center; gap: 0; padding-block: var(--cc-space-l); min-height: 72px; box-sizing: border-box; }
 #cc-theme-panel .cc-panel-head:not(#cc-none#cc-none) .cc-panel-purpose { display: none; }
 #cc-theme-panel .cc-panel-head:not(#cc-none#cc-none) .cc-panel-crumbs { margin: 0; flex: 0 0 auto; }

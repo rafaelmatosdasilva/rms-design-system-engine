@@ -34,8 +34,8 @@
   var acts = function () { var s = shownPage(), r = s && s.querySelector('h2 > .cc-section-actions'); return r && !r.hidden ? Array.prototype.filter.call(r.children, function (x) { return !x.hidden && (x.matches('.cc-menu-dd') || x.matches('button[aria-haspopup="dialog"]')); }) : []; };
   var held = {}, moreItems = function () {
     var out = []; held = {};
-    var add = function (key, o, go) { held[key] = go; o.key = key; out.push(o); }, on = document.querySelector('.cc-brand-ctl [aria-selected="true"]');
-    if (THEMED.test(page())) Array.prototype.forEach.call(document.querySelectorAll('.cc-brand-ctl .cc-dd-option[data-v]'), function (x) { add('theme:' + x.dataset.v, { label: x.getAttribute('aria-label') || x.textContent.trim(), fold: { name: document.querySelector('.cc-brand-ctl .cc-mode-label').textContent, icon: DROP, now: on ? on.getAttribute('aria-label') || on.textContent.trim() : '' } }, function () { x.click(); }); });
+    var add = function (key, o, go) { held[key] = go; o.key = key; out.push(o); }, menu = window.CC && window.CC.brandChoice, said = menu && THEMED.test(page()) ? menu.said() : null;
+    if (said && said.shown) add('theme', { label: said.name, sub: said.now, icon: DROP }, function (from) { menu.open(from); });   // the theme menu itself, under the line
     var s = shownPage(), i = s && s.querySelector('h2 .cc-about-btn'); if (i) add('about', { label: 'About', icon: i.innerHTML }, function () { i.click(); });
     acts().forEach(function (x, n) {
       var b = x.matches('button') ? x : x.querySelector('[data-menu-open]'), said = b.getAttribute('aria-label');
@@ -47,7 +47,7 @@
   var more = function () {
     var bar = document.getElementById('cc-controlbar'); if (!bar || !window.CC || !window.CC.menuButton) return;
     if (!bar.querySelector('.cc-more-ctl')) bar.appendChild(window.CC.menuButton({ id: 'cc-more', aria: 'More', lead: DOTS, cls: 'cc-more-ctl', items: moreItems,
-      current: function () { var o = document.querySelector('.cc-brand-ctl [aria-selected="true"]'); return THEMED.test(page()) && o ? 'theme:' + o.dataset.v : ''; }, onChoose: function (k) { if (held[k]) held[k](); } }));
+      onChoose: function (k, btn) { if (held[k]) held[k](btn); } }));
     var a = acts(); document.querySelectorAll('.cc-in-more').forEach(function (x) { if (a.indexOf(x) < 0) x.classList.remove('cc-in-more'); }); a.forEach(function (x) { x.classList.add('cc-in-more'); });
     flag('cc-top-more', SMALL.matches && moreItems().length > 0);
   };

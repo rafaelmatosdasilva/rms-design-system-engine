@@ -17,7 +17,7 @@
   /* A chip's list in a row that scrolls, placed under its chip by the page. */
   .cc-select-list.cc-list-placed:not(#cc-none):not(#cc-none-2) { max-height: min(60dvh, var(--cc-list-room, 60dvh)); min-width: 0; width: max-content; }
   .cc-select-list.cc-list-placed .cc-dd-option { white-space: normal; }   /* words longer than the screen wrap, never widen the list past it */
-  .cc-select-list.cc-list-placed { position: fixed; right: auto; z-index: 35; max-width: calc(100vw - var(--cc-space-l)); box-sizing: border-box; }   /* never wider than the screen, 8px clear each side */
+  .cc-select-list.cc-list-placed { position: fixed; right: auto; z-index: 35; max-width: calc(var(--cc-list-wide, 100vw) - var(--cc-space-l)); box-sizing: border-box; }   /* never wider than the screen, 8px clear each side */
 }
 @media (max-width: 720px) {
   /* The filters over a table on one line that swipes, from the screen's edge to the other. */

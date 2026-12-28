@@ -52,7 +52,10 @@ export function storybookReal(name) {
       assert.equal(built.status, 0, `storybook build: ${built.stderr || built.stdout}`.slice(0, 1500));
       const r = run(dir, 'a11y-check.mjs', ['--json-out', join(dir, 'a11y.json')]);
       said = `${r.stdout}\n${r.stderr}`;
-      a11y = JSON.parse(readFileSync(join(dir, 'a11y.json'), 'utf8'));
+      const file = join(dir, 'a11y.json');
+      assert.ok(existsSync(file), `the accessibility check wrote no result (exit ${r.status}, signal ${r.signal}${r.error ? `, ${r.error.message}` : ''}): ${said}`.slice(0, 1500));
+      a11y = JSON.parse(readFileSync(file, 'utf8'));
+      assert.equal(a11y.notChecked, undefined, `the accessibility check stopped: ${a11y.notChecked}\n${said}`.slice(0, 1500));
     });
 
     test('a Storybook built to files is found with nothing set up, and its stories are the pages checked', { skip: READY, timeout: budget(600000) }, () => {

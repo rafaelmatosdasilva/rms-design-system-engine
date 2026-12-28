@@ -1045,7 +1045,7 @@ a.cc-card::after { transition: transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1), 
 #tokens .cc-tk-table :is(th, td):last-child:not(#cc-none):not(#cc-none-2) { padding-right: var(--cc-main-pad); }
 #tokens .cc-tk-more:not(#cc-none) { padding-left: var(--cc-main-pad); }
 #tokens .pg-inspect.cc-token-card.cc-tk-table:not(#cc-none) { border-left: 0; border-right: 0; border-radius: 0; }
-.cc-tk-find > .cc-search-field { width: 100%; }
+.cc-tk-find > .cc-search-field { display: block; width: 100%; }
 /* A token's values in its panel, one mode a line, its name over its value, the value at its full length */
 
 /* Every modifier at once: its name over its first context, a quiet line where a modifier's columns begin */
