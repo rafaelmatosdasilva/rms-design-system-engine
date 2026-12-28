@@ -6,9 +6,10 @@ import { typeByWidth } from '../lib/code-type.mjs';
 import { existsSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { iconImports, iconId, packageIcons, packagePictograms, packageColours, packageMotion, motionPackages, packageBreakpoints, packageRadii, packageType, sourceBreakpoints, mediaBreakpoints, codeBreakpoints, packageTitle, systemTitle } from '../lib/system-packages.mjs';
+import { iconImports, iconId, packageIcons, packagePictograms, packageColours, packageMotion, motionPackages, packageBreakpoints, packageRadii, packageType, sourceBreakpoints, mediaBreakpoints, codeBreakpoints, systemBreakpoints, ownSources, packageTitle, systemTitle } from '../lib/system-packages.mjs';
 import { looseStructure, looseStructureLine } from '../lib/structure-file.mjs';
 import { allVariables } from '../lib/control-center-data.mjs';
+import { sourceFiles } from '../lib/code-roots.mjs';
 import { tempDir } from './helpers.mjs';
 
 const TEST = fileURLToPath(new URL('.', import.meta.url));
@@ -97,6 +98,16 @@ test('a system that is code alone gives its breakpoints from its tokens, its own
   assert.deepEqual(codeBreakpoints(root, { css: ':root { --breakpoint-md: 700px; --breakpoint-lg: 60em; }' + css, files }).map((w) => w.label), ['md', 'lg'], 'its tokens first');
   assert.deepEqual(codeBreakpoints(root, { css, files }).map((w) => w.label), ['sm', 'md'], 'then the names in its source');
   assert.deepEqual(codeBreakpoints(root, { css }).map((w) => w.px), [672, 1056], 'then what its media queries say');
+});
+
+test("the system's breakpoints are its own, never those a product beside it names", () => {
+  const root = project({ 'package.json': { name: '@acme/react' }, 'ds-config.json': {}, 'src/Tile.jsx': 'export const Tile = () => <p />;', 'src/Tile.test.jsx': 'const breakpoints = { a: 500, b: 700 };',
+    'node_modules/@acme/layout/package.json': { name: '@acme/layout', main: 'index.js' }, 'node_modules/@acme/layout/index.js': "exports.breakpoints = { sm: { width: '20rem' }, lg: { width: '66rem' } };",
+    '.design-system-engine-out/products/shop/package.json': { name: 'shop' }, '.design-system-engine-out/products/shop/src/theme.js': 'export const breakpoints = { PHONE_MAX: 600, TABLET_MIN: 601 };',
+    'products.json': { products: [{ repo: 'acme/shop' }] } });
+  assert.ok(sourceFiles(root, {}).some((f) => /products\/shop/.test(f.file)), 'the product is read as code');
+  assert.deepEqual(ownSources(root, {}).map((f) => f.file).filter((f) => /shop|test/.test(f)), []);
+  assert.deepEqual(systemBreakpoints(root, {}).map((b) => `${b.label} ${b.px}`), ['sm 320', 'lg 1056']);
 });
 
 test('a package that throws as it loads leaves its motion out and stops nothing', () => {
