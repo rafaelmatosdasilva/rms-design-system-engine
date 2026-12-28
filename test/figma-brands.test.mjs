@@ -199,3 +199,17 @@ test('a brand\'s value that is none is found where the brand is read, before any
   assert.deepEqual(valueFaultLines(read('--x: #12345;')), ['   • reef: --x is #12345 in Light, which is no value']);
   assert.deepEqual(valueFaults(null), []);
 });
+
+test('a brand\'s colour whose opacity is a variable is read at that opacity, in its mode', async () => {
+  const alias = (id) => ({ type: 'VARIABLE_ALIAS', id }), black = { r: 0, g: 0, b: 0, a: 1 };
+  const vars = { op: { name: 'state/opacity', valuesByMode: { L: 50, D: 25 } }, own: { name: 'brand/opacity', valuesByMode: { L: 50, D: 50 } }, ink: { name: 'ink', valuesByMode: { L: black } }, a: { name: 'card/border' }, b: { name: 'card/text' }, e: { name: 'card/fill' } };
+  const figma = { root: { name: 'Themes' }, variables: {
+    getLocalVariableCollectionsAsync: async () => [{ name: 'Acme', isExtension: true, modes: [{ modeId: 'l', name: 'Light', parentModeId: 'L' }, { modeId: 'd', name: 'Dark', parentModeId: 'D' }], variableOverrides: { own: { d: 10 }, e: { l: { color: alias('ink'), opacity: alias('own') }, d: { color: alias('ink'), opacity: alias('own') } }, a: { l: { color: alias('ink'), opacity: alias('op') }, d: { color: alias('ink'), opacity: alias('op') } }, b: { l: { color: black, opacity: alias('op') }, d: { color: black, opacity: alias('gone') } } } }],
+    getVariableByIdAsync: async (id) => vars[id] ?? null,
+  } };
+  const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+  const { overrides } = JSON.parse(await new AsyncFunction('figma', brandsCaptureScript({ collection: 'Acme' }))(figma));
+  assert.deepEqual(overrides['card/border'], { Light: { alias: 'ink', opacity: 50 }, Dark: { alias: 'ink', opacity: 25 } });
+  assert.deepEqual(overrides['card/fill'], { Light: { alias: 'ink', opacity: 50 }, Dark: { alias: 'ink', opacity: 10 } }, 'the brand\'s own opacity where it sets one');
+  assert.deepEqual(overrides['card/text'], { Light: '#00000080', Dark: null }, 'one that cannot be read is no value');
+});

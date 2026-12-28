@@ -231,3 +231,44 @@ test('a scale key (s, from a size bound to typography/s/font-size) names its sca
   const d = { COMPONENT_CSS_SELECTORS: { tag: { main: '.tag' } }, CONTRACT: { tag: { fontSizeVar: 's', fontWeightVar: 'strong' } }, FIGMA_LAYOUT_TO_CSS: {}, CSS_BASE_RULE_VARS: [] };
   assert.ok(buildSheetLines('tag', d, { typography: T }).some((l) => l.includes('text: the "s/strong" text style (font-size 12px, font-weight 700, line-height 16px)')));
 });
+
+test('a colour whose opacity is a variable is read at that opacity, in the mode being read, the file\'s own or a library\'s', async () => {
+  const file = (gone = false) => stand({
+    collections: [{ id: 'c1', name: 'Theme', modes: [{ modeId: 'L', name: 'Light' }, { modeId: 'D', name: 'Dark' }], variableIds: ['own', 'lib', 'none', 'faint'] }],
+    vars: {
+      own: { id: 'own', name: 'card/border', resolvedType: 'COLOR', valuesByMode: { L: { color: rgb(0, 0, 0), opacity: alias('faint') }, D: { color: alias('lib/black'), opacity: alias('faint') } } },
+      lib: { id: 'lib', name: 'card/text', resolvedType: 'COLOR', valuesByMode: { L: { color: rgb(0, 0, 0), opacity: alias('lib/faint') }, D: { color: rgb(1, 1, 1), opacity: alias('lib/faint') } } },
+      none: { id: 'none', name: 'card/hidden', resolvedType: 'COLOR', valuesByMode: { L: { color: rgb(0, 0, 0), opacity: alias('lib/zero') }, D: { color: rgb(0, 0, 0), opacity: 0 } } },
+      faint: { id: 'faint', name: 'state/opacity', resolvedType: 'FLOAT', valuesByMode: { L: 50, D: 25 } },
+      ...(gone ? {} : { 'lib/faint': { id: 'lib/faint', name: 'shared/opacity', resolvedType: 'FLOAT', valuesByMode: { X: alias('lib/base') } } }),
+      'lib/base': { id: 'lib/base', name: 'shared/base', resolvedType: 'FLOAT', valuesByMode: { X: 50 } },
+      'lib/zero': { id: 'lib/zero', name: 'shared/zero', resolvedType: 'FLOAT', valuesByMode: { X: 0 } },
+      'lib/black': { id: 'lib/black', name: 'neutral/1000', resolvedType: 'COLOR', valuesByMode: { X: rgb(0, 0, 0) } },
+    },
+  });
+  const single = await run('single', file().figma);
+  assert.deepEqual([single.color.light['card/border'], single.color.dark['card/border']], ['#00000080', '#00000040'], 'each mode its own opacity');
+  assert.deepEqual([single.color.light['card/text'], single.color.dark['card/text']], ['#00000080', '#ffffff80'], 'a library\'s, through a link of its own');
+  assert.deepEqual([single.color.light['card/hidden'], single.color.dark['card/hidden']], ['#00000000', '#00000000'], 'nought is an opacity');
+  const batched = await run('batched', file().figma);
+  assert.deepEqual(batched['card/border'], ['#00000080', '#00000040']);
+  assert.deepEqual(batched['card/text'], ['#00000080', '#ffffff80']);
+  // The sizing call reads colours too, in a collection that is not the colours' own.
+  const f = libraryFile(), get = f.figma.variables.getVariableByIdAsync;
+  f.figma.variables.getVariableByIdAsync = async (id) => (id === 'focus' ? { id, name: 'focus/ring', resolvedType: 'COLOR', valuesByMode: { S1: { color: rgb(0, 0, 1), opacity: alias('lib/half') }, S2: { color: rgb(0, 0, 1), opacity: alias('lib/half') } } }
+    : id === 'lib/half' ? { id, name: 'shared/half', resolvedType: 'FLOAT', valuesByMode: { X: 50 } } : get(id));
+  assert.equal((await run('sizing', f.figma)).sizing['focus/ring'], '#0000ff80');
+  // One that cannot be read: no value, never one made up, and the probe names it.
+  const lost = await run('single', file(true).figma);
+  assert.equal(lost.color.light['card/text'], null);
+  assert.ok(!JSON.stringify([single, batched, lost]).includes('NaN'));
+  assert.deepEqual((await run('probe', file(true).figma)).brokenAliases.map((b) => [b.name, b.target]), [['card/text', 'lib/faint'], ['card/text', 'lib/faint']]);
+});
+
+test('every script of the recipe follows an opacity the same way', () => {
+  const lines = (start) => recipe.split('\n').filter((l) => l.startsWith(start));
+  for (const [start, n] of [['function opacityOf(', 3], ['if(val.color){', 3], ['const tried={}', 5]]) {
+    assert.equal(lines(start).length, n, start);
+    assert.equal(new Set(lines(start)).size, 1, `${start} is one text in every script`);
+  }
+});
