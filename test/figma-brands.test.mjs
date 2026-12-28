@@ -137,6 +137,16 @@ test('fontFaces: one file per weight and style, the smallest format the folder h
   assert.match(faces[2], /font\/woff;.*font-weight: 400; font-style: normal/);
 });
 
+test('fontFaces: a family in one file for each set of letters keeps both, the extended one for its own letters alone', async () => {
+  const { fontFaces } = await import('../lib/figma-brands.mjs');
+  const f = (name) => ({ name, data: Buffer.from(name) });
+  const faces = fontFaces('Acme Sans', [f('acme-sans-normal-variable-latin-ext.woff2'), f('acme-sans-normal-variable-latin.woff2'), f('acme-sans-italic-700-latin.woff2')]);
+  assert.equal(faces.length, 3);
+  assert.match(faces[0], /font-weight: 100 900;.*unicode-range: U\+0100/);
+  assert.match(faces[1], /font-weight: 100 900; font-style: normal; font-display: swap; }$/);
+  assert.match(faces[2], /font-weight: 700; font-style: italic; font-display: swap; }$/);
+});
+
 // A system that writes its dark mode as a media query (dark-media): its brands are read as it writes them, each mode on
 // its own, never the dark values folded into the light ones.
 const ACME_THEME = ':root { --neutral-100: #0a0a0a; --neutral-900: #f7f7f7; --surface: var(--neutral-900); --text: var(--neutral-100); --chrome: #ffffff; }\n'

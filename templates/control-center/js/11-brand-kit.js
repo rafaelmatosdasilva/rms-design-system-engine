@@ -1262,7 +1262,7 @@
       var styCode = !stySized.length && !!DATA.typeFromCode;
       if (styCode) stySized = DATA.typeFromCode.styles.map(function (st) {
         var out = { scale: st.scale, at: st.at };
-        ['size', 'weight', 'lh', 'ls'].forEach(function (k) { if (st[k]) out[k] = { var: st[k].var, value: st[k].value, said: st[k].value }; });
+        ['size', 'weight', 'lh', 'ls', 'family'].forEach(function (k) { if (st[k]) out[k] = { var: st[k].var, value: st[k].value, said: st[k].value }; });
         return out;
       }).sort(function (a, b) { return a.scale.length - b.scale.length; });
       var STY = stySized.map(function (st) {
@@ -1310,7 +1310,7 @@
           var remPx = function (v) { return parseFloat(v) * (/rem\s*$/.test(v) ? 16 : 1); };
           bpList = DATA.typeFromCode.widths.map(function (w) { return { label: /^[a-z]{1,3}$/.test(w.label) ? w.label.toUpperCase() : capital(w.label), value: w.value }; });
           BPV = bpList.map(function (m) {
-            var px = scale.map(function (x) { var a = x.st.at && x.st.at[m.value]; return a && a.size ? Math.round(remPx(a.size)) : Math.round(x.px); }), d = disp.st.at && disp.st.at[m.value];
+            var px = scale.map(function (x) { var a = x.st.at && x.st.at[m.value]; var v = a && a.size ? remPx(a.size) : 0; return v ? Math.round(v) : Math.round(x.px); }), d = disp.st.at && disp.st.at[m.value];
             return { label: m.label, px: px, lh: Math.round(d && d.lh ? lhIn(remPx(d.lh), px[0]) : lhPx) };
           });
         }
@@ -1973,7 +1973,7 @@
     var TC = !STYLES.some(function (st) { return st.size.var; }) && DATA.typeFromCode, WID = (TC && TC.widths || []).slice().reverse();   // the widest first
     if (TC) STYLES = TC.styles.map(function (st) {
       var out = { scale: st.scale };
-      ['size', 'weight', 'lh', 'ls'].forEach(function (k) { if (st[k]) out[k] = { var: st[k].var, value: st[k].value, at: st.at && WID.map(function (w) { return (st.at[w.value] || {})[k] || st[k].value; }) }; });
+      ['size', 'weight', 'lh', 'ls', 'family', 'textTransform'].forEach(function (k) { if (st[k]) out[k] = { var: st[k].var, value: st[k].value, at: st.at && WID.map(function (w) { return (st.at[w.value] || {})[k] || st[k].value; }) }; });
       return out;
     });
     hr(); foundationLink('typography'); if (STYLES.length) navCount('typography', STYLES.length);
@@ -1982,6 +1982,7 @@
     var TF = TOKENS.typeFamily || {}, f0 = STYLES[0].family || {}, famVar = TF.var || f0.var || '', famName = TF.value || f0.value || (TC && TC.family ? TC.family.split(',')[0].replace(/["']/g, '').trim() : '');
     var famOf = function (st) { var v = (st.family && st.family.var) || famVar; return (!v && TC && TC.family ? TC.family + ', ' : v ? 'var(' + v + '), ' : '') + 'system-ui, sans-serif'; };
     var px = function (o) { var v = String(o && (o.at && o.at[0] || o.value) || '');   // the widest, as the sample is drawn
+      if (/^clamp\(/.test(v)) v = (v.match(/[\d.]+(?:px|rem)(?=\)$)/) || [''])[0];   // one that grows with the screen: the most it reaches
       return (parseFloat(v) || 0) * (/rem$/.test(v) ? 16 : 1); };
     var sorted = STYLES.slice().sort(function (a, b) { return px(b.size) - px(a.size) || px(b.weight) - px(a.weight); });
     // Only the parts some style sets: a system with no letter spacing has no column of dashes.
@@ -2010,12 +2011,16 @@
     // 9 December 2026: a column per part and breakpoint, under two lines of heads, was too wide to read). A row opens
     // its style in full: drawn at each breakpoint, its values at each, and the tokens they come from.
     var SAMPLE = 'The quick brown fox jumps over the lazy dog';
-    var fam = famName ? '<div class="cc-ty-family"><span class="cc-ty-aa" style="' + esc('font-family:' + famOf(STYLES[0])) + '" aria-hidden="true">Aa</span><div><p class="cc-ty-fam-name">' + esc(famName) + '</p>' + (famVar ? '<p class="cc-ty-var">' + esc(famVar) + '</p>' : '') + '</div></div>' : '';
+    // A system whose styles name more than one family shows each, the one most styles use first, with how many use it.
+    var fams = []; if (TC) STYLES.forEach(function (st) { if (!st.family) return; var n = st.family.value.split(',')[0].replace(/["']/g, '').trim(), f = fams.find(function (x) { return x.name === n; }); if (f) f.n++; else fams.push({ name: n, st: st, n: 1 }); });
+    fams.sort(function (a, b) { return b.n - a.n; });
+    var fam = fams.length > 1 ? fams.map(function (f) { return '<div class="cc-ty-family"><span class="cc-ty-aa" style="' + esc('font-family:' + famOf(f.st)) + '" aria-hidden="true">Aa</span><div><p class="cc-ty-fam-name">' + esc(f.name) + '</p><p class="cc-ty-var">' + f.n + ' text style' + (f.n === 1 ? '' : 's') + '</p></div></div>'; }).join('')
+      : famName ? '<div class="cc-ty-family"><span class="cc-ty-aa" style="' + esc('font-family:' + famOf(STYLES[0])) + '" aria-hidden="true">Aa</span><div><p class="cc-ty-fam-name">' + esc(famName) + '</p>' + (famVar ? '<p class="cc-ty-var">' + esc(famVar) + '</p>' : '') + '</div></div>' : '';
     var nameOf = function (st) { return st.scale || st.size.figma; };
     var rowsAt = function (bp) {
       return sorted.map(function (st, i) {
         return '<tr class="cc-row-open" tabindex="0" data-ty-row="' + i + '"><td><strong>' + esc(nameOf(st)) + '</strong></td><td class="cc-ty-sample"><span style="' + esc(styleOf(st, bp)) + '">' + SAMPLE + '</span></td>'
-          + PARTS.map(function (p) { var o = st[p[1]]; return o ? '<td>' + spanOf(o) + '</td>' : '<td class="pg-dim">—</td>'; }).join('')
+          + PARTS.map(function (p) { var o = st[p[1]]; return o ? '<td' + (p[1] === 'size' ? ' data-sort-value="' + px(o) + '"' : '') + '>' + spanOf(o) + '</td>' : '<td class="pg-dim">—</td>'; }).join('')
           + '<td class="cc-row-go">' + rowMark() + '</td></tr>';
       }).join('');
     };
@@ -2024,6 +2029,9 @@
     // the row's panel.
     var spanOf = function (o) {
       var vs = (BPS.length ? BPS : ['']).map(function (m) { return at(o, m).v; }), wide = vs[0], narrow = vs[vs.length - 1];
+      // One that grows with the screen (clamp) reads the same way: the most it reaches, then the least.
+      var grows = vs.length && /^clamp\((.+)\)$/.exec(wide), ends = [], deep = 0, from = 0;
+      if (grows) { for (var i = 0; i <= grows[1].length; i++) { var ch = grows[1][i]; if (ch === '(') deep++; else if (ch === ')') deep--; else if (!ch || (ch === ',' && !deep)) { ends.push(grows[1].slice(from, i).trim()); from = i + 1; } } if (ends.length === 3 && vs.every(function (v) { return v === wide; })) { wide = ends[2]; narrow = ends[0]; return esc(wide) + '<span class="cc-ty-to"> → </span>' + esc(narrow); } }
       return vs.every(function (v) { return v === wide; }) ? esc(wide) : esc(wide) + '<span class="cc-ty-to"> → </span>' + esc(narrow);
     };
     var bp = BPS[0] || '';   // the sample drawn at the widest breakpoint
@@ -2055,7 +2063,7 @@
       var body = panelCard('Preview', preview, { bare: true })
         + panelCard(BPS.length ? 'Values by breakpoint' : 'Values', values)
         + panelCard('Tokens', tokens, { bare: true });
-      m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: trailHere(from), title: nameOf(st), sub: famName ? [famName, st.weight ? at(st.weight, bp).v : '', st.fontStyle && st.fontStyle.value, st.textDecoration && st.textDecoration.value].filter(Boolean).join(' · ') : '', body: body });
+      m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: trailHere(from), title: nameOf(st), sub: famName ? [st.family && st.family.value ? st.family.value.split(',')[0].replace(/["']/g, '').trim() : famName, st.weight ? at(st.weight, bp).v : '', st.fontStyle && st.fontStyle.value, st.textDecoration && st.textDecoration.value].filter(Boolean).join(' · ') : '', body: body });
       panelShow(m, from);
     };
     sec.addEventListener('click', function (e) {
@@ -2066,7 +2074,7 @@
     sec._openKey = function (key) { if (key.indexOf('ty:') !== 0) return false; var i = sorted.findIndex(function (st) { return 'ty:' + nameOf(st) === key; }); if (i >= 0) tyPanel(i, null); return i >= 0; };
     // The family's name as the theme in use sets it (the owner's, 3 December 2026: Classic and Retro have their own), read
     // from the letters drawn, again whenever the theme or mode changes.
-    var famNow = function () { var aa = sec.querySelector('.cc-ty-aa'), nm = sec.querySelector('.cc-ty-fam-name'); if (!aa || !nm) return; var f = String(getComputedStyle(aa).fontFamily).split(',')[0].replace(/["']/g, '').trim(); if (f && !/^(system-ui|sans-serif)$/i.test(f)) nm.textContent = f; };
+    var famNow = function () { sec.querySelectorAll('.cc-ty-family').forEach(function (b) { var aa = b.querySelector('.cc-ty-aa'), nm = b.querySelector('.cc-ty-fam-name'); if (!aa || !nm) return; var f = String(getComputedStyle(aa).fontFamily).split(',')[0].replace(/["']/g, '').trim(); if (f && !/^(system-ui|sans-serif)$/i.test(f)) nm.textContent = f; }); };
     var famRun = lazyDraw(sec, famNow); DRAWERS.push(famRun); famRun();
   };
   if (ALL_TOKENS.length) {
