@@ -156,7 +156,7 @@
 #cc-theme-panel :is(.cc-ts, .cc-ts-preview) .pg-inspect-head { box-shadow: none; }
 /* A pixel field fills the room its row gives it: its − at one end, its + at the other, the number between. */
 .cc-ts-num:not(.cc-ts-bp), .cc-ts-bps > .cc-ts-num { flex: 1 1 auto; width: auto; }
-.cc-ts-num:not(.cc-ts-bp) .cc-ts-hex, .cc-ts-bps > .cc-ts-num .cc-ts-hex { flex: 1 1 auto; width: auto; }
+.cc-ts-num:not(.cc-ts-bp) .cc-ts-hex { flex: 1 1 auto; width: auto; }
 .cc-ts-bps { justify-items: stretch; }
 /* A token linked to another: what it follows under its name, and the button that detaches it (or links it again). */
 .cc-ts-alias { display: flex; align-items: center; gap: var(--cc-space-xxs); margin-top: var(--cc-space-xxs); font-size: var(--cc-xs); color: var(--cc-muted); }
@@ -186,7 +186,7 @@
 .cc-ts-stage { overflow: auto; }
 /* A breakpoint's number and its name, both centred between − and +. */
 .cc-ts-bp > .cc-ts-hex, .cc-ts-bp > .cc-ts-mode-tag { justify-self: center; text-align: center; }
-.cc-ts-bp > .cc-ts-hex { width: 100%; }
+.cc-ts-bp > .cc-ts-hex { width: 100%; }   /* the room between − and +, never its own width: wider, it lay over the − and took its clicks */
 /* A breakpoint's field: − and + at the ends, the value with its breakpoint under it and its reset beside them centred
    together between two equal spaces, so the value is in the middle with no reset and the pair is with one. */
 .cc-ts-bps > .cc-ts-bp.cc-ts-num { grid-template-columns: auto minmax(0, 1fr) auto auto minmax(0, 1fr) auto; column-gap: 0; }

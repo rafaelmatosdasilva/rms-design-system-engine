@@ -133,7 +133,10 @@
       var more = function (k) { return on.some(function (y, i) { return i > at && y.k && UP[y.k] === k; }); }, path = [x.k].concat(above(x.k)).filter(function (k, i) { return i || k; }).reverse(), d = path.length - 1, line = function (l, cls) { return '<i class="cc-th-line' + cls + '" style="--tm-l:' + l + '"></i>'; };
       if (!x.k) { path = ['']; d = 0; }
       var inBox = x.tr.querySelector('.cc-th-lines'), lines = path.slice(1).map(function (k, i) { var goes = more(path[i]); return (goes ? line(i, '') : '') + (i === d - 1 ? line(i, ' is-elbow' + (KIDS[x.k] ? '' : ' is-leaf')) : ''); }).join('') + (KIDS[x.k] && more(x.k) ? line(d, ' is-start') : '');
-      x.tr.classList.toggle('is-joined', /cc-th-line("| is-start)/.test(lines));   // a branch goes on past its foot: its own line starts at its colour, and the last of a group has the whole width
+      // Its own line starts at its colour, while something of its branch goes on past its foot. The last of a group closes it:
+      // its line starts where that group's branch is, just past the ones that go on, and the last of all has the whole width.
+      var runs = path.slice(1).map(function (k, l) { return more(path[l]) ? l : -1; }), deep = Math.max.apply(null, [-1].concat(runs)), own = KIDS[x.k] && more(x.k) || d && runs[d - 1] >= 0, to = own ? d : deep, name = x.tr.querySelector('.cc-th-in');
+      x.tr.classList.toggle('is-joined', own || deep >= 0); name.style.setProperty('--th-l', to); x.tr._shuts = d && runs[d - 1] >= 0 ? null : deep < 0 ? '0px' : 'calc(var(--th-pad) + ' + deep + ' * var(--tm-step))';   // where it starts once its own branch is folded, when that is further out
       if (inBox._html !== lines) { inBox._html = lines; inBox.innerHTML = lines; }   // written only when it changes: a table's rows drawn again are sorted again
     });
   };
@@ -152,14 +155,15 @@
     var after = rows.slice(rows.indexOf(kids[kids.length - 1]) + 1), y = 0, at = kids.map(function (tr) { var h = tr.getBoundingClientRect().height; y += h; return [y, h]; }), wrap = table.parentElement, now = from;
     rows.forEach(function (tr) { if (rowKey(tr) === k) tr.querySelector('[data-tog]').setAttribute('aria-expanded', shut ? 'false' : 'true'); });
     var move = (getComputedStyle(table).getPropertyValue('--tm-move').trim().match(/^([\d.]+)s (.+)$/) || [0, 0.26, 'ease']), run = table.animate([{ '--cc-at': 0 }, { '--cc-at': 1 }], { duration: move[1] * 1000, easing: move[2] }), done = false;
-    var top = rows.filter(function (tr) { return rowKey(tr) === k; })[0], ends = !top.querySelector('.cc-th-line:not(.is-elbow):not(.is-start)');   // shut, its own line has the whole width again: that part comes and goes with the branch
+    var top = rows.filter(function (tr) { return rowKey(tr) === k; })[0], ends = top._shuts != null;   // shut, its own line starts further out: that part comes and goes with the branch
+    if (ends) top.style.setProperty('--th-left', top._shuts);
     var paint = function () {
       if (ends) top.style.setProperty('--th-at', now);
       kids.forEach(function (tr, i) { tr.style.opacity = now; tr.style.clipPath = 'inset(0 0 ' + Math.max(0, Math.min(at[i][1], at[i][0] - y * now)) + 'px 0)'; });
       after.forEach(function (tr) { tr.style.transform = 'translateY(' + y * (now - 1) + 'px)'; }); table.style.marginBottom = y * (now - 1) + 'px';
     };
     var stop = function (put) {
-      if (done) return; done = true; SLIDE = null; run.cancel(); top.style.removeProperty('--th-at'); wrap.style.overflowY = table.style.marginBottom = '';
+      if (done) return; done = true; SLIDE = null; run.cancel(); top.style.removeProperty('--th-at'); top.style.removeProperty('--th-left'); wrap.style.overflowY = table.style.marginBottom = '';
       kids.concat(after).forEach(function (tr) { tr.style.opacity = tr.style.clipPath = tr.style.transform = ''; });
       if (put) { FOLDS[k] = shut; shape(); }
     };

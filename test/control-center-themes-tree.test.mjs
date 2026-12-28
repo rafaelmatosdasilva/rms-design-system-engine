@@ -99,13 +99,17 @@ test('the Themes table nests, folds and sorts as the theme menu does, and every 
       for (const [n, up] of [[5, false], [5, true], [4, true]]) { const f = await frames(n); assert.deepEqual([f.moved, f.says, f.shown, f.left], [[], String(up), up, 0], `${n} quick presses end where the last one says`); }
       // Asked for less motion, it is there or it is not.
       await lessMotion(true); for (const up of [false, true]) { const f = await frames(1); assert.deepEqual([f.moved, [...new Set(f.kids)], f.says], [[], [up ? 1 : 0], String(up)], 'no move with reduced motion'); } await lessMotion(false);
-      // A row's own line starts at its colour while a branch goes on past it, so nothing crosses the lines that join them,
-      // and the last of a group has it whole (the owner's, 28 December 2026).
-      const under = await run(`[...document.querySelectorAll('#themes [data-th-row]')].filter((r) => r.offsetHeight).map((r) => { const c = r.cells[0], a = getComputedStyle(r.querySelector('.cc-th-in'), '::after'), foot = r.getBoundingClientRect().bottom, on = [...r.querySelectorAll('.cc-th-line')].some((l) => l.getBoundingClientRect().bottom > foot - 2), cut = getComputedStyle(c).borderBottomColor === 'rgba(0, 0, 0, 0)';
-        return { name: r.querySelector('strong').textContent.trim(), on, cut, off: cut ? Math.round(c.getBoundingClientRect().left + parseFloat(a.left) - r.querySelector('.cc-token-swatch').getBoundingClientRect().left) : 0, drawn: a.borderBottomStyle === 'solid' }; })`);
-      assert.ok(under.some((x) => x.on) && under.some((x) => !x.on), JSON.stringify(under));
-      for (const x of under) assert.deepEqual([x.cut, x.off, x.drawn], [x.on, 0, x.on], `the line under ${x.name}: ${JSON.stringify(x)}`);
-      assert.equal(under[0].cut, true, 'under the first, open'); assert.equal(under.at(-1).cut, false, 'the last of all has it whole');
+      // A row's own line starts at its colour while its branch goes on past it, so nothing crosses the lines that join them.
+      // The last of a group closes it, starting where the group's branch is, and the last of all has the whole width (the
+      // owner's, 28 December 2026).
+      const lineUnder = async () => { const under = await run(`[...document.querySelectorAll('#themes [data-th-row]')].filter((r) => r.offsetHeight).map((r) => { const c = r.cells[0], x0 = c.getBoundingClientRect().left, a = getComputedStyle(r.querySelector('.cc-th-in'), '::after'), foot = r.getBoundingClientRect().bottom, x = (l) => Math.round(l.getBoundingClientRect().left - x0);
+        const lines = [...r.querySelectorAll('.cc-th-line')], on = lines.filter((l) => l.getBoundingClientRect().bottom > foot - 2).map(x), elbow = lines.filter((l) => l.classList.contains('is-elbow')).map(x)[0], cut = getComputedStyle(c).borderBottomColor === 'rgba(0, 0, 0, 0)';
+        return { name: r.querySelector('strong').textContent.trim(), on, elbow, colour: Math.round(r.querySelector('.cc-token-swatch').getBoundingClientRect().left - x0), from: cut && a.borderBottomStyle === 'solid' ? Math.round(parseFloat(a.left)) : 0, starts: !!r.querySelector('.is-start') }; })`);
+      for (const x of under) assert.equal(x.from, !x.on.length ? 0 : x.starts || x.on.includes(x.elbow) ? x.colour : Math.max(...x.on) + 20, `the line under ${x.name}: ${JSON.stringify(x)}`);
+      assert.ok(under[0].from > 0 && under.at(-1).from === 0, 'cut under the first, whole under the last');
+        return under.filter((x) => x.on.length && !x.starts && !x.on.includes(x.elbow)).map((x) => x.name); };
+      assert.deepEqual(await lineUnder(), [], 'by name, one group closes: the last');
+      await sort(); assert.deepEqual(await lineUnder(), ['Buoy', 'Dock'], 'the other way, each group closed inside another'); await sort();
       // A theme's name stands level with the rest of its row.
       const level = await run(`[...document.querySelectorAll('#themes [data-th-row]')].map((r) => { const mid = (x) => { const w = document.createTreeWalker(x, 4); let n; while ((n = w.nextNode()) && !n.data.trim()); const g = document.createRange(); g.selectNodeContents(n); const b = g.getBoundingClientRect(); return b.top + b.height / 2; }; return Math.abs(mid(r.querySelector('strong')) - mid(r.cells[2])); })`);
       assert.ok(Math.max(...level) <= 0.5, 'names level with their row: ' + level.map((x) => x.toFixed(2)).join(' '));

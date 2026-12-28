@@ -59,13 +59,13 @@ tr:hover > td > .cc-th-in > .cc-th-fold > .cc-tm-tog { color: var(--cc-text); }
 /* From the middle of the arrow over it, the row's whole height: past the name's own box, to the row's edges */
 .cc-th-table td:has(> .cc-th-in) { position: relative; }
 .cc-th-in:has(> .cc-th-lines) { position: static; }
-/* A row's own line starts at its colour while a branch goes on past it, so it never crosses the lines that join them. The
-   last of a group has nothing going on under it, and its line is the whole width. */
+/* A row's own line starts at its colour while its branch goes on past it, so it never crosses the lines that join them. The
+   last of a group closes it: its line starts where the group's branch is (--th-l), and the last of all has the whole width. */
 .cc-main .pg-par-card .cc-th-table.cc-th-table > tbody > tr.is-joined > td:first-child:not(#cc-none):not(#cc-none-2) { border-bottom-color: transparent; }
-.cc-main .cc-th-table .cc-th-in { --th-from: calc(var(--cc-main-pad) + var(--tm-d) * var(--tm-step) + var(--cc-control-h-s) + var(--cc-space-xs)); }
+.cc-main .cc-th-table .cc-th-in { --th-pad: calc(var(--cc-main-pad) + var(--cc-control-h-s) + var(--cc-space-xs)); --th-from: calc(var(--th-pad) + var(--th-l, var(--tm-d)) * var(--tm-step)); }
 .cc-main .cc-th-table tr.is-joined > td > .cc-th-in::before, .cc-main .cc-th-table tr.is-joined > td > .cc-th-in::after { content: ""; position: absolute; bottom: calc(-1 * var(--cc-line-width, 1px)); border-bottom: var(--cc-line); pointer-events: none; }
 .cc-main .cc-th-table tr.is-joined > td > .cc-th-in::after { left: var(--th-from); right: 0; }
-.cc-main .cc-th-table tr.is-joined > td > .cc-th-in::before { left: 0; width: var(--th-from); opacity: calc(1 - var(--th-at, 1)); }   /* back with the last of its branch, as it closes */
+.cc-main .cc-th-table tr.is-joined > td > .cc-th-in::before { left: var(--th-left, 0px); width: calc(var(--th-from) - var(--th-left, 0px)); opacity: calc(1 - var(--th-at, 1)); }   /* back with the last of its branch, as it closes */
 .cc-th-lines { position: absolute; top: 0; bottom: 0; width: 0; }   /* its side where the name's box starts, its height the row's */
 .cc-th-line { position: absolute; top: 0; bottom: 0; left: calc((var(--tm-l) - var(--tm-d)) * var(--tm-step) + var(--cc-control-h-s) / 2); border-left: 1px solid var(--tm-line); pointer-events: none; }
 tr.is-joined > td > .cc-th-in .cc-th-line { bottom: calc(-1 * var(--cc-line-width, 1px)); }   /* over the row's own line, which starts further in: the branch has no gap */
