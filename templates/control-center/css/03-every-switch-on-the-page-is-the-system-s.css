@@ -96,6 +96,7 @@ tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-cell-acts > .cc-btn--icon
 .cc-tabs { display: flex; gap: var(--cc-space-xs); box-shadow: inset 0 calc(-1 * var(--cc-line-width, 1px)) 0 var(--cc-a5); }   /* tabs 4px apart over one line that runs the row's whole width, clearer than a table's: a line of each tab's own broke between them and read as a line down each side (the owner's, 22 November 2026) */
 .cc-tab { display: inline-flex; align-items: center; box-sizing: border-box; background: none; border: 0; margin: 0; padding: 0 var(--cc-cell-x); border-radius: var(--cc-radius-s) var(--cc-radius-s) 0 0; font: inherit; font-size: var(--cc-l); font-weight: var(--cc-control-weight); color: var(--cc-muted); white-space: nowrap; cursor: pointer; }   /* a tab a step larger than a button's words, at a control's weight (the owner's, 12 December 2026) */
 .cc-tab:hover, .cc-tab.is-on { color: var(--cc-text); }
+@media (hover: none) { :root { --cc-hover-fill: transparent; } .cc-tab:not(.is-on):hover { color: var(--cc-muted); } }   /* a finger leaves its hover on what it tapped: with no pointer to hover, nothing stays filled as if it had one */
 .cc-tab:hover { background: var(--cc-hover-fill); }   /* under the pointer, the shared hover: a button of its own */
 .cc-tab { position: relative; }
 .cc-tab-state { display: inline-flex; margin-left: var(--cc-space-s); }
