@@ -169,6 +169,12 @@
       // A part still easing to its place (a sheet that slides in) is measured on its way: fitted once more where it ends.
       var moving = k.getAnimations && !view.__cgridEased ? k.getAnimations({ subtree: true }).filter(function (a) { var t = a.effect && a.effect.getComputedTiming(); return a.playState === 'running' && t && isFinite(t.endTime); }) : [];
       if (moving.length) { view.__cgridEased = true; Promise.all(moving.map(function (a) { return a.finished.catch(function () {}); })).then(function () { if (k.parentNode === view) cgridFit(view, k); view.__cgridEased = false; }); }
+      // What it paints can still change with its size the same (a button whose colour comes a moment later): looked at once
+      // more, and fitted again only when that moved.
+      else if (!view.__cgridCanvas && view.__cgridLooked !== k) {
+        view.__cgridLooked = k; view.__cgridLook = true; var was = paintedBox(k), box = function (b, at) { return b ? [b.L - at.left, b.T - at.top, b.R - at.left, b.B - at.top].map(Math.round).join() : ''; }, then = box(was, view.getBoundingClientRect());
+        setTimeout(function () { view.__cgridLook = false; if (k.parentNode === view && view.clientWidth && box(paintedBox(k), view.getBoundingClientRect()) !== then) cgridFit(view, k); }, 600);
+      }
     }
     else if ((view.__cgridTries = (view.__cgridTries || 0) + 1) < 30) requestAnimationFrame(function () { if (k.parentNode === view) cgridFit(view, k); });
     else if (view.__cgridNext) { view.__cgridTries = 0; view.__cgridNext(); }   // it paints nothing at all: another of its cases, or said
@@ -183,8 +189,11 @@
       if (!clear(cs.backgroundColor) || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none') return true;
       if (['Top', 'Right', 'Bottom', 'Left'].some(function (x) { return parseFloat(cs['border' + x + 'Width']) && !clear(cs['border' + x + 'Color']); })) return true;
       if (['::before', '::after'].some(function (x) { var p = getComputedStyle(e, x); return p.content !== 'none' && p.content !== 'normal' && p.display !== 'none' && (!clear(p.backgroundColor) || /[^"'\s]/.test(p.content)); })) return true;
-      return Array.prototype.some.call(e.childNodes, function (x) { return x.nodeType === 3 && x.nodeValue.trim(); });
+      return !e.shadowRoot && cs.display !== 'contents' && Array.prototype.some.call(e.childNodes, function (x) { return x.nodeType === 3 && x.nodeValue.trim(); });
     };
+    // Words with no box of their own round them (put straight in a slot, or in an element written display: contents),
+    // where they stand and as far as the part that holds them shows them.
+    var words = function (list, c) { Array.prototype.forEach.call(list, function (x) { if (x.nodeType !== 3 || !x.nodeValue.trim()) return; var g = document.createRange(); g.selectNodeContents(x); var r = g.getBoundingClientRect(), l = Math.max(r.left, c.l), t = Math.max(r.top, c.t), h = Math.min(r.right, c.r), b = Math.min(r.bottom, c.b); if (h - l > 1 && b - t > 1) { L = Math.min(L, l); T = Math.min(T, t); R = Math.max(R, h); B = Math.max(B, b); } }); };
     (function look(e, c) {
       var cs = getComputedStyle(e); if (cs.display === 'none' || +cs.opacity === 0) return;
       var r = e.getBoundingClientRect(), q = { l: Math.max(r.left, c.l), t: Math.max(r.top, c.t), r: Math.min(r.right, c.r), b: Math.min(r.bottom, c.b) }, seen = q.r - q.l > 1 && q.b - q.t > 1;
@@ -193,8 +202,10 @@
       if (/^svg$/i.test(e.tagName)) return;
       var cut = e !== k && (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') && cs.display !== 'contents' ? q : c;
       if (cut === q && !(q.r > q.l && q.b > q.t)) return;
-      Array.prototype.forEach.call((e.shadowRoot || e).children, function (x) { look(x, cut); });
-      if (e.shadowRoot) Array.prototype.forEach.call(e.children, function (x) { if (x.assignedSlot) look(x, cut); });
+      // What a page puts in a component is looked at where its slot stands, so a part that scrolls cuts it there too.
+      var put = e.localName === 'slot' && e.assignedNodes ? e.assignedNodes() : [];
+      if (cs.display === 'contents' && !e.shadowRoot && cs.visibility !== 'hidden') words(put.length ? put : e.childNodes, cut);
+      Array.prototype.forEach.call(put.length ? put : (e.shadowRoot || e).children, function (x) { if (x.nodeType === 1) look(x, cut); });
     })(k, { l: -Infinity, t: -Infinity, r: Infinity, b: Infinity });
     return R > L && B > T ? { L: L, T: T, R: R, B: B } : null;
   }

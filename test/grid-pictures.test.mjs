@@ -70,6 +70,20 @@ test('the page places what a component paints in the middle, with room, whatever
   assert.deepEqual(r.findings.map(gridLine), [], `at least ${ROOM}px round each, and within ${MIDDLE}px of the middle`);
 });
 
+test('what a page puts in a component is measured where its slot stands: its words, and what a part that scrolls cuts', { skip, timeout: 120000 }, async () => {
+  const start = readFileSync(new URL('../templates/control-center/js/00-start.js', import.meta.url), 'utf8');
+  const fns = start.slice(start.indexOf('  function cgridFit(view, k)'), start.indexOf("  // A slider's filled part"));
+  const el = (style, root, inside) => `<div class="cc-thumb-live"><div style="${style}"><template shadowrootmode="open">${root}</template>${inside}</div></div>`;
+  const tiles = [
+    tile('A cell', '', el('display: contents', '<div style="padding: 8px"><slot></slot></div>', 'Total')),
+    tile('A row that scrolls', '', el('width: 160px', '<div style="overflow: auto; display: flex"><slot></slot></div>', '<div style="flex: none; width: 900px; height: 40px; background: #246"></div>')),
+    tile('Its colour comes later', '', '<div class="cc-thumb-live"><div style="width: 120px; height: 40px; background: #246"></div><div id="late" style="width: 120px; height: 60px"></div></div>'),
+    tile('An icon button', '', '<div class="cc-thumb-live"><button style="all: unset; display: block; width: 40px; height: 40px"><span><template shadowrootmode="open"><svg width="40" height="40"><rect width="40" height="40"/></svg></template></span></button></div>'),
+  ].join('');
+  const html = doc(tiles, { components: [] }, `var CGRID_RO = null;\n${fns}\ndocument.querySelectorAll('.cc-cgrid-stage').forEach(function (s) { s.__cgridK = s.querySelector('.cc-thumb-live'); cgridFit(s, s.__cgridK); }); setTimeout(function () { document.getElementById('late').style.background = '#642'; }, 100);`);
+  assert.deepEqual((await read(html)).findings.map(gridLine), []);
+});
+
 test('one with nothing to see tries its other cases, then says so, whichever of them its data has', () => {
   const src = readFileSync(new URL('../templates/control-center/js/06-overview.js', import.meta.url), 'utf8');
   const at = src.indexOf('    var cases = (c.renders'), line = src.slice(at, src.indexOf('\n', at));
