@@ -37,7 +37,11 @@ body.cc-page { height: auto; min-height: 100vh; overflow: visible; display: bloc
    system's page sets. What the page shows of the system (its previews) keeps the system's own font, read from the page's
    body when it loads (--cc-system-font, 00-start.js). Two tags weigh it over a system's own reset (div { font: inherit }),
    which gave a component's words the page's face, and under any rule of a class. */
+/* Its colour too: a system's body rule sets its own text colour, and in one of its light modes that is a near black no one
+   could read on the page in dark. What the page shows of the system keeps the system's (--cc-system-ink, 00-start.js). */
 .cc-layout, .cc-comp-panel, .cc-dialog, .cc-tip-bubble, .cc-select-list, .cc-menu, .cc-token-pop { font-family: var(--cc-font-text); }
+.cc-layout, .cc-comp-panel, .cc-dialog { color: var(--cc-text); }
+body div:where(.pg-preview, .pg-frame, .pg-frame-stage, .pg-offstage, .pg-anat-wrap, .pg-variant-stage, .pg-example-stage, .cc-thumb, .cc-scope, .cc-wi-view) { color: var(--cc-system-ink, inherit); }
 body div:where(.pg-preview, .pg-frame, .pg-frame-stage, .pg-offstage, .pg-anat-wrap, .cc-thumb, .cc-scope) { font-family: var(--cc-system-font, inherit); }
 /* The page's own words inside an area drawn in the system's font (a variant's name, its Try it, a column's title): the
    page's face, never the theme's (the owner's, 8 December 2026). */

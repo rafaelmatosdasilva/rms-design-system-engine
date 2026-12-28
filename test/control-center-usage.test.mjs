@@ -128,9 +128,9 @@ test('the Usage page: its filters on top, a card a kind, a strip for each card a
   assert.ok(page.includes("chipHTML('status', kindsSaid(), WORDS[S.s]"), 'a filter on top named for the kind it is about, its status the value');
   assert.match(page, /cc-usage-kinds">' \+ segHTML\(/, 'components or tokens: the system\'s switch, at the top of its menu');
   // The switch says which kind, the list which of them, and the cards, the chart and the table ask the same.
-  const filters = (address = {}) => {
+  const filters = (address = {}, TOK = true, has = () => true) => {
     const S = { k: 'all', s: 'all' };
-    return { S, ...new Function('S', 'setHashQuery', 'q', page.slice(page.indexOf('    var WORDS = { all:'), page.indexOf('    var pickProduct = ')) + 'return { pick, picked, statesOf, kindsSaid };')(S, () => {}, new URLSearchParams(address)) };
+    return { S, ...new Function('S', 'setHashQuery', 'q', 'TOK', 'has', page.slice(page.indexOf('    var WORDS = { all:'), page.indexOf('    var pickProduct = ')) + 'return { pick, picked, statesOf, kindsSaid };')(S, () => {}, new URLSearchParams(address), TOK, has) };
   };
   const { S: state, pick, picked, statesOf } = filters();
   const on = () => ['components', 'components-not', 'components-same', 'components-changed', 'components-own', 'components-deprecated', 'tokens', 'tokens-not', 'tokens-changed', 'hardcoded'].filter(picked);
@@ -147,6 +147,10 @@ test('the Usage page: its filters on top, a card a kind, a strip for each card a
   pick('k', 'tokens'); assert.equal(state.s, 'all', 'a status the kind does not have goes back to All'); assert.deepEqual(on(), ['tokens', 'tokens-not', 'hardcoded']);
   assert.deepEqual([{}, { status: 'not' }, { show: 'tokens' }, { show: 'components', status: 'own' }, { status: 'own' }].map((a) => filters(a).kindsSaid()), ['Components and tokens', 'Components and tokens', 'Tokens', 'Components', 'Components']);
   assert.deepEqual(['tokens', 'components', 'nothing'].map((show) => { const { S } = filters({ show, status: 'own' }); return [S.k, S.s]; }), [['tokens', 'all'], ['components', 'own'], ['all', 'own']], 'the address read back, only what exists');
+  // Products read from their own files: nobody read their tokens, so no filter offers them.
+  const files = filters({ show: 'tokens' }, false, (f) => f === 'places');
+  assert.deepEqual([files.S.k, files.kindsSaid()], ['all', 'Components']);
+  assert.ok(!files.statesOf('all').includes('hard'), 'a status nobody read is not offered');
   const rare = new Function('chosen', 'carriers', 'through', page.slice(page.indexOf('    var isRareToken = '), page.indexOf('    var rareTokens = ')) + 'return isRareToken;')(() => [{ tokens: { '--a': 1, '--b': 2, '--c': 1, '--d': 1 } }, { tokens: { '--a': 1, '--b': 1 } }], (t) => (t === '--d' ? true : []), (t) => (t === '--c' ? ['button'] : []));
   assert.deepEqual(['--a', '--b', '--c', '--d', '--e'].filter(rare), ['--a'], 'typed once or twice in all, and no component in use brings it');
   assert.doesNotMatch(page, /Click to see which/, 'a day is opened by buttons, never by words that say to click');
