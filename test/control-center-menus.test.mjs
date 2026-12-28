@@ -32,8 +32,8 @@ test('the control center\'s menus, lists and table buttons are one', { timeout: 
   try {
     const { send, on, close } = await connectCDP(c.wsUrl);
     const errors = []; on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
-    const visit = async (hash, width, height, scheme = 'light') => {
-      const { sessionId } = await openPage(send, 'about:blank');
+    const visit = async (hash, width, height, scheme = 'light', before = '') => {
+      const { sessionId } = await openPage(send, 'about:blank', { before });
       await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, sessionId);
       await send('Page.navigate', { url: `file://${page}${hash}` }, sessionId);
       await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
@@ -92,11 +92,12 @@ test('the control center\'s menus, lists and table buttons are one', { timeout: 
     for (const [width, scheme] of [[1440, 'light'], [390, 'dark']]) {
       await t.test(`the highlight and the header, in every list at ${width}px in ${scheme}`, async () => {
         const { run, until, click, key, mouse, go, pages } = await visit('#components', width, 900, scheme), wrong = [], looked = [];
+        // Every component tried first: a page is drawn again as each is, which a press between two looks would meet.
+        await go('status'); await until(`window.__ccSweepDone === true && !document.documentElement.hasAttribute('data-cc-trying')`);
         const opener = `[...document.querySelectorAll('[data-menu-open], .cc-chip--menu, .cc-select-trigger, .cc-flyout-btn, [role="tab"][aria-haspopup]')].filter((x) => T.seen(x) && !x.disabled)`;
         const said = (n) => run(`(() => { const x = ${opener}[${n}]; return (x.getAttribute('aria-label') || x.textContent).trim().slice(0, 40); })()`);
         for (const id of [...pages, 'themes?view=table', 'c-chip']) {
           await go(id); await run(`document.activeElement.blur()`);
-          await until(`!document.documentElement.hasAttribute('data-cc-trying')`); await run(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r))))`);   // a component's page still being tried can say its address again, which closes an open menu
           const names = [], n = await run(`${opener}.length`);
           for (let i = 0; i < n; i++) {
             if (i >= await run(`${opener}.length`)) break;
@@ -148,6 +149,22 @@ test('the control center\'s menus, lists and table buttons are one', { timeout: 
       });
     }
 
+    await t.test('a list a person opened stays open while the page tries its components, and what they found is drawn once it closes', async () => {
+      // Every component tried once and kept, so on the next visit nothing waits for the person to leave the list: held as
+      // the page's own Pause holds it until the list is open, the try then ends at once. What the page drew is said to be
+      // out of date (`_drawn`), so its end always draws it again, whatever was found.
+      const first = await visit('#status', 1440, 900); await first.until(`window.__ccSweepDone === true`);
+      const { run, until, click, key } = await visit('#status', 1440, 900, 'light', 'window.__sgSweepPaused = true;');
+      const chip = `[...document.querySelectorAll('#status .cc-chip--menu')].find(T.seen)`;
+      await until(`!!${chip}`); await click(await run(`T.mid(${chip})`)); await until(`!!T.list()`);
+      assert.notEqual(await run(`window.__ccSweepDone`), true, 'opened before its components were tried');
+      await run(`(() => { T.held = T.list(); T.head = T.held.closest('.cc-todo-head'); T.head.parentElement._drawn = ''; window.__sgSweepPaused = false; })()`);
+      await until(`window.__ccSweepDone === true`); await run(`new Promise((r) => setTimeout(r, 600))`);
+      assert.ok(await run(`T.held.isConnected && T.list() === T.held`), 'the list opened is still open');
+      await key('Escape'); await until(`!T.list() && !T.head.isConnected`);   // drawn again, with what was found
+      assert.ok(await run(`document.activeElement === ${chip}`), 'the keys are still on the filter they closed');
+    });
+
     await t.test('a menu keeps its header\'s height from one panel to the next', async () => {
       const { run, until, click } = await visit('#themes?view=table', 1440, 900);
       await until(`document.querySelectorAll('#themes [data-th-row]').length === 3`);
@@ -166,7 +183,10 @@ test('the control center\'s menus, lists and table buttons are one', { timeout: 
           T.ring = (w) => { const b = [w, ...w.children].find((x) => getComputedStyle(x).outlineStyle !== 'none') || w, s = getComputedStyle(b); return s.outlineWidth + ' ' + s.outlineStyle + ' ' + s.outlineColor + ' ' + s.outlineOffset; };
           T.buttons = () => { const kinds = new Set(); return [...document.querySelectorAll('table :is(button, [role="button"]), .cc-cgrid :is(button, [role="button"])')].filter((b) => { const r = b.getBoundingClientRect(), k = b.className + (b.getAttribute('aria-haspopup') || ''); if (!T.seen(b) || b.disabled || (b.textContent || '').trim() || !b.querySelector('svg') || r.width > 48 || b.closest('.cc-search') || kinds.has(k)) return false; kinds.add(k); return true; }); }; })()`);
         const one = async (state) => { const at = await run(`T.mid(document.getElementById('one'))`); await mouse('mouseMoved', at); if (state === 'pressed') await mouse('mousePressed', at, press); const l = await run(`T.look(document.getElementById('one'))`); if (state === 'pressed') await mouse('mouseReleased', at, { ...press, buttons: 0 }); return l; };
-        const hover = await one('hover'), pressed = await one('pressed'); await key('Tab'); await run(`document.getElementById('one').focus()`); const ring = await run(`T.ring(document.getElementById('one'))`); await mouse('mouseMoved', [300, 2]); await run(`document.activeElement.blur()`);
+        const hover = await one('hover'), pressed = await one('pressed'); await mouse('mouseMoved', [300, 2]);
+        // Reached by the keyboard: what a press left in focus lets go of it first, since focusing it again would change nothing, and a Tab from the page's last button may leave the page and that focus as it was.
+        const focused = async (el) => { await key('Shift'); await key('Tab'); const g = await run(`(() => { document.activeElement?.blur(); const b = ${el}; b.focus(); return b.matches(':focus-visible') ? T.ring(b) : 'no focus'; })()`); await run(`document.activeElement?.blur()`); return g; };
+        const ring = await focused(`document.getElementById('one')`); assert.match(ring, /solid/, 'the page\'s own icon button shows its focus');
         // A table drawn again under the pointer holds the same button anew: that one is read, once it is on the page.
         const read = () => run(`(async () => { if (!T.b.isConnected) { T.b = T.buttons()[T.i]; await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); } return T.look(T.b); })()`);
         for (const id of pages) {
@@ -183,7 +203,7 @@ test('the control center\'s menus, lists and table buttons are one', { timeout: 
               if (!await run(`T.b.contains(document.elementFromPoint(${at}))`)) continue;
               looked.push(name); await mouse('mouseMoved', at); is('hover', await read(), hover);
               await mouse('mousePressed', at, press); is('pressed', await read(), pressed); await mouse('mouseMoved', [300, 2], { button: 'left', buttons: 1 }); await mouse('mouseReleased', [300, 2], { ...press, buttons: 0 });
-              await key('Shift'); await key('Tab'); await run(`(() => { if (!T.b.isConnected) T.b = T.buttons()[T.i]; T.b.focus(); })()`); is('focused', await run(`T.b.matches(':focus-visible') ? T.ring(T.b) : 'no focus'`), ring); await run(`T.b.blur()`);
+              is('focused', await focused(`(T.b.isConnected ? T.b : (T.b = T.buttons()[T.i]))`), ring);
               if (await run(`T.b.getAttribute('aria-haspopup') === 'menu'`)) { await click(at); await mouse('mouseMoved', [300, 2]); is('open', await run(`T.b.getAttribute('aria-expanded') + ' ' + T.look(T.b)`), 'true ' + hover); await key('Escape'); }
             }
             await run(`[...document.querySelectorAll('.cc-view-switch [aria-pressed="false"], .cc-view-icons [aria-pressed="false"]')].find((b) => T.seen(b) && !b.closest('.pg-panel-seg'))?.click()`);
