@@ -31,7 +31,7 @@ function datesProject() {
   const field = '<div class="tp-day-pick"><div class="tp-day-pick__float"><div class="tp-day-pick__days">1 2 3</div></div><b>Day</b><i>mm/dd</i></div>';
   writeFileSync(join(dir, 'src', 'components', 'DayPick.jsx'), `export function DayPick() {\n  return ${field.replace(/class=/g, 'className=')};\n}\n`);
   edit('apps/gallery/ui.html', (s) => s.replace('</main>', `  ${row}\n  ${note}\n  ${rail}\n  ${field}\n</main>`));
-  appendFileSync(join(dir, 'src', 'theme.css'), '\n.tp-day-pick { display: flex; flex-direction: column; justify-content: space-between; }\n.tp-day-pick__float { position: fixed; top: 0; left: 0; }\n.tp-day-pick__days { visibility: hidden; }\n.tp-side-rail__menu { position: fixed; top: 0; bottom: 0; left: 0; width: 120px; background: #dddddd; color: #111111; }\n' + '\n:root { --breakpoint-small: 400px; --breakpoint-wide: 900px; }\n.tp-date-range { display: flex; width: 100%; min-width: 0; }\n.tp-date-range__day { width: 120px; flex: 0 1 auto; height: 40px; background: #dddddd; color: #111111; }\n@media (min-width: 900px) { .tp-date-range__day { width: 200px; } }\n.tp-note-box { position: fixed; inset: 0; width: 200px; height: 120px; color: #111111; }\n.tp-note-box__words { width: 180px; height: 40px; background: #dddddd; }\n@media (max-width: 600px) { .tp-note-box__words { position: fixed; top: 0; left: 0; } }\n');
+  appendFileSync(join(dir, 'src', 'theme.css'), '\n.tp-day-pick { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; flex: 1 1 auto; }\n.tp-day-pick__float { position: fixed; top: 0; left: 0; }\n.tp-day-pick__days { visibility: hidden; }\n.tp-side-rail__menu { position: fixed; top: 0; bottom: 0; left: 0; width: 120px; background: #dddddd; color: #111111; }\n' + '\n:root { --breakpoint-small: 400px; --breakpoint-wide: 900px; }\n.tp-date-range { display: flex; width: 100%; min-width: 0; }\n.tp-date-range__day { width: 120px; flex: 0 1 auto; height: 40px; background: #dddddd; color: #111111; }\n@media (min-width: 900px) { .tp-date-range__day { width: 200px; } }\n.tp-note-box { position: fixed; inset: 0; width: 200px; height: 120px; color: #111111; }\n.tp-note-box__words { width: 180px; height: 40px; background: #dddddd; }\n@media (max-width: 600px) { .tp-note-box__words { position: fixed; top: 0; left: 0; } }\n');
   return dir;
 }
 
@@ -86,6 +86,8 @@ test('the handles stand on what is drawn, a drag changes it at once, and the bre
     await until(`(window.__tall = ${field}) > 0`);   // kept as it is read: the stage draws it again as it settles
     const tall = await run('window.__tall');
     assert.ok(tall > 0 && tall < 80, `not stretched to the stage: ${tall}`);
+    // It grows with the row it is placed in, and paints nothing there: as wide as its words, so they are centred.
+    await until(`(() => { const n = document.querySelector('#c-dayPick .pg-preview .tp-day-pick'); return !!n && n.style.flexGrow === '0' && n.getBoundingClientRect().width < 120; })()`);
   } finally { close(); browser.kill(); }
 });
 

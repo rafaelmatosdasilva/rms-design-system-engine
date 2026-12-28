@@ -2449,6 +2449,13 @@ var pgSelN = 0;
       if (!e.children.length && !e.textContent.trim() && e.getBoundingClientRect().width < 1) e.style.width = '100%';
       // Centred in the playground: a margin the instance has in its product (where it sits there) is not its own.
       e.style.margin = '0';
+      // One that only grows because the stage is a row (a form item round a short field), and paints nothing there: as wide as
+      // what it draws, so that is centred. What needs the width it is given (a field as wide as its form) keeps it.
+      var gcs = getComputedStyle(e);
+      if (parseFloat(gcs.flexGrow) > 0 && e.children.length && !e.shadowRoot && /^rgba\(.*, 0\)$|^transparent$/.test(gcs.backgroundColor) && gcs.borderTopWidth === '0px') {
+        var ends = Array.prototype.filter.call(e.querySelectorAll('*'), function (n) { return !n.children.length; }), wide = function () { return ends.map(function (n) { return Math.round(n.getBoundingClientRect().width); }).join(); }, wideAt = wide();
+        e.style.flexGrow = '0'; if (wide() !== wideAt) e.style.flexGrow = '';
+      }
       // One the code lets grow to fill its place, up to a width (a dialog's max-width), shrinks in a centred stage: drawn
       // as wide as Figma fixes it, never wider than the code allows or the stage has room for.
       if (c.figmaWidth && e.getBoundingClientRect().width < c.figmaWidth - 1) {
