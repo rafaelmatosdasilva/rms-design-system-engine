@@ -393,7 +393,7 @@
     var m = componentPanel(), frame = m.querySelector('.cc-comp-panel-frame');
     if (m._open || frame._base === panelBase()) return;
     m.classList.add('is-parked'); m.hidden = false;
-    frame._base = panelBase(); frame._loaded = false; frame.src = frame._base + '#' + homeId();
+    frame._base = panelBase(); frame._loaded = false; frame.src = frame._base + '#' + cid(COMPONENTS[0].name);   // resting on a component's page, never on Status: its tables, thousands of cells on a large system, were fitted again at every change of width, out of sight
   }
   function openComponentPanel(name, href, area, filter, from) {
     var m = componentPanel();

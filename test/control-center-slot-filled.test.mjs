@@ -61,6 +61,14 @@ test('a slot its markup already fills shows that content, marked as the slot in 
     })()`;
     await waitForTrue(send, sessionId, `${read} !== null && document.querySelector('#c-choiceGroup .pg-code pre code').textContent.length > 0`, { attempts: 400, intervalMs: 50 });
     const v = JSON.parse((await send('Runtime.evaluate', { expression: read, returnByValue: true }, sessionId)).result.value);
+    // The thumbnail is drawn when the page of thumbnails is opened; then back to the component.
+    const go = (hash) => send('Runtime.evaluate', { expression: `location.hash = '${hash}'` }, sessionId);
+    await go('#components');
+    assert.ok(await waitForTrue(send, sessionId, `!!document.querySelector('.cc-thumb .tp-choice-group')`, { attempts: 400, intervalMs: 50 }), 'its thumbnail drawn');
+    const t = JSON.parse((await send('Runtime.evaluate', { expression: read, returnByValue: true }, sessionId)).result.value);
+    v.thumbRadios = t.thumbRadios; v.thumbMark = t.thumbMark;
+    await go('#c-choiceGroup');
+    await waitForTrue(send, sessionId, `(() => { const s = document.getElementById('c-choiceGroup'); return !s.hidden && s.querySelector('.tp-choice-group').getBoundingClientRect().height > 0; })()`, { attempts: 400, intervalMs: 50 });
     assert.deepEqual(v.shown, [true, true], 'both radios show in the preview');
     assert.equal(v.gone, 0, 'nothing of the content is hidden');
     // The group's label switch is off and its part a guess (a label, a text, a span): it hides the group's own label,

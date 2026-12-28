@@ -51,6 +51,18 @@ test('every page of the engine\'s own control center draws clean at each width, 
   assert.deepEqual(shape(one).filter(([, f]) => f.length), [['rules', ['the page reported an error: planted on rules']], ['tokens', ['the page reported an error: planted on tokens']]], 'one window finds each page\'s own error');
   assert.deepEqual(shape(three), shape(one), 'three windows find what one does, said in the same order');
   assert.deepEqual(three.unread, []);
+  // A page slow to open once (the browser had just started) is opened in one more window: quick there, the others follow;
+  // slow again, that window is closed and the first reads them all.
+  const windows = async (slow) => {
+    const opened = new Set(), shut = [];
+    const x = await checkPages(planted, { tabs: 3, themes: [], schemes: ['light'], pages: few, quickly: (ms, nth) => !slow.includes(nth), sends: (send) => (method, params, sid) => { if (method === 'Page.navigate' && /planted/.test(params.url)) opened.add(sid); if (method === 'Target.closeTarget') shut.push(params.targetId); return send(method, params, sid); } });
+    assert.ok(!x.why, x.why);
+    return { read: x.pages.map((p) => p.page), opened: opened.size, shut: shut.length };
+  };
+  const oneSlow = await windows([1]), bothSlow = await windows([1, 2]);
+  assert.deepEqual([oneSlow.opened, bothSlow.opened], [3, 2], 'one slow opening is tried again');
+  assert.equal(bothSlow.shut, oneSlow.shut + 1, 'the second slow one is closed');
+  assert.deepEqual([oneSlow.read, bothSlow.read], [one.pages.map((p) => p.page), one.pages.map((p) => p.page)], 'every page read either way');
   assert.deepEqual(three.played.map((p) => p.page), one.played.map((p) => p.page), 'each Playground tried once, in the same order');
   // The fault of 24 December 2026, planted: in the theme alone, the page's background read from a variable that exists
   // nowhere on it. It is said in that theme, by its variable and by what turned see-through, and never of the default.

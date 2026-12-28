@@ -235,7 +235,7 @@
     };
     // A component's live preview, as its card on the Components page draws it.
     var canEdit = function (n) { return !!(n && n.v); };   // every token with a value can be edited, shown on a component or not (the owner's, 8 December 2026)
-    var thumbOf = function (c) { return c.page && document.querySelector('#components .cc-card[href="#' + cid(c.name) + '"] .cc-thumb-live'); };
+    var thumbOf = function (c) { if (c.page) thumbNow(cid(c.name)); return c.page && document.querySelector('#components .cc-card[href="#' + cid(c.name) + '"] .cc-thumb-live'); };
     var hexOf = function (v) { var x = document.createElement('canvas').getContext('2d'); x.fillStyle = '#000'; x.fillStyle = v; return /^#[0-9a-f]{6}$/i.test(x.fillStyle) ? x.fillStyle : ''; };
     // The token editor: a value tried on a token, in a wide panel as the theme editor's (the owner's, 6 December 2026): the value
     // and what it reaches on the left, a Showroom of every component it changes on the right, drawn live with the value

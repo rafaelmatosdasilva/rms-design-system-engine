@@ -41,7 +41,7 @@
     BUILDERS[cid(c.name)]._c = c;   // drawn once its part is here (needPart)
     if (inMenu(c)) navLink(cid(c.name), c.name);   // a part has its page, opened from its parent's Parts; one only the CSS has, its page from Status
     else { var fam = menuFamily(c); if (fam && !MENU_FAMS[fam]) { MENU_FAMS[fam] = 1; navLink(cid(FAM_FIRST[fam] || c.name), fam); } }
-    if (ALL) { if (!ONLY || ONLY.indexOf(c.name) >= 0) BUILDERS[cid(c.name)](); } else { try { thumbOf(c, baseElement(c)); } catch (e) {} }
+    if (ALL) { if (!ONLY || ONLY.indexOf(c.name) >= 0) BUILDERS[cid(c.name)](); } else THUMB_DUE[cid(c.name)] = c;
   });
   // The page's own pages (Status, Activity, Documentation…) are not laid out for a check of some components: they hold
   // copies of every component, so each part measured them all again, and a big system's Activity alone (50,000
@@ -250,7 +250,7 @@
     var at = function () { return Math.max(0, opts().findIndex(function (x) { return x.dataset.v === sel.value; })); };
     var setActive = function (i) { var o = opts(); active = Math.max(0, Math.min(o.length - 1, i)); o.forEach(function (x, k) { x.classList.toggle('is-active', k === active); }); if (o[active]) { list.setAttribute('aria-activedescendant', o[active].id); var it = o[active], top = it.offsetTop, bot = top + it.offsetHeight; if (top < list.scrollTop) list.scrollTop = top; else if (bot > list.scrollTop + list.clientHeight) list.scrollTop = bot - list.clientHeight; } };   // the list scrolls to it, never the page
     var sync = function () { var cur = sel.value; var on = sel.options[sel.selectedIndex]; btn.querySelector('.cc-dd-value').textContent = on ? on.textContent : ''; var mark = btn.querySelector('.cc-dd-pic'); if (mark) mark.remove(); if (on && on.dataset.icon) { btn.insertAdjacentHTML('afterbegin', '<svg class="cc-dd-pic" aria-hidden="true"><use href="#' + esc(on.dataset.icon) + '"/></svg>'); btn.title = on.textContent; } else btn.removeAttribute('title'); Array.prototype.forEach.call(list.querySelectorAll('.cc-dd-option[data-v]'), function (x) { x.setAttribute('aria-selected', x.dataset.v === cur ? 'true' : 'false'); }); };
-    var open = function () { sync(); list.hidden = false; btn.setAttribute('aria-expanded', 'true'); setActive(at()); list.focus({ preventScroll: true }); document.addEventListener('mousedown', outside, true); };
+    var open = function () { if (sel._whole) { sel._whole(); fill(); } sync(); list.hidden = false; btn.setAttribute('aria-expanded', 'true'); setActive(at()); list.focus({ preventScroll: true }); document.addEventListener('mousedown', outside, true); };
     var close = function (back) { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('mousedown', outside, true); if (back) btn.focus(); };
     var choose = function (i) { var o = opts()[i]; if (!o || o.getAttribute('aria-disabled') === 'true') return; if (sel.value !== o.dataset.v) { sel.value = o.dataset.v; sel.dispatchEvent(new Event('change', { bubbles: true })); } sync(); close(true); };
     var outside = function (e) { if (!wrap.contains(e.target)) close(false); };
@@ -432,8 +432,15 @@
   var links = document.querySelectorAll('.cc-nav a');
   // The page opens on Status; the index is not in the menu and its address opens Status too.
   function homeId() { return document.getElementById('status') || (typeof BUILDERS !== 'undefined' && BUILDERS.status) ? 'status' : 'index'; }
-  // The component panel's page loaded once the page has settled and the browser is idle, so the first component opens at once.
-  (function () { var go = function () { setTimeout(function () { (window.requestIdleCallback || setTimeout)(preloadComponentPanel); }, 1500); }; if (document.readyState === 'complete') go(); else window.addEventListener('load', go); })();
+  // The component panel's page loaded once the page has settled, a person has touched it (the pointer moved, a key, a
+  // finger) and the browser is idle, so the first component opens at once. It is this whole page a second time: a page
+  // only opened (read by the build, left in a tab) held twice the memory for a panel nobody opened.
+  (function () {
+    var USED = ['pointermove', 'pointerdown', 'keydown', 'touchstart'], opt = { capture: true, passive: true };
+    var used = function (e) { if (!e.isTrusted) return; USED.forEach(function (t) { document.removeEventListener(t, used, opt); }); setTimeout(function () { (window.requestIdleCallback || setTimeout)(preloadComponentPanel); }, 1500); };
+    var go = function () { USED.forEach(function (t) { document.addEventListener(t, used, opt); }); };
+    if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
+  })();
   // Where the page shown starts, from the top of the document (under the bars, past the page's own padding): its
   // sections' scroll margin, so the browser's own jump to the section the address names (#status, once the page has
   // loaded) leaves the page at its top. Measured again as the bars or the page change size; not with ?all.
@@ -595,7 +602,7 @@
     if (!ALL) Array.prototype.forEach.call(main.children, function (k) { if (k.matches('section, .cc-hr')) k.hidden = k !== target; });
     pageTop();
     links.forEach(function (a) { var on = a.getAttribute('href').slice(1) === target.id; a.classList.toggle('active', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    if (target.id === 'index' || target.id === 'components') Object.keys(THUMBS).forEach(function (k) { fitThumb(THUMBS[k]); });
+    if (target.id === 'index' || target.id === 'components') { Object.keys(THUMB_DUE).forEach(thumbNow); Object.keys(THUMBS).forEach(function (k) { fitThumb(THUMBS[k]); }); }
     if (target._dirty) { var drawNow = target._dirty; target._dirty = null; drawNow(); }   // drawn now it shows
     // Its tag says the menu group it sits under (System, Foundations, Components), whatever that label says.
     var tLink = nav.querySelector('a[href="#' + target.id + '"]'), tGroup = tLink && tLink.previousElementSibling;

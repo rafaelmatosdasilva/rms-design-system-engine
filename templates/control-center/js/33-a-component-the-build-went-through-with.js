@@ -3108,9 +3108,14 @@ var pgSelN = 0;
     // 1 December 2026); an option the page cannot draw listed but disabled, its title saying why.
     function selectRow(ctl, label, opts, now, choose) {
       var lid = 'pg-p-' + (++pgSelN);
-      ctl.innerHTML = label.replace('class="pg-ctl-label"', 'class="pg-ctl-label" id="' + lid + '"') + '<div class="cc-select-wrap"><select id="' + lid + '-s" hidden>' + opts.map(function (o) { return '<option value="' + esc(o.v) + '"' + (o.icon ? ' data-icon="' + esc(o.icon) + '"' : '') + (o.off ? ' disabled title="' + esc(o.off) + '"' : '') + '>' + esc(o.name) + '</option>'; }).join('') + '</select></div>';
+      var option = function (o) { return '<option value="' + esc(o.v) + '"' + (o.icon ? ' data-icon="' + esc(o.icon) + '"' : '') + (o.off ? ' disabled title="' + esc(o.off) + '"' : '') + '>' + esc(o.name) + '</option>'; };
+      // A long list (every component of the system, or every icon) is written when it is opened: until then only what is
+      // chosen. A large library's five such lists were half of what a component's page held, laid out again at each change.
+      var long = opts.length > 40, chosen = function () { var v = now(); return opts.filter(function (o, i) { return !i || o.v === v; }); };
+      ctl.innerHTML = label.replace('class="pg-ctl-label"', 'class="pg-ctl-label" id="' + lid + '"') + '<div class="cc-select-wrap"><select id="' + lid + '-s" hidden>' + (long ? chosen() : opts).map(option).join('') + '</select></div>';
       var sel = ctl.querySelector('select'), sApi = null;
-      var sync = function () { sel.value = now(); if (sApi) sApi.sync(); };
+      var sync = function () { if (sel._whole) sel.innerHTML = chosen().map(option).join(''); sel.value = now(); if (sApi) sApi.sync(); };
+      if (long) sel._whole = function () { sel._whole = null; sel.innerHTML = opts.map(option).join(''); sel.value = now(); };
       sel.addEventListener('change', function () { choose(sel.value); });
       ctl._sApi = function () { return sApi; };
       setTimeout(function () { sApi = customSelect(sel, lid); offs.push(pinList(sel.parentElement) || function () {}); sync(); dependents(); }, 0);
