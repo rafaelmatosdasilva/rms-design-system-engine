@@ -2,7 +2,7 @@
 // clean page has none, and a check that misses its planted fault is said as not proved, its findings left out.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { KINDS, DETAIL_KINDS, PLANTED, prove, readScroll, renderFaults, faultLines, faultLine, faultsOf, detailsOf } from '../lib/render-faults.mjs';
+import { KINDS, DETAIL_KINDS, PLANTED, drawnFonts, prove, readScroll, renderFaults, faultLines, faultLine, faultsOf, detailsOf } from '../lib/render-faults.mjs';
 import { findChrome, launchChrome, connectCDP } from '../lib/cdp.mjs';
 
 const chrome = findChrome({ playwright: true });
@@ -318,4 +318,17 @@ test('a menu beside the page that keeps its own scroll traps nothing: a box in t
     const r = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'] });
     assert.equal(r.findings.filter((f) => f.kind === 'scrolltrap').length, found, css);
   });
+});
+
+test('a font is said not to have loaded only while the element still names it: one given another font in between is no fault', async () => {
+  const read = [{ family: 'Acme Sans', where: '.tile', text: 'Size' }];
+  const page = (named) => async (method) => ({
+    'DOM.getDocument': { root: { nodeId: 1 } },
+    'DOM.querySelector': { nodeId: 2 },
+    'CSS.getPlatformFontsForNode': { fonts: [{ familyName: 'Shelf Grotesk', glyphCount: 4 }] },
+    'Runtime.evaluate': { result: { value: named } },
+  })[method] ?? {};
+  assert.equal((await drawnFonts(page('"Acme Sans"'), 's', read)).length, 1, 'it still names the font it is not drawn in');
+  assert.deepEqual(await drawnFonts(page('"Shelf Grotesk"'), 's', read), [], 'it was given the font it is drawn in');
+  assert.deepEqual(await drawnFonts(page(null), 's', read), [], 'it is gone');
 });

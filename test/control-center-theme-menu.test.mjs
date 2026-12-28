@@ -138,6 +138,8 @@ test('the theme editor draws the theme the system starts from on that theme\'s o
     assert.deepEqual(await run(`(() => { const h = ${frame}.documentElement; return [h.classList.contains('t-paper'), h.getAttribute('data-cc-scheme')]; })()`), [true, 'light']);
     assert.equal(await run(`document.querySelector('#ts-bg').closest('.pg-ctl').querySelector('.cc-ts-mode-tag').textContent`), 'Paper', 'a colour is named by the theme it is of');
     assert.deepEqual(await run(`[...${frame}.querySelectorAll('.cc-te-s-ramp i')].map((i) => i.style.background)`), ['rgb(34, 34, 34)', 'rgb(153, 153, 153)', 'rgb(238, 238, 238)'], 'the greys, darkest first');
+    const alone = (doc, stage) => run(`(() => { const d = ${doc}, box = d.createElement('div'), li = d.createElement('li'); box.className = '${stage}'; box.append(li); d.body.append(box); const says = d.defaultView.getComputedStyle(li).listStyleType; box.remove(); return says; })()`);
+    assert.deepEqual([await alone(frame, 'cc-spec-stage'), await alone('document', 'pg-preview')], ['none', 'none'], 'a list item drawn without its list has no bullet, in the editor and on its page');
     const hidden = await run(`['ts-font', 'ts-btn-r', 'ts-space'].filter((id) => { const r = document.getElementById(id); return !r || r.closest('.pg-ctl').hidden; }).length`);
     assert.equal(await run(`document.getElementById('ts-not-here').hidden`), hidden === 0 && await run(`!document.querySelector('[data-sw="shadows"]').closest('.pg-ctl').hidden`), 'what a theme cannot change is said');
   });
