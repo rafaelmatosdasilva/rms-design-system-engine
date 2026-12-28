@@ -108,7 +108,7 @@ A file is not read when none of the imports it draws with could be followed, or 
 | An import that leads to no file | Correct the import, or make the file |
 | A way of writing the engine does not read | Write it the way the line says: JSX in a `.jsx` file instead of `.js`, tags instead of `h()` or `createElement()` calls, HTML instead of Pug, markup in a template string instead of quotes |
 | A file that cannot be opened | Let whoever runs the engine open it |
-| Past what one run reads | Raise `usage.depth` (folders deep, 8 by default) or `usage.files` (files in all, 4000 by default) in `ds-config.json` |
+| Past what one run reads | Raise `usage.depth` (folders deep, 8 by default) or `usage.files` (files of each product, 4000 by default) in `ds-config.json` |
 
 - **The same for React, Vue, Angular and Web Components**, Lit and plain custom elements alike.
 - **One use, or a whole file.** A use that could not be followed in a file otherwise read stays under `livesIn.unfollowed`, and its file counts as read.
