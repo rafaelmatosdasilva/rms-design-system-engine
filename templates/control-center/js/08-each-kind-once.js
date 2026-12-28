@@ -303,7 +303,7 @@
     var propOf = function (n) { return props.filter(function (p) { return p.name === n; })[0] || null; };
     var g = function (key) { var x = guideOf(c, key); return x ? [].concat(x.text || []) : []; };
     if (kind === 'Limitations') {
-      ctl.forEach(function (k) { (k.onlyWith || []).forEach(function (w) { out.push(k.label + ' applies only while ' + w.label + ' is ' + (w.on ? 'on' : 'off') + '.'); }); });
+      ctl.forEach(function (k) { (k.onlyWith || []).forEach(function (w) { out.push(k.label + ' applies only while ' + w.label + ' is ' + (w.value != null ? w.value : w.on ? 'on' : 'off') + '.'); }); });
       ctl.forEach(function (k) { var p = propOf(k.prop), fig = (k.options || []).map(function (o) { return String(o.label); }); var extra = p && fig.length ? (p.values || []).filter(function (v) { return fig.indexOf(String(v)) < 0; }) : []; if (extra.length) out.push('The code also accepts ' + k.prop + ' ' + extra.join(', ') + '. Figma does not draw ' + (extra.length > 1 ? 'them' : 'it') + '.'); });
       props.filter(function (p) { return p.required; }).forEach(function (p) { out.push(p.name + ' must always be given.'); });
       if (api.file && !(api.slots || []).length) { var txt = props.filter(function (p) { return /string/.test(p.type || '') && /label|text|title|content|icon/i.test(p.name); }).map(function (p) { return p.name; }); out.push('It takes no content of its own' + (txt.length ? ': only ' + txt.join(' and ') : '') + '.'); }

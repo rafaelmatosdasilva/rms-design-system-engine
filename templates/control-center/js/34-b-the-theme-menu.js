@@ -40,7 +40,9 @@
     var many = function () { return LIST.filter(function (t) { return !t.group; }).length; };
     var shutFirst = function (k) { return many() > MANY && k !== ROOT && above(sel.value).indexOf(k) < 0; };   // folded before a person folds or opens anything
     var isShut = function (k) { return !finding && (k in folds ? folds[k] : shutFirst(k)); };
-    var says = function () { return many() > 1 ? o.says() : modes ? modes.name : o.says(); };
+    var says = function () { return many() > 1 ? o.says() : modes ? modes.own : o.says(); };
+    // The modes' column by the team's own word, unless the column beside it has that very word for the themes.
+    var modesSay = function () { return many() > 1 && o.says() === 'Theme' ? modes.name : modes.own; };
 
     var n = 0, node = function (t, depth) {
       var in_ = under(t.k);
@@ -55,7 +57,7 @@
       panel.innerHTML = '<div class="cc-tm-cols">' + (one ? '' : '<div class="cc-tm-col cc-tm-themes"><div class="cc-tm-head" aria-hidden="true">' + esc(o.says()) + '</div>' +
         (many() > MANY ? searchField({ say: 'Find in ' + o.says(), cls: 'cc-tm-find', input: 'aria-controls="cc-tm-tree" data-tm-find', clear: 'data-tm-clear' }) : '') +
         '<div class="cc-tm-list" id="cc-tm-tree" role="tree" aria-label="' + esc(o.says()) + '">' + node(AT[ROOT], 0) + '</div><p class="cc-tm-none" role="status" hidden></p></div>') +
-        (modes ? '<div class="cc-tm-col cc-tm-modes"><div class="cc-tm-head" aria-hidden="true">' + esc(modes.name) + '</div><div class="cc-tm-list" role="listbox" aria-label="' + esc(modes.name) + '">' +
+        (modes ? '<div class="cc-tm-col cc-tm-modes"><div class="cc-tm-head" aria-hidden="true">' + esc(modesSay()) + '</div><div class="cc-tm-list" role="listbox" aria-label="' + esc(modesSay()) + '">' +
           Array.prototype.map.call(modes.select.options, function (x) { return '<div class="cc-dd-option" role="option" tabindex="-1" data-m="' + esc(x.value) + '"' + (x.disabled ? ' aria-disabled="true" title="' + esc(x.title) + '"' : '') + '>' + esc(x.textContent) + '</div>'; }).join('') + '</div></div>' : '') + '</div>' +
         (page && !page.hasAttribute('data-none') ? '<div class="cc-tm-foot"><a class="cc-tm-manage" href="#themes">' + navMark('themes') + '<span>Manage themes</span><span class="cc-btn cc-btn--icon" aria-hidden="true">' + USERS_ARROW + '</span></a></div>' : '');
       var list = $('#cc-tm-tree'), find = $('.cc-tm-find');

@@ -187,7 +187,7 @@ html:has(.cc-showroom-full) { overflow: hidden; }   /* the page under it never s
 .cc-thumb-bar { height: var(--cc-space-s); background: var(--cc-text-2); border-radius: var(--cc-radius-s); }
 .cc-thumb-col { display: flex; flex-direction: column; align-items: flex-start; gap: var(--cc-space-xs); }
 .cc-thumb-box { width: 36px; height: 36px; border: var(--cc-line); background: var(--cc-bg); flex-shrink: 0; }
-:where(.cc-thumb, .cc-row-thumb) > li.cc-thumb-live { list-style: none; }   /* an item alone: its list, not here, is what says it has no bullet */
+:where(.cc-thumb, .cc-row-thumb) > li.cc-thumb-live, :where(.pg-preview > li) { list-style: none; }   /* an item alone: its list, not here, is what says it has no bullet */
 .cc-thumb-none { font-size: var(--cc-s); color: var(--cc-text-2); text-align: center; padding: 0 var(--cc-space-l); }
 .cc-row-thumb > .cc-thumb-none { display: none; }
 .cc-prod-thumb:has(> .cc-thumb-none) { display: grid; place-content: center; }

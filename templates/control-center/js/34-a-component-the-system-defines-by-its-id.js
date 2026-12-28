@@ -273,7 +273,7 @@
   }
   // The system's colour modes (Light and Dark, or a set of themes): the second column of the theme menu (34-b), changing what
   // is drawn from the system and nothing of the control center (the owner's, 25 December 2026). Their name is the team's own
-  // word, its collection's in Figma, but for Theme, which the menu's first column says.
+  // word, its collection's in Figma (own), but for Theme beside a first column that says it already (name).
   var MODES_CTL = (function () {
     var ax = AXES.filter(function (a) { return a.colour; })[0]; if (!mount || !ax || ax.values.length < 2) return null;
     var tSel = document.createElement('select'); tSel.id = 'cc-theme-select';
@@ -283,7 +283,7 @@
       if (ax.attr) document.querySelectorAll('.pg-preview[' + ax.attr + '], .cc-scope[' + ax.attr + ']').forEach(function (p) { p.removeAttribute(ax.attr); p.style.colorScheme = ''; });
       SGModes.choose(ax, to.value); redrawAll(); SGModes.syncAll();
     });
-    return { select: tSel, name: /^themes?$/i.test(ax.label) ? 'Mode' : ax.label, sync: function () { tSel.value = String(ax.values.indexOf(SGModes.current(ax))); } };
+    return { select: tSel, own: ax.label, name: /^themes?$/i.test(ax.label) ? 'Mode' : ax.label, sync: function () { tSel.value = String(ax.values.indexOf(SGModes.current(ax))); } };
   })();
   var BRANDS = DATA.brands && DATA.brands.list && DATA.brands.list.length ? DATA.brands : null, BRAND_CTL = null, setBrand = null, fontNote = null, brandColour = function (v) { return window.CC && CC.themeColour ? CC.themeColour(v) : null; };
   if (BRANDS) {
@@ -751,7 +751,7 @@
     rowDetail: function (i) { return ROW_DETAIL[i] || null; },   // a findings row as its table drew it: { r, area } (22-one-table-for-every-issue.js)
     engine: ENGINE,   // what every request starts with
     esc: esc, releaseTag: releaseTag, whenShort: whenShort, dayShort: dayShort, dayKey: dayKey, atOf: atOf, linkGo: LINK_GO, sysButton: sysButton, menuButton: menuButton, customSelect: customSelect, searchField: searchField, tabsHTML: tabsHTML, viewSwitchHTML: viewSwitchHTML, zoomHTML: zoomHTML, editorFrame: editorFrame, sidePanelPage: sidePanelPage, rowMark: rowMark, ask: askDialog, panelCard: panelCard, cgridItemHTML: cgridItemHTML, cgridHTML: cgridHTML, gridOrTable: gridOrTable, saveFile: saveFile, pageBar: pageBar, brandFilter: brandFilter, brandKey: brandKey, themeSaid: themeSaid,
-    tokens: TOKENS, allVars: DATA.allVars || [], mixedAway: DATA.mixedAway || [], brands: BRANDS, title: DATA.title || '', components: COMPONENTS,
+    tokens: TOKENS, allVars: DATA.allVars || [], mixedAway: DATA.mixedAway || [], typeFromCode: DATA.typeFromCode || null, coloursFromPackage: DATA.coloursFromPackage || [], brands: BRANDS, title: DATA.title || '', components: COMPONENTS,
     // A component's markup as the page draws it: its first rendering (the code's own), else the markup read from it.
     markupOf: function (c) { return (c && c.renders && c.renders[0] && c.renders[0].markup) || (c && c.markup) || ''; },
     // The Showroom's screens, and one drawn in a box as its card draws it (inert, scaled to the box): drawScreen returns

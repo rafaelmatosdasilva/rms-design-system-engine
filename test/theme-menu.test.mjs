@@ -19,7 +19,7 @@ const MANY = [...FEW, ['winter', 'Harbor Winter', 'harbor'], ['sale', 'Big Sale'
 
 test('the theme menu: a tree of themes beside the modes, a search past ten, and a panel that keeps its width', { skip: CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome available', timeout: budget(400000) }, async () => {
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'demo-ds'), 'theme-menu-');
-  // A system whose colour collection is called Theme: its modes are then called Mode, never a second Theme.
+  // A system whose colour collection is called Theme: its modes keep that name while they are alone, and are called Mode beside its themes, never a second Theme.
   const cfg = JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8'));
   writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ ...cfg, figma: { ...cfg.figma, colorCollection: 'Theme' } }));
   const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
@@ -51,9 +51,9 @@ test('the theme menu: a tree of themes beside the modes, a search past ten, and 
       const far = (dx, dy) => { let i = 0; while (i < 60) { const e = document.elementFromPoint(x + dx * (i + 1), y + dy * (i + 1)); if (!e || e.closest('[data-tog]') !== t) break; i++; } return i; };
       return [far(-1, 0) + far(1, 0) + 1, far(0, -1) + far(0, 1) + 1]; }); })()`);
 
-    // One theme: its modes alone, and the way to the page that makes another.
+    // One theme: its modes alone, under the system's own name, and the way to the page that makes another.
     await press('#cc-theme-trigger');
-    assert.deepEqual([await heads(), await run(`document.querySelector('.cc-tm-manage').getAttribute('href')`)], [['Mode'], '#themes']);
+    assert.deepEqual([await heads(), await run(`document.querySelector('.cc-tm-manage').getAttribute('href')`)], [['Theme'], '#themes']);
     await press('#cc-theme-trigger');
 
     // Four: all in view, no search.

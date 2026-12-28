@@ -2511,7 +2511,7 @@ var pgSelN = 0;
             if (!v) { have.forEach(function (k) { if (/^hide[A-Z]/.test(p.prop || '')) unseen(k); else k.remove(); }); hidden = hidden.concat(lastCompound(p.part)); }
             else if (!have.length && !(c.built && !!v === !!p.default)) addPart(e, p);   // no instance in the products has it: drawn from the code's own CSS
           }
-        } else if (p.type === 'TEXT' && p.fromCode) {
+        } else if (p.type === 'TEXT' && (p.fromCode || p.within)) {
           // A text only its build draws (no part in the contract): written where the build drew its default words.
           var was = String(p.default || (v && p.sample) || ''), drawn = leaves[p.label] && deepHolds(e, leaves[p.label]) ? leaves[p.label] : wordsAt(e, was);
           if (drawn) { setText(drawn, v); written.push(drawn); leaves[p.label] = drawn; }
@@ -2557,7 +2557,7 @@ var pgSelN = 0;
     function dependents() {
       Array.prototype.forEach.call(controlsEl ? controlsEl.children : [], function (k) {
         var p = k._prop || k._fill; if (!p || !(p.onlyWith || []).length) return;
-        var met = p.onlyWith.every(function (w) { var v = state[w.label]; return (v === true || String(v).toLowerCase() === 'true') === !!w.on; });
+        var met = p.onlyWith.every(function (w) { return onlyMet(w, state[w.label]); });
         k.classList.toggle('is-off', !met);
         Array.prototype.forEach.call(k.querySelectorAll('input, select, textarea, button:not(.cc-btn--info)'), function (x) { x.disabled = !met; });
       });
@@ -2808,6 +2808,12 @@ var pgSelN = 0;
         // As it opens first, then with every show prop on: one that hides the text (icon only) is on with them.
         state[p.label] = probe; at = look();
         if (!at) { props.forEach(function (k) { if (k.type === 'BOOLEAN') state[k.label] = true; }); at = look(); }
+        // One written on a component inside it: with each choice alone, too, as one of them can be what shows it.
+        if (!at && p.within) props.forEach(function (k) {
+          if (at || k === p || k.type === 'TEXT') return;
+          props.forEach(function (o) { state[o.label] = o === p ? probe : keep[o.label]; });
+          (k.type === 'BOOLEAN' ? [!keep[k.label]] : (k.options || []).map(function (o) { return o.label; })).forEach(function (v) { if (!at) { state[k.label] = v; at = look(); } });
+        });
       } finally { probing = false; props.forEach(function (k) { state[k.label] = keep[k.label]; }); refresh(); }
       return at;
     }
@@ -3129,10 +3135,11 @@ var pgSelN = 0;
       // too and the two do not agree on it yet (its values written differently: Loud and loud).
       // What the label says beyond its name is in a tooltip beside it: a prop only the code's API takes, and a value the
       // code applies only while another prop is on (alignment with fullWidth).
-      var when = (p.onlyWith || []).length ? 'Applies only with ' + p.onlyWith.map(function (w) { return w.label + (w.on ? ' on' : ' off'); }).join(' and ') : '';
+      var when = (p.onlyWith || []).length ? 'Applies only with ' + p.onlyWith.map(onlySaid).join(' and ') : '';
       var tip = [p.fromCode ? (p.inFigma ? 'Figma and the code write this differently. The menu uses the code\'s' : 'Only the code has this. Figma doesn\'t yet') : '', when].filter(Boolean).join('. ');
       // The page's own tooltip, its round "i" beside the name, says it (its bubble placed over the panel, never cut).
-      var name = p.prop !== p.label ? '<span title="' + esc(p.prop + ' in the code') + '">' + esc(p.label) + '</span>' : esc(p.label);   // one font in every row: the code's name in its title, not a second face beside it (the owner's, 1 December 2026)
+      var called = p.within ? (p.within.prop ? p.within.prop + ' of ' : 'Set on ') + p.within.tag : p.prop + ' in the code';
+      var name = p.within || p.prop !== p.label ? '<span title="' + esc(called) + '">' + esc(p.label) + '</span>' : esc(p.label);   // one font in every row: the code's name in its title, not a second face beside it (the owner's, 1 December 2026)
       // What the team decided about it, beside its name: a mark that opens the decision's card (DEC_MARK).
       var label = '<div class="pg-ctl-label">' + (tip ? '<span class="cc-mx-why"><span>' + name + '</span>' + tipHTML(tip, 'About ' + p.label) + '</span>' : name) + DEC_MARK.html(DEC_MARK.forProp(c.name, p)) + '</div>';
       if (p.type === 'TEXT') {

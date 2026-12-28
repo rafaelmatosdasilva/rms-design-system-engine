@@ -76,6 +76,9 @@ test('its control center has the Tokens page and its Export menu of every format
     assert.ok(seen, 'the Tokens page is there, with its Export menu');
     assert.equal(seen.label, 'Export the tokens', 'an icon button, named for what it does');
     assert.deepEqual(seen.files, ['dtcg tokens.json', 'css tokens.css', 'scss _tokens.scss', 'sd style-dictionary.json', 'studio tokens-studio.json', 'wordpress theme.json'], 'every format the command writes, named as it names them');
-    assert.match(seen.text, /acme-surface #ffffff #10161b/, 'it lists the code\'s own tokens, each mode a column');
+    assert.match(seen.text, /NameLightOther mode/, 'the table shows the mode the page is in, and says how the other compares');
+    assert.match(seen.text, /acme-surface #ffffffDiffers/, 'it lists the code\'s own tokens in that mode');
+    assert.match(seen.text, /acme-radius-m6pxSame/, 'a token both modes share says so');
+    assert.ok(!seen.text.includes('#10161b'), 'the other mode\'s value is not in the table');
   } finally { c.kill(); }
 });

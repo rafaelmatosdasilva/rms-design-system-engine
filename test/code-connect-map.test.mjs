@@ -496,3 +496,18 @@ export default { example: figma.html\`<acme-shelf \${more ? ':busy="busy"' : ''}
   assert.deepEqual([of('edge').bound, of('edge').fixed], [undefined, 'none']);
   assert.deepEqual([of('side')?.bound, of('side')?.fixed], [undefined, 'left']);
 });
+
+test('what an example writes on a component inside it is read apart, by that component, and never as the outer one\'s own', () => {
+  const [m] = parseConnectFile(`// url=https://www.figma.com/design/abc/?node-id=1-2
+// component=acme-date
+import figma from 'figma';
+const instance = figma.selectedInstance;
+const size = instance.getEnum('Size', { Large: 'lg', Small: 'sm' });
+const label = instance.getString('Top words');
+const readonly = instance.getBoolean('Read-only');
+export default { example: figma.code\`<acme-date \${readonly ? 'readonly' : ''}><acme-date-field size="\${size}" top-words="\${label}"></acme-date-field></acme-date>\` };
+`, 'date.figma.ts');
+  assert.deepEqual(m.parts.map((p) => [p.figma, p.part, p.code, p.role]), [['Size', 'acme-date-field', 'size', 'value'], ['Top words', 'acme-date-field', 'topWords', 'value']]);
+  assert.deepEqual(m.parts[0].values, { Large: 'lg', Small: 'sm' });
+  assert.deepEqual(m.props.filter((p) => p.code).map((p) => [p.figma, p.code]), [['Read-only', 'readonly']]);
+});

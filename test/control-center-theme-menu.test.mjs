@@ -16,12 +16,12 @@ const CHROME = findChrome({ playwright: true });
 const skip = CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome available';
 
 // The demo system with other colour modes: [name, cssSelector, its page background, its CSS selector].
-function themed(modes, collection) {
+function themed(modes, collection, extra = '') {
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'demo-ds'), 'cc-theme-menu-');
   const key = (n) => n.toLowerCase().replace(/ /g, '-'), at = (p) => join(dir, p), json = (p, fn) => writeFileSync(at(p), JSON.stringify(fn(JSON.parse(readFileSync(at(p), 'utf8')))));
   json('ds-config.json', (c) => ({ ...c, figma: { ...c.figma, colorCollection: collection, modes: modes.map(([name, cssSelector]) => ({ name, snapshotKey: key(name), cssSelector })) } }));
   json('src/figma-vars.snapshot.json', (v) => { const { light } = v.color; delete v._modeOrder; delete v.figmaTokens; return { ...v, color: Object.fromEntries(modes.map(([n, , bg]) => [key(n), { ...light, 'app-background': bg }])) }; });
-  appendFileSync(at('src/theme.css'), modes.map(([, , bg, sel]) => `\n${sel} { --app-background: ${bg}; }`).join('') + '\n');
+  appendFileSync(at('src/theme.css'), modes.map(([, , bg, sel]) => `\n${sel} { --app-background: ${bg}; }`).join('') + '\n' + extra);
   const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', timeout: budget(250000), env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   return pathToFileURL(join(dir, '.design-system-engine-out', 'control-center', 'index.html')).href;
@@ -51,7 +51,8 @@ const press = `document.querySelector('.cc-rail-mode').click()`, RAIL = `!!(docu
 const stage = `(() => { const p = document.querySelector('#c-chip .pg-preview'), cs = getComputedStyle(p); return [cs.colorScheme, cs.getPropertyValue('--app-background').trim()]; })()`;
 
 test('a system\'s themes change what is drawn from it and nothing of the control center, whose own light and dark changes nothing of theirs', { skip, timeout: budget(600000) }, async () => {
-  const url = themed([['Paper', 'class:t-paper', '#ffffff', '.t-paper'], ['Sand', 'class:t-sand', '#eeeeee', '.t-sand'], ['Slate', 'class:t-slate', '#262626', '.t-slate'], ['Ink', 'class:t-ink', '#111111', '.t-ink']], 'Paper stock');
+  const url = themed([['Paper', 'class:t-paper', '#ffffff', '.t-paper'], ['Sand', 'class:t-sand', '#eeeeee', '.t-sand'], ['Slate', 'class:t-slate', '#262626', '.t-slate'], ['Ink', 'class:t-ink', '#111111', '.t-ink']], 'Paper stock',
+    'body { color: #161616; }\n.t-ink body, .t-slate body { color: #f4f4f4; }\n');   // the system's own text colour, as its page sets it
   await withPage(url, 'light', async ({ run, until, go, pick }) => {
     assert.equal(await run(SHOWN), false, 'Status draws nothing of the system');
     assert.equal(await run(RAIL), true, 'the control center\'s own light and dark is on every page');
@@ -71,6 +72,16 @@ test('a system\'s themes change what is drawn from it and nothing of the control
     assert.deepEqual([await run(SYSTEM), await run(stage)], [['Slate', 'dark'], ['dark', '#262626']]);
     await pick('Paper');
     assert.deepEqual([await run(SYSTEM), await run(stage), await run(CHROME_LOOK)], [['Paper', 'light'], ['light', '#ffffff'], dark], 'a light theme in a dark control center');
+    const inks = `[getComputedStyle(document.querySelector('.cc-layout')).color, getComputedStyle(document.querySelector('.cc-layout')).getPropertyValue('--cc-text').trim(), getComputedStyle(document.querySelector('#c-chip .pg-preview')).color]`;
+    const [own, , drawn] = await run(inks);
+    assert.equal(drawn, 'rgb(22, 22, 22)', 'what is drawn from the system keeps the system\'s text colour');
+    assert.ok(own.match(/[\d.]+/g).slice(0, 3).every((n) => Number(n) > 180 || (/^color/.test(own) && Number(n) > 0.7)), `the page's own words stay light on dark, whatever the system's theme says: ${own}`);
+    await pick('Ink'); assert.equal((await run(inks))[2], 'rgb(244, 244, 244)', 'and it follows the theme');
+    // The Tokens table is in the theme chosen, not in all of them.
+    await go('tokens?view=table'); await until(`!!document.querySelector('.cc-tk-table tr[data-token="app-background"]')`);
+    const table = `(() => { const r = document.querySelector('.cc-tk-table tr[data-token="app-background"]'); return [[...r.closest('table').querySelectorAll('thead th')].slice(1, 3).map((e) => e.textContent), [...r.cells].slice(1, 3).map((e) => e.textContent.trim())]; })()`;
+    assert.deepEqual(await run(table), [['Ink', 'Other themes'], ['#111111', 'Differs in 3']]);
+    await pick('Sand'); assert.deepEqual(await run(table), [['Sand', 'Other themes'], ['#eeeeee', 'Differs in 3']], 'and follows the choice');
   });
   await withPage(url, 'dark', async ({ run }) => assert.deepEqual([await run(SYSTEM), (await run(CHROME_LOOK))[0]], [['Slate', 'dark'], 'dark'], 'each opens as this device asks'));
 });
@@ -86,6 +97,11 @@ test('a system with a light and a dark has them in a menu of its own, apart from
     assert.deepEqual([await run(SYSTEM), await run(stage), await run(CHROME_LOOK)], [['Dark', 'dark'], ['dark', '#111111'], light]);
     await pick('Light'); await run(press);
     assert.deepEqual([await run(SYSTEM), await run(stage), (await run(CHROME_LOOK))[0]], [['Light', 'light'], ['light', '#ffffff'], 'dark']);
+    // Two modes alike: the table is in the one chosen, and says whether the other differs.
+    await go('tokens?view=table'); await until(`!!document.querySelector('.cc-tk-table tr[data-token="app-background"]')`);
+    const table = `(() => { const r = document.querySelector('.cc-tk-table tr[data-token="app-background"]'); return [[...r.closest('table').querySelectorAll('thead th')].slice(1, 3).map((e) => e.textContent), [...r.cells].slice(1, 3).map((e) => e.textContent.trim())]; })()`;
+    assert.deepEqual(await run(table), [['Light', 'Other mode'], ['#ffffff', 'Differs']]);
+    await pick('Dark'); assert.deepEqual(await run(table), [['Dark', 'Other mode'], ['#111111', 'Differs']]);
   });
 });
 
@@ -100,5 +116,31 @@ test('a page written long after it was asked for has its i beside its title, nev
     await run(`document.querySelector('#' + CSS.escape(${JSON.stringify(id)}) + ' .cc-about-btn').remove(); window.dispatchEvent(new Event('cc-drawn')); document.getElementById('cc-main').appendChild(document.createElement('i')).remove()`);
     await until(`!!document.querySelector('#' + CSS.escape(${JSON.stringify(id)}) + ' .cc-about-btn')`);
     assert.ok(await run(`document.querySelector('#' + CSS.escape(${JSON.stringify(id)}) + ' .cc-about-btn').classList.contains('cc-top-i')`), 'put beside the title as it is made');
+  });
+});
+
+test('the theme editor draws the theme the system starts from on that theme\'s own ground, whatever the control center is in', { skip, timeout: budget(600000) }, async () => {
+  const url = themed([['Paper', 'class:t-paper', '#ffffff', '.t-paper'], ['Ink', 'class:t-ink', '#111111', '.t-ink']], 'Paper stock');
+  // The build places the system's own chip in the preview by itself, with no audit run before it.
+  const plan = JSON.parse(/<script type="application\/json" id="cc-theme-editor-data">([\s\S]*?)<\/script>/.exec(readFileSync(fileURLToPath(url), 'utf8'))[1]).specimen;
+  assert.ok(plan.sections.some((x) => x.components.includes('chip')), 'the chip is in the preview: ' + JSON.stringify(plan.sections));
+  await withPage(url, 'dark', async ({ run, until }) => {
+    await run(`location.hash = 'themes'`);
+    const click = (sel, words) => `(() => { const e = [...document.querySelectorAll('${sel}')].find((x) => x.getClientRects().length && ${words}.test(x.getAttribute('aria-label') || x.textContent.trim())); if (e) e.click(); return !!e; })()`;
+    // Greys only the system's colour package holds, as the build reads them.
+    await run(`window.CC.coloursFromPackage = [{ name: 'Sand', steps: [['1', '#ffeecc'], ['2', '#ccbb99'], ['3', '#665533']] }, { name: 'Gray', steps: [['1', '#eeeeee'], ['2', '#999999'], ['3', '#222222']] }]`);
+    await until(click('button', '/^More for/'));
+    await until(click('button, [role="menuitem"]', '/^Edit$/'));
+    const frame = `document.querySelector('iframe.cc-ts-frame').contentDocument`;
+    await until(`!!${frame}.querySelector('#ts-screen') && !document.querySelector('#ts-bg').closest('.pg-ctl').hidden`);
+    await until(`getComputedStyle(document.querySelector('.cc-ts-stage')).backgroundColor === 'rgb(255, 255, 255)'`);
+    assert.equal(await run(`document.documentElement.getAttribute('data-cc-scheme')`), 'dark', 'the control center stays in its own dark');
+    assert.deepEqual(await run(`(() => { const h = ${frame}.documentElement; return [h.classList.contains('t-paper'), h.getAttribute('data-cc-scheme')]; })()`), [true, 'light']);
+    assert.equal(await run(`document.querySelector('#ts-bg').closest('.pg-ctl').querySelector('.cc-ts-mode-tag').textContent`), 'Paper', 'a colour is named by the theme it is of');
+    assert.deepEqual(await run(`[...${frame}.querySelectorAll('.cc-te-s-ramp i')].map((i) => i.style.background)`), ['rgb(34, 34, 34)', 'rgb(153, 153, 153)', 'rgb(238, 238, 238)'], 'the greys, darkest first');
+    const alone = (doc, stage) => run(`(() => { const d = ${doc}, box = d.createElement('div'), li = d.createElement('li'); box.className = '${stage}'; box.append(li); d.body.append(box); const says = d.defaultView.getComputedStyle(li).listStyleType; box.remove(); return says; })()`);
+    assert.deepEqual([await alone(frame, 'cc-spec-stage'), await alone('document', 'pg-preview')], ['none', 'none'], 'a list item drawn without its list has no bullet, in the editor and on its page');
+    const hidden = await run(`['ts-font', 'ts-btn-r', 'ts-space'].filter((id) => { const r = document.getElementById(id); return !r || r.closest('.pg-ctl').hidden; }).length`);
+    assert.equal(await run(`document.getElementById('ts-not-here').hidden`), hidden === 0 && await run(`!document.querySelector('[data-sw="shadows"]').closest('.pg-ctl').hidden`), 'what a theme cannot change is said');
   });
 });

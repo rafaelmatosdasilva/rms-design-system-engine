@@ -490,3 +490,21 @@ test('a large library is drawn a group a page, and read back as one', async () =
   assert.equal((await renderedInGroups(names, () => ({ why: 'broke', broke: true }), { most: 2 })).broke, true, 'a page that breaks is never a part missing in silence');
   assert.equal((await renderedInGroups(['a'], (some) => ({ css: some.join() }))).css, 'a', 'a small one on one page, as it was');
 });
+
+// Every drawing stands in one page. An open side rail that looks through the document as it draws took the links of another
+// component's bar out of the tab order, so that one's preview said a link no key reaches.
+test('a component that looks through the document as it draws changes its own drawing and no other', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = acme('lit-apart-'), at = join(dir, 'src', 'components', 'dock'); mkdirSync(at, { recursive: true });
+  const el = (tag, cls, body) => `import { LitElement, html } from 'lit';\nimport { customElement, property } from 'lit/decorators.js';\n@customElement('${tag}')\nexport class ${cls} extends LitElement {\n${body}\n}\n`;
+  writeFileSync(join(at, 'bar.ts'), el('acme-bar', 'AcmeBar', "  @property({ type: Boolean }) wide = false;\n  render() { return html`<slot></slot>`; }"));
+  writeFileSync(join(at, 'rail.ts'), el('acme-rail', 'AcmeRail', "  @property({ type: Boolean, reflect: true }) open = true;\n  updated() { for (const a of (this.getRootNode() as Document).querySelectorAll('acme-link')) { if (this.open) a.setAttribute('tabindex', '-1'); else a.removeAttribute('tabindex'); } const one = document.querySelector('acme-link'); if (one) one.setAttribute('data-first', 'yes'); const id = document.getElementById('acme-main'); if (id) id.setAttribute('title', 'found'); }\n  render() { return html`<slot></slot>`; }"));
+  writeFileSync(join(at, 'link.ts'), el('acme-link', 'AcmeLink', '  render() { return html`<a href="#one"><slot></slot></a>`; }'));
+  const story = (tag, file) => writeFileSync(join(at, `${file}.stories.ts`), `import { html } from 'lit';\nimport './${file}';\nimport './link';\nexport default { title: '${file}' };\nexport const Default = { render: () => html\`<${tag}><acme-link id="acme-main">One</acme-link></${tag}>\` };\n`);
+  story('acme-bar', 'bar'); story('acme-rail', 'rail');
+  const files = { 'acme-bar': 'bar.ts', 'acme-rail': 'rail.ts' }, draw = (names) => renderedLit(dir, CFG, names, { locate: (n) => join(at, files[n]), chromePath: CHROME, max: 4 });
+  const r = await draw(['acme-bar', 'acme-rail']), link = (n) => /<acme-link[^>]*>/.exec(r.markup[n] ?? '')?.[0];
+  assert.ok(link('acme-bar') && link('acme-rail'), JSON.stringify([r.why, r.failed, r.markup]));
+  assert.doesNotMatch(link('acme-bar'), /tabindex|data-first|title=/, 'reached by the keyboard, as it is on a page of its own');
+  assert.match(link('acme-rail'), /tabindex="-1"/, 'what the open rail does to its own is kept'); assert.match(link('acme-rail'), /data-first/); assert.match(link('acme-rail'), /title="found"/);
+  for (const c of r.cases['acme-rail'] ?? []) assert.match(c.markup, /tabindex="-1"|<acme-rail(?! open)/, c.label);
+});
