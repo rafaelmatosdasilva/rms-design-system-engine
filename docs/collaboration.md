@@ -599,6 +599,7 @@ Each of these is a finding that gives the same answer every time, and is tested 
 
 - A file the control center page links to that is not there beside it.
 - A colour, text size, weight, line height, radius or space the page writes outside the template's own values, or a font that is neither the page's two nor the system's.
+- A theme editor whose preview would open empty, though the system's code draws components.
 - An accessibility problem in the markup of the control center page itself.
 - A figure the page shows that the files the engine wrote do not bear out, counted again by a second path.
 - A shadow on one of the control center's own pages cut by a box around it that clips, at a width or in a colour mode.

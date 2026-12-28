@@ -254,7 +254,7 @@ html:has(.cc-showroom-full) { overflow: hidden; }   /* the page under it never s
    them until it is closed (cc-at-screen, 06-overview.js), never by setting each one's hidden. */
 .cc-at-screen > :not([data-screen-part]) { display: none !important; }
 /* The search beside the Grid and List switch: at the row's left, as wide as a name needs, the switch at its right */
-.cc-proto-view.cc-cards-view { justify-content: space-between; align-items: center; gap: var(--cc-space-m); }
+.cc-cards-view { display: flex; align-items: center; gap: var(--cc-space-m); margin-bottom: var(--cc-space-m); }   /* it starts at the left, as every page's switch does */
 /* Grid or list: two icon buttons in the menu's look, square, muted at rest, the text's colour under the pointer, the
    chosen one on the menu's chosen fill; the view shown eases in when it changes (the owner's, 3 December 2026) */
 .cc-view-icons { display: inline-flex; gap: var(--cc-space-xxs); flex: none; }
@@ -269,10 +269,7 @@ html:has(.cc-showroom-full) { overflow: hidden; }   /* the page under it never s
 @media (prefers-reduced-motion: reduce) { .cc-view-in { animation: none; } .cc-view-ic-in { transition: none; } }
 /* The Name column's search (the owner's, 3 December 2026): a mark beside the column's name, the head turning into the
    page's search field while it is used */
-.cc-col-find-btn { all: unset; cursor: pointer; display: inline-flex; vertical-align: middle; margin-left: var(--cc-space-xs); }
-.cc-col-find-in { display: inline-flex; align-items: center; justify-content: center; width: calc(var(--cc-control-h) - var(--cc-space-s)); height: calc(var(--cc-control-h) - var(--cc-space-s)); border-radius: var(--cc-radius); color: var(--cc-muted); }
-.cc-col-find-btn:hover .cc-col-find-in { background: var(--cc-nav-hover); color: var(--cc-text); }
-.cc-col-find-btn:focus-visible .cc-col-find-in { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
+.cc-col-find-btn { vertical-align: middle; margin-left: var(--cc-space-xs); }
 .cc-col-find-mark { width: var(--cc-mark); height: var(--cc-mark); }
 th.is-finding > :is(.cc-mx-sort, .cc-col-find-btn) { display: none; }
 .cc-col-find { display: block; max-width: calc(var(--cc-space-xxl) * 10); text-transform: none; letter-spacing: normal; }
@@ -289,7 +286,7 @@ th.is-finding > :is(.cc-mx-sort, .cc-col-find-btn) { display: none; }
 /* In use, its own line in the text's colour says so, no ring round it (the owner's, 3 December 2026) */
 .cc-col-find > .cc-input:focus-visible:not(#cc-none) { outline: 0; }
 .cc-col-find > .cc-input:focus:not(#cc-none) { border-color: var(--cc-text); }
-.cc-col-find-btn.is-quiet:focus-visible .cc-col-find-in:not(#cc-none) { outline: 0; }
+.cc-col-find-btn.is-quiet:focus-visible:not(#cc-none) { outline: 0; }
 /* Nothing to show, one look on every page (the owner's, 3 December 2026): its mark, a title and a quieter line, left,
    in line with the page's edge */
 .cc-empty:not(#cc-none) { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: var(--cc-space-xs); margin: 0; padding: var(--cc-space-xxl) var(--cc-main-pad, var(--cc-page-x)); }   /* one empty state everywhere, centred in its room (the owner's, 6 December 2026) */

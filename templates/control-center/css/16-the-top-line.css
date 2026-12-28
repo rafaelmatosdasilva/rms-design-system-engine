@@ -77,7 +77,7 @@ html:not(.cc-top-theme) .cc-controlbar .cc-brand-ctl { display: none; }
    page: that one made every change anywhere restyle the whole page, a table fitted to its width twenty times slower */
 .cc-top-menu .cc-controlbar:not(#cc-none):not(#cc-none-2) { z-index: 42; }
 /* A row under the pointer shows its arrow's own hover, box and all, in every table and list: the arrow is what a click on the row does. Never while another button in the row is the one under the pointer */
-tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-cell-acts > .cc-btn--icon:not(:last-child):hover)) > td > .cc-cell-acts > .cc-btn--icon:last-child:not(#cc-none):not(#cc-none-2), .cc-cgrid > :is(a.cc-cgrid-item:is(:hover, :focus-visible), .cc-cgrid-item--open:is(:hover, :focus-within)) > .cc-cgrid-name > .cc-cell-acts > .cc-btn--icon:not(#cc-none):not(#cc-none-2):not(#cc-none-3), .cc-finder :is(.cc-results > a, .cc-fd-try):is(:hover, :focus-visible) .cc-fd-row-go > .cc-btn:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { background: var(--cc-switch-hover); color: var(--cc-text); }
+tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-menu-dd:hover, .cc-btn--icon:not(.cc-cell-acts > :last-child):hover)) > td > .cc-cell-acts > .cc-btn--icon:last-child:not(#cc-none):not(#cc-none-2), .cc-cgrid > :is(a.cc-cgrid-item:is(:hover, :focus-visible), .cc-cgrid-item--open:is(:hover, :focus-within)) > .cc-cgrid-name > .cc-cell-acts > .cc-btn--icon:not(#cc-none):not(#cc-none-2):not(#cc-none-3), .cc-finder :is(.cc-results > a, .cc-fd-try):is(:hover, :focus-visible) .cc-fd-row-go > .cc-btn:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { background: var(--cc-switch-hover); color: var(--cc-text); }
 /* One gap, 40px beside the menu and 32px on a narrow window, from what is drawn to what is drawn: the page's top and its label, the title and what follows it, the cards, the filters and the table's head */
 :root { --cc-gap: 32px; }
 @media (min-width: 1101px) {
@@ -96,13 +96,26 @@ tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-cell-acts > .cc-btn--icon
 /* On a phone, one More button holds the theme, About and what the page downloads or creates (js/38-b-the-top-line.js) */
 .cc-more-ctl { display: none; }
 .cc-more-ctl .cc-select-list:not(#cc-none):not(#cc-none-2) { left: auto; right: 0; min-width: 240px; max-height: 80vh; max-height: 80dvh; }
-/* A group of the menu under one row that opens it: what is chosen in it said at the row's end, its items in from it */
+/* A group of the menu is one row that slides the menu to a panel of the group's own (18-component-playground.js, menuButton):
+   what is chosen in it said at the row's end, then an arrow to the side it comes from. Its panel opens with the way back,
+   a band as the menu's own head, and the whole band is what is pressed. */
 .cc-menu-fold > .cc-menu-now { margin-left: auto; color: var(--cc-muted); }
-.cc-menu-fold > .cc-dd-mark { margin-left: auto; flex: none; transition: transform var(--cc-fast); }
+.cc-menu-fold > .cc-dd-mark { margin-left: auto; flex: none; transform: rotate(-90deg); }
 .cc-menu-fold > .cc-menu-now + .cc-dd-mark { margin-left: 0; }
-.cc-menu-fold[aria-expanded="true"] > .cc-dd-mark { transform: rotate(180deg); }
-.cc-menu-item[data-in]:not(#cc-none) { margin-left: var(--cc-space-xl); }
-@media (prefers-reduced-motion: reduce) { .cc-menu-fold > .cc-dd-mark { transition: none; } }
+.cc-menu-head[hidden]:not(#cc-none) { display: none; }
+.cc-menu-back { display: flex; align-items: center; gap: var(--cc-space-m); cursor: pointer; }
+.cc-menu-back > svg { flex: none; width: var(--cc-mark); height: var(--cc-mark); color: var(--cc-muted); }
+.cc-menu-back > span { display: grid; gap: var(--cc-space-xxs); min-width: 0; }
+.cc-menu-back small { font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-weight: var(--cc-control-weight); text-transform: uppercase; letter-spacing: 0.05em; color: var(--cc-muted); }
+.cc-menu-back b { max-width: 16rem; font-size: var(--cc-l); font-weight: var(--cc-control-weight); color: var(--cc-text); overflow-wrap: anywhere; }
+:is(:root:not([data-cc-keys]) .cc-menu-back:hover, :root[data-cc-keys] .cc-menu-back.is-active) { background: color-mix(in srgb, var(--cc-text) 13%, var(--cc-surface)); }
+:is(:root:not([data-cc-keys]) .cc-menu-back:hover, :root[data-cc-keys] .cc-menu-back.is-active) > svg { color: var(--cc-text); }
+.cc-menu:is(.is-in, .is-back) { box-sizing: border-box; overflow: hidden; transition: height var(--cc-move); }
+.cc-menu.is-in > * { animation: cc-menu-in var(--cc-move); }
+.cc-menu.is-back > * { animation: cc-menu-back var(--cc-move); }
+@keyframes cc-menu-in { from { opacity: 0; transform: translateX(48px); } }
+@keyframes cc-menu-back { from { opacity: 0; transform: translateX(-48px); } }
+@media (prefers-reduced-motion: reduce) { .cc-menu:is(.is-in, .is-back) { transition: none; } .cc-menu:is(.is-in, .is-back) > * { animation: none; } }
 @media (max-width: 720px) {
   .cc-top-more .cc-more-ctl { display: block; order: 3; flex: none; }
   .cc-top-more .cc-controlbar .cc-brand-ctl, .cc-top-more .cc-in-more, .cc-top-more .cc-main .cc-top-i.cc-about-btn:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { display: none; }

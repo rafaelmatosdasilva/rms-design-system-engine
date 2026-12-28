@@ -208,7 +208,6 @@
 .tl-tags + .cc-il-line { margin-top: var(--cc-space-m); }
 /* What was done is the main thing in the panel: its card leads, its first line larger */
 @media (max-width: 720px) {
-  .tl-bar > .cc-chips .cc-select-list { position: fixed !important; top: var(--tl-menu) !important; left: var(--tl-menu-x, 12px) !important; right: auto !important; min-width: 0 !important; max-width: calc(100vw - 24px); max-height: min(60vh, calc(100vh - var(--tl-menu) - var(--cc-control-h-l) - var(--cc-space-m))); max-height: min(60dvh, calc(100dvh - var(--tl-menu) - var(--cc-control-h-l) - var(--cc-space-m))); }
   .tl-bar > .cc-chips .tl-kinds button { padding-inline: var(--cc-space-s); }   /* the three kinds fit the narrowest phone */
 }
 /* The kinds, at the top of the Affects filter */

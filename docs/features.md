@@ -45,7 +45,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** Design, engineering and product see the same status, with no doc going stale.
 
-[36 deterministic checks](collaboration.md#what-the-page-is-checked-for)
+[37 deterministic checks](collaboration.md#what-the-page-is-checked-for)
 
 [How it works](collaboration.md#publish-a-living-control-center)
 
@@ -455,7 +455,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 [How it works](creation.md#design-themes-over-your-system)
 
-*Today: a theme starts from scratch. Starting from a Figma file, a file of tokens or pictures is on its menu, and comes next.*
+*Today: a theme starts from another theme or from scratch.*
 
 - Opens from the **+** on the control center's Themes page.
 - Sets the colours, the font, the corners, the spacing, the borders and the shadows, with a preview beside them taking each change live.

@@ -105,25 +105,91 @@
   if (CC.brandChoice) CC.brandChoice.sync();   // the choice beside the title shows the colour of the theme it is on
   var swatch = function (t) { var c = read(t)[modeNow()][roles().main]; return c ? '<span class="cc-token-swatch" style="background:' + esc(c) + '"></span> ' : ''; };
 
+  // The table is the same tree as the theme menu's (34-b-the-theme-menu.js): a theme under the one it extends, at any depth,
+  // the same step in, the same arrow and the same branches folded as it opens. FOLDS: what a person folded or opened here.
+  var UP = {}, KIDS = {}, FOLDS = {}, keyOf = function (t) { return t.src ? t.src.k : t.k; };
+  var plant = function () {
+    var tree = CC.brandChoice && CC.brandChoice.tree && CC.brandChoice.tree(), at = {}; UP = {}; KIDS = {}; THEMES.forEach(function (t) { at[keyOf(t)] = t; });
+    THEMES.forEach(function (t) { var k = keyOf(t); if (t.own) return; UP[k] = ((tree ? tree.above(k) : []).filter(function (x) { return at[x]; })[0]) || ''; (KIDS[UP[k]] = KIDS[UP[k]] || []).push(k); });   // the nearest one over it that is a theme: a brand with no values of its own is no row
+    THEMES.forEach(function (t) { var k = keyOf(t); if (KIDS[k] && !(k in FOLDS)) FOLDS[k] = !!tree && tree.shutFirst(k); });
+    var out = [], put = function (k) { out.push(at[k]); (KIDS[k] || []).forEach(put); }; put(''); return out;
+  };
+  var above = function (k) { var l = []; while (k) { k = UP[k]; l.push(k); } return l; };
+  var rowKey = function (tr) { return keyOf(THEMES[+tr.getAttribute('data-th-row')]); };
+  // Sorted, a theme stays under the one it extends, and only those that extend the same one change places.
+  var regroup = function (rows) { var kids = {}, first = null, out = []; rows.forEach(function (tr) { var k = rowKey(tr); if (!k) first = tr; else (kids[UP[k]] = kids[UP[k]] || []).push(tr); }); var put = function (tr) { out.push(tr); (kids[rowKey(tr)] || []).forEach(put); }; put(first); out.forEach(function (tr, i) { rows[i] = tr; }); };
+  // What is in view: a folded theme's own put away (never hidden, which is the filter's and takes its picture too), and with
+  // a filter on, everything a match extends shown over it, every branch open. Then each row's lines, to the last one shown.
+  var shape = function () {
+    var rows = Array.prototype.slice.call(box.querySelectorAll('[data-th-row]')), sifted = rows.some(function (tr) { return tr.hidden; }), way = {}, seen = {};
+    rows.forEach(function (tr) { if (!tr.hidden) above(rowKey(tr)).forEach(function (k) { way[k] = true; }); });
+    rows.forEach(function (tr) {
+      var k = rowKey(tr), t = tr.querySelector('[data-tog]'), shut = !sifted && FOLDS[k];
+      tr.classList.toggle('is-way', tr.hidden && !!way[k]); tr.classList.toggle('is-folded', !sifted && above(k).some(function (x) { return FOLDS[x]; }));
+      if (t) { t.setAttribute('aria-expanded', shut ? 'false' : 'true'); if (sifted) t.setAttribute('aria-disabled', 'true'); else t.removeAttribute('aria-disabled'); }
+    });
+    var on = rows.filter(function (tr) { return (!tr.hidden || tr.classList.contains('is-way')) && !tr.classList.contains('is-folded'); }).map(function (tr) { return { tr: tr, k: rowKey(tr) }; });
+    on.forEach(function (x, at) {
+      var more = function (k) { return on.some(function (y, i) { return i > at && y.k && UP[y.k] === k; }); }, path = [x.k].concat(above(x.k)).filter(function (k, i) { return i || k; }).reverse(), d = path.length - 1, line = function (l, cls) { return '<i class="cc-th-line' + cls + '" style="--tm-l:' + l + '"></i>'; };
+      if (!x.k) { path = ['']; d = 0; }
+      var inBox = x.tr.querySelector('.cc-th-lines'), lines = path.slice(1).map(function (k, i) { var goes = more(path[i]); return (goes ? line(i, '') : '') + (i === d - 1 ? line(i, ' is-elbow' + (KIDS[x.k] ? '' : ' is-leaf')) : ''); }).join('') + (KIDS[x.k] && more(x.k) ? line(d, ' is-start') : '');
+      // Its own line starts at its colour, while something of its branch goes on past its foot. The last of a group closes it:
+      // its line starts where that group's branch is, just past the ones that go on, and the last of all has the whole width.
+      var runs = path.slice(1).map(function (k, l) { return more(path[l]) ? l : -1; }), deep = Math.max.apply(null, [-1].concat(runs)), own = KIDS[x.k] && more(x.k) || d && runs[d - 1] >= 0, to = own ? d : deep, name = x.tr.querySelector('.cc-th-in');
+      x.tr.classList.toggle('is-joined', own || deep >= 0); name.style.setProperty('--th-l', to); x.tr._shuts = d && runs[d - 1] >= 0 ? null : deep < 0 ? '0px' : 'calc(var(--th-pad) + ' + deep + ' * var(--tm-step))';   // where it starts once its own branch is folded, when that is further out
+      if (inBox._html !== lines) { inBox._html = lines; inBox.innerHTML = lines; }   // written only when it changes: a table's rows drawn again are sorted again
+    });
+  };
+  // A branch opens and closes as the theme menu's does, the same move and time (--tm-move): what extends it is uncovered or
+  // covered from its foot as it fades, and every row under it moves with that edge. Pressed again on its way, it turns back.
+  // Only time runs on the table (a property that draws nothing): an opacity there would put it all on a layer of its own.
+  // And what falls below it is clipped, never hidden: a box that scrolls would take the header that sticks to the page.
+  var SLIDE = null;
+  var slide = function (k, shut) {
+    var table = box.querySelector('.cc-th-table'), was = SLIDE, from = was && was.k === k ? was.now() : shut ? 1 : 0;
+    if (was) was.stop(was.k !== k);
+    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!shut || still) { FOLDS[k] = shut; shape(); if (still) return; }
+    var rows = Array.prototype.filter.call(table.querySelectorAll('[data-th-row]'), function (tr) { return tr.offsetHeight; }), kids = rows.filter(function (tr) { return above(rowKey(tr)).indexOf(k) >= 0; });
+    if (!kids.length) { FOLDS[k] = shut; shape(); return; }
+    var after = rows.slice(rows.indexOf(kids[kids.length - 1]) + 1), y = 0, at = kids.map(function (tr) { var h = tr.getBoundingClientRect().height; y += h; return [y, h]; }), wrap = table.parentElement, now = from;
+    rows.forEach(function (tr) { if (rowKey(tr) === k) tr.querySelector('[data-tog]').setAttribute('aria-expanded', shut ? 'false' : 'true'); });
+    var move = (getComputedStyle(table).getPropertyValue('--tm-move').trim().match(/^([\d.]+)s (.+)$/) || [0, 0.26, 'ease']), run = table.animate([{ '--cc-at': 0 }, { '--cc-at': 1 }], { duration: move[1] * 1000, easing: move[2] }), done = false;
+    var top = rows.filter(function (tr) { return rowKey(tr) === k; })[0], ends = top._shuts != null;   // shut, its own line starts further out: that part comes and goes with the branch
+    if (ends) top.style.setProperty('--th-left', top._shuts);
+    var paint = function () {
+      if (ends) top.style.setProperty('--th-at', now);
+      kids.forEach(function (tr, i) { tr.style.opacity = now; tr.style.clipPath = 'inset(0 0 ' + Math.max(0, Math.min(at[i][1], at[i][0] - y * now)) + 'px 0)'; });
+      after.forEach(function (tr) { tr.style.transform = 'translateY(' + y * (now - 1) + 'px)'; }); table.style.marginBottom = y * (now - 1) + 'px';
+    };
+    var stop = function (put) {
+      if (done) return; done = true; SLIDE = null; run.cancel(); top.style.removeProperty('--th-at'); top.style.removeProperty('--th-left'); wrap.style.overflowY = table.style.marginBottom = '';
+      kids.concat(after).forEach(function (tr) { tr.style.opacity = tr.style.clipPath = tr.style.transform = ''; });
+      if (put) { FOLDS[k] = shut; shape(); }
+    };
+    var step = function () { if (done) return; var p = run.effect.getComputedTiming().progress; if (p == null) return stop(true); now = from + ((shut ? 0 : 1) - from) * p; paint(); requestAnimationFrame(step); };
+    SLIDE = { k: k, now: function () { return now; }, stop: stop }; wrap.style.overflowY = getComputedStyle(wrap).overflowY === 'visible' ? 'clip' : 'hidden'; run.onfinish = function () { stop(true); }; paint(); step();
+  };
   var THEMES = [], box = null;
   var draw = function () {
-    THEMES = all(); VAL = {}; ROLE = null;
+    THEMES = all(); VAL = {}; ROLE = null; THEMES = plant();
     var done = THEMES.filter(function (t) { return t.src && !pending(t).length; })[0]; if (done) return CC.themes.settle(done.made.id);   // drawn again without it
     if (!box) { box = document.createElement('div'); box.className = 'cc-th'; sec.appendChild(box); }
-    Array.prototype.forEach.call(sec.querySelectorAll(':scope > .cc-proto-view, :scope > .cc-todo-head'), function (x) { x.remove(); });
-    var some = function (t) { return t.src ? '<span class="pg-dim cc-th-n">' + many(pending(t).length) + '</span>' : ''; };
+    Array.prototype.forEach.call(sec.querySelectorAll(':scope > .cc-todo-head'), function (x) { x.remove(); });
+    var nested = THEMES.length > 1, some = function (t) { return t.src ? '<span class="pg-dim cc-th-n">' + many(pending(t).length) + '</span>' : ''; };
     var acts = function (i) { return '<span class="cc-th-more" data-th-more="' + i + '"></span>'; };
     box.innerHTML = '<div class="pg-par-card cc-th-tablecard"><div class="pg-par-scroll"><table class="pg-par-table cc-issues cc-th-table"><thead><tr><th data-sort-default>Theme</th><th>Changed tokens</th><th>Exists in</th>' + (KNOWN ? '<th>Products</th>' : '') + '<th class="cc-row-go"><span class="cc-hidden-text">Actions</span></th></tr></thead><tbody>' +
-      THEMES.map(function (t, i) { return '<tr class="cc-row-open" tabindex="0" data-th-row="' + i + '" data-in="' + esc(CC.brandKey(t.brand)) + '"><td data-sort-value="' + (t.own ? '0 ' : '1 ') + esc(t.name) + '"><strong>' + swatch(t) + esc(t.name) + '</strong>' + (t.src ? ' ' + some(t) : t.from ? ' <span class="pg-dim">from ' + esc(t.from) + '</span>' : '') + '</td><td>' + changed(t, i) + '</td><td>' + esc(home(t)) + '</td>' +
+      THEMES.map(function (t, i) { var k = keyOf(t), up = UP[k] != null && THEMES.filter(function (x) { return keyOf(x) === UP[k]; })[0]; return '<tr class="cc-row-open" tabindex="0" data-th-row="' + i + '" data-in="' + esc(CC.brandKey(t.brand)) + '"><td data-sort-value="' + (t.own ? '0 ' : '1 ') + esc(t.name) + '">' + (nested ? '<span class="cc-th-in" style="--tm-d:' + above(k).length + '"><span class="cc-th-lines" aria-hidden="true"></span>' + (KIDS[k] ? '<button type="button" class="cc-th-fold" data-tog="' + esc(k) + '" aria-expanded="true" aria-label="Themes that extend ' + esc(t.name) + '" title="Themes that extend ' + esc(t.name) + '"><span class="cc-tm-tog cc-btn cc-btn--icon" data-tog-mark>' + CC.foldMark + '</span></button>' : '<span class="cc-tm-tog"></span>') : '<span>') + '<span><strong>' + swatch(t) + esc(t.name) + '</strong>' + (t.src ? ' ' + some(t) : t.from && !(up && up.name === t.from) ? ' <span class="pg-dim">from ' + esc(t.from) + '</span>' : '') + '</span></span></td><td>' + changed(t, i) + '</td><td>' + esc(home(t)) + '</td>' +
         (KNOWN ? '<td>' + (usedIn(t).length ? '<span class="cc-il-codes">' + usedIn(t).map(function (p) { return pill(p.name, ' data-th-product="' + esc(p.key) + '" aria-haspopup="dialog"'); }).join('') + '</span>' : '<span class="pg-dim">None</span>') + '</td>' : '') + '<td class="cc-row-go"><span class="cc-cell-acts">' + acts(i) + CC.rowMark() + '</span></td></tr>'; }).join('') + '</tbody></table></div></div>' +
       CC.cgridHTML(THEMES.map(function (t, i) { return CC.cgridItemHTML({ box: true, href: '#identity', cls: 'cc-th-tile', attrs: ' data-th-card="' + i + '" data-name="' + esc(t.name.toLowerCase()) + '"', stageCls: 'cc-th-stage', stageAttrs: ' aria-hidden="true"', stage: picture(t), name: esc(t.name), after: some(t) + acts(i) }); }), 'cc-card-grid cc-th-grid');
     Array.prototype.forEach.call(box.querySelectorAll('[data-th-more]'), function (at) {
       var t = THEMES[+at.getAttribute('data-th-more')], where = at.closest('tr') ? 'row' : 'card';
       var end = where === 'card' && at.closest('.cc-cgrid-item').querySelector('.cc-cgrid-name .cc-cell-acts'), n = end && at.closest('.cc-cgrid-item').querySelector(':scope > .cc-th-n'); if (end) end.prepend(at); if (n) end.prepend(n);   // beside the arrow, at the name's end
-      at.replaceWith(CC.menuButton({ id: 'cc-th-' + where + '-' + at.getAttribute('data-th-more'), over: true, aria: 'More for ' + t.name, head: ['Theme', t.name], lead: MORE, cls: 'cc-th-more', menuCls: 'cc-th-menu', items: function () { return items(t); }, onChoose: function (k, btn) { act(t, k, btn); } }));
+      at.replaceWith(CC.menuButton({ id: 'cc-th-' + where + '-' + at.getAttribute('data-th-more'), over: true, aria: 'More for ' + t.name, head: ['Theme', t.name], lead: MORE, btnCls: 'cc-btn--icon', cls: 'cc-th-more', menuCls: 'cc-th-menu', items: function () { return items(t); }, onChoose: function (k, btn) { act(t, k, btn); } }));
     });
     CC.pageBar(sec, { said: 'themes', list: CC.brandFilter(THEMES.map(function (t) { return [t.brand || '']; }), 'data-in') });
     CC.gridOrTable(sec, { table: box.querySelector('.cc-th-table'), tableCard: box.querySelector('.cc-th-tablecard'), grid: box.querySelector('.cc-th-grid'), row: 'data-th-row', card: 'data-th-card' });
+    if (nested) { var table = box.querySelector('.cc-th-table'); table._tree = regroup; shape(); new MutationObserver(function (l) { if (l.some(function (m) { return m.type === 'childList' ? m.target.tagName === 'TBODY' : m.target.matches('[data-th-row]'); })) shape(); }).observe(table.tBodies[0], { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); }
     addNew();
     if (CC.brandChoice && CC.brandChoice.fonts) THEMES.forEach(function (t) { if (t.brand) CC.brandChoice.fonts(t.brand); });   // each picture in its theme's own letters
   };
@@ -146,18 +212,18 @@
     if (k === '-remove') return remove(t, from);
     TK.exports.save(k, t.own ? null : t.name, function (fn) { return as(t, fn); });
   };
-  var like = function (t, from) { CC.themes.like({ name: t.name, key: t.k, base: t.brand, brief: t.made && t.made.brief }, from); };
+  var like = function (t, from) { CC.themes.like({ name: t.name, key: t.k, base: t.brand, brief: t.made && t.made.brief, css: t.made && t.made.css }, from); };
   var focusOn = function (k) { setTimeout(function () { focusNow(k); }, 60); };   // once the list has been put in order
   var focusNow = function (k) { var i = THEMES.map(function (t) { return t.k; }).indexOf(k), b = i >= 0 && Array.prototype.filter.call(box.querySelectorAll('#cc-th-card-' + i + ', #cc-th-row-' + i), function (m) { return m.parentElement.offsetParent; })[0]; if (b) b.parentElement.querySelector('[data-menu-open]').focus(); };
   var rename = function (t, from) {
-    CC.ask({ top: picture(t), title: 'Rename ' + t.name, yes: 'Rename', body: '<div class="cc-add-field cc-th-name"><label class="cc-add-label" for="cc-th-name">Name</label><input type="text" class="cc-input" id="cc-th-name" maxlength="60" autocomplete="off" value="' + esc(t.name) + '" aria-describedby="cc-th-name-say"><p class="cc-add-say" id="cc-th-name-say"></p></div>',
+    CC.ask({ top: picture(t), icon: ICONS.rename, title: 'Rename ' + t.name, yes: 'Rename', body: '<div class="cc-add-field cc-th-name"><label class="cc-add-label" for="cc-th-name">Name</label><input type="text" class="cc-input" id="cc-th-name" maxlength="60" autocomplete="off" value="' + esc(t.name) + '" aria-describedby="cc-th-name-say"><p class="cc-add-say" id="cc-th-name-say"></p></div>',
       ready: function (d) { var f = d.querySelector('input'), ok = !!f.value.trim(), say = d.querySelector('.cc-add-say'); f.setAttribute('aria-invalid', String(!ok)); say.classList.toggle('cc-add-say--error', !ok); say.textContent = ok ? '' : 'Give the theme a name.'; if (!ok) f.focus(); return ok; },
       then: function (d) { CC.themes.rename(t.made.id, d.querySelector('input').value.trim()); focusOn(t.k); } }, from);
   };
   // The changes beside what the system says, and the patch that puts them into its code: a person applies it, never the page.
   var seeChanges = function (t, from) {
     var l = pending(t), f = fileFor(t, l), a = read(t.src), b = read(t), figma = home(t) === 'Figma';
-    CC.ask({ top: picture(t), title: many(l.length) + ' to ' + t.name, text: 'What you changed here and the system does not say yet. ' + (f.patch ? 'Download the patch and give it to a developer.' : 'Download the values as CSS and give them to whoever keeps the theme.'),
+    CC.ask({ top: picture(t), icon: ICONS.files, title: many(l.length) + ' to ' + t.name, text: 'What you changed here and the system does not say yet. ' + (f.patch ? 'Download the patch and give it to a developer.' : 'Download the values as CSS and give them to whoever keeps the theme.'),
       body: '<ul class="cc-th-changes">' + l.map(function (x) { return changeRow(x.v, x.on, a, b); }).join('') + '</ul><p class="cc-dialog-text">' + (l.length === 1 ? 'It clears' : 'They clear') + ' by ' + (l.length === 1 ? 'itself' : 'themselves') + ' when ' + (figma ? 'Figma' : 'the code') + ' has ' + (l.length === 1 ? 'the change' : 'them') + ' and the control center is built again.</p>',
       yes: f.patch ? 'Download patch' : 'Download CSS', then: function () { CC.saveFile(f.name, 'text/plain', f.text); if (from && from.isConnected) from.focus(); } }, from);
   };
@@ -232,6 +298,7 @@
   sec.addEventListener('click', function (e) {
     var c = e.target.closest('[data-th-changes]'); if (c) return changesPanel(THEMES[+c.getAttribute('data-th-changes')], c);
     var p = e.target.closest('[data-th-product]'); if (p) { var ps = document.getElementById('products'); if (ps && ps._openKey) ps._openKey('prod:' + p.getAttribute('data-th-product'), p); return; }
+    var g = e.target.closest('[data-tog]'); if (g) { if (g.getAttribute('aria-disabled')) return; return slide(g.getAttribute('data-tog'), g.getAttribute('aria-expanded') === 'true'); }   // it only folds: the row opens the theme
     if (e.target.closest('.cc-menu-dd') || (e.target.closest('button') && !e.target.closest('[data-th-card]'))) return;
     var at = e.target.closest('[data-th-card], [data-th-row]'); if (!at) return;
     e.preventDefault(); show(THEMES[+(at.getAttribute('data-th-card') || at.getAttribute('data-th-row'))]);

@@ -853,6 +853,30 @@
   // The mark every control that opens a list to choose from wears, a select or a tab with a list alike: one filled
   // arrow pointing down, turned up while its list is open (the owner's, 12 December 2026). A filter keeps its own mark
   // below: a filter is a filter, a list to choose from is another thing.
+  // The arrow that folds what extends a theme, here and in the Themes page's table.
+  // One highlight in every list and menu, and it follows what the person is using (the owner's, 28 December 2026): the
+  // item under the pointer while the pointer moves, the one the keys are on while the keys are used, never both, and none
+  // in a list just opened with the pointer. data-cc-keys on the page says it is the keys, and the lists' look goes by it.
+  function byKeys() { return document.documentElement.hasAttribute('data-cc-keys'); }
+  (function () {
+    var x = null, y = null, off = function () { if (byKeys()) document.documentElement.removeAttribute('data-cc-keys'); };
+    document.addEventListener('keydown', function (e) { if (!/^(Shift|Control|Alt|Meta)$/.test(e.key) && !byKeys()) document.documentElement.setAttribute('data-cc-keys', ''); }, true);
+    document.addEventListener('pointerdown', off, true);
+    document.addEventListener('mousemove', function (e) {
+      if (e.screenX === x && e.screenY === y) return; x = e.screenX; y = e.screenY;   // the page moved under a pointer that is still
+      off();
+      // A list whose own items take the focus: it goes with the pointer, so the keys go on from there. Never out of a search.
+      var o = e.target.closest && e.target.closest('.cc-dd-option[tabindex]'), a = document.activeElement, l = o && a !== o && a && a.matches('.cc-dd-option') && o.closest('.cc-select-list');
+      if (l && l.contains(a)) o.focus({ preventScroll: true });
+    }, true);
+  })();
+  // An item of a list brought into view by scrolling the list alone, clear of what stays at its top (a menu's header, a search).
+  function keepInView(list, item) {
+    var l = list.getBoundingClientRect(), r = item.getBoundingClientRect(), gap = 8, top = l.top, stays = Array.prototype.filter.call(list.children, function (x) { return x !== item && x.offsetHeight && getComputedStyle(x).position === 'sticky'; })[0];
+    if (stays) top = l.top + stays.offsetHeight;
+    if (r.top < top + gap) list.scrollTop -= top + gap - r.top; else if (r.bottom > l.bottom - gap) list.scrollTop += r.bottom - l.bottom + gap;
+  }
+  var FOLD_MARK = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 5 5 5-5"/></svg>';
   var DD_MARK = '<svg class="cc-dd-mark cc-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.6 6.2h6.8a.6.6 0 0 1 .46.98l-3.4 4.08a.6.6 0 0 1-.92 0L4.14 7.18a.6.6 0 0 1 .46-.98z" fill="currentColor"/></svg>';
   // A filter's mark: three lines, each shorter, centred. Shared, as the sort mark is: the pages that filter are built
   // before the Status page's part runs.

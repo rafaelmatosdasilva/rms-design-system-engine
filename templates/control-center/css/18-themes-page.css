@@ -8,8 +8,6 @@
 .cc-th-tile > .cc-cgrid-name a { color: inherit; text-decoration: none; }
 .cc-th-tile > .cc-cgrid-name a::before { content: ""; position: absolute; inset: 0; z-index: 1; }   /* the whole tile opens the theme */
 .cc-th-more { flex: none; position: relative; z-index: 2; }
-.cc-th-more > [data-menu-open]:not(#cc-none) { width: var(--cc-control-h-s); height: var(--cc-control-h-s); border-color: transparent; background: none; color: var(--cc-muted); }
-.cc-th-more > [data-menu-open]:is(:hover, :focus-visible, [aria-expanded="true"]):not(#cc-none) { background: var(--cc-control-fill); color: var(--cc-text); }
 .cc-cgrid-item > .cc-th-stage:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { padding: 0; min-height: var(--cc-cgrid-stage-h); overflow: hidden; }
 .cc-th-pic { position: absolute; inset: 0; overflow: hidden; container-type: size; background: var(--th-main); font-family: var(--th-face); }
 .cc-th-card { --th-lh: 1.1; --w: 48cqw; --a: calc(var(--k, 0) * 10deg); --d: calc(var(--k, 0) * 10cqh - 3cqh); position: absolute; bottom: -24cqh; left: calc(50cqw - var(--w) / 2); width: var(--w); height: calc((108cqh - var(--d) - var(--w) / 2 * sin(var(--a))) / cos(var(--a))); transform-origin: 50% 100%; rotate: calc(var(--s, 0) * var(--a)); background: color-mix(in srgb, var(--c) var(--th-see), transparent); border-radius: var(--th-r-box); box-shadow: var(--th-shadow); transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -43,3 +41,42 @@
 .cc-th-n { flex: none; font-size: var(--cc-s); color: var(--cc-muted); white-space: nowrap; }
 .cc-th-changes > li > span { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-xs) var(--cc-space-s); }
 .cc-th-changes > li > span > .cc-token-swatch { margin: 0; }
+/* The table's tree, drawn as the theme menu's (20-the-theme-menu.css): the same step in, arrow and dim lines */
+.cc-th-in { position: relative; display: flex; align-items: center; min-width: 0; padding-left: calc(var(--tm-d) * var(--tm-step)); }
+.cc-th-in > span:last-child { min-width: 0; padding-left: var(--cc-space-xs); }
+.cc-th-in strong { display: inline-flex; align-items: center; min-width: 0; vertical-align: top; }   /* the line is the name's own, so it stands level with the rest of its row, and a name on two lines stays beside its colour */
+.cc-th-in strong > .cc-token-swatch { flex: none; }
+.cc-th-fold { flex: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.cc-th-fold:focus-visible { outline: 0; }
+.cc-th-fold:focus-visible > .cc-btn--icon { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }   /* the ring where its ground is, as every icon button's */
+.cc-th-fold[aria-disabled] { cursor: default; }
+.cc-th-fold[aria-disabled] > .cc-tm-tog { opacity: 0.4; pointer-events: none; }
+.cc-th-fold[aria-expanded="false"] > .cc-tm-tog > svg { transform: rotate(-90deg); }
+tr:hover > td > .cc-th-in > .cc-th-fold > .cc-tm-tog { color: var(--cc-text); }
+.cc-th-table tr.is-folded { display: none; }
+.cc-th-table tr.is-way[hidden]:not(#cc-none) { display: table-row; }   /* what a match extends, shown over it whatever is filtered */
+.cc-th-table tr.is-way .cc-token-swatch { opacity: 0.4; }
+/* From the middle of the arrow over it, the row's whole height: past the name's own box, to the row's edges */
+.cc-th-table td:has(> .cc-th-in) { position: relative; }
+.cc-th-in:has(> .cc-th-lines) { position: static; }
+/* A row's own line starts at its colour while its branch goes on past it, so it never crosses the lines that join them. The
+   last of a group closes it: its line starts where the group's branch is (--th-l), and the last of all has the whole width. */
+.cc-main .pg-par-card .cc-th-table.cc-th-table > tbody > tr.is-joined > td:first-child:not(#cc-none):not(#cc-none-2) { border-bottom-color: transparent; }
+.cc-main .cc-th-table .cc-th-in { --th-pad: calc(var(--cc-main-pad) + var(--cc-control-h-s) + var(--cc-space-xs)); --th-from: calc(var(--th-pad) + var(--th-l, var(--tm-d)) * var(--tm-step)); }
+.cc-main .cc-th-table tr.is-joined > td > .cc-th-in::before, .cc-main .cc-th-table tr.is-joined > td > .cc-th-in::after { content: ""; position: absolute; bottom: calc(-1 * var(--cc-line-width, 1px)); border-bottom: var(--cc-line); pointer-events: none; }
+.cc-main .cc-th-table tr.is-joined > td > .cc-th-in::after { left: var(--th-from); right: 0; }
+.cc-main .cc-th-table tr.is-joined > td > .cc-th-in::before { left: var(--th-left, 0px); width: calc(var(--th-from) - var(--th-left, 0px)); opacity: calc(1 - var(--th-at, 1)); }   /* back with the last of its branch, as it closes */
+.cc-th-lines { position: absolute; top: 0; bottom: 0; width: 0; }   /* its side where the name's box starts, its height the row's */
+.cc-th-line { position: absolute; top: 0; bottom: 0; left: calc((var(--tm-l) - var(--tm-d)) * var(--tm-step) + var(--cc-control-h-s) / 2); border-left: 1px solid var(--tm-line); pointer-events: none; }
+tr.is-joined > td > .cc-th-in .cc-th-line { bottom: calc(-1 * var(--cc-line-width, 1px)); }   /* over the row's own line, which starts further in: the branch has no gap */
+tr.is-joined > td > .cc-th-in .cc-th-line.is-elbow { bottom: 50%; }
+.cc-th-line.is-elbow { bottom: 50%; width: 6px; box-sizing: border-box; border-bottom: 1px solid var(--tm-line); }
+.cc-th-line.is-elbow.is-leaf { width: 30px; }
+.cc-th-line.is-start { top: calc(50% + 9px); opacity: var(--th-at, 1); }
+@media (min-width: 721px) { .cc-th-table.cc-th-table > thead > tr > th:first-child { width: 40%; } }   /* room for a name four deep on one line, and the same whatever is folded */
+@media (max-width: 720px) {
+  table.cc-th-table { --tm-step: 12px; }   /* a shorter step, so names three deep still stand beside their row's menu */
+  .cc-th-in strong { overflow-wrap: normal; word-break: normal; }   /* never broken inside a word: the table drops a column first */
+  .cc-th-line.is-elbow { width: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .cc-th-fold > .cc-tm-tog, .cc-th-fold > .cc-tm-tog > svg { transition: none; } }
