@@ -4,7 +4,6 @@
   // between backticks as code, bold ones bold, and a list (- **small** …) as a list.
   function apiSays(text) {
     var t = String(text || '').trim(); if (!t) return '';
-    var marked = function (x) { return esc(x).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*([^*\s][^*]*)\*(?=[\s.,;:)]|$)/g, '$1<em>$2</em>'); };
     var parts = t.split(/\s+[-*]\s+(?=\*\*|`)/), lead = parts[0], items = parts.slice(1), cut = lead.length;
     if (lead.length > 180) {
       var ends = /[.!?](?=\s)/g, m;
@@ -12,10 +11,11 @@
       while ((m = ends.exec(lead))) { var at = m.index + 1, before = lead.slice(0, at); if (at >= 40 && (before.match(/`/g) || []).length % 2 === 0 && (before.match(/\*\*/g) || []).length % 2 === 0 && !/\b(?:e\.g|i\.e|etc|vs)\.$/.test(before)) { cut = at; break; } }
     }
     var rest = lead.slice(cut), more = rest.trim() || items.length;
-    return '<div class="pg-par-val pg-api-says">' + marked(lead.slice(0, cut)) + (rest.trim() ? '<span hidden>' + marked(rest) + '</span>' : '') +
-      (items.length ? '<ul hidden>' + items.map(function (x) { return '<li>' + marked(x) + '</li>'; }).join('') + '</ul>' : '') +
+    return '<div class="pg-par-val pg-api-says">' + apiMarked(lead.slice(0, cut)) + (rest.trim() ? '<span hidden>' + apiMarked(rest) + '</span>' : '') +
+      (items.length ? '<ul hidden>' + items.map(function (x) { return '<li>' + apiMarked(x) + '</li>'; }).join('') + '</ul>' : '') +
       (more ? ' <button type="button" class="cc-btn cc-btn--s cc-btn--table" data-pills-more>More</button>' : '') + '</div>';
   }
+  function apiMarked(x) { return esc(x).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*([^*\s][^*]*)\*(?=[\s.,;:)]|$)/g, '$1<em>$2</em>'); }
   function apiHTML(c) {
     var api = c.api; if (!api) return '';
     var req = (api.props || []).some(function (p) { return p.required; });
@@ -57,7 +57,7 @@
       return '<tr><td>' + esc(e.name) + '</td><td>' + (args || esc('its defaults')) + '</td></tr>';
     }).join('');
     var differs = storybookDiffers(sb);
-    return '<div class="pg-doc pg-storybook"><h3>Storybook</h3>' + (sb.description ? '<p>' + esc(sb.description) + '</p>' : '') +
+    return '<div class="pg-doc pg-storybook"><h3>Storybook</h3>' + (sb.description ? '<p>' + apiMarked(sb.description) + '</p>' : '') +
       (rows ? '<div class="pg-inspect"><div class="pg-inspect-head">Its stories</div><table>' + rows + '</table></div>' : '') +
       (differs ? '<p>Where Storybook and the code or Figma disagree:</p><ul class="pg-storybook-differs">' + differs + '</ul>' : '') +
       (sb.from ? '<p class="pg-selector">Read from <code>' + esc(sb.from) + '</code></p>' : '') + '</div>';
