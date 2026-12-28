@@ -402,6 +402,8 @@
       // Accessibility's go into the page's own table, as rows that affect the system.
       if (k.area === 'Accessibility') { var sr = sysRows(k), was = A11Y_SYS.map(function (r) { return r.key; }).join('|'); A11Y_SYS = sr; if (was !== sr.map(function (r) { return r.key; }).join('|') && typeof fillA11yPage === 'function') setTimeout(fillA11yPage, 0); return; }
       var to = MOVE[k.area] && document.getElementById(MOVE[k.area]); if (!to) return;
+      // Tokens' goes inside the components' own block, so the filters over them stay at the top to the end of the page.
+      if (k.area === 'System') to = box;
       var rows = sysRows(k), box2 = to.querySelector(':scope > .cc-sys-moved[data-kind="' + k.area + '"]');
       var html2 = rows.length ? '<h3 class="cc-mx-sys-head">' + (k.area === 'System' ? 'Tokens' : 'Across the system') + '</h3><div class="cc-mx-sys">' + issueTableHTML(rows, '', '', k.area) + '</div>' : '';
       if (!box2 && html2) { box2 = document.createElement('div'); box2.className = 'cc-sys-moved'; box2.setAttribute('data-kind', k.area); to.appendChild(box2); }
@@ -412,8 +414,11 @@
     var html = '<div class="cc-todo-head"><p class="pg-par-sum cc-todo-sum">' + chipsRow + '</p></div>' +
       table;
     if (box._drawn === html) return;
+    var moved = box.querySelector(':scope > .cc-sys-moved');
     box.innerHTML = html; box._drawn = html;
+    if (moved) box.appendChild(moved);
     if (!box._mx) { box._mx = true; box.addEventListener('click', function (e) {
+      if (e.target.closest('.cc-sys-moved')) return;   // the tokens' rows answer for themselves
       var m = e.target.closest('.cc-chip--menu'); if (m) { mxMenu(m, m.getAttribute('aria-expanded') !== 'true'); return; }
       if (e.target.closest('[data-mx-clear-all]')) { MX_FILTERS = {}; showTodoArea(box); todoLink(); return; }
       var c = e.target.closest('.cc-dd-option[data-mx]'); if (c) {
