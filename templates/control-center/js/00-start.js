@@ -172,7 +172,7 @@
     if (cgridFitNow(view, k) !== false) {
       view.__cgridSize = cgridSize(view, k); view.__cgridTries = 0;
       // A part still easing to its place (a sheet that slides in) is measured on its way: fitted once more where it ends.
-      var moving = k.getAnimations && !view.__cgridEased ? k.getAnimations({ subtree: true }).filter(function (a) { var t = a.effect && a.effect.getComputedTiming(); return a.playState === 'running' && t && isFinite(t.endTime); }) : [];
+      var moving = k.getAnimations && !view.__cgridEased ? easing(k).filter(function (a) { var t = a.effect && a.effect.getComputedTiming(); return a.playState === 'running' && t && isFinite(t.endTime); }) : [];
       if (moving.length) { view.__cgridEased = true; Promise.all(moving.map(function (a) { return a.finished.catch(function () {}); })).then(function () { if (k.parentNode === view) cgridFit(view, k); view.__cgridEased = false; }); }
       // What it paints can still change with its size the same (a button whose colour comes a moment later): looked at once
       // more, and fitted again only when that moved.
@@ -183,6 +183,13 @@
     }
     else if ((view.__cgridTries = (view.__cgridTries || 0) + 1) < 30) requestAnimationFrame(function () { if (k.parentNode === view) cgridFit(view, k); });
     else if (view.__cgridNext) { view.__cgridTries = 0; view.__cgridNext(); }   // it paints nothing at all: another of its cases, or said
+  }
+  // Everything moving in a component, in its own shadow roots and those of what it holds too: a browser lists only the
+  // animations of the tree it is asked in.
+  function easing(k) {
+    var all = k.getAnimations({ subtree: true });
+    (function go(e) { if (e.shadowRoot) { all = all.concat(e.shadowRoot.getAnimations ? e.shadowRoot.getAnimations() : []); go(e.shadowRoot); } Array.prototype.forEach.call(e.children || [], go); })(k);
+    return all.filter(function (a, i) { return all.indexOf(a) === i; });
   }
   function cgridSize(v, k) { return [v.clientWidth, v.clientHeight, k.offsetWidth, k.offsetHeight].join(); }
   // What a drawing really paints: its words, fills, lines and pictures, never a box that only holds them (a part closed, a

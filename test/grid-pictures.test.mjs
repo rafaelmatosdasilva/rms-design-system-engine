@@ -92,6 +92,17 @@ test('what a page puts in a component is measured where its slot stands: its wor
   assert.deepEqual((await read(html)).findings.map(gridLine), []);
 });
 
+test('one that fades away inside its own shadow root gives its tile to the next of its cases, however long it takes', { skip, timeout: 120000 }, async () => {
+  const start = readFileSync(new URL('../templates/control-center/js/00-start.js', import.meta.url), 'utf8');
+  const fns = start.slice(start.indexOf('  function cgridFit(view, k)'), start.indexOf("  // A slider's filled part"));
+  const fades = `<div class="cc-thumb-live"><div><template shadowrootmode="open"><style>@keyframes out { to { opacity: 0 } }</style><div style="${SHELF}; animation: out 1500ms forwards"></div></template></div></div>`;
+  // The second tile only holds the look back until the first has faded.
+  const html = doc(tile('A panel closing', '', fades) + tile('Held', '', ''), { components: [] }, `var CGRID_RO = null;\n${fns}
+    var s = document.querySelector('.cc-cgrid-stage'), held = document.querySelectorAll('.cc-cgrid-stage')[1]; setTimeout(function () { held.innerHTML = '<span class="cc-thumb-none"></span>'; }, 3500);
+    s.__cgridNext = function () { s.innerHTML = '<div class="cc-thumb-live" style="${SHELF}"></div>'; s.__cgridNext = null; s.__cgridK = s.firstChild; cgridFit(s, s.firstChild); }; s.__cgridK = s.firstElementChild; cgridFit(s, s.firstElementChild);`);
+  assert.deepEqual((await read(html)).findings.map(gridLine), []);
+});
+
 test('one with nothing to see tries its other cases, then says so, whichever of them its data has', () => {
   const src = readFileSync(new URL('../templates/control-center/js/06-overview.js', import.meta.url), 'utf8');
   const at = src.indexOf('    var cases = (c.renders'), line = src.slice(at, src.indexOf('\n', at));
