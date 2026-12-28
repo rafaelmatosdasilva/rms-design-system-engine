@@ -25,6 +25,9 @@ test('in the browser: a product panel opens with no console error, with a hosted
   cpSync(fixtureProject(join(ENGINE, 'test', 'fixtures', 'tidepool-figma'), 'tp-host-src-'), dir, { recursive: true });
   const names = ['acme-live', 'acme-down', 'acme-nolink', 'acme-web'];
   for (const n of names) { mkdirSync(join(top, n), { recursive: true }); writeFileSync(join(top, n, 'package.json'), JSON.stringify({ name: n })); }
+  // The system's own release, and a product one behind it.
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'acme-system', version: '2.4.0' }));
+  writeFileSync(join(top, 'acme-live', 'package.json'), JSON.stringify({ name: 'acme-live', dependencies: { 'acme-system': '2.1.0' } }));
   // A product with no hosted link and a web page of its own (web/index.html, as a product's web build leaves it).
   mkdirSync(join(top, 'acme-web', 'web'), { recursive: true });
   // A product with neither, which keeps a cover of itself in its docs and has a plugin page: the cover is never its thumbnail.
@@ -62,6 +65,10 @@ test('in the browser: a product panel opens with no console error, with a hosted
       assert.fail(`${what} did not become ready, last read: ${String(v).slice(0, 200)}`);
     };
     await until(`document.querySelectorAll('[data-prod-row]').length`, (n) => n === 4, 'the four products listed');
+    // The newer release under the product's state, dimmed, and the version it uses alone in its own column.
+    const release = JSON.parse(await run(`(function () { var r = [...document.querySelectorAll('[data-prod-row]')].find(function (x) { return x.textContent.indexOf('Acme Live') >= 0; }), note = r.querySelector('.cc-under'), cell = note && note.parentElement; return JSON.stringify(note ? { note: note.textContent, cell: cell.textContent, block: getComputedStyle(note).display, dimmer: getComputedStyle(note).color !== getComputedStyle(r).color, version: cell.nextElementSibling.textContent } : null); })()`));
+    assert.deepEqual([release?.note, release?.cell, release?.block, release?.dimmer], ['v2.4.0 is out', 'Behindv2.4.0 is out', 'block', true], JSON.stringify(release));
+    assert.match(release.version, /2\.1\.0/); assert.doesNotMatch(release.version, /is out/);
     // The grid: a thumbnail for the two pictured hosted pages and for the product's own web page, none for the product with neither, whose own cover is never one.
     const thumbs = await run(`JSON.stringify([...document.querySelectorAll('[data-prod-card]')].map(function (x) { return [x.getAttribute('data-name'), x.querySelectorAll('img.cc-prod-shot, .cc-prod-thumb img').length > 0]; }))`);
     const byName = Object.fromEntries(JSON.parse(thumbs));

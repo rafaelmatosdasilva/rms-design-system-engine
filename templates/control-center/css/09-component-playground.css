@@ -988,7 +988,7 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-usage-card .cc-health-out { letter-spacing: normal; line-height: var(--cc-cap); }   /* its word adds no height to the number, as on Status */
 /* One square for one thing, everywhere on the page: green is used, grey is not, red is to fix. */
 .cc-usage-mark { background: currentColor; flex: none; width: var(--cc-dot); height: var(--cc-dot); border-radius: var(--cc-dot-radius); box-sizing: border-box; }
-:is(.cc-usage-mark, .cc-usage-ink, .cc-usage-card .cc-bold-bar > span):is(.is-components-same, .is-tokens-same) { color: var(--cc-positive); }
+:is(.cc-usage-mark, .cc-usage-ink, .cc-usage-card .cc-bold-bar > span):is(.is-components, .is-tokens, .is-components-same, .is-tokens-same) { color: var(--cc-positive); }
 :is(.cc-usage-mark, .cc-usage-ink, .cc-usage-card .cc-bold-bar > span):is(.is-components-not, .is-tokens-not) { color: var(--cc-status-grey); }
 :is(.cc-usage-mark, .cc-usage-ink, .cc-usage-card .cc-bold-bar > span):is(.is-hardcoded, .is-components-deprecated) { color: var(--cc-negative); }
 :is(.cc-usage-mark, .cc-usage-ink, .cc-usage-card .cc-bold-bar > span):is(.is-components-changed, .is-tokens-changed) { color: var(--cc-warning); }
@@ -1032,6 +1032,7 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-usage-bars:not(#cc-none) th.cc-usage-type { width: 8rem; }
 .cc-usage-bars:not(#cc-none) th.cc-usage-n { width: 8rem; }
 .cc-usage-bars:not(#cc-none) th.cc-usage-by-hand { width: 15rem; }
+.cc-under { display: block; margin-top: var(--cc-space-xs); font-size: var(--cc-xs); color: var(--cc-muted); }   /* a note under what it is about (a newer release, under Behind) */
 .cc-usage-hand { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-xs) var(--cc-space-s); font-variant-numeric: tabular-nums; }
 .cc-usage-list { scroll-margin-top: calc(var(--cc-space-xxl) * 4); }
 .cc-usage-bar-track { display: flex; gap: var(--cc-space-xxs); height: var(--cc-space-l); }

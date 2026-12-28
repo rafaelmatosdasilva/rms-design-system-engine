@@ -16,12 +16,12 @@ const CHROME = findChrome({ playwright: true });
 const skip = CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome available';
 
 // The demo system with other colour modes: [name, cssSelector, its page background, its CSS selector].
-function themed(modes, collection) {
+function themed(modes, collection, extra = '') {
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'demo-ds'), 'cc-theme-menu-');
   const key = (n) => n.toLowerCase().replace(/ /g, '-'), at = (p) => join(dir, p), json = (p, fn) => writeFileSync(at(p), JSON.stringify(fn(JSON.parse(readFileSync(at(p), 'utf8')))));
   json('ds-config.json', (c) => ({ ...c, figma: { ...c.figma, colorCollection: collection, modes: modes.map(([name, cssSelector]) => ({ name, snapshotKey: key(name), cssSelector })) } }));
   json('src/figma-vars.snapshot.json', (v) => { const { light } = v.color; delete v._modeOrder; delete v.figmaTokens; return { ...v, color: Object.fromEntries(modes.map(([n, , bg]) => [key(n), { ...light, 'app-background': bg }])) }; });
-  appendFileSync(at('src/theme.css'), modes.map(([, , bg, sel]) => `\n${sel} { --app-background: ${bg}; }`).join('') + '\n');
+  appendFileSync(at('src/theme.css'), modes.map(([, , bg, sel]) => `\n${sel} { --app-background: ${bg}; }`).join('') + '\n' + extra);
   const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', timeout: budget(250000), env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   return pathToFileURL(join(dir, '.design-system-engine-out', 'control-center', 'index.html')).href;
@@ -51,7 +51,8 @@ const press = `document.querySelector('.cc-rail-mode').click()`, RAIL = `!!(docu
 const stage = `(() => { const p = document.querySelector('#c-chip .pg-preview'), cs = getComputedStyle(p); return [cs.colorScheme, cs.getPropertyValue('--app-background').trim()]; })()`;
 
 test('a system\'s themes change what is drawn from it and nothing of the control center, whose own light and dark changes nothing of theirs', { skip, timeout: budget(600000) }, async () => {
-  const url = themed([['Paper', 'class:t-paper', '#ffffff', '.t-paper'], ['Sand', 'class:t-sand', '#eeeeee', '.t-sand'], ['Slate', 'class:t-slate', '#262626', '.t-slate'], ['Ink', 'class:t-ink', '#111111', '.t-ink']], 'Paper stock');
+  const url = themed([['Paper', 'class:t-paper', '#ffffff', '.t-paper'], ['Sand', 'class:t-sand', '#eeeeee', '.t-sand'], ['Slate', 'class:t-slate', '#262626', '.t-slate'], ['Ink', 'class:t-ink', '#111111', '.t-ink']], 'Paper stock',
+    'body { color: #161616; }\n.t-ink body, .t-slate body { color: #f4f4f4; }\n');   // the system's own text colour, as its page sets it
   await withPage(url, 'light', async ({ run, until, go, pick }) => {
     assert.equal(await run(SHOWN), false, 'Status draws nothing of the system');
     assert.equal(await run(RAIL), true, 'the control center\'s own light and dark is on every page');
@@ -71,6 +72,16 @@ test('a system\'s themes change what is drawn from it and nothing of the control
     assert.deepEqual([await run(SYSTEM), await run(stage)], [['Slate', 'dark'], ['dark', '#262626']]);
     await pick('Paper');
     assert.deepEqual([await run(SYSTEM), await run(stage), await run(CHROME_LOOK)], [['Paper', 'light'], ['light', '#ffffff'], dark], 'a light theme in a dark control center');
+    const inks = `[getComputedStyle(document.querySelector('.cc-layout')).color, getComputedStyle(document.querySelector('.cc-layout')).getPropertyValue('--cc-text').trim(), getComputedStyle(document.querySelector('#c-chip .pg-preview')).color]`;
+    const [own, , drawn] = await run(inks);
+    assert.equal(drawn, 'rgb(22, 22, 22)', 'what is drawn from the system keeps the system\'s text colour');
+    assert.ok(own.match(/[\d.]+/g).slice(0, 3).every((n) => Number(n) > 180 || (/^color/.test(own) && Number(n) > 0.7)), `the page's own words stay light on dark, whatever the system's theme says: ${own}`);
+    await pick('Ink'); assert.equal((await run(inks))[2], 'rgb(244, 244, 244)', 'and it follows the theme');
+    // The Tokens table is in the theme chosen, not in all of them.
+    await go('tokens?view=table'); await until(`!!document.querySelector('.cc-tk-table tr[data-token="app-background"]')`);
+    const table = `(() => { const r = document.querySelector('.cc-tk-table tr[data-token="app-background"]'); return [[...r.closest('table').querySelectorAll('thead th')].slice(1, 3).map((e) => e.textContent), [...r.cells].slice(1, 3).map((e) => e.textContent.trim())]; })()`;
+    assert.deepEqual(await run(table), [['Ink', 'Other themes'], ['#111111', 'Differs in 3']]);
+    await pick('Sand'); assert.deepEqual(await run(table), [['Sand', 'Other themes'], ['#eeeeee', 'Differs in 3']], 'and follows the choice');
   });
   await withPage(url, 'dark', async ({ run }) => assert.deepEqual([await run(SYSTEM), (await run(CHROME_LOOK))[0]], [['Slate', 'dark'], 'dark'], 'each opens as this device asks'));
 });
@@ -86,6 +97,11 @@ test('a system with a light and a dark has them in a menu of its own, apart from
     assert.deepEqual([await run(SYSTEM), await run(stage), await run(CHROME_LOOK)], [['Dark', 'dark'], ['dark', '#111111'], light]);
     await pick('Light'); await run(press);
     assert.deepEqual([await run(SYSTEM), await run(stage), (await run(CHROME_LOOK))[0]], [['Light', 'light'], ['light', '#ffffff'], 'dark']);
+    // Two modes alike: the table is in the one chosen, and says whether the other differs.
+    await go('tokens?view=table'); await until(`!!document.querySelector('.cc-tk-table tr[data-token="app-background"]')`);
+    const table = `(() => { const r = document.querySelector('.cc-tk-table tr[data-token="app-background"]'); return [[...r.closest('table').querySelectorAll('thead th')].slice(1, 3).map((e) => e.textContent), [...r.cells].slice(1, 3).map((e) => e.textContent.trim())]; })()`;
+    assert.deepEqual(await run(table), [['Light', 'Other mode'], ['#ffffff', 'Differs']]);
+    await pick('Dark'); assert.deepEqual(await run(table), [['Dark', 'Other mode'], ['#111111', 'Differs']]);
   });
 });
 

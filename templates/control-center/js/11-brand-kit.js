@@ -1980,7 +1980,9 @@
     var sec = section('typography', 'Foundations', 'Typography', null);
     if (!STYLES.length) { sec.insertAdjacentHTML('beforeend', soonPage('typography', 'Every text style of your system in one place', ['Styles read|From design and code', 'Styles matched|Each one to its tokens', 'Styles checked|Size, line and contrast'], 'Each text style your system offers, drawn in its own font, with the tokens it is made of' + (DATA.noFigma ? '.' : ' and where Figma and the code differ.'))); return; }
     var TF = TOKENS.typeFamily || {}, f0 = STYLES[0].family || {}, famVar = TF.var || f0.var || '', famName = TF.value || f0.value || (TC && TC.family ? TC.family.split(',')[0].replace(/["']/g, '').trim() : '');
-    var famOf = function (st) { var v = (st.family && st.family.var) || famVar; return (!v && TC && TC.family ? TC.family + ', ' : v ? 'var(' + v + '), ' : '') + 'system-ui, sans-serif'; };
+    // By its token, so a theme changes it, with the value it was read with behind it: a token this page does not define (named
+    // only where a component uses it) left the page's own typeface there, and its name was said as the system's.
+    var famOf = function (st) { var o = st.family || {}, v = o.var || famVar, back = o.value || TF.value || f0.value || (TC && TC.family) || ''; return (v ? 'var(' + v + (back ? ', ' + back : '') + '), ' : TC && TC.family ? TC.family + ', ' : '') + 'system-ui, sans-serif'; };
     var px = function (o) { var v = String(o && (o.at && o.at[0] || o.value) || '');   // the widest, as the sample is drawn
       if (/^clamp\(/.test(v)) v = (v.match(/[\d.]+(?:px|rem)(?=\)$)/) || [''])[0];   // one that grows with the screen: the most it reaches
       return (parseFloat(v) || 0) * (/rem$/.test(v) ? 16 : 1); };
@@ -2011,10 +2013,11 @@
     // 9 December 2026: a column per part and breakpoint, under two lines of heads, was too wide to read). A row opens
     // its style in full: drawn at each breakpoint, its values at each, and the tokens they come from.
     var SAMPLE = 'The quick brown fox jumps over the lazy dog';
-    // A system whose styles name more than one family shows each, the one most styles use first, with how many use it.
-    var fams = []; if (TC) STYLES.forEach(function (st) { if (!st.family) return; var n = st.family.value.split(',')[0].replace(/["']/g, '').trim(), f = fams.find(function (x) { return x.name === n; }); if (f) f.n++; else fams.push({ name: n, st: st, n: 1 }); });
+    // A system whose styles name more than one family shows each side by side, the one most styles use first, with how many
+    // use it. A style that names none is in the system's own family, counted there.
+    var fams = []; STYLES.forEach(function (st) { var n = String((st.family && st.family.value) || famName).split(',')[0].replace(/["']/g, '').trim(); if (!n) return; var f = fams.find(function (x) { return x.name === n; }); if (f) f.n++; else fams.push({ name: n, st: st, n: 1 }); });
     fams.sort(function (a, b) { return b.n - a.n; });
-    var fam = fams.length > 1 ? fams.map(function (f) { return '<div class="cc-ty-family"><span class="cc-ty-aa" style="' + esc('font-family:' + famOf(f.st)) + '" aria-hidden="true">Aa</span><div><p class="cc-ty-fam-name">' + esc(f.name) + '</p><p class="cc-ty-var">' + f.n + ' text style' + (f.n === 1 ? '' : 's') + '</p></div></div>'; }).join('')
+    var fam = fams.length > 1 ? '<div class="cc-ty-fams">' + fams.map(function (f) { return '<div class="cc-ty-family"><span class="cc-ty-aa" style="' + esc('font-family:' + famOf(f.st)) + '" aria-hidden="true">Aa</span><div><p class="cc-ty-fam-name">' + esc(f.name) + '</p><p class="cc-ty-var">' + f.n + ' text style' + (f.n === 1 ? '' : 's') + '</p></div></div>'; }).join('') + '</div>'
       : famName ? '<div class="cc-ty-family"><span class="cc-ty-aa" style="' + esc('font-family:' + famOf(STYLES[0])) + '" aria-hidden="true">Aa</span><div><p class="cc-ty-fam-name">' + esc(famName) + '</p>' + (famVar ? '<p class="cc-ty-var">' + esc(famVar) + '</p>' : '') + '</div></div>' : '';
     var nameOf = function (st) { return st.scale || st.size.figma; };
     var rowsAt = function (bp) {
@@ -2377,16 +2380,20 @@
       if (!TK_HAS_FIGMA || tkOwnVar(r)) return r.t.var || r.t.figma;
       return '--' + String(r.t.figma).split('/').map(function (p) { return String(p).replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }).filter(Boolean).join('-');
     };
-    // More modes than a table has room to read (the Theme choice is then a dropdown, dropControl): one column with the
-    // values of the mode the page is in, and one that says whether the others differ, instead of a column each cut to a
-    // few letters (the owner's, 27 December 2026, after a system with fifteen themes). A token's panel lists them all.
+    // The modes chosen in the page's own menu, however few (the owner's, 28 December 2026: a mode is chosen, so the table is
+    // in it), and any others there are too many of for a table: one column with the values of the mode the page is in, and
+    // one that says whether the others differ. A choice the page does not have (a breakpoint, a density) keeps a column
+    // for each. A token's panel lists them all.
     var TK_MODES_MAX = 4;
     var tkShort = function (ctx) {
-      if (ctx.length <= TK_MODES_MAX) return null;
+      if (ctx.length < 2) return null;
       var lower = function (x) { return String(x).toLowerCase(); }, has = function (l) { return ctx.filter(function (c) { return lower(c) === lower(l); })[0]; };
       var axis = AXES.filter(function (a) { return (a.values || []).filter(function (v) { return has(v.label); }).length > 1; })[0];
+      if (ctx.length <= TK_MODES_MAX && !(axis && axis.colour)) return null;
       var now = axis && SGModes.effective(axis, document.documentElement), v = axis && axis.values.filter(function (x) { return x.value === now; })[0];
-      var what = axis && !axis.colour ? lower(axis.label) : 'theme';
+      // By the team's own word for them where it is one that can be counted (themes, modes, brands).
+      var what = axis && (!axis.colour || /^(theme|mode|brand|scheme|palette|skin|appearance)s?$/i.test(axis.label)) ? lower(axis.label) : axis && axis.kind === 'themes' ? 'theme' : 'mode';
+      if (ctx.length === 2) return { now: (v && has(v.label)) || ctx[0], others: 'Other ' + what.replace(/s$/, '') };
       return { now: (v && has(v.label)) || ctx[0], others: 'Other ' + (/s$/.test(what) ? what : what + 's') };
     };
     // What a token is in one of its modes, by its place among them: its value, else the token it points at, else nothing.
@@ -2394,8 +2401,10 @@
     var tkOthers = function (r, now, attrs) {
       attrs = attrs || ''; if (r.labels.length < 2) return '<td' + attrs + '></td>';
       var at = r.labels.indexOf(now), all = r.labels.map(function (l, i) { return tkSet(r, i); }), set = all.filter(Boolean).length;
-      if (at < 0 || !all[at]) return '<td' + attrs + '>Set in ' + set + '</td>';
+      var two = all.length === 2;   // one other: no number to say
+      if (at < 0 || !all[at]) return '<td' + attrs + '>' + (two ? set ? 'Set' : 'Not set' : 'Set in ' + set) + '</td>';
       var n = all.filter(function (x) { return x !== all[at]; }).length;
+      if (two) return '<td' + attrs + '>' + (!n ? 'Same' : set < 2 ? 'Not set' : 'Differs') + '</td>';
       return '<td' + attrs + '>' + (!n ? 'Same in all ' + all.length : n === all.length - set ? 'Not set in ' + n : 'Differs in ' + n) + '</td>';
     };
     var tkTablesHTML = function (shown, total, flat) {
