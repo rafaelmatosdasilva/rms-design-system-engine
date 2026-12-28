@@ -43,6 +43,14 @@ test('a row that sticks to the top is no bar at the bottom, wherever it stands; 
   });
 });
 
+test('words handed to a web component are in the font of the slot they land in, not the one their own tag names', { skip, timeout: 120000 }, async () => {
+  const page = `<style>acme-sign{font-family:"Dse Planted Absent Face"}</style><acme-sign><template shadowrootmode="open"><style>b{font-family:Georgia}</style><b><slot></slot></b></template>Harbor</acme-sign>`;
+  await withPage(page, async (send, sessionId) => {
+    const r = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'] });
+    assert.deepEqual(r.findings.filter((f) => f.kind === 'fallbackfont'), []);
+  });
+});
+
 test('the planted page names each fault where it is', { skip, timeout: 120000 }, async () => {
   await withPage(PLANTED, async (send, sessionId) => {
     const r = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'], errors: ['TypeError: x is undefined'] });

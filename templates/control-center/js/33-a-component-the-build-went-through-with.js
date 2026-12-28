@@ -804,11 +804,23 @@ var pgSelN = 0;
       // Seen only once its story is drawn and sized: Storybook's own loading screen never shows in the stage, and the
       // stage takes its height once, never the loading screen's and then the story's.
       storyReady = true;
-      P.channel.on('storyRendered', function () { storySize(); if (inspecting) requestAnimationFrame(drawAnatomy); });
+      P.channel.on('storyRendered', function () { storySize(); storyAgain(); if (inspecting) requestAnimationFrame(drawAnatomy); });
       try { new storyIfr.contentWindow.ResizeObserver(function () { storySize(); }).observe(d.body); } catch (e) { /* sized on each render */ }
       storySent = null; storySync(); storySize();
-      var shown = function (n) { storySize(); if (n) { requestAnimationFrame(function () { shown(n - 1); }); return; } storyIfr.classList.add('is-drawn'); };
+      var shown = function (n) { storySize(); if (n) { requestAnimationFrame(function () { shown(n - 1); }); return; } storyIfr.classList.add('is-drawn'); storyAgain(); };
       setTimeout(function () { shown(2); }, 60);
+    }
+    // Read again once what opens or closes in it has: a story set another way does not always say it was drawn.
+    function storyAgain() { [400, 1500].forEach(function (ms) { setTimeout(function () { storySize(); sayBare(); }, ms); }); }
+    // How tall a screen the parts laid over it need: none when the story has no such part showing.
+    function overScreen(d) {
+      var r = d.querySelector('#storybook-root') || d.querySelector('#root'), need = 0;
+      if (r) deepAll(r).forEach(function (n) {
+        if (d.defaultView.getComputedStyle(n).position !== 'fixed' || (n.checkVisibility && !n.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }))) return;
+        var b = n.getBoundingClientRect(); if (b.width <= 2 || b.height <= 2) return;
+        need = Math.max(need, 480, n.scrollHeight);
+      });
+      return need;
     }
     // Sized to its page, never by a pixel back and forth, and never growing for ever: a component as tall as its window
     // (100vh) grows its page with its frame, so it stops at six steps up in a row.
@@ -824,6 +836,9 @@ var pgSelN = 0;
       if (!storyReady || !d || !d.body) return;   // the loading screen is never measured
       // Its body's own height: the page's scroll height is never less than the frame, so it could grow but never shrink.
       var h = Math.ceil(d.body.getBoundingClientRect().height);
+      // One laid over the screen (a modal, a drawer) adds nothing to its page's height and takes the frame's for its own:
+      // it is given a screen to lie over, as tall as what it holds.
+      var over = overScreen(d); if (over) h = Math.max(h, over);
       // A frame on a page not shown (another component's, or an area not open) has nothing laid out: sized once it shows.
       if (!h || !storyIfr.offsetParent || Math.abs(h - storyH) <= 1) return;
       storyGrew = h > storyH ? storyGrew + 1 : 0;
@@ -871,7 +886,7 @@ var pgSelN = 0;
       var args = storyArgs(P.currentRender.story), key = JSON.stringify(args);
       if (key === storySent) { storySize(); return; }
       storySent = key;
-      P.channel.emit('updateStoryArgs', { storyId: P.currentRender.id, updatedArgs: args });
+      P.channel.emit('updateStoryArgs', { storyId: P.currentRender.id, updatedArgs: args }); storyAgain();
     }
     // A component taller than the stage: the room above and below it shrinks first (to the stage's least), then the stage
     // grows to it, so it always shows whole and centred, never cut at the bottom with the room left at the top.
@@ -1292,6 +1307,8 @@ var pgSelN = 0;
     // Its parts, paddings and gaps, measured on root (a copy of the live component, as the Playground sets it): each part
     // outlined and numbered in reading order (a slot in the accent), each padding and gap outlined and numbered after
     // them, and how it lines up its items. box(el) gives a rect in the drawing's own coordinates, mark and num draw.
+    // A part with no class: another tag of the system's by its own name, else by what it holds.
+    function plainName(n) { return n.localName.indexOf('-') > 0 ? n.localName : drawnKids(n).length ? 'group' : shownWords(n).trim() ? 'text' : n.localName; }
     function annotate(root, box, mark, num) {
       function px(v) { return parseFloat(v) || 0; }
       var spacing = [];
@@ -1308,7 +1325,7 @@ var pgSelN = 0;
         if (pt || pr || pb || pl) padRows(el, cs).forEach(function (r) { if (r[1] === '0') return; var side = /left/.test(r[0]) ? 'left' : /right/.test(r[0]) ? 'right' : /bottom$/.test(r[0]) && !/top/.test(r[0]) ? 'bottom' : 'top'; spacing.push({ what: label + ' ' + r[0].replace(/-/g, ' '), value: r[1], at: band[side], key: label + ' padding ' + side }); });
         var flex = /flex|grid/.test(cs.display), row = /^row/.test(cs.flexDirection) && !/grid/.test(cs.display);
         if (!flex || !px(row ? cs.columnGap : cs.rowGap)) return;
-        var kids = Array.prototype.filter.call(el.children, function (n) { var ncs = getComputedStyle(n); var r = n.getBoundingClientRect(); return ncs.position !== 'absolute' && ncs.position !== 'fixed' && r.width > 0 && r.height > 0; })
+        var kids = drawnParts(el).filter(function (n) { var ncs = getComputedStyle(n); var r = n.getBoundingClientRect(); return ncs.position !== 'absolute' && ncs.position !== 'fixed' && r.width > 0 && r.height > 0; })
           .map(box).sort(function (q, z) { return row ? q.x - z.x : q.y - z.y; });
         var first = null;
         for (var i = 1; i < kids.length; i++) {
@@ -1322,15 +1339,15 @@ var pgSelN = 0;
       // Its parts: the contract's named parts, else the elements directly inside it. Seen only: a part drawn hidden (a
       // native input under its drawn box, at no opacity) is not one a person sees.
       function seen(n) { var r = n.getBoundingClientRect(), ncs = getComputedStyle(n); return r.width > 1 && r.height > 1 && ncs.visibility !== 'hidden' && ncs.opacity !== '0'; }
-      function nameOf(n) { var cls = (n.getAttribute('class') || '').split(/\s+/).filter(Boolean)[0]; return n.tagName.toLowerCase() === 'svg' ? 'icon' : cls || (n.children.length ? 'group' : n.textContent.trim() ? 'text' : n.tagName.toLowerCase()); }
+      function nameOf(n) { var cls = (n.getAttribute('class') || '').split(/\s+/).filter(Boolean)[0]; return n.tagName.toLowerCase() === 'svg' ? 'icon' : cls || plainName(n); }
       // A layer Figma named on its own (Frame 106) says nothing: its class names it instead.
       var named = (c.anatomy || []).map(function (p) { var hit = partsOf(root, p.selector).filter(function (n) { return n !== root && seen(n); })[0]; return hit ? { el: hit, name: /^(frame|group|rectangle|ellipse|vector|instance)\s*\d+$/i.test(p.name) ? nameOf(hit) : p.name, slot: p.slot || (!!c.slots && /slot/i.test(nameOf(hit))) } : null; }).filter(Boolean);
-      var parts = named.concat(Array.prototype.filter.call(root.children, function (n) { return seen(n) && !named.some(function (p) { return p.el === n || p.el.contains(n) || n.contains(p.el); }); }).map(function (n) { return { el: n, name: nameOf(n), slot: !!c.slots && /slot/i.test(nameOf(n)) }; }));
+      var parts = named.concat(drawnParts(root).filter(function (n) { return seen(n) && !named.some(function (p) { return drawnHolds(p.el, n) || drawnHolds(n, p.el); }); }).map(function (n) { return { el: n, name: nameOf(n), slot: !!c.slots && /slot/i.test(nameOf(n)) }; }));
       // Numbered in reading order: top to bottom, then start to end.
       parts.sort(function (q, z) { var ra = q.el.getBoundingClientRect(), rz = z.el.getBoundingClientRect(); var sameLine = ra.top < rz.bottom && rz.top < ra.bottom; return sameLine ? ra.left - rz.left : ra.top - rz.top; });
       parts = parts.filter(function (p, i) { return parts.findIndex(function (q) { return q.el === p.el; }) === i; }).slice(0, 12);
       spaces(root, c.name);
-      parts.forEach(function (p) { if (p.el.children.length) spaces(p.el, p.name); });
+      parts.forEach(function (p) { if (drawnKids(p.el).length) spaces(p.el, p.name); });
       parts.forEach(function (p, i) { var b = box(p.el); p.key = 'part ' + (i + 1) + ' ' + p.name; mark('pg-anat-part' + (p.slot ? ' is-slot' : ''), [b.x, b.y, b.w, b.h], { key: p.key, name: p.name, el: p.el }); num(i + 1, b.x, b.y); });
       spacing.forEach(function (sp, i) { num(parts.length + i + 1, sp.at[0] + sp.at[2] / 2, sp.at[1] + sp.at[3] / 2); });
       var cs = getComputedStyle(root), lines = '';
@@ -1377,7 +1394,7 @@ var pgSelN = 0;
     }
     function drawAnatomyNow() {
       if (!anatBox || !cur || !preview.firstElementChild || anatBox.offsetParent === null) return;
-      anatBox.innerHTML = ''; anatCopy = null;
+      anatBox.innerHTML = ''; anatCopy = null; anatLive = null;
       var live = STORY ? storyRoot() : null, stage, wrap = null, marks, root, k = 1, box;
       if (STORY && !live && !FAR) return;   // drawn once its story has drawn (storyRendered)
       if (live) {
@@ -1396,7 +1413,7 @@ var pgSelN = 0;
         stage.style.width = ir.width + 'px'; stage.style.height = ir.height + 'px';
         marks = document.createElement('div'); marks.className = 'pg-anat-marks'; marks.setAttribute('aria-hidden', 'true');
         stage.appendChild(marks); anatBox.appendChild(stage);
-        root = live; if (c.only) { try { root = live.querySelector(c.only) || live; } catch (err) { /* not a selector: the whole */ } }
+        anatLive = live; root = layerRoot(live);
         // The frame's own coordinates are the marks': it is laid exactly over them, and its page never scrolls.
         box = function (el) { var r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
       } else {
@@ -1409,7 +1426,7 @@ var pgSelN = 0;
       // A component shown in an overlay (a modal over the window) is drawn as itself: its own element, without the layer.
       var src = preview.firstElementChild;
       if ((c.motion && c.motion.overlay) || getComputedStyle(src).position === 'fixed') { var own = c.cls && src.querySelector(clsSel(clsName(c))); if (own) src = own; }
-      var copy = src.cloneNode(true); anatCopy = copy;
+      var copy = deepCopy(src); anatCopy = copy;   // its shadow roots too: without them a component drawing in one is only its slots' bare words
       // At the Width chosen (Phone, Tablet, Desktop): laid out as that width's frame lays it out, whole; at Fit, at the
       // width the Playground last drew it (it is hidden while inspecting), so the copy lays out the same.
       var wv = widthNow();
@@ -1419,12 +1436,12 @@ var pgSelN = 0;
       // Hidden while inspecting, the Playground's own last width is the one (drawnWidth, read at 100%); measured again
       // only as the Playground lays it out, at 100% and alone in the stage, never squeezed beside Inspect's copy nor
       // divided by the zoom (a modal went from 311px to 199px at 150%, the owner's, 8 December 2026).
-      var pw = preview.hidden ? 0 : src.getBoundingClientRect().width / unzoom;
+      var pw = preview.hidden ? 0 : drawnBox(src).width / unzoom;
       if (!pw && src === preview.firstElementChild) pw = drawnWidth;
       if (!wv && !pw && preview.hidden) {
         var fr = frame.hidden, ah = anatBox.hidden, pz = preview.style.getPropertyValue('--pg-zoom');
         frame.hidden = true; anatBox.hidden = true; preview.hidden = false; preview.style.setProperty('--pg-zoom', '1');
-        pw = src.getBoundingClientRect().width;
+        pw = drawnBox(src).width;
         preview.hidden = true; frame.hidden = fr; anatBox.hidden = ah; if (pz) preview.style.setProperty('--pg-zoom', pz); else preview.style.removeProperty('--pg-zoom');
       }
       if (!wv && pw) { copy.style.width = pw + 'px'; copy.style.maxWidth = 'none'; copy.style.boxSizing = 'border-box'; }   // exactly as wide as drawn: a max-width of its container's (a modal's) never narrows it here
@@ -1444,10 +1461,11 @@ var pgSelN = 0;
       marks = document.createElement('div'); marks.className = 'pg-anat-marks'; marks.setAttribute('aria-hidden', 'true');
       stage.appendChild(wrap); stage.appendChild(marks); anatBox.appendChild(stage);
       Array.prototype.forEach.call(copy.querySelectorAll('.pg-slot-over'), placeSlot);   // laid over its content as the copy lays it out
-      root = copy; if (c.only) { try { root = copy.querySelector(c.only) || copy; } catch (err) { /* not a selector: the whole */ } }
+      root = layerRoot(copy);
+      if (!wv && pw && getComputedStyle(copy).display === 'contents') wrap.style.width = pw + 'px';   // no box of its own to size: the room it is laid out in is
       if (/^(fixed|absolute)$/.test(getComputedStyle(root).position)) { anatBox.textContent = 'This component sits over the page, so it is inspected in the browser rather than here.'; return; }
       if (wv) { wrap.classList.add('pg-frame-stage'); wrap.style.width = wv[2] + 'px'; wrap.style.boxSizing = 'border-box'; }
-      var whole = (wv ? wrap : copy).getBoundingClientRect();
+      var whole = wv ? wrap.getBoundingClientRect() : drawnBox(copy);
       // At the size the Playground draws it, always: one wider than the area scrolls sideways, as the Playground does.
       stage.style.width = whole.width * k + 'px'; stage.style.height = whole.height * k + 'px';
       // Measured from where the copy sits now (the stage moves once it is sized), before it is scaled.
@@ -1460,7 +1478,7 @@ var pgSelN = 0;
       // sits in a group (an icon in a button in a footer) can be reached, one level per click.
       var hitOf = function (key) { return marks.querySelector('[data-hit="' + (window.CSS && CSS.escape ? CSS.escape(key) : key) + '"]'); };
       var seenEl = function (n) { var nr = n.getBoundingClientRect(), ncs = getComputedStyle(n); return nr.width > 1 && nr.height > 1 && ncs.visibility !== 'hidden' && ncs.opacity !== '0'; };
-      var nameEl = function (n) { var cl = (n.getAttribute('class') || '').split(/\s+/).filter(Boolean)[0]; return n.tagName.toLowerCase() === 'svg' ? 'icon' : cl || (n.children.length ? 'group' : n.textContent.trim() ? 'text' : n.tagName.toLowerCase()); };
+      var nameEl = function (n) { var cl = (n.getAttribute('class') || '').split(/\s+/).filter(Boolean)[0]; return n.tagName.toLowerCase() === 'svg' ? 'icon' : cl || plainName(n); };
       var chain = anatPath; anatPath = [];
       for (var ci = 0; ci < chain.length; ci++) {
         var ph = hitOf(chain[ci]), pel = ph && ph._info && ph._info.el;
@@ -1468,7 +1486,7 @@ var pgSelN = 0;
         anatPath.push(chain[ci]);
         if (!pel || pel.tagName.toLowerCase() === 'svg') continue;
         var last = ci === chain.length - 1;
-        Array.prototype.filter.call(pel.children, seenEl).forEach(function (n, j) {
+        drawnParts(pel).filter(seenEl).forEach(function (n, j) {
           var bb = box(n), nm = nameEl(n);
           m.mark('pg-anat-part is-nested' + (last ? ' is-inside' : ''), [bb.x, bb.y, bb.w, bb.h], { key: chain[ci] + ' > ' + (j + 1) + ' ' + nm, name: nm, el: n });
         });
@@ -1481,7 +1499,7 @@ var pgSelN = 0;
       marks.classList.toggle('has-pick', !!hit); anatDim();
       // At the foot, only how to pick (the owner's, 8 December 2026): what is picked, its path and its values are in the
       // column beside, once (Layers, Tokens, Code follow what is picked).
-      var pathNames = info ? (info.el && anatCopy && anatCopy.contains(info.el) ? layerTrail(info.el).map(function (t) { return t.name; }).join(' › ') : info.name || info.what) : '';
+      var pathNames = info ? (info.el && anatOn() && drawnHolds(anatOn(), info.el) ? layerTrail(info.el).map(function (t) { return t.name; }).join(' › ') : info.name || info.what) : '';
       pickSay(info, pathNames);
     }
     // The dimming over the whole stage, the part picked cut out of it; kept in place as the anatomy scrolls.
@@ -1815,45 +1833,55 @@ var pgSelN = 0;
     // The parts as a tree, read from the component as drawn: the anatomy's names (Figma's), else its first class. A part
     // that is another component of the system (a Button in a modal) is marked as one and opens one level: it is edited on
     // its own page. Properties never change with what is picked; Layers, Tokens and Code follow it.
-    var anatCopy = null, layersBox = sec.querySelector('.pg-layers'), pickBox = sec.querySelector('.pg-pick'), layerOpen = {}, wholeTokens = '', lastShown = null, pickedLayer = null, ghost = null;
+    var anatCopy = null, anatLive = null, layersBox = sec.querySelector('.pg-layers'), pickBox = sec.querySelector('.pg-pick'), layerOpen = {}, wholeTokens = '', lastShown = null, pickedLayer = null, ghost = null;
+    // What Inspect draws its marks over: its own copy, or the story where it is drawn.
+    function anatOn() { return anatCopy || (anatLive && anatLive.isConnected ? anatLive : null); }
     function layerSrc() {
       var src = preview.firstElementChild; if (!src) return null;
       if ((c.motion && c.motion.overlay) || getComputedStyle(src).position === 'fixed') { var own = c.cls && src.querySelector(clsSel(clsName(c))); if (own) src = own; }
       return src;
     }
-    function layerRoot(base) { if (!base) return null; if (c.only) { try { return base.querySelector(c.only) || base; } catch (err) { /* not a selector */ } } return base; }
-    function pathIn(base, el) { var p = []; while (el && el !== base) { var up = el.parentElement; if (!up) return null; p.unshift(Array.prototype.indexOf.call(up.children, el)); el = up; } return el === base ? p.join('.') : null; }
-    function elAt(base, path) { var el = base; if (path) path.split('.').forEach(function (i) { el = el && el.children[+i]; }); return el || null; }
+    // A tag that only holds a shadow root, with no look of its own, is not the component as drawn: the one element it draws is.
+    function layerRoot(base) {
+      if (!base) return null; if (c.only) { try { return base.querySelector(c.only) || base; } catch (err) { /* not a selector */ } }
+      var cs = base.shadowRoot && getComputedStyle(base), one = cs && drawnParts(base);
+      return one && one.length === 1 && cs.backgroundColor === 'rgba(0, 0, 0, 0)' && cs.borderTopWidth === '0px' && cs.paddingTop === '0px' && cs.paddingLeft === '0px' ? one[0] : base;
+    }
+    function pathIn(base, el) { var p = []; while (el && el !== base) { var up = drawnUp(el); if (!up) return null; p.unshift(drawnKids(up).indexOf(el)); el = up; } return el === base ? p.join('.') : null; }
+    function elAt(base, path) { var el = base; if (path) path.split('.').forEach(function (i) { el = el && drawnKids(el)[+i]; }); return el || null; }
     // The way down to a part, as Layers names it: each part around it from the component itself.
-    function layerTrail(el) { var root = layerRoot(anatCopy), out = []; for (var n = el; n && anatCopy && anatCopy.contains(n); n = n.parentElement) { out.unshift({ name: layerName(n, root), path: pathIn(anatCopy, n) }); if (n === root) break; } return out; }
+    function layerTrail(el) { var on = anatOn(), root = layerRoot(on), out = []; for (var n = el; n && on && drawnHolds(on, n); n = drawnUp(n)) { out.unshift({ name: layerName(n, root), path: pathIn(on, n) }); if (n === root) break; } return out; }
     function seenLayer(n) { var b = n.getBoundingClientRect(), ncs = getComputedStyle(n); return b.width > 1 && b.height > 1 && ncs.visibility !== 'hidden' && ncs.opacity !== '0' && ncs.display !== 'none'; }
     function instOf(n) {
       var own = clsName(c);
-      return (COMPONENTS || []).find(function (o) { return o !== c && o.name !== c.name && o.cls && !/^#/.test(o.cls) && clsName(o) !== own && (function () { try { return n.matches(clsSel(clsName(o))); } catch (err) { return false; } })(); }) || null;
+      return (COMPONENTS || []).find(function (o) { return o !== c && o.name !== c.name && (n.localName.indexOf('-') > 0 && o.api && o.api.tag === n.localName || o.cls && !/^#/.test(o.cls) && clsName(o) !== own && (function () { try { return n.matches(clsSel(clsName(o))); } catch (err) { return false; } })()); }) || null;
     }
+    // The component it is drawn as: none for the element inside another's tag that draws that tag, already said by it.
+    function instAt(n, root) { var o = n === root ? null : instOf(n), up = o && drawnUp(n); return up && up.shadowRoot && instOf(up) === o ? null : o; }
     function layerName(n, root) {
+      if (n === root && n.getRootNode().host) return c.name;   // the one its tag draws: the component itself
       // Another component by what it says (Confirm), so two Buttons are told apart; its own name is beside it.
-      var said = instOf(n) && (n.textContent.trim().replace(/\s+/g, ' ') || n.getAttribute('aria-label') || n.getAttribute('title') || '');   // an icon-only one by its accessible name (Close)
+      var said = instAt(n, root) && (shownWords(n).trim().replace(/\s+/g, ' ') || n.getAttribute('aria-label') || n.getAttribute('title') || '');   // an icon-only one by its accessible name (Close)
       if (said && said.length <= 24) return said;
       var named = (c.anatomy || []).find(function (p) { return partsOf(root, p.selector).indexOf(n) >= 0; });
       if (named && !/^(frame|group|rectangle|ellipse|vector|instance)\s*\d+$/i.test(named.name)) return named.name;
       if (n.tagName.toLowerCase() === 'svg') return 'icon';
       if (n.classList.contains('pg-slot-area')) return n.getAttribute('data-slot-name') || 'slot';
       var known = systemClasses(), cl = Array.prototype.find.call(n.classList, function (k) { return known[k]; }) || n.classList[0];
-      return cl || (n.children.length ? 'group' : n.textContent.trim() ? 'text' : n.tagName.toLowerCase());
+      return cl || (n === root ? c.name : plainName(n));
     }
     var LAYER_MARK = { box: '<rect x="3" y="3" width="10" height="10" rx="1.5"/>', text: '<path d="M3.5 4h9M8 4v8.5"/>', icon: '<circle cx="8" cy="8" r="4.5"/>', slot: '<rect x="3" y="3" width="10" height="10" rx="1.5" stroke-dasharray="2 1.75"/>', inst: NAV_MARK.component };   // the menu's component mark
     function drawLayers() {
       if (!layersBox) return;
-      // While inspecting, the anatomy's copy (the Playground itself is hidden then): the same tree, the same paths.
-      var base = inspecting && anatCopy ? anatCopy : layerSrc(), root = layerRoot(base);
+      // While inspecting, what the anatomy is drawn over (the Playground itself is hidden then): the same tree, the same paths.
+      var base = inspecting && anatOn() || layerSrc(), root = layerRoot(base);
       if (!root) { layersBox.innerHTML = ''; return; }
       var rows = [], max = 160;
       (function walk(n, depth, inInst) {
         if (rows.length >= max) return;
-        var path = pathIn(base, n), inst = n !== root ? instOf(n) : null, kids = Array.prototype.filter.call(n.children, seenLayer);
+        var path = pathIn(base, n), inst = instAt(n, root), kids = drawnParts(n).filter(seenLayer);
         var open = !inst || layerOpen[path] || (pickedLayer && pickedLayer.indexOf(path + '.') === 0);
-        var mark = inst ? 'inst' : isSlot(n) ? 'slot' : n.tagName.toLowerCase() === 'svg' ? 'icon' : (!kids.length && n.textContent.trim()) ? 'text' : 'box';
+        var mark = inst ? 'inst' : isSlot(n) ? 'slot' : n.tagName.toLowerCase() === 'svg' ? 'icon' : (!kids.length && shownWords(n).trim()) ? 'text' : 'box';
         rows.push('<div class="pg-layer' + (inst ? ' pg-layer--inst' : '') + '" role="treeitem" tabindex="-1" data-layer="' + esc(path) + '" aria-level="' + (depth + 1) + '" aria-selected="' + (pickedLayer === path ? 'true' : 'false') + '"' + (inst && kids.length ? ' aria-expanded="' + (open ? 'true' : 'false') + '"' : '') + ' style="padding-left: calc(var(--cc-space-s) + ' + depth + ' * var(--cc-space-m))">' +
           '<span class="pg-layer-caret"' + (inst && kids.length ? ' data-layer-open="' + esc(path) + '"' : '') + ' aria-hidden="true">' + (inst && kids.length ? (open ? '▾' : '▸') : '') + '</span>' +
           '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + LAYER_MARK[mark] + '</svg>' +
@@ -1866,24 +1894,24 @@ var pgSelN = 0;
     // A layer under the pointer outlined where it is drawn: the anatomy while inspecting, else the Playground.
     function layerGhost(path) {
       var col = anatBox && anatBox.parentNode; if (!col) return;
-      var base = inspecting ? anatCopy : layerSrc(), el = path != null && base ? elAt(base, path) : null;
+      var base = inspecting ? anatOn() : layerSrc(), el = path != null && base ? elAt(base, path) : null;
       if (!el || (!inspecting && preview.hidden)) { if (ghost) ghost.hidden = true; return; }
       if (!ghost) { ghost = document.createElement('div'); ghost.className = 'pg-layer-ghost'; ghost.setAttribute('aria-hidden', 'true'); col.appendChild(ghost); }
-      var r = el.getBoundingClientRect(), c0 = col.getBoundingClientRect();
-      ghost.style.left = r.left - c0.left + 'px'; ghost.style.top = r.top - c0.top + 'px'; ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px'; ghost.hidden = false;
+      var r = el.getBoundingClientRect(), c0 = col.getBoundingClientRect(), f0 = el.ownerDocument === document ? { left: 0, top: 0 } : storyIfr.getBoundingClientRect();   // a story's own page starts where its frame does
+      ghost.style.left = r.left + f0.left - c0.left + 'px'; ghost.style.top = r.top + f0.top - c0.top + 'px'; ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px'; ghost.hidden = false;
     }
     // Picked from Layers: Inspect turned on, then the part found in the anatomy, one level at a time down to it.
     function pickLayer(path) {
       if (!inspecting && inspectBtn) inspectBtn.click();
-      if (inspecting && anatCopy && elAt(anatCopy, path) === layerRoot(anatCopy)) { anatPath = []; drawAnatomy(); return; }   // the top layer: the whole component
+      if (inspecting && anatOn() && elAt(anatOn(), path) === layerRoot(anatOn())) { anatPath = []; drawAnatomy(); return; }   // the top layer: the whole component
       anatPath = []; drawAnatomy();
-      for (var d = 0; d < 12 && anatCopy; d++) {
-        var target = elAt(anatCopy, path); if (!target) break;
+      for (var d = 0; d < 12 && anatOn(); d++) {
+        var target = elAt(anatOn(), path); if (!target) break;
         var hits = Array.prototype.filter.call(anatBox.querySelectorAll('.pg-anat-marks [data-hit]'), function (h) { return h._info && h._info.el; });
         var exact = hits.find(function (h) { return h._info.el === target; });
         if (exact) { if (anatPath[anatPath.length - 1] !== exact.getAttribute('data-hit')) anatPath.push(exact.getAttribute('data-hit')); break; }
-        var round = hits.filter(function (h) { return h._info.el !== target && h._info.el.contains(target) && anatPath.indexOf(h.getAttribute('data-hit')) < 0 && (!anatPath.length || h.getAttribute('data-hit').indexOf(anatPath[anatPath.length - 1] + ' > ') === 0 || !/ > /.test(h.getAttribute('data-hit'))); });
-        round.sort(function (q, z) { return q._info.el.contains(z._info.el) ? 1 : -1; });   // the deepest first
+        var round = hits.filter(function (h) { return h._info.el !== target && drawnHolds(h._info.el, target) && anatPath.indexOf(h.getAttribute('data-hit')) < 0 && (!anatPath.length || h.getAttribute('data-hit').indexOf(anatPath[anatPath.length - 1] + ' > ') === 0 || !/ > /.test(h.getAttribute('data-hit'))); });
+        round.sort(function (q, z) { return drawnHolds(q._info.el, z._info.el) ? 1 : -1; });   // the deepest first
         if (!round.length) break;
         anatPath.push(round[0].getAttribute('data-hit')); drawAnatomy();
       }
@@ -1907,6 +1935,8 @@ var pgSelN = 0;
       layersBox.addEventListener('mouseleave', function () { layerGhost(null); });
     }
     // The rules of the system's own CSS that draw a part, for Code when a part is picked; its HTML when none is read.
+    // Those of the shadow root it is drawn in, where that is what styles it.
+    function sheetsOf(el) { var r = el.getRootNode(), at = r && r.styleSheets ? r : document; return Array.prototype.slice.call(at.styleSheets).concat(Array.prototype.slice.call(at.adoptedStyleSheets || [])); }
     function cssFor(el) {
       var out = [];
       (function scan(list) {
@@ -1919,12 +1949,12 @@ var pgSelN = 0;
           var txt = rule.cssText, body = txt.slice(txt.indexOf('{') + 1, txt.lastIndexOf('}')).trim().split(/;\s*(?![^(]*\))/).filter(function (x) { return x.trim(); }).map(function (x) { return '  ' + x.trim() + ';'; }).join('\n');   // as written, its shorthands kept
           if (body) out.push(sel + ' {\n' + body + '\n}');
         });
-      })([].concat.apply([], Array.prototype.map.call(document.styleSheets, function (sh) { try { return Array.prototype.slice.call(sh.cssRules); } catch (err) { return []; } })));
+      })([].concat.apply([], sheetsOf(el).map(function (sh) { try { return Array.prototype.slice.call(sh.cssRules); } catch (err) { return []; } })));
       return out.join('\n\n');
     }
     function pickSay(info, pathNames) {
-      var el = info && info.el && anatCopy && anatCopy.contains(info.el) ? info.el : null;
-      pickedLayer = el ? pathIn(anatCopy, el) : null;
+      var el = info && info.el && anatOn() && drawnHolds(anatOn(), info.el) ? info.el : null;
+      pickedLayer = el ? pathIn(anatOn(), el) : null;
       if (pickBox) {
         // Nothing picked: nothing said, but for a Storybook at another address, which Inspect cannot read: what it reads
         // instead, said once in the column (the hint line at the foot is gone, the owner's of 8 December 2026).
@@ -1934,8 +1964,8 @@ var pgSelN = 0;
           // whole (Escape, a click on the empty stage or the top layer do the same); the part's name; when it is another
           // component, that component's mark and its name, linked to its page.
           var own = null, host = el;
-          while (host && host !== anatCopy) { own = instOf(host); if (own) break; host = host.parentElement; }
-          var name = el ? layerName(el, anatCopy) : (info.what || info.name);
+          while (host && host !== anatOn()) { own = instOf(host); if (own) break; host = drawnUp(host); }
+          var name = el ? layerName(el, layerRoot(anatOn())) : (info.what || info.name);
           var steps = el ? layerTrail(el).slice(1, -1) : [];   // between the component and the part: its parts, said quietly
           pickBox.innerHTML = '<span class="pg-pick-trail"><button type="button" class="cc-btn-link" data-pick-clear title="Back to the whole component">' + esc(c.name) + '</button>' +
             steps.map(function (t) { return '<span aria-hidden="true">›</span><span>' + esc(t.name) + '</span>'; }).join('') + '</span><b class="pg-pick-name">' + esc(name) + '</b>' +
@@ -2685,21 +2715,23 @@ var pgSelN = 0;
     // an empty stage is not taken for a drawing that failed. Read once it is laid out.
     var bareEl = null, bareAgain = 0;
     function drawsNothing(root) {
-      return ![root].concat(Array.prototype.slice.call(root.querySelectorAll('*'))).some(function (n) {
+      return ![root].concat(deepAll(root)).some(function (n) {
         if (n.tagName === 'STYLE' || n.checkVisibility && !n.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
         var r = n.getBoundingClientRect(); if (r.width <= 2 || r.height <= 2) return false;
-        for (var up = n.parentElement; up && root.contains(up); up = up.parentElement) { var b = up.getBoundingClientRect(); if ((b.width <= 2 || b.height <= 2) && /hidden|clip/.test(getComputedStyle(up).overflow)) return false; }
+        for (var up = drawnUp(n); up && drawnHolds(root, up); up = drawnUp(up)) { var b = up.getBoundingClientRect(); if ((b.width <= 2 || b.height <= 2) && /hidden|clip/.test(getComputedStyle(up).overflow)) return false; }
         return true;
       });
     }
     function sayBare(again) {
       if (drawingVariants || probing || checking || !cur || !controlsEl || !preview.getClientRects().length) return;
-      var on = cur.isConnected && !cur.shadowRoot && drawsNothing(cur);
+      var shown = STORY && !FAR ? storyRoot() : cur;   // a story is seen in its own frame, never in the copy under it
+      if (!shown) return;
+      var on = shown.isConnected && drawsNothing(shown);
       // Read while the page was still coming in, everything is unseen for a moment: asked again before it stands.
       if (again !== true) bareAgain = 0;
       if (on && bareAgain++ < 4) setTimeout(function () { sayBare(true); }, 250);
       if (!on && !bareEl) return;
-      if (!bareEl) { bareEl = document.createElement('p'); bareEl.className = 'pg-ctl-none pg-bare'; bareEl.setAttribute('role', 'status'); controlsEl.parentNode.insertBefore(bareEl, controlsEl.nextSibling); }
+      if (!bareEl) { bareEl = document.createElement('p'); bareEl.className = 'pg-ctl-none pg-bare'; bareEl.setAttribute('role', 'status'); preview.parentNode.appendChild(bareEl); }   // on the empty stage itself, where the eye is
       bareEl.textContent = on ? 'Nothing shows as it is set now. ' + c.name + ' is closed, or empty, until something opens or fills it.' : '';
       bareEl.hidden = !on;
     }
@@ -3110,6 +3142,23 @@ var pgSelN = 0;
         refresh();
         var tag = !!(c.api && c.api.tag);
         return { el: cur, tag: tag, syntax: tag ? (c.api.framework === 'lit' ? 'lit' : c.api.syntax) : 'html', code: tag ? callCode(c, props, state, putNow()) : htmlCode(cur) };
+      },
+      // The component as Inspect draws it, beside the one it was copied from. A story is inspected where it is drawn: how far
+      // its marks sit from it, and how many of its parts Layers lists.
+      inspected: function () {
+        if (!inspectBtn || !anatBox) return null;
+        var was = inspecting; if (!was) inspectBtn.click(); drawAnatomy();
+        if (STORY) {
+          // An icon is one part, whatever it is drawn with.
+          var on = anatOn(), base = on && layerRoot(on), mk = base && anatBox.querySelector('.pg-anat-root'), at = null;
+          if (mk) { drawLayers(); var f = storyIfr.getBoundingClientRect(), e = base.getBoundingClientRect(), m = mk.getBoundingClientRect(); at = { off: Math.round(Math.max(Math.abs(m.left - f.left - e.left), Math.abs(m.top - f.top - e.top))), layers: layersBox ? layersBox.querySelectorAll('[data-layer]').length : 0, parts: 1 + (base.localName === 'svg' ? 0 : drawnParts(base).filter(seenLayer).length) }; }
+          if (!was) inspectBtn.click();
+          return at;
+        }
+        var live = layerSrc(), got = anatCopy && live ? { live: live, el: anatCopy, layers: layersBox ? layersBox.querySelectorAll('[data-layer]').length : 0 } : null;
+        if (got) ['inert', 'aria-hidden'].forEach(function (k) { if (live.hasAttribute(k)) got.el.setAttribute(k, live.getAttribute(k)); else got.el.removeAttribute(k); });
+        if (!was) inspectBtn.click();
+        return got;
       },
       back: function () { if (kept) { Object.keys(kept.state).forEach(function (k) { state[k] = kept.state[k]; }); fills.forEach(function (f) { put[f.label] = kept.put[f.label]; }); } kept = null; probing = false; refresh(); }
     };

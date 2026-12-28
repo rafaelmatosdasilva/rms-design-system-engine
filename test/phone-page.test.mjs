@@ -167,6 +167,19 @@ test('every page of the control center holds together on a phone', { skip: CHROM
     assert.ok(again && again.n > 0, 'the Rules table leaves columns out on a phone');
     assert.deepEqual([again.bare, again.after, again.wide], [0, again.n, false], 'the row drawn again leaves out the same ones');
 
+    // A row's icon drawn after the fit makes the table wider and its box taller in one frame: the table is fitted again.
+    // The page keeps its scroll bar and the table is settled first, so nothing else has it fitted again.
+    await size(400); await on('#history');
+    const grown = await run(`(async () => { const t = [...document.querySelectorAll('#cc-main > section:not([hidden]) table')].find((x) => x.getClientRects().length), box = t.parentElement, frames = async (n) => { while (n--) await new Promise((r) => requestAnimationFrame(r)); };
+      document.documentElement.style.overflowY = 'scroll'; await frames(6); const c = [...t.tBodies].flatMap((b) => [...b.rows]).filter((r) => r.cells.length > 1).map((r) => r.querySelector('.cc-fit-title')).find(Boolean);
+      for (let k = 0; k < 2; k++) { const none = document.createElement('i'); c.append(none); await frames(3); none.remove(); await frames(3); }
+      const before = [t.offsetWidth, box.clientWidth], icon = document.createElement('i'); icon.style.cssText = 'display: block; height: 60px'; c.append(icon);
+      for (let w = 100; w < 400 && t.offsetWidth <= box.clientWidth + 8; w += 4) icon.style.width = w + 'px';
+      const wide = t.offsetWidth; await frames(6); const after = [t.offsetWidth, box.clientWidth]; icon.remove(); document.documentElement.style.overflowY = ''; return { before, wide, after }; })()`);
+    assert.ok(grown.before[0] <= grown.before[1] + 1 && grown.wide > grown.before[1] + 1, `the icon makes the table too wide: ${JSON.stringify(grown)}`);
+    assert.ok(grown.after[0] <= grown.after[1] + 1, `fitted again: ${JSON.stringify(grown)}`);
+    await size(390);
+
     // The hover a finger leaves behind fills nothing.
     await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 780, deviceScaleFactor: 1, mobile: true }, sessionId);
     await send('Emulation.setTouchEmulationEnabled', { enabled: true }, sessionId);

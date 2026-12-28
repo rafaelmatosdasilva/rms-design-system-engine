@@ -8,7 +8,15 @@
     // or the system's sheet. A sheet of <symbol>s alone draws nothing where it is opened (a symbol shows only where a
     // <use> calls it), so the sheet carries a grid of every icon too: it opens showing them, and still serves as a sprite.
     var FIG = DATA.iconFigma || {};
-    var own = function (id) { if (FIG[id] && FIG[id].size) return FIG[id].size; var sym = document.getElementById(id), vb = sym && sym.getAttribute('viewBox'); if (!vb) return null; var p = vb.split(/[\s,]+/); return Number(p[3]) || Number(p[2]) || null; };   // an icon's size is its height: one drawn wider than tall (26 × 24) is still 24
+    var boxOf = function (id) { var sym = document.getElementById(id), vb = sym && sym.getAttribute('viewBox'); if (!vb) return null; var p = vb.split(/[\s,]+/); return Number(p[3]) || Number(p[2]) || null; };   // an icon's size is its height: one drawn wider than tall (26 × 24) is still 24
+    // The box an icon is drawn on is its size only when it is one the system keeps: Figma gives it, the icon's name says it
+    // (m/close), or enough of the icons share it. A few drawn on a box of their own (192, 512 × 539.675) are the same
+    // icons on another canvas, and the system's icon component draws them all alike: so does this page, at the usual size.
+    var ICON_MOST = 96, ICON_SHARE = 0.05, FALLBACK = 24;
+    var BOXES = {}; (DATA.icons || []).forEach(function (id) { var n = FIG[id] && FIG[id].size || boxOf(id); if (n) BOXES[n] = (BOXES[n] || 0) + 1; });
+    var isSize = function (n) { return n % 1 === 0 && n <= ICON_MOST && BOXES[n] >= DATA.icons.length * ICON_SHARE; };
+    var USUAL = Object.keys(BOXES).map(Number).filter(isSize).sort(function (a, b) { return BOXES[b] - BOXES[a] || a - b; })[0] || FALLBACK;
+    var own = function (id) { if (FIG[id] && FIG[id].size) return FIG[id].size; var n = boxOf(id); return !n || isSize(n) || (iconSizeName(id) && n <= ICON_MOST) ? n : USUAL; };
     var SVG_NS = 'xmlns="http://www.w3.org/2000/svg"';
     var fileBase = String(DATA.title || 'design-system').replace(/[^\w-]+/g, '-').toLowerCase();
     var symOf = function (id) { var sym = document.getElementById(id); return sym && sym.tagName.toLowerCase() === 'symbol' ? sym : null; };
