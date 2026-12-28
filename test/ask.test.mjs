@@ -17,7 +17,7 @@ import { askData, askScript, askQuestions, sectionKey, MAINTAINER_DOCS, REACH_WO
 import { askPages } from '../lib/ask-pages.mjs';
 import { templateText } from '../lib/control-center-template.mjs';
 import { callTool } from '../lib/mcp.mjs';
-import { machineFiles } from '../lib/control-center-machine.mjs';
+import { machineFiles, componentPage } from '../lib/control-center-machine.mjs';
 import { engineQuestions } from './fixtures/ask/engine-questions.mjs';
 import { dataQuestions } from './fixtures/ask/data-questions.mjs';
 import { newQuestions, NONE } from './fixtures/ask/new-questions.mjs';
@@ -222,10 +222,21 @@ test('in a built control center: Ask is in the search, and answers what people a
       const diff = await ev(`(async () => { await CC_ASK._ready(); const out = [];
         for (const c of (window.CC_DATA || CC_DATA_OF()).components) {
           const a = CC_ASK._doc(c.name), b = CC_ASK._fromData(c.name); if (!a || !a.text) continue;
-          const pick = (d) => JSON.stringify([d.forWhat, d.props.map((p) => [p.name, p.def, p.values]), d.bullets('When to use it'), d.bullets('When not to use it'), d.tag]);
+          const pick = (d) => JSON.stringify([d.forWhat, d.props.map((p) => [p.name, p.def, p.values]), d.bullets('When to use it'), d.bullets('When not to use it'), d.tag, d.bullets('What each prop is for'), d.bullets('Events'), d.bullets('Slots'), d.bullets('CSS properties a page may set on it')]);
           if (pick(a) !== pick(b)) out.push(c.name + ': ' + pick(a) + ' vs ' + pick(b));
         } return out; })()`);
       assert.deepEqual(diff, []);
+      // Everything the code can say of a component, in both writers: a prop's words and its name in HTML, a slot's, an
+      // event's, and the CSS properties a page may set.
+      const said = { name: 'tidePill', description: 'A small label.', controls: [], api: { tag: 'tide-pill', file: 'tide-pill.js',
+        props: [{ name: 'mood', type: 'string', default: 'calm', values: ['calm', 'loud'], description: 'How it feels.' }, { name: 'isOn', type: 'boolean', attr: 'aria-pressed' }, { name: 'rows', type: 'array', attr: false }],
+        events: ['pick'], slots: ['default', 'icon'], says: { events: { pick: 'Somebody chose it.' }, slots: { icon: 'A picture before the words.' } },
+        cssProps: [{ name: '--tide-gap', default: '8px', description: 'The room inside.' }, { name: '--tide-ink' }] } };
+      const HEADS = ['What it takes', 'What each prop is for', 'Events', 'Slots', 'CSS properties a page may set on it'];
+      const under = (text) => HEADS.map((h) => (text.split(`\n## ${h}\n`)[1] ?? '').split('\n## ')[0].trim());
+      const byPage = await ev(`(() => { const list = (window.CC_DATA || CC_DATA_OF()).components; list.push(${JSON.stringify(said)}); try { return CC_ASK._fromData('tidePill').text; } finally { list.pop(); } })()`);
+      assert.ok(under(byPage).every(Boolean), 'the page writes each of them');
+      assert.deepEqual(under(byPage), under(componentPage(said, {})), 'and as the build does');
       const n = await ev(`(window.CC_DATA || CC_DATA_OF()).components.length`);
       assert.ok(n > 0, 'components to compare');
     });
