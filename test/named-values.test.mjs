@@ -98,3 +98,12 @@ test('a prop with no type written has the one React\'s propTypes give it', () =>
 test('a switch a decorator declares is drawn on, with no default written', () => {
   assert.deepEqual(variantsFromCode({ props: { ruled: { type: 'boolean' } } }, '@property({ type: Boolean }) ruled;').map((c) => c.label), ['default', 'ruled=true']);
 });
+
+test('a prop with more options than are drawn never takes the room of the others', () => {
+  const many = Array.from({ length: 40 }, (_, i) => `n${i}`);
+  const cases = variantsFromCode({ props: { name: { type: 'string', options: many }, tone: { type: 'string', options: ['calm', 'warm'], default: 'calm' }, wide: { type: 'boolean', default: false } } }, '', 16);
+  assert.equal(cases.length, 16);
+  assert.equal(cases[0].label, 'default');
+  assert.deepEqual(cases.slice(1, 3).map((c) => c.label), ['tone=warm', 'wide=true']);
+  assert.equal(cases[3].label, 'name=n0');
+});
