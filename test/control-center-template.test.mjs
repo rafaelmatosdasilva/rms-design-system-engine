@@ -312,7 +312,7 @@ test('in the browser: no script error, a control changes the real component, the
     assert.equal(await run(`document.querySelectorAll('main > section[id^="c-"]').length`), 0, 'no component drawn before it is opened');
     assert.equal(await shownIs('status'), 'status', 'the page opens on Status');
     assert.equal(await run(`document.querySelector('.cc-nav a[href="#index"]').hidden`), true, 'the index is not in the menu');
-    assert.equal(await run(`!!document.querySelector('a.cc-card[href="#c-chip"] .cc-thumb .chip')`), true, 'the card shows the component itself');
+    assert.equal(await run(`document.querySelector('a.cc-card[href="#c-chip"] .cc-thumb').childElementCount`), 0, 'the card waits for its page: its picture is drawn when the Components page opens (control-center-light-page.test.mjs)');
     // The module's button sits beside the Theme choice (made for it: this system has no brands), and opens its panel.
     assert.equal(await run(`!!document.querySelector('#mode-controls .cc-brand-ctl [data-demo]') && !!document.querySelector('style[data-cc-module="demo-module"]')`), true, 'a module\'s button and styles are in the page');
     assert.equal(await run(`(CC.moduleData['demo-module'].files || []).map((f) => f.file + ':' + f.name).join()`), 'ocean.json:Ocean', 'a module reads its own data for this system');
@@ -938,6 +938,10 @@ test('in the browser: no script error, a control changes the real component, the
       const wrun = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, web.sessionId)).result.value;
       assert.ok(await waitForTrue(send, web.sessionId, `document.documentElement.classList.contains('cc-ready')`, { attempts: 1200, tolerateErrors: true }), 'the page drawn over http');
       const frameReady = `(() => { const f = document.querySelector('.cc-comp-panel-frame'); return !!f && !!f._loaded && f.contentWindow.document.documentElement.classList.contains('cc-ready'); })()`;
+      // It is this whole page a second time, so it loads only once a person has touched the page.
+      await new Promise((r) => setTimeout(r, 2500));
+      assert.equal(await wrun(`!!document.querySelector('.cc-comp-panel-frame')`), false, 'a page nobody has touched holds itself once');
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 200, y: 200 }, web.sessionId);
       assert.ok(await waitForTrue(send, web.sessionId, frameReady, { attempts: 600, intervalMs: 100, tolerateErrors: true }), 'the panel\'s page loaded in the background');
       const top = (await send('Page.getFrameTree', {}, web.sessionId)).frameTree.frame.id;
       const dataFile = /\.data\.[0-9a-f]{10}\.js/;

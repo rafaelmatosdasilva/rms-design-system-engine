@@ -70,6 +70,10 @@
     return (f.version || f.changedAt) ? '<dl class="pg-facts">' + (f.version ? item('Version', f.version) : '') + (f.changedAt ? item('Updated', when(f.changedAt)) : '') + '</dl>' : '';
   }
   var THUMBS = {};
+  // Its drawing is made the first time it is needed (its page shown, a copy asked for), never as the page opens: a large
+  // library's were most of the page's elements, there before anyone looked and slowing every other page.
+  var THUMB_DUE = {};
+  function thumbNow(id) { var c = THUMB_DUE[id]; if (!c) return; delete THUMB_DUE[id]; try { thumbOf(c, baseElement(c)); } catch (e) { /* no drawing of it */ } }
   // A thumbnail is fitted again whenever its box changes size (a grid's card, a list's row, a narrower window), so its
   // component always shows whole, never cut at an edge (the owner's, 3 December 2026)
   var THUMB_RO = typeof ResizeObserver === 'function' ? new ResizeObserver(function (es) { es.forEach(function (e) { if (e.contentRect.width) fitThumb(e.target); }); }) : null;
@@ -269,7 +273,7 @@
     at.appendChild(e); return t;
   }
   function thumbOf(c, src) {
-    var at = THUMBS[cid(c.name)]; if (!at || !src || ALL) return;
+    var at = THUMBS[cid(c.name)]; if (!at || !src || ALL) return; delete THUMB_DUE[cid(c.name)];
     // Its ids made its own: a copy sharing the preview's ids takes the preview's labels (a checkbox's label ticks the
     // thumbnail's box, the one that comes first on the page).
     at.innerHTML = ''; at.__cgridSize = null; var k = inTable(src.cloneNode(true)); uniqueIds(k); k.classList.add('cc-thumb-live'); k.setAttribute('inert', ''); at.appendChild(k);
@@ -297,6 +301,7 @@
   // A component's picture put anywhere else on the page (an answer that offers a few): a copy of its card's drawing, fitted
   // to the box given. false when nothing is drawn for it yet.
   window.CC_PICTURE = function (at, name) {
+    thumbNow(cid(name));
     var from = THUMBS[cid(name)], live = from && from.querySelector('.cc-thumb-live'); if (!live || !live.childElementCount && !live.textContent.trim() && !live.offsetHeight) return false;
     var k = live.cloneNode(true); uniqueIds(k); k.style.transform = ''; at.innerHTML = ''; at.appendChild(k); if (THUMB_RO) THUMB_RO.observe(at); if (at.clientWidth) fitThumb(at); return true;
   };
