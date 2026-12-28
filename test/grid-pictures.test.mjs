@@ -36,14 +36,17 @@ test('an empty, cut, tight, off-centre or bare picture is named, and a good one 
     tile('Off', '', live(SHELF + '; transform: translateX(40px)')),
     tile('Bare', '', live('', '<button style="all: unset; display: grid; place-items: center; width: 40px; height: 40px"><i style="display: block; width: 8px; height: 8px; background: red"></i></button>')),
     tile('Wordless', '', live(SHELF)),
+    tile('Lost', '', live(SHELF, '<img src="" alt="A cover">')),
+    tile('Covered', '', live(SHELF + '; position: relative', '<b style="position: absolute; left: 20px; top: 8px">Kenning</b><i style="position: absolute; left: 0; top: 0; width: 40px; height: 40px; background: #a30"></i>')),
+    tile('Menu', '', live(SHELF + '; position: relative', '<b style="position: absolute; left: 20px; top: 8px">Kenning</b><i role="menu" style="position: absolute; left: 0; top: 0; width: 40px; height: 40px; background: #a30"></i>')),
     tile('Alone', '', '<span class="cc-thumb-none">Nothing to see on its own</span>'),
   ].join('');
   const worded = { markup: '<div>Words</div>' }, plain = { markup: '<div><span role="tooltip">Tip</span></div>' };
   const r = await read(doc(tiles, { components: [{ name: 'Wordless', renders: [plain, worded, worded, worded] }, { name: 'Good', renders: [plain, plain, worded, plain] }] },
     `document.querySelectorAll('.cc-cgrid-stage').forEach(function (s) { s.__cgridK = s.querySelector('.cc-thumb-live'); s.__cgridSize = 'set'; });`));
-  assert.equal(r.read, 9);
+  assert.equal(r.read, 12);
   assert.deepEqual(r.alone, ['Alone'], 'one that shows nothing and says so is no fault');
-  assert.deepEqual(r.findings.map((f) => [f.where, f.kind]), [['Empty', 'pictureempty'], ['Hidden', 'pictureempty'], ['Cut', 'picturecut'], ['Tight', 'picturetight'], ['Off', 'pictureoff'], ['Bare', 'picturebare'], ['Wordless', 'picturebare']]);
+  assert.deepEqual(r.findings.map((f) => [f.where, f.kind]), [['Empty', 'pictureempty'], ['Hidden', 'pictureempty'], ['Cut', 'picturecut'], ['Tight', 'picturetight'], ['Off', 'pictureoff'], ['Bare', 'picturebare'], ['Wordless', 'picturebare'], ['Lost', 'picturelost'], ['Covered', 'picturecovered']], 'a menu open over the words is no fault');
   assert.deepEqual([...new Set(r.findings.map((f) => f.kind))].sort(), [...GRID_KINDS].sort(), 'every kind has its planted fault');
   assert.match(gridLine(r.findings[2]), /Cut's picture is cut by 30px at its (top|bottom)/);
   assert.match(gridLine(r.findings[4]), /by 40px to the right/);

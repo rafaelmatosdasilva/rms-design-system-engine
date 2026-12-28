@@ -51,3 +51,20 @@ test('a component that shows nothing until it is filled is drawn with its built 
   assert.match(r.markup.shelf, /<b>One<\/b>[\s\S]*<b>Two<\/b>/);
   assert.match(r.markup.shelf, /label="New books"/);
 });
+
+test('a part is shown alone with the room its whole gives it, and a list the component starts with is never made up', { skip: READY, timeout: budget(180000) }, async () => {
+  const root = tempDir('built-handed-'), at = join(root, 'components'); mkdirSync(at);
+  writeFileSync(join(root, 'package.json'), '{"name":"acme","type":"module"}'); symlinkSync(TOOLS, join(root, 'node_modules'), 'dir');
+  const step = "class AcmeStep extends HTMLElement { connectedCallback() { if (this.shadowRoot) return; this.attachShadow({ mode: 'open' }).innerHTML = '<style>p { margin-left: var(--step-room, 0px); color: var(--step-ink, red) }</style><p>Paid</p>'; } }\ncustomElements.define('acme-step', AcmeStep);\n";
+  const steps = "class AcmeSteps extends HTMLElement { connectedCallback() { if (!this.shadowRoot) this.attachShadow({ mode: 'open' }).innerHTML = '<style>::slotted(*) { --step-room: 48px; --step-ink: blue }</style><slot></slot>'; } }\ncustomElements.define('acme-steps', AcmeSteps);\n";
+  const dir = join(root, 'storybook-static'); mkdirSync(dir);
+  writeFileSync(join(dir, 'index.json'), JSON.stringify({ v: 5, entries: { 'step--default': { id: 'step--default', title: 'Step', name: 'Default', type: 'story', importPath: './src/Step.stories.js' } } }));
+  writeFileSync(join(dir, 'iframe.html'), `<!doctype html><div id="storybook-root"></div><script>${step}${steps}document.getElementById('storybook-root').innerHTML = '<acme-steps><acme-step></acme-step></acme-steps>'</script>`);
+  writeFileSync(join(at, 'step.js'), 'export ' + step);
+  writeFileSync(join(at, 'cards.js'), "import { LitElement, html } from 'lit';\nexport class AcmeCards extends LitElement { static properties = { cards: { type: Array } }; constructor() { super(); this.cards = [{ title: 'Its own card' }]; } render() { return html`<ul>${this.cards.map((card) => html`<li>${card.title}</li>`)}</ul>`; } }\ncustomElements.define('acme-cards', AcmeCards);\n");
+  const r = await renderedLit(root, {}, ['step', 'cards'], { locate: (n) => join(at, n + '.js'), max: 1, playground: { max: 0 } });
+  assert.deepEqual(r.failed, [], r.why);
+  assert.match(r.markup.step, /style="--step-room: 48px;"/, 'its room, and no colour, which a theme changes');
+  assert.match(r.markup.cards, /Its own card/);
+  assert.equal((r.markup.cards.match(/<li>/g) ?? []).length, 1);
+});

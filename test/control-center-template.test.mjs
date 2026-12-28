@@ -2434,6 +2434,9 @@ test('a component whose styles are in its own file uses every token its rules na
   const u = tokenUses(css, comps, styles);
   assert.deepEqual([u['--display'].direct, u['--ink'].direct], [['flag'], ['flag']]);
   assert.deepEqual([u['--serif'].via, u['--space'].via], [[{ name: 'flag', through: '--display' }], [{ name: 'flag', through: '--_pad' }]]);
+  // Past a variable of its own, what the token it names points at came through that token, never as if bound to it.
+  const past = tokenUses(':root { --quiet: var(--stone) }', [{ name: 'flag', cls: null }], { flag: '.flag { --flag-slot: var(--quiet) }' });
+  assert.deepEqual([past['--quiet'].via, past['--stone'].via], [[{ name: 'flag', through: '--flag-slot' }], [{ name: 'flag', through: '--quiet' }]]);
   assert.deepEqual(u['--line'].via, [{ name: 'flag', through: '--flag-slot' }], 'a variable it sets for its slot is a use');
   assert.deepEqual(allComponentTokens('.flag { gap: var(--gap) }', 'flag', []).map((t) => t.var), ['--gap']);
   assert.deepEqual(allComponentTokens(css, null), []);
