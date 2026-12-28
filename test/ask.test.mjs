@@ -234,7 +234,7 @@ test('in a built control center: Ask is in the search, and answers what people a
         cssProps: [{ name: '--tide-gap', default: '8px', description: 'The room inside.' }, { name: '--tide-ink' }] } };
       const HEADS = ['What it takes', 'What each prop is for', 'Events', 'Slots', 'CSS properties a page may set on it'];
       const under = (text) => HEADS.map((h) => (text.split(`\n## ${h}\n`)[1] ?? '').split('\n## ')[0].trim());
-      const byPage = await ev(`(() => { const list = (window.CC_DATA || CC_DATA_OF()).components; list.push(${JSON.stringify(said)}); try { return CC_ASK._fromData('tidePill').text; } finally { list.pop(); } })()`);
+      const byPage = await ev(`(() => { const list = (window.CC_DATA || CC_DATA_OF()).components; list.push(${asCode(said)}); try { return CC_ASK._fromData('tidePill').text; } finally { list.pop(); } })()`);
       assert.ok(under(byPage).every(Boolean), 'the page writes each of them');
       assert.deepEqual(under(byPage), under(componentPage(said, {})), 'and as the build does');
       const n = await ev(`(window.CC_DATA || CC_DATA_OF()).components.length`);
