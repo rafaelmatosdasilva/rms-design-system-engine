@@ -16,9 +16,9 @@ const CHROME = findChrome({ playwright: true });
 function datesProject() {
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'demo-ds'), 'cc-width-');
   const edit = (p, fn) => writeFileSync(join(dir, p), fn(readFileSync(join(dir, p), 'utf8')));
-  edit('src/figma-component-props.snapshot.json', (s) => JSON.stringify({ ...JSON.parse(s), dateRange: { nodeId: '41:1', properties: {}, annotations: [] }, noteBox: { nodeId: '41:2', properties: {}, annotations: [] }, sideRail: { nodeId: '41:3', properties: {}, annotations: [] } }));
-  edit('ds-config.json', (s) => { const c = JSON.parse(s); c.componentFiles.dateRange = 'src/components/DateRange.jsx'; c.componentFiles.noteBox = 'src/components/NoteBox.jsx'; c.componentFiles.sideRail = 'src/components/SideRail.jsx'; return JSON.stringify(c); });
-  edit('structure-contract.mjs', (s) => s.replace("  field: { main: '.tp-field' },\n", "  field: { main: '.tp-field' },\n  dateRange: { main: '.tp-date-range' },\n  noteBox: { main: '.tp-note-box' },\n  sideRail: { main: '.tp-side-rail' },\n"));
+  edit('src/figma-component-props.snapshot.json', (s) => JSON.stringify({ ...JSON.parse(s), dateRange: { nodeId: '41:1', properties: {}, annotations: [] }, noteBox: { nodeId: '41:2', properties: {}, annotations: [] }, sideRail: { nodeId: '41:3', properties: {}, annotations: [] }, dayPick: { nodeId: '41:4', properties: {}, annotations: [] } }));
+  edit('ds-config.json', (s) => { const c = JSON.parse(s); c.componentFiles.dateRange = 'src/components/DateRange.jsx'; c.componentFiles.noteBox = 'src/components/NoteBox.jsx'; c.componentFiles.sideRail = 'src/components/SideRail.jsx'; c.componentFiles.dayPick = 'src/components/DayPick.jsx'; return JSON.stringify(c); });
+  edit('structure-contract.mjs', (s) => s.replace("  field: { main: '.tp-field' },\n", "  field: { main: '.tp-field' },\n  dateRange: { main: '.tp-date-range' },\n  noteBox: { main: '.tp-note-box' },\n  sideRail: { main: '.tp-side-rail' },\n  dayPick: { main: '.tp-day-pick' },\n"));
   const row = '<div class="tp-date-range"><div class="tp-date-range__day">Start</div><div class="tp-date-range__day">End</div></div>';
   writeFileSync(join(dir, 'src', 'components', 'DateRange.jsx'), `export function DateRange() {\n  return ${row.replace(/class=/g, 'className=')};\n}\n`);
   // A box over the window: on a phone, what is in it is fixed to the window too.
@@ -27,8 +27,11 @@ function datesProject() {
   // One that is nothing in the page's flow, its menu fixed down the window's side.
   const rail = '<div class="tp-side-rail"><nav class="tp-side-rail__menu">Rooms</nav></div>';
   writeFileSync(join(dir, 'src', 'components', 'SideRail.jsx'), `export function SideRail() {\n  return ${rail.replace(/class=/g, 'className=')};\n}\n`);
-  edit('apps/gallery/ui.html', (s) => s.replace('</main>', `  ${row}\n  ${note}\n  ${rail}\n</main>`));
-  appendFileSync(join(dir, 'src', 'theme.css'), '\n.tp-side-rail__menu { position: fixed; top: 0; bottom: 0; left: 0; width: 120px; background: #dddddd; color: #111111; }\n' + '\n:root { --breakpoint-small: 400px; --breakpoint-wide: 900px; }\n.tp-date-range { display: flex; width: 100%; min-width: 0; }\n.tp-date-range__day { width: 120px; flex: 0 1 auto; height: 40px; background: #dddddd; color: #111111; }\n@media (min-width: 900px) { .tp-date-range__day { width: 200px; } }\n.tp-note-box { position: fixed; inset: 0; width: 200px; height: 120px; color: #111111; }\n.tp-note-box__words { width: 180px; height: 40px; background: #dddddd; }\n@media (max-width: 600px) { .tp-note-box__words { position: fixed; top: 0; left: 0; } }\n');
+  // A field that keeps its closed calendar in a wrapper fixed to the window.
+  const field = '<div class="tp-day-pick"><div class="tp-day-pick__float"><div class="tp-day-pick__days">1 2 3</div></div><b>Day</b><i>mm/dd</i></div>';
+  writeFileSync(join(dir, 'src', 'components', 'DayPick.jsx'), `export function DayPick() {\n  return ${field.replace(/class=/g, 'className=')};\n}\n`);
+  edit('apps/gallery/ui.html', (s) => s.replace('</main>', `  ${row}\n  ${note}\n  ${rail}\n  ${field}\n</main>`));
+  appendFileSync(join(dir, 'src', 'theme.css'), '\n.tp-day-pick { display: flex; flex-direction: column; justify-content: space-between; }\n.tp-day-pick__float { position: fixed; top: 0; left: 0; }\n.tp-day-pick__days { visibility: hidden; }\n.tp-side-rail__menu { position: fixed; top: 0; bottom: 0; left: 0; width: 120px; background: #dddddd; color: #111111; }\n' + '\n:root { --breakpoint-small: 400px; --breakpoint-wide: 900px; }\n.tp-date-range { display: flex; width: 100%; min-width: 0; }\n.tp-date-range__day { width: 120px; flex: 0 1 auto; height: 40px; background: #dddddd; color: #111111; }\n@media (min-width: 900px) { .tp-date-range__day { width: 200px; } }\n.tp-note-box { position: fixed; inset: 0; width: 200px; height: 120px; color: #111111; }\n.tp-note-box__words { width: 180px; height: 40px; background: #dddddd; }\n@media (max-width: 600px) { .tp-note-box__words { position: fixed; top: 0; left: 0; } }\n');
   return dir;
 }
 
@@ -77,6 +80,12 @@ test('the handles stand on what is drawn, a drag changes it at once, and the bre
     await until(`!!${railMenu} && ${railMenu}.getBoundingClientRect().height > 0`);
     const side = await run(`(() => { const w = ${railMenu}.getBoundingClientRect(), p = ${railMenu}.closest('.pg-preview').getBoundingClientRect(); return { top: w.top - p.top, left: w.left - p.left, height: w.height, stage: p.height }; })()`);
     assert.ok(side.top >= 0 && side.left >= 0 && side.height >= 100 && side.height <= side.stage, `the stage is its window: ${JSON.stringify(side)}`);
+    // A layer still closed asks for no room: the field stays as tall as its words, its label by its box.
+    await run(`location.hash = '#c-dayPick'`);
+    const field = `(() => { const n = document.querySelector('#c-dayPick .pg-preview .tp-day-pick'); return n && n.style.contain === 'layout' ? n.getBoundingClientRect().height : 0; })()`;   // contain: the stage has placed it
+    await until(`(window.__tall = ${field}) > 0`);   // kept as it is read: the stage draws it again as it settles
+    const tall = await run('window.__tall');
+    assert.ok(tall > 0 && tall < 80, `not stretched to the stage: ${tall}`);
   } finally { close(); browser.kill(); }
 });
 
