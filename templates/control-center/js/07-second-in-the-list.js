@@ -963,7 +963,7 @@
     var cardHTML = function (x, i) {
       var shot = shotOf(x);
       return cgridItemHTML({ box: true, href: '#products?panel=' + esc(encodeURIComponent('prod:' + x.key)), cls: 'cc-prod-card', attrs: ' data-prod-card="' + i + '" data-name="' + esc(x.name.toLowerCase()) + '"',
-        stageCls: thumbCls(shot), stageAttrs: ' aria-hidden="true"', stage: shot ? shotHTML(shot, '') : '',
+        stageCls: thumbCls(shot), stageAttrs: ' aria-hidden="true"', stage: shot ? shotHTML(shot, '') : '<span class="cc-thumb-none">No preview yet</span>',   // said, never an empty tile
         name: esc(x.name),
         // One quiet line (the owner's, 9 December 2026): its version. Whether it is up to date is the table's and the panel's to say (26 December 2026).
         // On a component's own page, which versions of that component it has of its own is what the card is there for.
