@@ -65,6 +65,7 @@ test('two drawings alike but for a size a script measured, a made-up address or 
       ['<p><span class="tip tip--auto-align tip--top-start">One</span></p>', '<p><span class="tip tip--auto-align tip--bottom">One</span></p>'],
       ['<p><i class="tip-caret tip--auto-align" style="left: 0px; top: -4px">Tip</i></p>', '<p><i class="tip-caret tip--auto-align" style="left: 0px; bottom: -4px">Tip</i></p>'],
       ['<p><b style="min-height: calc(var(--pg-stage-h, 360px) - 2px)">One</b></p>', '<p><b>One</b></p>'],
+      ['<div style="flex-grow: 0">One</div>', '<div>One</div>'],
       ['<p><i class="tip-caret" style="top: -4px">Tip</i></p>', '<p><i class="tip-caret" style="bottom: -4px">Tip</i></p>'],
       ['<p><span role="alert" class="tp-hidden">2 left</span></p>', '<p><span role="alert" class="tp-hidden"></span></p>'],
       ['<p><span role="alert" class="tp-note">2 left</span></p>', '<p><span role="alert" class="tp-note"></span></p>'],
@@ -74,7 +75,7 @@ test('two drawings alike but for a size a script measured, a made-up address or 
     const expression = `(() => {${READERS}
       return JSON.stringify(${JSON.stringify(pairs)}.map((two) => new Set(two.map((h) => words(parsed(h)).join(''))).size === 1)); })()`;
     const r = await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId);
-    assert.deepEqual(JSON.parse(r.result?.value ?? 'null'), [true, true, true, true, true, true, true, true, true, false, true, false, false, false], r.exceptionDetails?.exception?.description ?? r.result?.value);
+    assert.deepEqual(JSON.parse(r.result?.value ?? 'null'), [true, true, true, true, true, true, true, true, true, true, false, true, false, false, false], r.exceptionDetails?.exception?.description ?? r.result?.value);
   } finally { browser.kill(); }
 });
 
