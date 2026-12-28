@@ -93,7 +93,7 @@ test('in the browser: built from the code alone, nothing is shown empty', { time
     // Every component built, with nothing but the code to compare it with: Code could only say 100%, so no card, column or
     // filter of it, and a link that filters by it still shows every row.
     const assets = join(dir, '.design-system-engine-out/control-center/assets');
-    for (const f of readdirSync(assets).filter((x) => /^index\.data\..*\.js$/.test(x))) appendFileSync(join(assets, f), '\nself.CC_DATA.components.forEach(function (c) { c.codeOnly = true; });');
+    for (const f of readdirSync(assets).filter((x) => /^index\.data\..*\.js$/.test(x))) appendFileSync(join(assets, f), '\nself.CC_DATA.noFigma = true;\nself.CC_DATA.components.forEach(function (c) { c.codeOnly = true; });');
     const again = await openPage(send, `file://${join(dir, '.design-system-engine-out/control-center/index.html')}#status?code=Missing`);
     const see = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, again.sessionId)).result.value;
     await waitForTrue(send, again.sessionId, `!!document.querySelector('#status .cc-matrix') && !!document.querySelector('#status .cc-health-tile')`, { attempts: 400, intervalMs: 50, tolerateErrors: true });
