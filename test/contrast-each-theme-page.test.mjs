@@ -39,7 +39,7 @@ test('in Chrome: a contrast failure shows in the theme it is in, light and dark,
     const { sessionId } = await openPage(send, `file://${page}#accessibility`);
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId)).result.value;
-    const themes = await run(`[...document.querySelector('#cc-brand-select').options].map((o) => o.value).filter((v) => v && v !== '__ts-new')`);
+    const themes = await run(`[...document.querySelector('#cc-brand-select').options].map((o) => o.value).filter(Boolean)`);
     assert.equal(themes.length, 2, 'both themes are offered');
     assert.ok(themes.some((k) => /coast/i.test(k)) && themes.some((k) => /north/i.test(k)));
     // The badge's contrast task found in Figma: its row, once the page has tried the badge in the theme chosen.

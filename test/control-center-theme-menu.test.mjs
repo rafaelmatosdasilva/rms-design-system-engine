@@ -1,6 +1,6 @@
 // The control center's own light and dark, and the colour modes of the system it shows: two things that never touch each
 // other. The control center has its button on every page whatever modes the system has, and pressing it leaves what is drawn
-// from the system as it was. The system's modes are a menu on the pages that draw the system, and picking one leaves every
+// from the system as it was. The system's modes are in the theme menu, on the pages that draw the system, and picking one leaves every
 // colour of the control center as it was.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -39,7 +39,7 @@ async function withPage(url, scheme, fn) {
     const run = async (expression) => { const a = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId); assert.ok(!a.exceptionDetails, JSON.stringify(a.exceptionDetails)); return a.result.value; };
     await until('document.readyState === "complete" && !!document.querySelector(".cc-theme-ctl") && !!document.querySelector("#status thead th")');
     await fn({ run, until, go: async (h) => { await run(`location.hash = ${inPage(h)}`); await until(`document.documentElement.classList.contains('cc-top-theme') === ${h !== 'status'}`); },
-      pick: async (name) => { await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click()`); await run(`[...document.querySelectorAll('.cc-theme-ctl [role="option"]')].find((o) => o.textContent === ${inPage(name)}).click()`); } });
+      pick: async (name) => { await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click()`); await run(`[...document.querySelectorAll('.cc-theme-ctl [role="option"]')].find((o) => o.textContent === ${inPage(name)}).click()`); await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click()`); } });
   } finally { close(); browser.kill(); }
 }
 const SHOWN = `!!document.querySelector('.cc-theme-ctl').getClientRects().length`;
@@ -79,7 +79,8 @@ test('a system with a light and a dark has them in a menu of its own, apart from
   const url = themed([['Light', 'root', '#ffffff', ':root'], ['Dark', 'data:theme=dark', '#111111', ':root[data-theme="dark"]']]);
   await withPage(url, 'light', async ({ run, until, go, pick }) => {
     await go('c-chip'); await until(`!!document.querySelector('#c-chip .pg-preview > *')`);
-    assert.deepEqual(await run(`[document.querySelector('.cc-theme-ctl .cc-dd-label').textContent, ...[...document.querySelectorAll('.cc-theme-ctl [role="option"]')].map((o) => o.textContent)]`), ['Mode', 'Light', 'Dark']);
+    assert.deepEqual(await run(`[document.querySelector('.cc-theme-ctl .cc-dd-label').textContent, ...(document.querySelector('.cc-theme-ctl .cc-select-trigger').click(), [...document.querySelectorAll('.cc-theme-ctl [role="option"]')]).map((o) => o.textContent), document.querySelector('.cc-tm-themes')]`), ['Mode', 'Light', 'Dark', null], 'one theme: its modes alone');
+    await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click()`);
     const light = await run(CHROME_LOOK);
     await pick('Dark');
     assert.deepEqual([await run(SYSTEM), await run(stage), await run(CHROME_LOOK)], [['Dark', 'dark'], ['dark', '#111111'], light]);

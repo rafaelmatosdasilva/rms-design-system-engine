@@ -457,7 +457,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 *Today: a theme starts from scratch. Starting from a Figma file, a file of tokens or pictures is on its menu, and comes next.*
 
-- Opens from the **+** on the control center's Themes page, or from its Theme choice as **Create new theme…**, under the system's own themes.
+- Opens from the **+** on the control center's Themes page.
 - Sets the colours, the font, the corners, the spacing, the borders and the shadows, with a preview beside them taking each change live.
 - Previews every system on a specimen of its own components, as your code renders them, each checked against the catalog so nothing is invented.
 - Works out dark from light the way your system does, so a new colour keeps each step of a scale as light as yours, and every text it sits under stays readable (WCAG AA).
@@ -469,7 +469,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 | Ask in Claude Code | What you get |
 |---|---|
-| `/rms-design-system-engine make a new theme in the control center` | The control center built, with Create new theme… in its Theme choice and on its Themes page |
+| `/rms-design-system-engine make a new theme in the control center` | The control center built, with the **+** that makes a new theme on its Themes page |
 
 ## Track adoption across your products
 
