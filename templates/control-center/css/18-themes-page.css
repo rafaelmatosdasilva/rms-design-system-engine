@@ -44,7 +44,7 @@
 /* The table's tree, drawn as the theme menu's (20-the-theme-menu.css): the same step in, arrow and dim lines */
 .cc-th-in { position: relative; display: flex; align-items: center; min-width: 0; padding-left: calc(var(--tm-d) * var(--tm-step)); }
 .cc-th-in > span:last-child { min-width: 0; padding-left: var(--cc-space-xs); }
-.cc-th-in strong { display: inline-flex; align-items: center; min-width: 0; vertical-align: top; }   /* the line is the name's own, so it stands level with the rest of its row */   /* a name on two lines stays beside its colour */
+.cc-th-in strong { display: inline-flex; align-items: center; min-width: 0; vertical-align: top; }   /* the line is the name's own, so it stands level with the rest of its row, and a name on two lines stays beside its colour */
 .cc-th-in strong > .cc-token-swatch { flex: none; }
 .cc-th-fold { flex: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .cc-th-fold:focus-visible { outline: 0; }
@@ -59,11 +59,21 @@ tr:hover > td > .cc-th-in > .cc-th-fold > .cc-tm-tog { color: var(--cc-text); }
 /* From the middle of the arrow over it, the row's whole height: past the name's own box, to the row's edges */
 .cc-th-table td:has(> .cc-th-in) { position: relative; }
 .cc-th-in:has(> .cc-th-lines) { position: static; }
+/* A row's own line starts at its colour while a branch goes on past it, so it never crosses the lines that join them. The
+   last of a group has nothing going on under it, and its line is the whole width. */
+.cc-main .pg-par-card .cc-th-table.cc-th-table > tbody > tr.is-joined > td:first-child:not(#cc-none):not(#cc-none-2) { border-bottom-color: transparent; }
+.cc-main .cc-th-table .cc-th-in { --th-from: calc(var(--cc-main-pad) + var(--tm-d) * var(--tm-step) + var(--cc-control-h-s) + var(--cc-space-xs)); }
+.cc-main .cc-th-table tr.is-joined > td > .cc-th-in::before, .cc-main .cc-th-table tr.is-joined > td > .cc-th-in::after { content: ""; position: absolute; bottom: calc(-1 * var(--cc-line-width, 1px)); border-bottom: var(--cc-line); pointer-events: none; }
+.cc-main .cc-th-table tr.is-joined > td > .cc-th-in::after { left: var(--th-from); right: 0; }
+.cc-main .cc-th-table tr.is-joined > td > .cc-th-in::before { left: 0; width: var(--th-from); opacity: calc(1 - var(--th-at, 1)); }   /* back with the last of its branch, as it closes */
 .cc-th-lines { position: absolute; top: 0; bottom: 0; width: 0; }   /* its side where the name's box starts, its height the row's */
 .cc-th-line { position: absolute; top: 0; bottom: 0; left: calc((var(--tm-l) - var(--tm-d)) * var(--tm-step) + var(--cc-control-h-s) / 2); border-left: 1px solid var(--tm-line); pointer-events: none; }
+tr.is-joined > td > .cc-th-in .cc-th-line { bottom: calc(-1 * var(--cc-line-width, 1px)); }   /* over the row's own line, which starts further in: the branch has no gap */
+tr.is-joined > td > .cc-th-in .cc-th-line.is-elbow { bottom: 50%; }
 .cc-th-line.is-elbow { bottom: 50%; width: 6px; box-sizing: border-box; border-bottom: 1px solid var(--tm-line); }
 .cc-th-line.is-elbow.is-leaf { width: 30px; }
-.cc-th-line.is-start { top: calc(50% + 9px); }
+.cc-th-line.is-start { top: calc(50% + 9px); opacity: var(--th-at, 1); }
+@media (min-width: 721px) { .cc-th-table.cc-th-table > thead > tr > th:first-child { width: 40%; } }   /* room for a name four deep on one line, and the same whatever is folded */
 @media (max-width: 720px) {
   table.cc-th-table { --tm-step: 12px; }   /* a shorter step, so names three deep still stand beside their row's menu */
   .cc-th-in strong { overflow-wrap: normal; word-break: normal; }   /* never broken inside a word: the table drops a column first */
