@@ -788,7 +788,7 @@
     return String(w || '').toLowerCase().split(/[\s\-_\/.]+/).filter(Boolean).every(function (p) { return t.indexOf(p) >= 0 || joined.indexOf(p) >= 0; });
   }
   function columnFind(th, say, o) {
-    th.insertAdjacentHTML('beforeend', '<button type="button" class="cc-col-find-btn" aria-label="' + esc(say) + '" title="' + esc(say) + '"><span class="cc-col-find-in">' + SEARCH_MARK.replace('cc-search-mark', 'cc-col-find-mark') + '</span></button>'
+    th.insertAdjacentHTML('beforeend', '<button type="button" class="cc-btn cc-btn--icon cc-col-find-btn" aria-label="' + esc(say) + '" title="' + esc(say) + '">' + SEARCH_MARK.replace('cc-search-mark', 'cc-col-find-mark') + '</button>'
       + searchField({ say: say, cls: 'cc-col-find', hidden: true }));
     var open = th.querySelector('.cc-col-find-btn'), field = th.querySelector('.cc-col-find'), q = field.querySelector('input'), clr = field.querySelector('.cc-search-clear');
     var hold = o.hold || function () {}, input = function () { clr.hidden = !q.value.trim(); o.input(q.value.trim().toLowerCase()); };

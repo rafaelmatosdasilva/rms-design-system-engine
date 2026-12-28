@@ -71,7 +71,7 @@
     var at0 = m.getBoundingClientRect(); m.style.top = (top - (at0.top - top)) + 'px'; m.style.left = (left - (at0.left - left)) + 'px';   // where a box around it moves what fixed means
     tab.setAttribute('aria-expanded', 'true');
     var items = Array.prototype.slice.call(m.querySelectorAll('[data-pick]')), at = 0;
-    var mark = function (i) { at = (i + items.length) % items.length; items.forEach(function (x, k) { x.classList.toggle('is-active', k === at); }); };
+    var mark = function (i) { at = (i + items.length) % items.length; items.forEach(function (x, k) { x.classList.toggle('is-active', k === at); }); if (byKeys()) keepInView(m, items[at]); };
     var outside = function (e) { if (!m.contains(e.target) && !tab.contains(e.target)) shut(false); };
     // The page tells its own scripts of a resize when nothing changed size (nudge): only a tab that moved, or a window
     // of another size, leaves the list where its tab is not.

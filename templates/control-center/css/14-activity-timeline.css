@@ -207,9 +207,6 @@
 .tl-tags li { display: flex; align-items: center; flex-wrap: wrap; gap: var(--cc-space-s) var(--cc-space-m); }
 .tl-tags + .cc-il-line { margin-top: var(--cc-space-m); }
 /* What was done is the main thing in the panel: its card leads, its first line larger */
-@media (max-width: 720px) {
-  .tl-bar > .cc-chips .cc-select-list { position: fixed !important; top: var(--tl-menu) !important; left: var(--tl-menu-x, 12px) !important; right: auto !important; max-width: calc(100vw - 24px); }
-}
 /* The kinds, at the top of the Affects filter */
 .tl-kinds { display: flex; }
 .cc-dd-finds:has(.tl-kinds):not(#cc-none) { overflow-x: hidden; }   /* its own scrollbar takes room from the switch: never a second one under it */

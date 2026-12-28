@@ -253,11 +253,6 @@
     // Clear filters shows whenever any filter is set, whichever view and whichever filter
     var clearSay = function () { if (!clearWho) return; var f = words(), off = (f.Source === 'All' || !f.Source) && (f.Affects === 'All' || !f.Affects) && brandNow() === 'all' && !S.who && !S.st; if (clearWho.hidden !== off) clearWho.hidden = off; };
     var whoDone = function () { whoSay(); if (clearWho && S.who) clearWho.hidden = false; };
-    var menuTop = function () { bar.style.setProperty('--tl-menu', chips.getBoundingClientRect().bottom + 4 + 'px'); }; menuTop();
-    bar.addEventListener('click', function (e) {
-      menuTop(); var m = e.target.closest('.cc-chip--menu'); if (!m) return;
-      setTimeout(function () { var l = document.getElementById(m.getAttribute('aria-controls')); if (l) bar.style.setProperty('--tl-menu-x', Math.max(12, Math.min(m.getBoundingClientRect().left, document.documentElement.clientWidth - l.offsetWidth - 12)) + 'px'); }, 0);
-    }, true); listen('scroll', menuTop, { passive: true }); listen('resize', menuTop);
     markSources(); new MutationObserver(markSources).observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-selected'] });
     // A component's own Activity: the same switch and filter, and its changes down one line, since there is one row only
     if (only) {

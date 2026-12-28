@@ -136,6 +136,31 @@
       if (inBox._html !== lines) { inBox._html = lines; inBox.innerHTML = lines; }   // written only when it changes: a table's rows drawn again are sorted again
     });
   };
+  // A branch opens and closes as the theme menu's does, the same move and time (--tm-move): what extends it is uncovered or
+  // covered from its foot as it fades, and every row under it moves with that edge. Pressed again on its way, it turns back.
+  var SLIDE = null;
+  var slide = function (k, shut) {
+    var table = box.querySelector('.cc-th-table'), was = SLIDE, from = was && was.k === k ? was.now() : shut ? 1 : 0;
+    if (was) was.stop(was.k !== k);
+    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!shut || still) { FOLDS[k] = shut; shape(); if (still) return; }
+    var rows = Array.prototype.filter.call(table.querySelectorAll('[data-th-row]'), function (tr) { return tr.offsetHeight; }), kids = rows.filter(function (tr) { return above(rowKey(tr)).indexOf(k) >= 0; });
+    if (!kids.length) { FOLDS[k] = shut; shape(); return; }
+    var after = rows.slice(rows.indexOf(kids[kids.length - 1]) + 1), y = 0, at = kids.map(function (tr) { var h = tr.getBoundingClientRect().height; y += h; return [y, h]; }), wrap = table.parentElement, now = from;
+    rows.forEach(function (tr) { if (rowKey(tr) === k) tr.querySelector('[data-tog]').setAttribute('aria-expanded', shut ? 'false' : 'true'); });
+    var move = (getComputedStyle(table).getPropertyValue('--tm-move').trim().match(/^([\d.]+)s (.+)$/) || [0, 0.26, 'ease']), run = table.animate([{ opacity: 1 }, { opacity: 1 }], { duration: move[1] * 1000, easing: move[2] }), done = false;
+    var paint = function () {
+      kids.forEach(function (tr, i) { tr.style.opacity = now; tr.style.clipPath = 'inset(0 0 ' + Math.max(0, Math.min(at[i][1], at[i][0] - y * now)) + 'px 0)'; });
+      after.forEach(function (tr) { tr.style.transform = 'translateY(' + y * (now - 1) + 'px)'; }); table.style.marginBottom = y * (now - 1) + 'px';
+    };
+    var stop = function (put) {
+      if (done) return; done = true; SLIDE = null; run.cancel(); wrap.style.overflowY = table.style.marginBottom = '';
+      kids.concat(after).forEach(function (tr) { tr.style.opacity = tr.style.clipPath = tr.style.transform = ''; });
+      if (put) { FOLDS[k] = shut; shape(); }
+    };
+    var step = function () { if (done) return; var p = run.effect.getComputedTiming().progress; if (p == null) return stop(true); now = from + ((shut ? 0 : 1) - from) * p; paint(); requestAnimationFrame(step); };
+    SLIDE = { k: k, now: function () { return now; }, stop: stop }; wrap.style.overflowY = 'hidden'; run.onfinish = function () { stop(true); }; paint(); step();
+  };
   var THEMES = [], box = null;
   var draw = function () {
     THEMES = all(); VAL = {}; ROLE = null; THEMES = plant();
@@ -145,13 +170,13 @@
     var nested = THEMES.length > 1, some = function (t) { return t.src ? '<span class="pg-dim cc-th-n">' + many(pending(t).length) + '</span>' : ''; };
     var acts = function (i) { return '<span class="cc-th-more" data-th-more="' + i + '"></span>'; };
     box.innerHTML = '<div class="pg-par-card cc-th-tablecard"><div class="pg-par-scroll"><table class="pg-par-table cc-issues cc-th-table"><thead><tr><th data-sort-default>Theme</th><th>Changed tokens</th><th>Exists in</th>' + (KNOWN ? '<th>Products</th>' : '') + '<th class="cc-row-go"><span class="cc-hidden-text">Actions</span></th></tr></thead><tbody>' +
-      THEMES.map(function (t, i) { var k = keyOf(t), up = UP[k] != null && THEMES.filter(function (x) { return keyOf(x) === UP[k]; })[0]; return '<tr class="cc-row-open" tabindex="0" data-th-row="' + i + '" data-in="' + esc(CC.brandKey(t.brand)) + '"><td data-sort-value="' + (t.own ? '0 ' : '1 ') + esc(t.name) + '">' + (nested ? '<span class="cc-th-in" style="--tm-d:' + above(k).length + '"><span class="cc-th-lines" aria-hidden="true"></span>' + (KIDS[k] ? '<button type="button" class="cc-th-fold" data-tog="' + esc(k) + '" aria-expanded="true" aria-label="Themes that extend ' + esc(t.name) + '" title="Themes that extend ' + esc(t.name) + '"><span class="cc-tm-tog" data-tog-mark>' + CC.foldMark + '</span></button>' : '<span class="cc-tm-tog"></span>') : '<span>') + '<span><strong>' + swatch(t) + esc(t.name) + '</strong>' + (t.src ? ' ' + some(t) : t.from && !(up && up.name === t.from) ? ' <span class="pg-dim">from ' + esc(t.from) + '</span>' : '') + '</span></span></td><td>' + changed(t, i) + '</td><td>' + esc(home(t)) + '</td>' +
+      THEMES.map(function (t, i) { var k = keyOf(t), up = UP[k] != null && THEMES.filter(function (x) { return keyOf(x) === UP[k]; })[0]; return '<tr class="cc-row-open" tabindex="0" data-th-row="' + i + '" data-in="' + esc(CC.brandKey(t.brand)) + '"><td data-sort-value="' + (t.own ? '0 ' : '1 ') + esc(t.name) + '">' + (nested ? '<span class="cc-th-in" style="--tm-d:' + above(k).length + '"><span class="cc-th-lines" aria-hidden="true"></span>' + (KIDS[k] ? '<button type="button" class="cc-th-fold" data-tog="' + esc(k) + '" aria-expanded="true" aria-label="Themes that extend ' + esc(t.name) + '" title="Themes that extend ' + esc(t.name) + '"><span class="cc-tm-tog cc-btn cc-btn--icon" data-tog-mark>' + CC.foldMark + '</span></button>' : '<span class="cc-tm-tog"></span>') : '<span>') + '<span><strong>' + swatch(t) + esc(t.name) + '</strong>' + (t.src ? ' ' + some(t) : t.from && !(up && up.name === t.from) ? ' <span class="pg-dim">from ' + esc(t.from) + '</span>' : '') + '</span></span></td><td>' + changed(t, i) + '</td><td>' + esc(home(t)) + '</td>' +
         (KNOWN ? '<td>' + (usedIn(t).length ? '<span class="cc-il-codes">' + usedIn(t).map(function (p) { return pill(p.name, ' data-th-product="' + esc(p.key) + '" aria-haspopup="dialog"'); }).join('') + '</span>' : '<span class="pg-dim">None</span>') + '</td>' : '') + '<td class="cc-row-go"><span class="cc-cell-acts">' + acts(i) + CC.rowMark() + '</span></td></tr>'; }).join('') + '</tbody></table></div></div>' +
       CC.cgridHTML(THEMES.map(function (t, i) { return CC.cgridItemHTML({ box: true, href: '#identity', cls: 'cc-th-tile', attrs: ' data-th-card="' + i + '" data-name="' + esc(t.name.toLowerCase()) + '"', stageCls: 'cc-th-stage', stageAttrs: ' aria-hidden="true"', stage: picture(t), name: esc(t.name), after: some(t) + acts(i) }); }), 'cc-card-grid cc-th-grid');
     Array.prototype.forEach.call(box.querySelectorAll('[data-th-more]'), function (at) {
       var t = THEMES[+at.getAttribute('data-th-more')], where = at.closest('tr') ? 'row' : 'card';
       var end = where === 'card' && at.closest('.cc-cgrid-item').querySelector('.cc-cgrid-name .cc-cell-acts'), n = end && at.closest('.cc-cgrid-item').querySelector(':scope > .cc-th-n'); if (end) end.prepend(at); if (n) end.prepend(n);   // beside the arrow, at the name's end
-      at.replaceWith(CC.menuButton({ id: 'cc-th-' + where + '-' + at.getAttribute('data-th-more'), over: true, aria: 'More for ' + t.name, head: ['Theme', t.name], lead: MORE, cls: 'cc-th-more', menuCls: 'cc-th-menu', items: function () { return items(t); }, onChoose: function (k, btn) { act(t, k, btn); } }));
+      at.replaceWith(CC.menuButton({ id: 'cc-th-' + where + '-' + at.getAttribute('data-th-more'), over: true, aria: 'More for ' + t.name, head: ['Theme', t.name], lead: MORE, btnCls: 'cc-btn--icon', cls: 'cc-th-more', menuCls: 'cc-th-menu', items: function () { return items(t); }, onChoose: function (k, btn) { act(t, k, btn); } }));
     });
     CC.pageBar(sec, { said: 'themes', list: CC.brandFilter(THEMES.map(function (t) { return [t.brand || '']; }), 'data-in') });
     CC.gridOrTable(sec, { table: box.querySelector('.cc-th-table'), tableCard: box.querySelector('.cc-th-tablecard'), grid: box.querySelector('.cc-th-grid'), row: 'data-th-row', card: 'data-th-card' });
@@ -264,7 +289,7 @@
   sec.addEventListener('click', function (e) {
     var c = e.target.closest('[data-th-changes]'); if (c) return changesPanel(THEMES[+c.getAttribute('data-th-changes')], c);
     var p = e.target.closest('[data-th-product]'); if (p) { var ps = document.getElementById('products'); if (ps && ps._openKey) ps._openKey('prod:' + p.getAttribute('data-th-product'), p); return; }
-    var g = e.target.closest('[data-tog]'); if (g) { if (g.getAttribute('aria-disabled')) return; FOLDS[g.getAttribute('data-tog')] = g.getAttribute('aria-expanded') === 'true'; return shape(); }   // it only folds: the row opens the theme
+    var g = e.target.closest('[data-tog]'); if (g) { if (g.getAttribute('aria-disabled')) return; return slide(g.getAttribute('data-tog'), g.getAttribute('aria-expanded') === 'true'); }   // it only folds: the row opens the theme
     if (e.target.closest('.cc-menu-dd') || (e.target.closest('button') && !e.target.closest('[data-th-card]'))) return;
     var at = e.target.closest('[data-th-card], [data-th-row]'); if (!at) return;
     e.preventDefault(); show(THEMES[+(at.getAttribute('data-th-card') || at.getAttribute('data-th-row'))]);

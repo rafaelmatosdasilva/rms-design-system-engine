@@ -1097,7 +1097,7 @@ html.cc-panel-open:not(#cc-none) { scrollbar-gutter: auto; }
 #tokens .cc-tk-main:not(#cc-none) { margin-right: 0; margin-left: 0; }
 /* Tokens: every column head one label style, the modes' as the name's (the owner's, 1 December 2026: the modes' heads,
    not sortable, fell back to a bigger, brighter heading) */
-#tokens .cc-tk-table thead th:not(#cc-none):not(#cc-none-2), #tokens .cc-tk-table thead th button:not(#cc-none) { font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-weight: var(--cc-heading-weight); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cc-muted); }
+#tokens .cc-tk-table thead th:not(#cc-none):not(#cc-none-2), #tokens .cc-tk-table thead th .cc-mx-sort:not(#cc-none) { font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-weight: var(--cc-heading-weight); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cc-muted); }
 /* The column it is sorted by reads in the text colour, as every sorted head of the page does (the owner's, 7 December 2026). */
 #tokens .cc-tk-table thead th:is([aria-sort="ascending"], [aria-sort="descending"]):not(#cc-none):not(#cc-none-2):not(#cc-none-3), #tokens .cc-tk-table thead th:is([aria-sort="ascending"], [aria-sort="descending"]) .cc-mx-sort:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { color: var(--cc-text); }
 /* The Playground, layout A (the owner's choice, 1 December 2026): no boxes. The preview and its controls between two
@@ -1578,7 +1578,7 @@ table.cc-issues.is-picking input.cc-pick { margin: 0 var(--cc-space-s) 0 0; vert
 .cc-flyout-item:is(:hover, :focus-visible) { outline: none; }
 /* The same list as every other (the owner's, 8 December 2026): the one under the pointer or the keys filled as .is-active,
    the choice made filled as a chosen option, with a check before its mark; the marks as a menu's, quieter than the words. */
-.cc-flyout-item:is(:hover, :focus-visible):not([aria-disabled="true"]) { background: var(--cc-hover-fill); }
+:is(:root:not([data-cc-keys]) .cc-flyout-item:hover, :root[data-cc-keys] .cc-flyout-item:focus-visible):not([aria-disabled="true"]) { background: var(--cc-hover-fill); }
 .cc-dd-option:is(.cc-flyout-item, .pg-vitem)[aria-checked="true"] { background: var(--cc-switch-on); color: var(--cc-text); }
 .cc-dd-option.cc-flyout-item[aria-disabled="true"] { color: var(--cc-text-2); cursor: default; }
 .cc-flyout-on { flex: none; width: var(--cc-mark, 16px); height: var(--cc-mark, 16px); visibility: hidden; }
@@ -1617,8 +1617,8 @@ table.cc-issues.is-picking input.cc-pick { margin: 0 var(--cc-space-s) 0 0; vert
 .pg-vgroup-name { padding: var(--cc-space-s) var(--cc-space-m); font-size: var(--cc-xs); color: var(--cc-text-2); }
 .pg-vlist .cc-dd-option.pg-vitem { display: flex; align-items: center; }   /* the page's list option: its name, then the check at its right */
 .pg-vitem:is(:hover, :focus-visible) { outline: none; }
-.pg-vitem:is(:hover, :focus-visible):not([aria-disabled="true"]):not([aria-checked="true"]) { background: var(--cc-hover-fill); }
-.pg-vitem:focus-visible { box-shadow: inset 0 0 0 var(--cc-line-width, 1px) var(--cc-text); }
+:is(:root:not([data-cc-keys]) .pg-vitem:hover, :root[data-cc-keys] .pg-vitem:focus-visible):not([aria-disabled="true"]):not([aria-checked="true"]) { background: var(--cc-hover-fill); }
+:root[data-cc-keys] .pg-vitem:focus-visible { box-shadow: inset 0 0 0 var(--cc-line-width, 1px) var(--cc-text); }
 .cc-dd-option.pg-vitem[aria-disabled="true"] { color: var(--cc-text-2); cursor: default; }
 /* An option a pair rules out, in the page's menus: its name struck through, its reason under it. */
 .cc-select-list .cc-dd-option[aria-disabled="true"] { color: var(--cc-text-2); cursor: default; }

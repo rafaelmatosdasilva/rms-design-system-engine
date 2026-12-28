@@ -8,8 +8,6 @@
 .cc-th-tile > .cc-cgrid-name a { color: inherit; text-decoration: none; }
 .cc-th-tile > .cc-cgrid-name a::before { content: ""; position: absolute; inset: 0; z-index: 1; }   /* the whole tile opens the theme */
 .cc-th-more { flex: none; position: relative; z-index: 2; }
-.cc-th-more > [data-menu-open]:not(#cc-none) { width: var(--cc-control-h-s); height: var(--cc-control-h-s); border-color: transparent; background: none; color: var(--cc-muted); }
-.cc-th-more > [data-menu-open]:is(:hover, :focus-visible, [aria-expanded="true"]):not(#cc-none) { background: var(--cc-control-fill); color: var(--cc-text); }
 .cc-cgrid-item > .cc-th-stage:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { padding: 0; min-height: var(--cc-cgrid-stage-h); overflow: hidden; }
 .cc-th-pic { position: absolute; inset: 0; overflow: hidden; container-type: size; background: var(--th-main); font-family: var(--th-face); }
 .cc-th-card { --th-lh: 1.1; --w: 48cqw; --a: calc(var(--k, 0) * 10deg); --d: calc(var(--k, 0) * 10cqh - 3cqh); position: absolute; bottom: -24cqh; left: calc(50cqw - var(--w) / 2); width: var(--w); height: calc((108cqh - var(--d) - var(--w) / 2 * sin(var(--a))) / cos(var(--a))); transform-origin: 50% 100%; rotate: calc(var(--s, 0) * var(--a)); background: color-mix(in srgb, var(--c) var(--th-see), transparent); border-radius: var(--th-r-box); box-shadow: var(--th-shadow); transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -49,6 +47,8 @@
 .cc-th-in strong { display: inline-flex; align-items: center; min-width: 0; }   /* a name on two lines stays beside its colour */
 .cc-th-in strong > .cc-token-swatch { flex: none; }
 .cc-th-fold { flex: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.cc-th-fold:focus-visible { outline: 0; }
+.cc-th-fold:focus-visible > .cc-btn--icon { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }   /* the ring where its ground is, as every icon button's */
 .cc-th-fold[aria-disabled] { cursor: default; }
 .cc-th-fold[aria-disabled] > .cc-tm-tog { opacity: 0.4; pointer-events: none; }
 .cc-th-fold[aria-expanded="false"] > .cc-tm-tog > svg { transform: rotate(-90deg); }

@@ -248,7 +248,7 @@
     var lab = document.getElementById(labelId); if (lab) { lab.removeAttribute('for'); lab.addEventListener('click', function () { btn.focus(); }); }
     var opts = function () { return Array.prototype.slice.call(list.querySelectorAll('.cc-dd-option')); }, active = -1;
     var at = function () { return Math.max(0, opts().findIndex(function (x) { return x.dataset.v === sel.value; })); };
-    var setActive = function (i) { var o = opts(); active = Math.max(0, Math.min(o.length - 1, i)); o.forEach(function (x, k) { x.classList.toggle('is-active', k === active); }); if (o[active]) { list.setAttribute('aria-activedescendant', o[active].id); var it = o[active], top = it.offsetTop, bot = top + it.offsetHeight; if (top < list.scrollTop) list.scrollTop = top; else if (bot > list.scrollTop + list.clientHeight) list.scrollTop = bot - list.clientHeight; } };   // the list scrolls to it, never the page
+    var setActive = function (i, pointed) { var o = opts(); active = Math.max(0, Math.min(o.length - 1, i)); o.forEach(function (x, k) { x.classList.toggle('is-active', k === active); }); if (o[active]) { list.setAttribute('aria-activedescendant', o[active].id); if (!pointed) keepInView(list, o[active]); } };   // the list scrolls to it, never the page
     var sync = function () { var cur = sel.value; var on = sel.options[sel.selectedIndex]; btn.querySelector('.cc-dd-value').textContent = on ? on.textContent : ''; var mark = btn.querySelector('.cc-dd-pic'); if (mark) mark.remove(); if (on && on.dataset.icon) { btn.insertAdjacentHTML('afterbegin', '<svg class="cc-dd-pic" aria-hidden="true"><use href="#' + esc(on.dataset.icon) + '"/></svg>'); btn.title = on.textContent; } else btn.removeAttribute('title'); Array.prototype.forEach.call(list.querySelectorAll('.cc-dd-option[data-v]'), function (x) { x.setAttribute('aria-selected', x.dataset.v === cur ? 'true' : 'false'); }); };
     var open = function () { sync(); list.hidden = false; btn.setAttribute('aria-expanded', 'true'); setActive(at()); list.focus({ preventScroll: true }); document.addEventListener('mousedown', outside, true); };
     var close = function (back) { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('mousedown', outside, true); if (back) btn.focus(); };
@@ -266,7 +266,7 @@
       else if (e.key === 'Tab') close(false);
     });
     list.addEventListener('click', function (e) { var o = e.target.closest('.cc-dd-option'); if (o) choose(opts().indexOf(o)); });
-    list.addEventListener('mousemove', function (e) { var o = e.target.closest('.cc-dd-option'); if (o) setActive(opts().indexOf(o)); });
+    list.addEventListener('mousemove', function (e) { var o = e.target.closest('.cc-dd-option'); if (o) setActive(opts().indexOf(o), true); });
     sel.addEventListener('change', sync);
     sync();
     return { sync: sync, refresh: function () { fill(); sync(); } };

@@ -51,7 +51,8 @@ test('the Themes table nests, folds and sorts as the theme menu does, and every 
       await until(`document.querySelectorAll('#themes [data-th-row]').length === 6 && !document.querySelector('#themes .cc-th-tablecard').hidden`);
       // Each row in view, stepped in by its depth, with its arrow's state (none: nothing extends it).
       const rows = () => run(`[...document.querySelectorAll('#themes [data-th-row]')].filter((x) => x.getClientRects().length).map((x) => { const b = x.querySelector('[data-tog]'), n = x.querySelector('.cc-th-in'); return '>'.repeat(+n.style.getPropertyValue('--tm-d')) + x.querySelector('strong').textContent.trim() + (b ? (b.getAttribute('aria-expanded') === 'true' ? ' open' : ' shut') : ''); })`);
-      const tog = (name) => run(`(() => { const b = [...document.querySelectorAll('#themes [data-th-row]')].find((x) => x.querySelector('strong').textContent.trim() === '${name}').querySelector('[data-tog]'); b.click(); return b.getAttribute('aria-expanded'); })()`);
+      const still = `![...document.querySelectorAll('#themes [data-th-row]')].some((x) => x.style.opacity)`;
+      const tog = async (name) => { const said = await run(`(() => { const b = [...document.querySelectorAll('#themes [data-th-row]')].find((x) => x.querySelector('strong').textContent.trim() === '${name}').querySelector('[data-tog]'); b.click(); return b.getAttribute('aria-expanded'); })()`); await until(still); return said; };   // once its branch has moved
       const sort = () => run(`document.querySelector('#themes .cc-th-table th .cc-mx-sort').click()`);
       const names = async () => (await rows()).map((x) => x.replace(/^>+| (open|shut)$/g, ''));
       assert.deepEqual((await rows()).slice().sort(), ['>>>Buoy', '>>Dock', '>>Quay open', '>Arbor', '>Harbour open', 'Standard open'].sort(), 'each under the one it extends, two levels and more');
@@ -67,6 +68,19 @@ test('the Themes table nests, folds and sorts as the theme menu does, and every 
       assert.deepEqual(await names(), ['Standard', 'Arbor', 'Harbour'], 'sorted, it stays folded');
       assert.equal(await tog('Harbour'), 'true');
       assert.equal((await rows()).length, 6);
+      // It opens and closes as the theme menu's branches do, the same move both ways, what is under it moving with it.
+      const half = (shut) => run(`(async () => {
+        const row = (n) => [...document.querySelectorAll('#themes [data-th-row]')].find((x) => x.querySelector('strong').textContent.trim() === n), b = row('Harbour').querySelector('[data-tog]');
+        b.click(); const a = b.closest('table').getAnimations()[0]; if (!a) return 'nothing moves'; const tm = a.effect.getTiming(); a.pause(); a.currentTime = tm.duration / 6; await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const k = row('Quay'), last = [...document.querySelectorAll('#themes [data-th-row]')].filter((x) => x.offsetHeight).pop(), now = +k.style.opacity, out = { says: b.getAttribute('aria-expanded'), part: now > 0 && now < 1, cut: /inset/.test(k.style.clipPath + row('Dock').style.clipPath + row('Buoy').style.clipPath), ms: tm.duration, ease: tm.easing, back: last.style.opacity !== '' || /translateY\\(-/.test(last.style.transform) };
+        a.play(); return out; })()`);
+      const shutting = await half(); await until(still); const opening = await half(); await until(still);
+      assert.deepEqual([shutting.says, shutting.part, shutting.cut, shutting.back], ['false', true, true, true], 'closing: ' + JSON.stringify(shutting));
+      assert.deepEqual([opening.says, opening.part, opening.cut, opening.back], ['true', true, true, true], 'opening: ' + JSON.stringify(opening));
+      await run(`location.hash = '#components'`); await until(`!!document.getElementById('cc-theme-trigger')?.offsetParent`);   // the theme menu is on the pages that draw the system
+      const menu = await run(`(async () => { document.getElementById('cc-theme-trigger').click(); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); const node = [...document.querySelectorAll('.cc-tm-node')].find((x) => x.querySelector('.cc-dd-name').textContent === 'Harbour'), turn = () => { node.querySelector('[data-tog]').click(); return [...node.querySelector('.cc-tm-kids').getAnimations(), ...node.querySelector('.cc-tm-in').getAnimations()].map((a) => a.transitionProperty + ' ' + a.effect.getTiming().duration + ' ' + a.effect.getTiming().easing); }; const shut = turn(); node.getAnimations({ subtree: true }).forEach((a) => a.finish()); const open = turn(); document.getElementById('cc-theme-trigger').click(); return { shut, open }; })()`);
+      for (const way of ['shut', 'open']) for (const what of ['grid-template-rows', 'opacity']) assert.ok(menu[way].includes(`${what} ${opening.ms} ${opening.ease}`), `the menu's branch, ${way}: ${JSON.stringify(menu[way])} as the table's ${opening.ms} ${opening.ease}`);
+      await run(`location.hash = '#themes?view=table'`); await until(`document.querySelectorAll('#themes [data-th-row]').length === 6 && !!document.querySelector('#themes [data-th-row]').offsetParent`);
       // At least 40 px each way takes the press, and the names of one depth line up, with an arrow or with none.
       assert.ok(await run(`(() => { const m = document.querySelector('#themes [data-tog] .cc-tm-tog').getBoundingClientRect(), x = m.left + m.width / 2, y = m.top + m.height / 2; return [[-19, 0], [19, 0], [0, -19], [0, 19]].every(([a, b]) => document.elementFromPoint(x + a, y + b)?.closest('[data-tog]')); })()`), 'an arrow of 40 by 40 px');
       const left = await run(`Object.fromEntries([...document.querySelectorAll('#themes [data-th-row]')].map((x) => [x.querySelector('strong').textContent.trim(), Math.round(x.querySelector('strong').getBoundingClientRect().left)]))`);

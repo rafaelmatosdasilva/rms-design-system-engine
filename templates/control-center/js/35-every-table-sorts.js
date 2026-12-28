@@ -328,7 +328,7 @@
       var open = btn.getAttribute('aria-expanded') === 'true' && !list.hidden;
       if (again === true && list.classList.contains('cc-list-placed')) { list.classList.remove('cc-list-placed'); list.style.top = list.style.left = ''; }
       if (open && scrolls(row)) {
-        var r = btn.getBoundingClientRect(); list.classList.add('cc-list-placed');
+        var r = btn.getBoundingClientRect(); list.classList.add('cc-list-placed'); list.style.left = '8px';   // measured with the whole screen to grow in, or one that starts by the edge is taken for a narrow one
         list.style.top = (r.bottom + 4) + 'px'; list.style.left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - list.offsetWidth - 8)) + 'px';
       } else if (list.classList.contains('cc-list-placed')) { list.classList.remove('cc-list-placed'); list.style.top = list.style.left = ''; }
     });

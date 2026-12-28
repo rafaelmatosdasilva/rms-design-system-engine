@@ -2524,7 +2524,7 @@
       if (!e.target.matches('[data-tk-find]')) return;
       e.stopPropagation();
       var list = e.target.closest('.cc-select-list'), opts = Array.prototype.slice.call(list.querySelectorAll('[data-tko]')), i = opts.findIndex(function (o) { return o.classList.contains('is-active'); });
-      var go = function (n) { opts.forEach(function (o, k) { o.classList.toggle('is-active', k === n); }); if (opts[n]) opts[n].scrollIntoView({ block: 'nearest' }); };
+      var go = function (n) { opts.forEach(function (o, k) { o.classList.toggle('is-active', k === n); }); if (opts[n]) keepInView(list, opts[n]); };
       if (e.key === 'ArrowDown') { e.preventDefault(); go(Math.min(opts.length - 1, i + 1)); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); go(Math.max(0, i - 1)); }
       else if (e.key === 'Enter') { e.preventDefault(); if (opts[i]) opts[i].click(); }
