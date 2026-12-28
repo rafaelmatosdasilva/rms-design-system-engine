@@ -3124,7 +3124,7 @@ var pgSelN = 0;
         var was = inspecting; if (!was) inspectBtn.click(); drawAnatomy();
         if (STORY) {
           var on = anatOn(), base = on && layerRoot(on), mk = base && anatBox.querySelector('.pg-anat-root'), at = null;
-          if (mk) { drawLayers(); var f = storyIfr.getBoundingClientRect(), e = base.getBoundingClientRect(), m = mk.getBoundingClientRect(); at = { off: Math.round(Math.max(Math.abs(m.left - f.left - e.left), Math.abs(m.top - f.top - e.top))), layers: layersBox ? layersBox.querySelectorAll('[data-layer]').length : 0, parts: 1 + drawnParts(base).filter(seenLayer).length }; }
+          if (mk) { drawLayers(); var f = storyIfr.getBoundingClientRect(), e = base.getBoundingClientRect(), m = mk.getBoundingClientRect(); at = { off: Math.round(Math.max(Math.abs(m.left - f.left - e.left), Math.abs(m.top - f.top - e.top))), layers: layersBox ? layersBox.querySelectorAll('[data-layer]').length : 0, parts: 1 + (base.localName === 'svg' ? 0 : drawnParts(base).filter(seenLayer).length) };   // an icon is one part, whatever it is drawn with }
           if (!was) inspectBtn.click();
           return at;
         }
