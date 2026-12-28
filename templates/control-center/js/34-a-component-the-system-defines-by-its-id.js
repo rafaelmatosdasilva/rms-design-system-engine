@@ -748,7 +748,7 @@
     rowDetail: function (i) { return ROW_DETAIL[i] || null; },   // a findings row as its table drew it: { r, area } (22-one-table-for-every-issue.js)
     engine: ENGINE,   // what every request starts with
     esc: esc, releaseTag: releaseTag, whenShort: whenShort, dayShort: dayShort, dayKey: dayKey, atOf: atOf, linkGo: LINK_GO, sysButton: sysButton, menuButton: menuButton, customSelect: customSelect, searchField: searchField, tabsHTML: tabsHTML, viewSwitchHTML: viewSwitchHTML, zoomHTML: zoomHTML, editorFrame: editorFrame, sidePanelPage: sidePanelPage, rowMark: rowMark, ask: askDialog, panelCard: panelCard, cgridItemHTML: cgridItemHTML, cgridHTML: cgridHTML, gridOrTable: gridOrTable, saveFile: saveFile, pageBar: pageBar, brandFilter: brandFilter, brandKey: brandKey, themeSaid: themeSaid,
-    tokens: TOKENS, allVars: DATA.allVars || [], mixedAway: DATA.mixedAway || [], brands: BRANDS, title: DATA.title || '', components: COMPONENTS,
+    tokens: TOKENS, allVars: DATA.allVars || [], mixedAway: DATA.mixedAway || [], typeFromCode: DATA.typeFromCode || null, brands: BRANDS, title: DATA.title || '', components: COMPONENTS,
     // A component's markup as the page draws it: its first rendering (the code's own), else the markup read from it.
     markupOf: function (c) { return (c && c.renders && c.renders[0] && c.renders[0].markup) || (c && c.markup) || ''; },
     // The Showroom's screens, and one drawn in a box as its card draws it (inert, scaled to the box): drawScreen returns

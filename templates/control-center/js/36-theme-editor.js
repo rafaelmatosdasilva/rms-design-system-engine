@@ -84,6 +84,7 @@
   var firstFamily = function (css) { return String(css || '').split(',')[0].replace(/["']/g, '').trim(); };
   var families = (function () {
     var out = [], add = function (f) { f = firstFamily(f); if (f && !out.some(function (x) { return x.toLowerCase() === f.toLowerCase(); })) out.push(f); };
+    if (CC.typeFromCode) add(CC.typeFromCode.family);   // a system whose family is the code's alone
     if (T.typeFamily) add(T.typeFamily.value || T.typeFamily.css || T.typeFamily.family);
     (T.typography || []).forEach(function (t) { if (t.family) add(t.family.value || t.family.css); });
     OWN_FONTS = out.slice(); DEVICE_FONTS.forEach(add); WEB_FONTS.forEach(add);
@@ -130,7 +131,7 @@
     }
     return null;
   };
-  var PRIMARY = byName([/button-?primary\/(background|bg|fill)(\/default)?(\/colou?r)?$/i, /primary\/(background|bg|fill)/i]) || colourToken(/primary/i), SECONDARY = colourToken(/secondary/i);
+  var PRIMARY = byName([/button-?primary\/(background|bg|fill)(\/default)?(\/colou?r)?$/i, /primary\/(background|bg|fill)/i, /(^|\/)button-?primary$/i]) || colourToken(/primary/i), SECONDARY = byName([/(^|\/)button-?secondary$/i]) || colourToken(/secondary/i);
   // The colour of the words on the main colour: a text token beside it (the same component or role), else none.
   var ON_PRIMARY = (function () {
     var main = PRIMARY && VARS.filter(function (v) { return v.var === PRIMARY.v; })[0]; if (!main) return null;
@@ -150,7 +151,8 @@
   var APP_BG = (function () {
     var v = VARS.filter(function (x) { return x.var && /(app|page|canvas)[\s_/-]*background|background[\s_/-]*(app|page)/i.test(x.figma) && hexOf(x.values && x.values[0]); })
       .sort(function (x, y) { return x.figma.length - y.figma.length; })[0];
-    return v ? { v: v.var, hex: hexOf(v.values[0]) } : null;
+    // Else the one called background and nothing more, whatever the group it sits in is called.
+    return v ? { v: v.var, hex: hexOf(v.values[0]) } : byName([/^((colou?rs?|theme|background)\/)*(background|canvas)(\/(default|base))?(\/colou?r)?$/i]);
   })();
   // The headers' background: every header's own background colour token (…header…/background[/default]/color), one
   // setting for them all, as the system gives each header its own. The shortest named gives its value.
@@ -208,7 +210,7 @@
     if (!r.length && c.markup) r = [c.markup].concat(c.markups || []);
     var seen = {}; return r.filter(function (m) { if (seen[m]) return false; seen[m] = 1; return true; });
   };
-  var specText = (function () { var v = VARS.filter(function (x) { return x.var && /(text|content|foreground)[^/]*\/?(primary|default|main)?[^/]*colou?r?$/i.test(x.figma) && !/(button|disabled|inverse|on[A-Z]|link|placeholder)/i.test(x.figma) && hexOf(x.values && x.values[0]); }).sort(function (a, b) { return a.figma.length - b.figma.length; })[0]; return v ? v.var : null; })();
+  var specText = (function () { var own = byName([/(^|\/)(text|content|foreground)-(primary|default)$/i]); if (own) return own.v; var v = VARS.filter(function (x) { return x.var && /(text|content|foreground)[^/]*\/?(primary|default|main)?[^/]*colou?r?$/i.test(x.figma) && !/(button|disabled|inverse|on[A-Z]|link|placeholder)/i.test(x.figma) && hexOf(x.values && x.values[0]); }).sort(function (a, b) { return a.figma.length - b.figma.length; })[0]; return v ? v.var : null; })();
   var prettyName = function (n) { return String(n).replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[-_/]+/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); }); };
   var stripIds = function (m) { return String(m).replace(/\s(id|for|aria-controls|aria-labelledby|aria-describedby)="[^"]*"/g, ''); };
   var specimen = function () {
@@ -326,6 +328,11 @@
   var MODES = (VARS.filter(function (v) { return (v.modes || []).some(function (x) { return /\bdark\b/i.test(x); }); })[0] || VARS.filter(function (v) { return (v.modes || []).length > 1; })[0] || { modes: ['Light'] }).modes;
   var modeIndex = function (mode) { var i = MODES.map(function (x) { return String(x).toLowerCase(); }).indexOf(mode); return i < 0 ? (mode === 'dark' ? Math.min(1, MODES.length - 1) : 0) : i; };
   var COLOUR_AXIS = (CC.axes || []).filter(function (a) { return a.colour && a.attr; })[0] || null;
+  // A system that picks its theme with a class on the page (each theme its own, none called light or dark): the editor
+  // draws the one the system starts from, in that theme's own light or dark, whatever the control center is in.
+  var CLASS_AXIS = COLOUR_AXIS ? null : (CC.axes || []).filter(function (a) { return a.colour && a.classes && (a.values || []).length; })[0] || null;
+  var classOn = function (html) { var v = CLASS_AXIS && CLASS_AXIS.values[0]; if (v && v.value) html.classList.add(v.value); };
+  var FIRST_SAYS = CLASS_AXIS ? CLASS_AXIS.values[0].label : 'Light';   // what a colour's first field is called: the theme's own name where nothing is called light
   var axisValue = function (mode) { if (!COLOUR_AXIS) return null; var v = (COLOUR_AXIS.values || []).filter(function (x) { return new RegExp(mode, 'i').test(x.label || x.value); })[0]; return v ? v.value : null; };
   var liveHex = function (cssVar, at) {
     return hexOf((at.getPropertyValue ? at : getComputedStyle(at)).getPropertyValue(cssVar));
@@ -608,7 +615,7 @@
   var toggle = function (attrs, on) { return '<button type="button" class="pg-switch" role="switch" aria-checked="' + (on ? 'true' : 'false') + '"' + attrs + '></button>'; };
   // What the column edits: the theme's main settings, or every token of the system.
   // The very tabs a component's page has (CC.tabs), each naming the view it opens.
-  var PAGE_MODE = function () { return document.documentElement.getAttribute('data-cc-scheme') === 'dark' ? 'dark' : 'light'; };
+  var PAGE_MODE = function () { return CLASS_AXIS ? 'light' : document.documentElement.getAttribute('data-cc-scheme') === 'dark' ? 'dark' : 'light'; };
   // The editor's three parts are the page's one tabs, each told what it opens and which is on.
   var viewTabs = function (on) {
     var box = document.createElement('div'); box.innerHTML = CC.tabsHTML([{ v: 'base', label: 'Basics' }, { v: 'all', label: 'Tokens' }, { v: 'comp', label: 'Components' }]);
@@ -656,7 +663,7 @@
       '<span class="cc-ts-mode-tag">' + esc(mode) + '</span></label>';
   };
   // A colour in light and in dark: dark is worked out from light, and can be set by hand (emptied, it is worked out again).
-  var colour = function (id, v, d) { return '<div class="cc-ts-pair">' + colourField(id, v, 'Light') + (COLOUR_AXIS ? colourField(id + '-d', d || '', 'Dark') : '') + '</div>'; };
+  var colour = function (id, v, d) { return '<div class="cc-ts-pair">' + colourField(id, v, FIRST_SAYS) + (COLOUR_AXIS ? colourField(id + '-d', d || '', 'Dark') : '') + '</div>'; };
   var rampHTML = function (r, label) { return '<div class="cc-ts-ramp" role="img" aria-label="' + esc(label) + '"><span class="cc-ts-ramp-label">' + esc(label) + '</span>' + r.map(function (x) { return '<span class="cc-ts-step' + (x.key ? ' is-key' : '') + '" style="background:' + x.hex + '" title="' + esc(x.step + ' · ' + x.hex) + '"></span>'; }).join('') + '</div>'; };
   // A radius: a slider from square to round, its size beside it, the system's own sizes marked under it.
   var slider = function (id, v, label, max, step, unit, min) {
@@ -700,6 +707,7 @@
         '<div class="pg-ctl"><span class="cc-mode-label" id="ts-shadows-label">Shadows</span><div class="cc-ts-field">' + toggle(' data-sw="shadows" aria-labelledby="ts-shadows-label"', brief.shadows !== false) + '</div></div>' +
         (BLUR ? row('Shadow blur', 'ts-blur', slider('ts-blur', brief.shadowBlur, 'Shadow blur', 40, 1)) : '') +
         (SHADOW_COLOURS.length ? row('Shadow colour', 'ts-shc', colour('ts-shc', brief.shadowColour || start.shadowColour, (brief.dark || {}).shadowColour)) : '') +
+        '<p class="cc-ts-hint" id="ts-not-here" hidden></p>' +
       '</div></div>' +
       '<p class="cc-info cc-ts-done" role="status" hidden></p>' +
     '</div>';
@@ -791,7 +799,8 @@
       if (!fdoc) return;
       var html = fdoc.documentElement, v = axisValue(md);
       if (COLOUR_AXIS && v != null) html.setAttribute(COLOUR_AXIS.attr, v);
-      html.setAttribute('data-cc-scheme', md); html.style.colorScheme = md;
+      var sch = CLASS_AXIS ? (CLASS_AXIS.values[0].dark ? 'dark' : 'light') : md; if (zb) zb.setAttribute('data-cc-scheme', sch);
+      html.setAttribute('data-cc-scheme', sch); html.style.colorScheme = sch; html.setAttribute('data-cc-content', sch); html.style.setProperty('--cc-content-scheme', sch);
     };
     var fit = function () {
       var phd = panel.el.querySelector('.cc-panel-head'); if (phd) root.style.setProperty('--ts-head', phd.offsetHeight + 'px');   // where the cards' heads stay
@@ -1007,7 +1016,7 @@
       box.setAttribute('data-screen', key); size = [(s.size && s.size[0]) || 1280, (s.size && s.size[1]) || 800];
       box.innerHTML = ''; frame = document.createElement('iframe'); frame.className = 'cc-ts-frame'; frame.style.visibility = 'hidden'; /* shown once the theme is on it, never the brand under it first */ frame.title = 'Preview: ' + (s.title || s.key); frame.tabIndex = -1; box.appendChild(frame);
       fdoc = frame.contentDocument; fdoc.open(); fdoc.write('<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>'); fdoc.close();
-      Array.prototype.forEach.call(document.documentElement.attributes, function (a) { if (a.name !== 'class' && a.name !== 'style') fdoc.documentElement.setAttribute(a.name, a.value); });
+      Array.prototype.forEach.call(document.documentElement.attributes, function (a) { if (a.name !== 'class' && a.name !== 'style') fdoc.documentElement.setAttribute(a.name, a.value); }); classOn(fdoc.documentElement);
       if (baseTheme) fdoc.documentElement.setAttribute('data-brand', baseTheme); else fdoc.documentElement.removeAttribute('data-brand');
       fdoc.documentElement.removeAttribute('data-ts-theme');   // the theme being made starts from its base, never from a saved theme applied to the page
       Array.prototype.forEach.call(document.querySelectorAll('style, link[rel="stylesheet"]'), function (n) { if (n.id !== 'cc-ts-theme') fdoc.head.appendChild(fdoc.importNode(n, true)); });
@@ -1220,6 +1229,10 @@
       var set = [['ts-primary', [PRIMARY && PRIMARY.v]], ['ts-secondary', [SECONDARY && SECONDARY.v]], ['ts-bg', [APP_BG && APP_BG.v]], ['ts-hbg', HEADER_BG ? HEADER_BG.vars : []], ['ts-btn-r', [BTN && BTN.v].concat(BTN ? followers(BTN.v).map(function (v) { return v.var; }) : [])], ['ts-card-r', [CARD && CARD.v].concat(CARD ? followers(CARD.v).map(function (v) { return v.var; }) : [], SURFACE_R)], ['ts-space', SPACES.map(function (v) { return v.var; })], ['ts-border', [BORDER && BORDER.v]], ['ts-blur', VARS.filter(function (v) { return v.var && /shadow/i.test(v.figma) && /blur$/i.test(v.figma); }).map(function (v) { return v.var; })], ['shadows', SHADOW_ALL.concat(SHADOW_COLOURS.map(function (v) { return v.var; }), VARS.filter(function (v) { return v.var && /shadow/i.test(v.figma) && /blur$/i.test(v.figma); }).map(function (v) { return v.var; }))], ['ts-shc', SHADOW_COLOURS.map(function (v) { return v.var; })]];   // the switch has no CSS of its own: shown with the shadows it turns on
       STOPS.forEach(function (st) { set.push([st.id, [st.v]]); });
       set.forEach(function (x) { var r = rowOf(x[0]); if (r) r.hidden = !any(x[1]); });
+      var fr = rowOf('ts-font'); if (fr) fr.hidden = !FONT;   // no token holds the family: choosing one would change nothing
+      // What a theme cannot change here is said, so a short list never looks like a fault.
+      var no = $('ts-not-here'), off = [['ts-font', 'font family'], ['ts-btn-r', 'roundness'], ['ts-space', 'spacing'], ['shadows', 'shadows']].filter(function (x) { var r = rowOf(x[0]); return (!r || r.hidden) && !(x[0] === 'ts-btn-r' && rowOf('ts-card-r') && !rowOf('ts-card-r').hidden); }).map(function (x) { return x[1]; });
+      if (no) { no.hidden = !off.length; if (off.length) { var list = off.length > 1 ? off.slice(0, -1).join(', ') + ' and ' + off[off.length - 1] : off[0]; no.textContent = 'A theme can\u2019t change ' + list + ' here: the components shown don\u2019t take ' + (off.length > 1 || off[0] === 'shadows' ? 'them' : 'it') + ' from tokens.'; } }
     };
     var usedBy = function (c) {
       tokRules();
@@ -1550,8 +1563,8 @@
       (used || (c.part && c.node ? [] : comp.toks)).forEach(function (v) { var kind = tokKind(v); if (!kind) return; var p = String(v.figma).split('/'), mine = OWNER[v.var] || comp.semantic, rest = mine ? restOf(v) : p, g = !mine ? 'shared' : (OWNER[v.var] && OWNER[v.var] !== c.key ? COMP_TOK[OWNER[v.var]].name + ' · ' : '') + (rest.length > 1 ? rest[0] : 'other'); if (!mine) { (groups[g] = groups[g] || []).push({ v: v, kind: kind, label: p.join(' / ') }); return; } (groups[g] = groups[g] || []).push({ v: v, kind: kind, label: rest.slice(rest.length > 1 ? 1 : 0).join(' / ') || rest.join(' / ') }); });
       var colourOf = function (x, md) {
         var dark = md === 'dark', val = dark ? darkOf(x.v) : lightOf(x.v), hand = dark ? !!tokOver.dark[x.v.var] : !!tokOver.light[x.v.var];
-        return '<label class="cc-ts-colour cc-input"><input type="color" style="--te-a:' + alphaOf(val) + '" data-alpha="' + alphaOf(val) + '" data-tok="' + esc(x.v.var) + '" data-kind="colour" data-mode="' + md + '" value="' + esc(hex6(val)) + '" aria-label="' + esc(x.label + (dark ? ' in dark' : ' in light')) + '"><input type="text" class="cc-ts-hex" data-tok="' + esc(x.v.var) + '" data-kind="colour-hex" data-mode="' + md + '" value="' + esc(val) + '" spellcheck="false" aria-label="' + esc(x.label + (dark ? ' in dark, hex' : ' in light, hex')) + '">' +
-          '<button type="button" class="cc-btn cc-btn--icon cc-ts-auto" data-tok-reset="' + esc(x.v.var) + '" data-kind="colour" data-mode="' + md + '" title="' + (dark ? 'Back to automatic' : 'Back to the theme') + '" aria-label="' + (dark ? 'Back to the automatic dark colour' : 'Back to the theme\'s colour') + '"' + (hand ? '' : ' hidden') + '>' + RESET + '</button><span class="cc-ts-mode-tag">' + (dark ? 'Dark' : 'Light') + '</span></label>';
+        return '<label class="cc-ts-colour cc-input"><input type="color" style="--te-a:' + alphaOf(val) + '" data-alpha="' + alphaOf(val) + '" data-tok="' + esc(x.v.var) + '" data-kind="colour" data-mode="' + md + '" value="' + esc(hex6(val)) + '" aria-label="' + esc(x.label + (dark ? ' in dark' : CLASS_AXIS ? '' : ' in light')) + '"><input type="text" class="cc-ts-hex" data-tok="' + esc(x.v.var) + '" data-kind="colour-hex" data-mode="' + md + '" value="' + esc(val) + '" spellcheck="false" aria-label="' + esc(x.label + (dark ? ' in dark, hex' : ' in light, hex')) + '">' +
+          '<button type="button" class="cc-btn cc-btn--icon cc-ts-auto" data-tok-reset="' + esc(x.v.var) + '" data-kind="colour" data-mode="' + md + '" title="' + (dark ? 'Back to automatic' : 'Back to the theme') + '" aria-label="' + (dark ? 'Back to the automatic dark colour' : 'Back to the theme\'s colour') + '"' + (hand ? '' : ' hidden') + '>' + RESET + '</button><span class="cc-ts-mode-tag">' + (dark ? 'Dark' : esc(FIRST_SAYS)) + '</span></label>';
       };
       // What a token follows in a mode (light when none is named): the theme's own link for that mode, else the system's.
       var aliasOf = function (v, md) { var mine = linkIn(tokOver.alias[v.var], md || 'light'); if (mine && BYVAR[mine]) return BYVAR[mine]; var m = modeIndex(md || 'light'), to = v.aliases && v.aliases[m] && BY[v.aliases[m]]; return to && to.var ? to : null; };
@@ -2204,7 +2217,7 @@
     f.style.cssText = 'position:fixed;left:-10000px;top:0;width:800px;height:600px;visibility:hidden;border:0;';
     document.body.appendChild(f);
     var d = f.contentDocument; d.open(); d.write('<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>'); d.close();
-    Array.prototype.forEach.call(document.documentElement.attributes, function (a) { if (a.name !== 'class' && a.name !== 'style' && a.name !== 'data-ts-theme') d.documentElement.setAttribute(a.name, a.value); });
+    Array.prototype.forEach.call(document.documentElement.attributes, function (a) { if (a.name !== 'class' && a.name !== 'style' && a.name !== 'data-ts-theme') d.documentElement.setAttribute(a.name, a.value); }); classOn(d.documentElement);
     if (base) d.documentElement.setAttribute('data-brand', base); else d.documentElement.removeAttribute('data-brand');
     Array.prototype.forEach.call(document.querySelectorAll('style, link[rel="stylesheet"]'), function (n) { if (n.id !== 'cc-ts-theme' && n.id !== 'cc-ts-applied') d.head.appendChild(d.importNode(n, true)); });
     var el = d.createElement('div'); el.className = 'cc-showroom cc-showroom-screen'; d.body.appendChild(el);

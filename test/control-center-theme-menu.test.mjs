@@ -118,3 +118,21 @@ test('a page written long after it was asked for has its i beside its title, nev
     assert.ok(await run(`document.querySelector('#' + CSS.escape(${JSON.stringify(id)}) + ' .cc-about-btn').classList.contains('cc-top-i')`), 'put beside the title as it is made');
   });
 });
+
+test('the theme editor draws the theme the system starts from on that theme\'s own ground, whatever the control center is in', { skip, timeout: budget(600000) }, async () => {
+  const url = themed([['Paper', 'class:t-paper', '#ffffff', '.t-paper'], ['Ink', 'class:t-ink', '#111111', '.t-ink']], 'Paper stock');
+  await withPage(url, 'dark', async ({ run, until }) => {
+    await run(`location.hash = 'themes'`);
+    const click = (sel, words) => `(() => { const e = [...document.querySelectorAll('${sel}')].find((x) => x.getClientRects().length && ${words}.test(x.getAttribute('aria-label') || x.textContent.trim())); if (e) e.click(); return !!e; })()`;
+    await until(click('button', '/^More for/'));
+    await until(click('button, [role="menuitem"]', '/^Edit$/'));
+    const frame = `document.querySelector('iframe.cc-ts-frame').contentDocument`;
+    await until(`!!${frame}.querySelector('#ts-screen') && !document.querySelector('#ts-bg').closest('.pg-ctl').hidden`);
+    await until(`getComputedStyle(document.querySelector('.cc-ts-stage')).backgroundColor === 'rgb(255, 255, 255)'`);
+    assert.equal(await run(`document.documentElement.getAttribute('data-cc-scheme')`), 'dark', 'the control center stays in its own dark');
+    assert.deepEqual(await run(`(() => { const h = ${frame}.documentElement; return [h.classList.contains('t-paper'), h.getAttribute('data-cc-scheme')]; })()`), [true, 'light']);
+    assert.equal(await run(`document.querySelector('#ts-bg').closest('.pg-ctl').querySelector('.cc-ts-mode-tag').textContent`), 'Paper', 'a colour is named by the theme it is of');
+    const hidden = await run(`['ts-font', 'ts-btn-r', 'ts-space'].filter((id) => { const r = document.getElementById(id); return !r || r.closest('.pg-ctl').hidden; }).length`);
+    assert.equal(await run(`document.getElementById('ts-not-here').hidden`), hidden === 0 && await run(`!document.querySelector('[data-sw="shadows"]').closest('.pg-ctl').hidden`), 'what a theme cannot change is said');
+  });
+});
