@@ -2691,8 +2691,11 @@
     // the theme's, and everything else stays as the system has it, Figma's own words included. A token that points at
     // another still does where the two still agree, so a file keeps its references, and one the code has no variable for
     // follows what it points at.
+    // The tokens the CSS reads that the list does not hold (36-theme-editor.js) are in a theme's files once it sets them, under
+    // the name the CSS has; the system's own files, and a theme's that sets none, are as they were.
+    var tkListed = function () { return (DATA.allVars || []).concat((window.CC && CC.readVars) || []); };
     var tkThemeVars = function () {
-      var all = DATA.allVars || [], sheets = ['cc-brand-css', 'cc-ts-applied'].map(function (id) { var s = document.getElementById(id); return s && s.sheet; }).filter(Boolean);
+      var all = tkListed(), sheets = ['cc-brand-css', 'cc-ts-applied'].map(function (id) { var s = document.getElementById(id); return s && s.sheet; }).filter(Boolean);
       var read = function () { return all.map(function (v) { return !v.var ? null : (v.modes || []).map(function (m) { return tkProbe(m).cs.getPropertyValue(v.var).trim(); }); }); };
       var themed = read(), plain; sheets.forEach(function (s) { s.disabled = true; }); try { plain = read(); } finally { sheets.forEach(function (s) { s.disabled = false; }); }
       var out = all.map(function (v, n) {
@@ -2709,7 +2712,7 @@
         return to && deep < 12 ? valueIn(to, m, k, deep + 1) : v.values[k];
       };
       return out.map(function (v) {
-        var o = Object.assign({}, v); delete o._changed;
+        var o = Object.assign({}, v); delete o._changed; if (v.fromCss && v._changed.some(Boolean)) o._set = true;
         o.values = v.values.map(function (x, i) { return valueIn(v, (v.modes || [])[i], i, 0); });
         if (v.aliases) o.aliases = v.aliases.map(function (a, i) { return a && v._changed[i] && at[a] && String(valueIn(at[a], v.modes[i], i, 0)).toLowerCase() !== String(o.values[i]).toLowerCase() ? null : a; });
         return o;
@@ -2727,7 +2730,8 @@
     var tkMake = null, tkThemeFiles = function (theme) {
       var M = DATA.tokenMaker; if (!M || !M.code) return null;
       tkMake = tkMake || new Function(M.code)();
-      return tkMake(tkThemeVars(), Object.assign({}, M.opts, { name: (M.opts.name ? M.opts.name + ' ' : '') + theme.name }), DATA.allVars || []);
+      var own = tkListed(), now = tkThemeVars(), said = now.map(function (v) { return !v.fromCss || v._set; });
+      return tkMake(now.filter(function (v, i) { return said[i]; }), Object.assign({}, M.opts, { name: (M.opts.name ? M.opts.name + ' ' : '') + theme.name }), own.filter(function (v, i) { return said[i]; }));
     };
     if (TF) {
       // Each format's mark, as the README's badges draw it (Tabler's outline icons, and DTCG's and Tokens Studio's own), and

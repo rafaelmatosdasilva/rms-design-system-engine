@@ -5,6 +5,9 @@
 (function () {
   var CC = window.CC, sec = document.getElementById('themes'), html = document.documentElement; if (!CC || !sec || sec.hasAttribute('data-none')) return;
   var esc = CC.esc, TK = window.CC_TK || {}, VARS = (CC.allVars || []).filter(function (v) { return v.var; });
+  // The tokens a theme can set: those, and the ones the CSS reads that the list does not hold (36-theme-editor.js), each at
+  // the value the CSS falls back to until something sets it.
+  var READS = CC.readVars || [], LISTED = VARS.concat(READS), FALL = {}; READS.forEach(function (v) { if (v.fallback) FALL[v.var] = v.values[0]; });
   var LIST = (CC.brands && CC.brands.list) || [];
   var saved = function () { return CC.themes ? CC.themes.saved() : []; };
   // key: '' the system's own, a brand's key, 'ts:<id>' one made here.
@@ -32,12 +35,12 @@
   };
   var read = function (t) {
     if (VAL[t.k]) return VAL[t.k];
-    var names = VARS.map(function (v) { return v.var; }).concat(FACE ? [FACE] : []), out = {};
+    var names = LISTED.map(function (v) { return v.var; }).concat(FACE ? [FACE] : []), out = {};
     as(t, function () {
       MODES.forEach(function (m) {
         var el = document.createElement('span'); el.hidden = true; if (AXIS && m.value) el.setAttribute(AXIS.attr, m.value);
         sec.appendChild(el); var cs = getComputedStyle(el), o = out[m.key] = {};
-        names.forEach(function (n) { o[n] = cs.getPropertyValue(n).trim(); }); el.remove();
+        names.forEach(function (n) { o[n] = cs.getPropertyValue(n).trim() || FALL[n] || ''; }); el.remove();
       });
     });
     return (VAL[t.k] = out);
@@ -48,10 +51,10 @@
   var pending = function (t) {
     if (!t.src) return [];
     var a = read(t.src), b = read(t), sets = t.made.sets || {};
-    return VARS.map(function (v) { return { v: v, on: MODES.filter(function (m) { var s = sets[m.key === 'dark' ? 'dark' : 'light'] || {}; return s[v.var] != null && a[m.key][v.var] !== b[m.key][v.var]; }) }; }).filter(function (x) { return x.on.length; });
+    return LISTED.map(function (v) { return { v: v, on: MODES.filter(function (m) { var s = sets[m.key === 'dark' ? 'dark' : 'light'] || {}; return s[v.var] != null && a[m.key][v.var] !== b[m.key][v.var]; }) }; }).filter(function (x) { return x.on.length; });
   };
   var many = function (n) { return n + (n === 1 ? ' change' : ' changes'); };
-  var changes = function (t) { if (t.own) return []; var a = read({ k: '', brand: '' }), b = read(t); return VARS.filter(function (v) { return MODES.some(function (m) { return a[m.key][v.var] !== b[m.key][v.var]; }); }); };
+  var changes = function (t) { if (t.own) return []; var a = read({ k: '', brand: '' }), b = read(t); return LISTED.filter(function (v) { return MODES.some(function (m) { return a[m.key][v.var] !== b[m.key][v.var]; }); }); };
 
   // What a picture is made of, found by what each token is named for, in any system. A part the system has no token for is
   // left out or drawn without it: no line, no shadow and no corner is made up.
@@ -99,7 +102,7 @@
   var MORE = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><circle cx="3.5" cy="8" r="1.25"/><circle cx="8" cy="8" r="1.25"/><circle cx="12.5" cy="8" r="1.25"/></svg>';
   var PRODUCTS = CC.products || [], usedIn = function (t) { var k = t.src ? t.src.k : t.k; return t.made && !t.src ? [] : PRODUCTS.filter(function (p) { return p.usesTheme && (p.usesTheme.keys || []).indexOf(k) >= 0; }); }, KNOWN = PRODUCTS.some(function (p) { return p.usesTheme; });
   var pill = function (words, attrs) { return '<button type="button" class="cc-btn cc-btn--s cc-btn--table"' + attrs + '><span class="cc-link-words">' + esc(words) + '</span>' + CC.linkGo + '</button>'; };
-  var changed = function (t, i) { var n = changes(t).length; return t.own ? '<span class="pg-dim">Every theme starts here</span>' : !n ? '<span class="pg-dim">None</span>' : pill(n + ' of ' + VARS.length, ' data-th-changes="' + i + '" aria-haspopup="dialog" aria-label="' + esc('See the ' + n + ' tokens ' + t.name + ' changes') + '"'); };
+  var changed = function (t, i) { var n = changes(t).length; return t.own ? '<span class="pg-dim">Every theme starts here</span>' : !n ? '<span class="pg-dim">None</span>' : pill(n + ' of ' + LISTED.length, ' data-th-changes="' + i + '" aria-haspopup="dialog" aria-label="' + esc('See the ' + n + ' tokens ' + t.name + ' changes') + '"'); };
   var home = function (t) { return t.made && !t.src ? 'Control center' : t.own ? (CC.noFigma ? 'Code' : 'Figma · Code') : CC.brands && CC.brands.file ? 'Figma' : 'Code'; };
   CC.themeColour = function (k) { var t = all().filter(function (x) { return x.k === k; })[0], c = t && read(t)[modeNow()][roles().main]; return c || null; };
   if (CC.brandChoice) CC.brandChoice.sync();   // the choice beside the title shows the colour of the theme it is on
@@ -224,7 +227,7 @@
     return '<li><code>' + esc(v.figma) + '</code>' + (once ? on.slice(0, 1) : on).map(function (m) { return '<span>' + (m.value && !once ? '<span class="pg-dim">' + esc(m.label) + '</span> ' : '') + saidAs(a[m.key][v.var]) + ' <span aria-hidden="true">→</span><span class="cc-hidden-text"> becomes </span> ' + saidAs(b[m.key][v.var]) + '</span>'; }).join('') + '</li>';
   };
   var changesPanel = function (t, from) {
-    var a = read({ k: '', brand: '' }), b = read(t), groups = {}; changes(t).forEach(function (v) { var g = v.figma.split('/')[0].replace(/[-_ ]?\d+$/, ''); (groups[g] = groups[g] || []).push(v); });
+    var a = read({ k: '', brand: '' }), b = read(t), groups = {}; changes(t).forEach(function (v) { var g = v.group || v.figma.split('/')[0].replace(/[-_ ]?\d+$/, ''); (groups[g] = groups[g] || []).push(v); });
     CC.openPanel({ id: 'cc-th-panel', key: 'theme:' + t.k, purpose: t.name, crumbs: ['Themes', t.name], title: 'Changed tokens', from: from, body: Object.keys(groups).map(function (g) {
       return CC.panelCard(g, '<ul class="cc-th-changes">' + groups[g].map(function (v) { return changeRow(v, MODES.filter(function (m) { return a[m.key][v.var] !== b[m.key][v.var]; }), a, b); }).join('') + '</ul>');
     }).join('') });

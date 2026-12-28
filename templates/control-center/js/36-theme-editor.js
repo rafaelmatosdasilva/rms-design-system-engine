@@ -36,6 +36,10 @@
     return Object.assign({}, v, { modes: sorted(names), values: sorted(v.values), aliases: sorted(v.aliases) });
   };
   var VARS = (CC.allVars || []).map(lightFirst).map(function (v) { return Object.assign({}, v, { var: v.var || '--' + String(v.figma).split('/').join('-').replace(/\s+/g, '') }); });
+  // The tokens the system's own CSS reads that its list does not hold (read-tokens.mjs): a text size, a button's corners, a
+  // height. Each is a token as any other, set under the name the CSS has already; kept beside VARS, so nothing that looks a
+  // token up by its name (the spacing, the borders) takes one for its own.
+  var READS = CC.readVars = (EDITOR.reads || []).filter(function (v) { return !VARS.some(function (x) { return x.var === v.var; }); }), LISTED = VARS.concat(READS);
   // The colour tokens the code mixes at 0% (the audit's Colour never shows): a change to one never shows, so its field
   // says so rather than leave the person changing a colour nothing draws.
   var MIXED_AWAY = {}; (CC.mixedAway || []).forEach(function (x) { if (x && x.var) MIXED_AWAY[x.var] = x; });
@@ -187,14 +191,17 @@
   // distance between its two values takes it to black or white.
   var isStep = function (v) { return /^(primitives?|base)\//i.test(v.figma) || !!(REF && REF.steps.some(function (s) { return s.v === v; })); };
   var tokenDark = function (st, hex) { var v = BYVAR[st.v]; if (!v) return hex6(hex); if (isStep(v)) return shown(v, 'dark') || hex6(hex); var n = toLch(hex), shift = toLch(shown(v, 'dark')).l - toLch(shown(v, 'light')).l; return fromLch(Math.min(0.99, Math.max(0.01, n.l + shift)), n.c, n.h); };
-  var BTN = radiusNamed(/button/i) || radiusNamed(/control/i) || radii[0] || null, CARD = radiusNamed(/card/i) || radiusNamed(/container|surface/i) || radii[radii.length - 1] || null;
+  // A button's corners the CSS reads from a token the list does not hold, where the list has no corner of the code's own.
+  var READ_BTN = READS.filter(function (v) { return v.sets === 'corner' && /button|btn/i.test(v.figma) && !v.aliases; }).sort(function (x, y) { return x.figma.length - y.figma.length; })[0] || null;
+  var inPx = function (x) { x = String(x); return Math.round(parseFloat(x) * (/r?em$/i.test(x) ? 16 : 1)) || 0; };
+  var BTN = radiusNamed(/button/i) || radiusNamed(/control/i) || (READ_BTN && !radii.some(function (r) { return r.v; }) ? { name: READ_BTN.figma, v: READ_BTN.var, px: inPx(READ_BTN.values[0]), read: true } : null) || radii[0] || null, CARD = radiusNamed(/card/i) || radiusNamed(/container|surface/i) || radii[radii.length - 1] || null;
   // The other surfaces' own corners: a bar, a panel, a sheet, a modal (the navigation bar, say), with a radius of their
   // own that follows no token. The card's roundness reaches them too, as the surfaces they are.
   var SURFACE_R = CARD ? VARS.filter(function (v) { return v.var && v.var !== CARD.v && /\/radius(\/|$)/i.test(v.figma) && !(v.aliases && v.aliases.some(Boolean)) && /(bar|panel|sheet|modal|dialog|drawer|navigation)/i.test(v.figma) && !/button|tab|badge|input|chip|toggle|switch|scroll|progress|loader|card/i.test(v.figma); }).map(function (v) { return v.var; }) : [];
   var start = {
     name: '', fontFamily: families[0] || '', primary: PRIMARY ? PRIMARY.hex : '#1c1c1e', secondary: SECONDARY ? SECONDARY.hex : '#6e6e73', appBg: APP_BG ? APP_BG.hex : '#ffffff', headerBg: HEADER_BG ? HEADER_BG.hex : '#ffffff',
     shadowColour: SHADOW_COLOURS[0] ? (hex6(SHADOW_COLOURS[0].values && SHADOW_COLOURS[0].values[0]) || '#000000') : '#000000',
-    buttonRadius: BTN ? BTN.px : 8, cardRadius: CARD ? CARD.px : 16, borderWidth: BORDER ? BORDER.px : 1, shadowBlur: BLUR ? BLUR.px : 16, spacing: 100, shadows: shadowsOn
+    buttonRadius: BTN ? BTN.px : 8, cardRadius: CARD ? CARD.px : 16, borderWidth: BORDER ? BORDER.px : 1, shadowBlur: BLUR ? BLUR.px : 16, spacing: 100, textScale: 100, density: 100, shadows: shadowsOn
   };
   var asPx = function (v) { return v && typeof v === 'object' ? v.px : v; };   // a draft kept before the sliders held { token, px }
   var brief = Object.assign({}, start, draft.brief || {});
@@ -300,7 +307,7 @@
   // preview's screen, so the whole chain takes the new values there and nowhere else. Light and dark each: a new colour
   // is given in light; in dark, each token keeps the system's own dark lightness and takes the new hue, so the dark
   // values follow from the light ones as the system's do.
-  var BY = {}, BYVAR = {}; VARS.forEach(function (v) { BY[v.figma] = v; if (v.var) BYVAR[v.var] = v; });
+  var BY = {}, BYVAR = {}; LISTED.forEach(function (v) { if (READS.indexOf(v) < 0 || !BY[v.figma]) BY[v.figma] = v; if (v.var) BYVAR[v.var] = v; });
   // Each component's own tokens (advanced/cardTile/background/color → cardTile), so a component picked in the
   // preview shows what it is made of.
   var normN = function (n) { return String(n || '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
@@ -355,7 +362,17 @@
       out[v.var] = hexOf(raw) || hexOf(v.values[m]);
     });
     SPACES.forEach(function (v) { var raw = cs.getPropertyValue(v.var).trim(), n = parseFloat(raw); if (!isNaN(n)) SPACE_NOW[v.var] = { n: n, unit: /px$/.test(raw) ? 'px' : '' }; });
+    SCALES.forEach(function (s) { s.of.forEach(function (v) { var x = /^(-?[\d.]+)(px|rem|em|%)$/i.exec(cs.getPropertyValue(v.var).trim() || v.values[0]); if (x) READ_NOW[v.var] = { n: +x[1], unit: x[2] }; }); });
   };
+  // One setting for a whole kind of the tokens the CSS reads: the text's sizes (with the line heights written as lengths,
+  // which would not follow), and the heights and inner padding components take. One that follows another there is left to it.
+  // Their ends are where components still hold on a real system: larger text runs over what is under it, a lower button cuts
+  // its words, and one taller than the box it was measured for loses its edges, so density only goes tighter.
+  var READ_NOW = {}, SCALES = [
+    { id: 'ts-text', key: 'textScale', label: 'Text size', one: 'text token', min: 85, max: 115, of: READS.filter(function (v) { return (v.sets === 'text' || v.sets === 'line') && !v.aliases && /[a-z%]$/i.test(v.values[0]); }) },
+    { id: 'ts-density', key: 'density', label: 'Density', one: 'height and padding token', min: 85, max: 100, of: READS.filter(function (v) { return (v.sets === 'height' || v.sets === 'padding') && !v.aliases && /[a-z%]$/i.test(v.values[0]); }) }
+  ].filter(function (s) { return s.of.length; });
+  var scaled = function (v, pct) { var x = READ_NOW[v.var]; return x ? Math.round(x.n * pct / 100 * (x.unit === 'px' ? 100 : 10000)) / (x.unit === 'px' ? 100 : 10000) + x.unit : null; };
   var SPACE_NOW = {};   // each spacing token's size as the screen shows it (its breakpoint)
   var shown = function (v, mode) { return (LIVE[mode] || {})[v.var] || hexOf(v.values && v.values[modeIndex(mode)]); };
   var rootOf = function (cssVar, mode) { var m = modeIndex(mode), v = BYVAR[cssVar], n = 0; while (v && v.aliases && v.aliases[m] && BY[v.aliases[m]] && n++ < 12) v = BY[v.aliases[m]]; return v || null; };
@@ -536,6 +553,7 @@
     if (BORDER && b.borderWidth != null && b.borderWidth !== BORDER.px) set[BORDER.v] = b.borderWidth + 'px';
     // Spacing: every gap, padding and margin of the system scaled alike, from the size the screen shows it at.
     if (b.spacing && b.spacing !== 100) SPACES.forEach(function (v) { var x = SPACE_NOW[v.var]; if (x) set[v.var] = Math.round(x.n * b.spacing / 100) + x.unit; });
+    SCALES.forEach(function (s) { if (b[s.key] && b[s.key] !== 100) s.of.forEach(function (v) { var x = scaled(v, b[s.key]); if (x) set[v.var] = x; }); });
     // One blur for every shadow: the system's blur and each shadow's own.
     if (BLUR && b.shadowBlur != null && b.shadowBlur !== BLUR.px) VARS.forEach(function (v) { if (v.var && /shadow/i.test(v.figma) && /blur$/i.test(v.figma)) set[v.var] = b.shadowBlur + 'px'; });
     if (T.typeFamily && T.typeFamily.var && b.fontFamily && b.fontFamily.toLowerCase() !== String(live.font || start.fontFamily).toLowerCase()) set[T.typeFamily.var] = '"' + b.fontFamily.replace(/"/g, '') + '", system-ui, sans-serif';
@@ -581,12 +599,12 @@
     };
     applyTok();
     // Every token whose chain reaches a changed one, declared again here (pointing on, as in the system).
-    var changed = {}; VARS.forEach(function (v) { if (set[v.var]) changed[v.figma] = 1; });
+    var changed = {}; LISTED.forEach(function (v) { if (set[v.var]) changed[v.figma] = 1; });
     var lines = [], grew = true;
     // One the brand shown writes its own way (a mix of the primary, its own colour) keeps the brand's: declared again
     // here it would lose it.
     var brandOwn = function (v) { return (MIXED[mode] || {})[v.var] || ((LIVE[mode] || {})[v.var] && hexOf(v.values && v.values[m]) && LIVE[mode][v.var] !== hexOf(v.values[m])); };
-    while (grew) { grew = false; VARS.forEach(function (v) { var to = v.aliases && v.aliases[m]; if (to && changed[to] && !changed[v.figma] && BY[to] && BY[to].var && !brandOwn(v)) { changed[v.figma] = 1; lines.push(v.var + ': var(' + BY[to].var + ')'); grew = true; } }); }
+    while (grew) { grew = false; LISTED.forEach(function (v) { var to = !v.fallback && v.aliases && v.aliases[v.fromCss ? 0 : m]; if (to && changed[to] && !changed[v.figma] && BY[to] && BY[to].var && !brandOwn(v)) { changed[v.figma] = 1; lines.push(v.var + ': var(' + BY[to].var + ')'); grew = true; } }); }
     SHADOW_ALL.forEach(function (v) { set[v] = b.shadows ? 'true' : 'false'; });   // every switch, whatever the default
     applyTok();   // a component's own change wins over the theme's wider ones (its shadow on, say)
     var decl = Object.keys(set).map(function (k) { return k + ': ' + set[k]; }).concat(lines);
@@ -672,13 +690,15 @@
   var colour = function (id, v, d) { return '<div class="cc-ts-pair">' + colourField(id, v, FIRST_SAYS) + (COLOUR_AXIS ? colourField(id + '-d', d || '', 'Dark') : '') + '</div>'; };
   var rampHTML = function (r, label) { return '<div class="cc-ts-ramp" role="img" aria-label="' + esc(label) + '"><span class="cc-ts-ramp-label">' + esc(label) + '</span>' + r.map(function (x) { return '<span class="cc-ts-step' + (x.key ? ' is-key' : '') + '" style="background:' + x.hex + '" title="' + esc(x.step + ' · ' + x.hex) + '"></span>'; }).join('') + '</div>'; };
   // A radius: a slider from square to round, its size beside it, the system's own sizes marked under it.
-  var slider = function (id, v, label, max, step, unit, min) {
+  var slider = function (id, v, label, max, step, unit, min, held) {   // held: the number stays inside the slider's ends too
     max = max || 40; step = step || 1; unit = unit || 'px'; min = min || 0;
     if (unit === 'px') v = Math.round(+v || 0);   // whole pixels, as every px field is
     var marks = (max === 40 && /-r$/.test(id) ? radii : []).filter(function (r) { return r.px <= max; }).map(function (r) { return '<option value="' + r.px + '" label="' + esc(r.px + 'px') + '"></option>'; }).join('');
-    return '<span class="cc-ts-range"><input type="range" id="' + id + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + esc(v) + '" list="' + id + '-marks" aria-label="' + esc(label) + '"><label class="cc-ts-num cc-input"><input type="number" class="cc-ts-hex" id="' + id + '-num" min="0" max="999" step="' + step + '" value="' + esc(v) + '" aria-label="' + esc(label) + ' in ' + unit + '"><span class="cc-ts-mode-tag" aria-hidden="true">' + unit + '</span></label><button type="button" class="cc-btn cc-btn--icon cc-ts-auto" data-undo="' + id + '" title="Back to where it started" aria-label="' + esc(label) + ' back to where it started" hidden>' + RESET + '</button></span><datalist id="' + id + '-marks">' + marks + '</datalist>';
+    return '<span class="cc-ts-range"><input type="range" id="' + id + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + esc(v) + '" list="' + id + '-marks" aria-label="' + esc(label) + '"><label class="cc-ts-num cc-input"><input type="number" class="cc-ts-hex" id="' + id + '-num" min="' + (held ? min : 0) + '" max="' + (held ? max : 999) + '" step="' + step + '" value="' + esc(v) + '" aria-label="' + esc(label) + ' in ' + unit + '"><span class="cc-ts-mode-tag" aria-hidden="true">' + unit + '</span></label><button type="button" class="cc-btn cc-btn--icon cc-ts-auto" data-undo="' + id + '" title="Back to where it started" aria-label="' + esc(label) + ' back to where it started" hidden>' + RESET + '</button></span><datalist id="' + id + '-marks">' + marks + '</datalist>';
   };
 
+  // The setting the font comes from, said where a system's Sass says it for certain (sass-settings.mjs).
+  var SASS = function () { var f = (EDITOR.settings || {}).font; return !f ? '' : ' The font family is ' + (f.key ? f.key + ' in ' : '') + f.name + ' of ' + f.from + ', in Sass.'; };
   var body = function () {
     var famIdx = families.map(function (f) { return f.toLowerCase(); }).indexOf(String(brief.fontFamily || '').toLowerCase()), famKnown = famIdx >= 0; if (famKnown) brief.fontFamily = families[famIdx];
     var screens = previewScreens();
@@ -709,6 +729,7 @@
         row('Button roundness', 'ts-btn-r', slider('ts-btn-r', brief.buttonRadius, 'Button roundness')) +
         row('Card roundness', 'ts-card-r', slider('ts-card-r', brief.cardRadius, 'Card roundness')) +
         (SPACES.length ? row('Spacing', 'ts-space', slider('ts-space', brief.spacing || 100, 'Spacing', 200, 5, '%', 50), null, '<details class="cc-ts-affects" id="ts-space-affects"><summary></summary><ul class="cc-ts-affects-list"></ul></details>') : '') +
+        SCALES.map(function (s) { return row(s.label, s.id, slider(s.id, brief[s.key] || 100, s.label, s.max, 5, '%', s.min, true), null, '<details class="cc-ts-affects" id="' + s.id + '-affects"><summary></summary><ul class="cc-ts-affects-list"></ul></details>'); }).join('') +
         (BORDER ? row('Border thickness', 'ts-border', slider('ts-border', brief.borderWidth, 'Border thickness', 8, 1)) : '') +
         '<div class="pg-ctl"><span class="cc-mode-label" id="ts-shadows-label">Shadows</span><div class="cc-ts-field">' + toggle(' data-sw="shadows" aria-labelledby="ts-shadows-label"', brief.shadows !== false) + '</div></div>' +
         (BLUR ? row('Shadow blur', 'ts-blur', slider('ts-blur', brief.shadowBlur, 'Shadow blur', 40, 1)) : '') +
@@ -775,6 +796,7 @@
     // The preview: one Showroom screen in a frame of its own, made of the page's own styles, with the page's brand and
     // the mode chosen on its own <html>, so it reads in light or in dark exactly as the Showroom draws it then (inside
     // the guide's page, a screen would take the page's mode for the brand's colours); the theme's CSS is in it alone.
+    var INSIDE = {}, ROOTS = [];   // the preview's shadow roots, and what their styles say
     var frame = null, fdoc = null, screenEl = null, tstyle = null, size = [1280, 800], zoom = 1, lastFit = 1, nowK = 1, at = { x: 0, y: 0 };   // zoom: times what fits; at: how far the preview was moved
     var unhover = null, movedAt = 0;
     var moveTo = function (x, y) {
@@ -1036,6 +1058,8 @@
       var named = Object.keys(s.modes || {}).map(function (k) { return String(s.modes[k]).toLowerCase(); });
       (CC.axes || []).forEach(function (a) { if (a.colour || !a.attr) return; var v = (a.values || []).filter(function (x) { return named.indexOf(String(x.label).toLowerCase()) >= 0; })[0]; if (v && v.value) screenEl.setAttribute(a.attr, v.value); });
       fdoc.body.appendChild(screenEl);
+      if (CC.attachShadows) CC.attachShadows(screenEl);   // a component that draws in a shadow root draws there here too
+      ROOTS = rootsIn(screenEl); INSIDE = {}; REACH = null;
       // Picking: what is under the pointer is outlined; a click picks its component, which flashes once and then shows
       // as it is, so nothing sits over what is being changed. Nothing in the screen does what it
       // would on its own (a link, a field, a button).
@@ -1130,8 +1154,8 @@
     var tokSaved = (brief.tokens && typeof brief.tokens === 'object') ? brief.tokens : {};   // a theme being edited keeps its own
     ['light', 'dark', 'all', 'text', 'bp', 'detached', 'alias'].forEach(function (k) { tokOver[k] = Object.assign({}, tokSaved[k] || {}); });
     var pickCard = root.querySelector('.cc-ts-pick');
-    var tokKind = function (v) { var x = String((v.values || [])[0] == null ? '' : v.values[0]).trim(); return /^(true|false)$/i.test(x) ? 'bool' : hexOf(x) ? 'colour' : /^-?[\d.]+(px)?$/.test(x) ? 'size' : null; };
-    var nowOf = function (v) { var raw = screenEl ? fdoc.defaultView.getComputedStyle(screenEl).getPropertyValue(v.var).trim() : ''; return raw || String((v.values || [])[modeIndex(mode)] || ''); };
+    var tokKind = function (v) { var x = String((v.values || [])[0] == null ? '' : v.values[0]).trim(); return /^(true|false)$/i.test(x) ? 'bool' : hexOf(x) ? 'colour' : /^-?[\d.]+(px)?$/.test(x) || v.fromCss ? 'size' : null; };
+    var nowOf = function (v) { var raw = screenEl ? fdoc.defaultView.getComputedStyle(screenEl).getPropertyValue(v.var).trim() : ''; return raw || String((v.values || [])[v.fromCss ? 0 : modeIndex(mode)] || ''); };
     // A colour in light, and in dark: set by hand, else worked out from light when light was changed, else the system's.
     // What the preview draws each token as in a mode, the theme on it (its colours, the primary moved, each change by
     // hand): read from the frame once per mode and paint, so a component picked shows the values it has now, never
@@ -1181,34 +1205,40 @@
       return ids * 10000 + cls * 100 + els;
     };
     var DYN = /:(hover|focus|focus-visible|focus-within|active)\b/g;
-    // Every rule of the preview that names a token, read once per screen: what draws with which token.
-    var tokRules = function () {
-      if (!fdoc) return [];   // nothing to preview, so no rule to read
-      if (!fdoc._tokRules) {
-        var all = [], walk = function (rs) { Array.prototype.forEach.call(rs || [], function (r) { if (r.cssRules && !r.selectorText) walk(r.cssRules); else if (r.selectorText && r.style) all.push(r); }); };
-        Array.prototype.forEach.call(fdoc.styleSheets, function (sh) { try { walk(sh.cssRules); } catch (e) { /* another origin's sheet */ } });
-        fdoc._tokRules = [];
-        all.forEach(function (r, order) {
-          if (/^#ts-screen$/.test(String(r.selectorText).trim())) return;
-          var decls = [];
-          // Read from the rule's own text: a shorthand written with a token (border-radius: var(--x)) keeps it there, while
-          // the browser reports its longhands empty, and the token was missed.
-          String(r.style.cssText).split(/;(?![^(]*\))/).forEach(function (part) {
-            var at = part.indexOf(':'); if (at < 0) return;
-            var prop = part.slice(0, at).trim(), val = part.slice(at + 1).replace(/!\s*important\s*$/i, '').trim(), imp = /!\s*important\s*$/i.test(part), m, re = /var\((--[\w-]+)/g, vars = [];
-            while ((m = re.exec(val))) vars.push(m[1]);
-            if (vars.length) decls.push({ prop: prop, vars: vars, val: val, imp: imp });
-          });
-          if (!decls.length) return;
-          var sels = String(r.selectorText).split(',').map(function (sel) {
-            var pe = /::?(before|after|placeholder|marker)\b/.exec(sel), dyn = DYN.test(sel); DYN.lastIndex = 0;
-            return { s: sel.replace(/::?(before|after|placeholder|marker)\b/g, '').replace(DYN, '').trim() || '*', pe: pe ? pe[1] : '', dyn: dyn, spec: specOf(sel) };
-          });
-          fdoc._tokRules.push({ order: order, sels: sels, decls: decls });
-        });
-      }
-      return fdoc._tokRules;
+    // Every shadow root under an element, those inside others too, and the styles each draws with. Roots that draw with the
+    // same styles are read once.
+    var rootsIn = function (el) { var out = []; (function go(n) { Array.prototype.forEach.call(n.querySelectorAll('*'), function (x) { if (x.shadowRoot) { out.push(x.shadowRoot); go(x.shadowRoot); } }); })(el); return out; };
+    var insideOf = function (sr) {
+      var own = Array.prototype.slice.call(sr.querySelectorAll('style')), key = own.map(function (s) { return s.getAttribute('data-dse-adopted') || s.textContent; }).join('\n');
+      // Read in a sheet of its own: one just written into a root has none to read yet.
+      return INSIDE[key] || (INSIDE[key] = { sheets: own.map(function (s) { if (s.sheet) return s.sheet; var x = new CSSStyleSheet(); x.replaceSync(s.textContent); return x; }).concat(Array.prototype.slice.call(sr.adoptedStyleSheets || [])) });
     };
+    // Every rule of the preview that names a token, read once per screen: what draws with which token.
+    var tokRulesOf = function (sheets) {
+      var all = [], walk = function (rs) { Array.prototype.forEach.call(rs || [], function (r) { if (r.cssRules && !r.selectorText) walk(r.cssRules); else if (r.selectorText && r.style) all.push(r); }); };
+      Array.prototype.forEach.call(sheets, function (sh) { try { walk(sh.cssRules); } catch (e) { /* another origin's sheet */ } });
+      var out = [];
+      all.forEach(function (r, order) {
+        if (/^#ts-screen$/.test(String(r.selectorText).trim())) return;
+        var decls = [];
+        // Read from the rule's own text: a shorthand written with a token (border-radius: var(--x)) keeps it there, while
+        // the browser reports its longhands empty, and the token was missed.
+        String(r.style.cssText).split(/;(?![^(]*\))/).forEach(function (part) {
+          var at = part.indexOf(':'); if (at < 0) return;
+          var prop = part.slice(0, at).trim(), val = part.slice(at + 1).replace(/!\s*important\s*$/i, '').trim(), imp = /!\s*important\s*$/i.test(part), m, re = /var\((--[\w-]+)/g, vars = [];
+          while ((m = re.exec(val))) vars.push(m[1]);
+          if (vars.length) decls.push({ prop: prop, vars: vars, val: val, imp: imp });
+        });
+        if (!decls.length) return;
+        var sels = String(r.selectorText).split(',').map(function (sel) {
+          var pe = /::?(before|after|placeholder|marker)\b/.exec(sel), dyn = DYN.test(sel); DYN.lastIndex = 0;
+          return { s: sel.replace(/::?(before|after|placeholder|marker)\b/g, '').replace(DYN, '').trim() || '*', pe: pe ? pe[1] : '', dyn: dyn, spec: specOf(sel) };
+        });
+        out.push({ order: order, sels: sels, decls: decls });
+      });
+      return out;
+    };
+    var tokRules = function () { return !fdoc ? [] : fdoc._tokRules || (fdoc._tokRules = tokRulesOf(fdoc.styleSheets)); };   // nothing to preview, so no rule to read
     // The tokens the screen on show really draws with: those named by the rules that match something on it (and its
     // inline styles), followed through each custom property the page defines from another (--a: var(--b)).
     var usedOnScreen = function () {
@@ -1220,25 +1250,55 @@
         // counts only once something draws with it.
         r.decls.forEach(function (d) { var def = /^--/.test(d.prop); if (on && !def) d.vars.forEach(function (v) { used[v] = 1; }); if ((on || glob) && def) defs[d.prop] = (defs[d.prop] || []).concat(d.vars); });
       });
+      // What draws in a shadow root draws with the tokens its own styles name, which no rule of the document says.
+      ROOTS.forEach(function (sr) {
+        var k = insideOf(sr); if (!k.tok) k.tok = tokRulesOf(k.sheets).map(function (r) { return { r: r, on: false }; });
+        k.tok.forEach(function (x) { if (!x.on) x.on = x.r.sels.some(function (y) { if (/^:host/.test(y.s)) return true; try { return !!sr.querySelector(y.s); } catch (e) { return false; } }); });
+      });
+      Object.keys(INSIDE).forEach(function (n) { (INSIDE[n].tok || []).forEach(function (x) { if (x.on) x.r.decls.forEach(function (d) { if (/^--/.test(d.prop)) defs[d.prop] = (defs[d.prop] || []).concat(d.vars); else d.vars.forEach(function (v) { used[v] = 1; }); }); }); });
       (screenEl.innerHTML.match(/var\((--[\w-]+)/g) || []).forEach(function (m) { used[m.slice(4)] = 1; });
       var todo = Object.keys(used);
       while (todo.length) { var v = todo.pop(); (defs[v] || []).forEach(function (w) { if (!used[w]) { used[w] = 1; todo.push(w); } }); }
       return used;
+    };
+    // The tokens the CSS reads that a value given here reaches: each is given one of its own, and counts only when something
+    // drawn takes it. One a component sets on itself, or whose rule loses to another, changes nothing and is not offered.
+    // All of a kind at once first, each its own value to be told apart by; what is left (drawn through a sum) one by one.
+    var REACH = null, reaches = function () {
+      var out = {}, W = fdoc.defaultView, st = screenEl.style, cand = READS.filter(function (v) { return USED[v.var]; }); if (!cand.length) return out;
+      var els = Array.prototype.slice.call(screenEl.querySelectorAll('*')); ROOTS.forEach(function (sr) { els.push.apply(els, sr.querySelectorAll('*')); });
+      var PROPS = { text: ['fontSize'], weight: ['fontWeight'], line: ['lineHeight'], letter: ['letterSpacing'], corner: ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'], height: ['height', 'minHeight', 'maxHeight'], padding: ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'] };
+      Object.keys(PROPS).forEach(function (kind) {
+        // Kept in the order of their sizes, so a component's own limits still choose between them.
+        var of = cand.filter(function (v) { return v.sets === kind; }).sort(function (x, y) { return inPx(x.values[0]) - inPx(y.values[0]); }), step = kind === 'weight' ? 2 : 16, from = kind === 'weight' ? 1 : 2000; if (!of.length) return;
+        of.forEach(function (v, i) { st.setProperty(v.var, from + i * step + (kind === 'weight' ? '' : 'px')); });
+        els.forEach(function (el) { var cs = W.getComputedStyle(el); PROPS[kind].forEach(function (p) { var i = Math.round((parseFloat(cs[p]) - from) / step), near = i >= 0 && i < of.length && Math.abs(parseFloat(cs[p]) - from - i * step) <= (kind === 'weight' ? 0 : 6); if (near) out[of[i].var] = 1; }); });
+        of.forEach(function (v) { st.removeProperty(v.var); });
+        var left = of.filter(function (v) { return !out[v.var]; }); if (!left.length) return;
+        var says = function () { return els.map(function (el) { var cs = W.getComputedStyle(el); return PROPS[kind].map(function (p) { return cs[p]; }).join(); }); }, was = says();
+        var moves = function (list) { list.forEach(function (v) { st.setProperty(v.var, kind === 'weight' ? '1' : '2000px'); }); var yes = says().some(function (x, i) { return x !== was[i]; }); list.forEach(function (v) { st.removeProperty(v.var); }); return yes; };
+        if (moves(left)) left.forEach(function (v) { if (left.length === 1 || moves([v])) out[v.var] = 1; });
+      });
+      return out;
     };
     // The theme's own settings, each shown only when the screen draws with its token: one nothing on the screen uses
     // (a menu's gradient on screens with no menu) is left out, so every setting shown changes something you see.
     var USED = {};   // the tokens the screen on show draws with (hideUnused)
     var hideUnused = function () {
       if (!screenEl || !fdoc) return;
-      var used = USED = usedOnScreen(), any = function (vs) { return vs.some(function (v) { return v && used[v]; }); };
+      var used = USED = usedOnScreen(), any = function (vs) { return vs.some(function (v) { return v && used[v]; }); }; REACH = REACH || reaches();
       var rowOf = function (id) { var x = $(id) || root.querySelector('[data-sw="' + id + '"]'); return x && x.closest('.pg-ctl'); };
       var set = [['ts-primary', [PRIMARY && PRIMARY.v]], ['ts-secondary', [SECONDARY && SECONDARY.v]], ['ts-bg', [APP_BG && APP_BG.v]], ['ts-hbg', HEADER_BG ? HEADER_BG.vars : []], ['ts-btn-r', [BTN && BTN.v].concat(BTN ? followers(BTN.v).map(function (v) { return v.var; }) : [])], ['ts-card-r', [CARD && CARD.v].concat(CARD ? followers(CARD.v).map(function (v) { return v.var; }) : [], SURFACE_R)], ['ts-space', SPACES.map(function (v) { return v.var; })], ['ts-border', [BORDER && BORDER.v]], ['ts-blur', VARS.filter(function (v) { return v.var && /shadow/i.test(v.figma) && /blur$/i.test(v.figma); }).map(function (v) { return v.var; })], ['shadows', SHADOW_ALL.concat(SHADOW_COLOURS.map(function (v) { return v.var; }), VARS.filter(function (v) { return v.var && /shadow/i.test(v.figma) && /blur$/i.test(v.figma); }).map(function (v) { return v.var; }))], ['ts-shc', SHADOW_COLOURS.map(function (v) { return v.var; })]];   // the switch has no CSS of its own: shown with the shadows it turns on
       STOPS.forEach(function (st) { set.push([st.id, [st.v]]); });
+      SCALES.forEach(function (s) { set.push([s.id, s.of.filter(function (v) { return REACH[v.var]; }).map(function (v) { return v.var; })]); });
       set.forEach(function (x) { var r = rowOf(x[0]); if (r) r.hidden = !any(x[1]); });
+      if (BTN && BTN.read && !REACH[BTN.v]) rowOf('ts-btn-r').hidden = true;
       var fr = rowOf('ts-font'); if (fr) fr.hidden = !FONT;   // no token holds the family: choosing one would change nothing
       // What a theme cannot change here is said, so a short list never looks like a fault.
-      var no = $('ts-not-here'), off = [['ts-font', 'font family'], ['ts-btn-r', 'roundness'], ['ts-space', 'spacing'], ['shadows', 'shadows']].filter(function (x) { var r = rowOf(x[0]); return (!r || r.hidden) && !(x[0] === 'ts-btn-r' && rowOf('ts-card-r') && !rowOf('ts-card-r').hidden); }).map(function (x) { return x[1]; });
-      if (no) { no.hidden = !off.length; if (off.length) { var list = off.length > 1 ? off.slice(0, -1).join(', ') + ' and ' + off[off.length - 1] : off[0]; no.textContent = (list.charAt(0).toUpperCase() + list.slice(1)) + (off.length > 1 || off[0] === 'shadows' ? ' are' : ' is') + ' fixed in this system\u2019s CSS. Change ' + (off.length > 1 || off[0] === 'shadows' ? 'them' : 'it') + ' in its code.'; } }
+      var no = $('ts-not-here'), off = [['ts-font', 'font family'], ['ts-btn-r', 'roundness'], ['ts-space', 'spacing'], ['shadows', 'shadows']].filter(function (x) { var r = rowOf(x[0]); return (!r || r.hidden) && !(x[0] === 'ts-btn-r' && rowOf('ts-card-r') && !rowOf('ts-card-r').hidden); }).map(function (x) { return x[0] === 'ts-space' && rowOf('ts-density') && !rowOf('ts-density').hidden ? 'other spacing' : x[1]; });
+      // The button's corners alone have a token: every other corner is the CSS's own.
+      if (BTN && BTN.read && !rowOf('ts-btn-r').hidden && rowOf('ts-card-r').hidden) off.splice(off[0] === 'font family' ? 1 : 0, 0, 'other corners');
+      if (no) { no.hidden = !off.length; if (off.length) { var list = off.length > 1 ? off.slice(0, -1).join(', ') + ' and ' + off[off.length - 1] : off[0]; no.textContent = (list.charAt(0).toUpperCase() + list.slice(1)) + (off.length > 1 || off[0] === 'shadows' ? ' are' : ' is') + ' fixed in this system\u2019s CSS. Change ' + (off.length > 1 || off[0] === 'shadows' ? 'them' : 'it') + ' in its code.' + (off[0] === 'font family' ? SASS() : ''); } }
     };
     var usedBy = function (c) {
       tokRules();
@@ -1405,7 +1465,7 @@
       return best;
     };
     // A token's unit as its rules use it (usedBy), else as its value is written (px when it says px, none when not).
-    var unitOf = function (v, cur) { var u = picked && picked.units && picked.units[v.var]; return u || (/px$/.test(String(cur).trim()) ? { unit: 'px', scale: 1 } : { unit: '', scale: 1 }); };
+    var unitOf = function (v, cur) { var u = picked && picked.units && picked.units[v.var], own = v.fromCss && /(rem|em|%)$/i.exec(String(cur).trim()); return own ? { unit: own[1], scale: 1 } :  v.sets === 'weight' || v.sets === 'line' ? { unit: '', scale: 1 } : u || (/px$/.test(String(cur).trim()) ? { unit: 'px', scale: 1 } : { unit: '', scale: 1 }); };
     // The text style a picked text is drawn in (named, not changed: a text keeps its style), and that style's own tokens
     // to change: its size and its line height at each breakpoint the system gives them. A change is the token's, so it
     // reaches every text in that style, breakpoint by breakpoint.
@@ -1457,7 +1517,7 @@
     // The parts of the screen drawn with a token, through what follows it.
     var drawnWith = function (cssVar, every) {
       var reach = {}; reach[cssVar] = 1;
-      for (var again = true; again;) { again = false; VARS.forEach(function (v) { if (reach[v.var]) return; if ((v.aliases || []).some(function (a) { return a && BY[a] && reach[BY[a].var]; }) || ['light', 'dark'].some(function (m) { var l = linkIn(tokOver.alias[v.var], m); return l && reach[l]; })) { reach[v.var] = 1; again = true; } }); }
+      for (var again = true; again;) { again = false; LISTED.forEach(function (v) { if (reach[v.var]) return; if ((v.aliases || []).some(function (a) { return a && BY[a] && reach[BY[a].var]; }) || ['light', 'dark'].some(function (m) { var l = linkIn(tokOver.alias[v.var], m); return l && reach[l]; })) { reach[v.var] = 1; again = true; } }); }
       var out = [], dynOnly = []; tokRules().forEach(function (r) { if (!r.decls.some(function (d) { return d.vars.some(function (v) { return reach[v]; }); })) return; r.sels.forEach(function (x) { if (x.dyn && !every) return; try { Array.prototype.forEach.call(screenEl.querySelectorAll(x.s), function (el) { if (every && x.dyn) { dynOnly.push(el); return; } if (out.indexOf(el) < 0) out.push(el); }); } catch (e) { /* a selector this browser does not read */ } }); });
       if (every) { out.live = !out.length && dynOnly.length > 0; if (out.live) dynOnly.live = true; return out.length ? out : dynOnly; }
       return out.slice(0, 60);
@@ -1564,7 +1624,7 @@
       // A whole component lists every token of its own, in the system's order: a state not on the screen now (selected,
       // disabled) is a token to set like the others. Those it shares come after, as they were.
       if (used && !(c.part && c.node)) { var ownT = comp.toks.filter(function (v) { return OWNER[v.var] === c.key; }); used = ownT.concat(used.filter(function (v) { return ownT.indexOf(v) < 0; })); }
-      if (all) VARS.forEach(function (v) { var kind = v.var && tokKind(v); if (!kind) return; var p = String(v.figma).split('/'), g = p[0]; (groups[g] = groups[g] || []).push({ v: v, kind: kind, label: p.slice(1).join(' / ') || p[0] }); });
+      if (all) LISTED.forEach(function (v) { if (v.fromCss && REACH && !REACH[v.var]) return; var kind = v.var && tokKind(v); if (!kind) return; var p = String(v.figma).split('/'), g = v.group || p[0]; (groups[g] = groups[g] || []).push({ v: v, kind: kind, label: p.slice(1).join(' / ') || p[0] }); });
       // A layer picked (a card's text) shows only what that layer draws with, never its component's other tokens.
       (used || (c.part && c.node ? [] : comp.toks)).forEach(function (v) { var kind = tokKind(v); if (!kind) return; var p = String(v.figma).split('/'), mine = OWNER[v.var] || comp.semantic, rest = mine ? restOf(v) : p, g = !mine ? 'shared' : (OWNER[v.var] && OWNER[v.var] !== c.key ? COMP_TOK[OWNER[v.var]].name + ' · ' : '') + (rest.length > 1 ? rest[0] : 'other'); if (!mine) { (groups[g] = groups[g] || []).push({ v: v, kind: kind, label: p.join(' / ') }); return; } (groups[g] = groups[g] || []).push({ v: v, kind: kind, label: rest.slice(rest.length > 1 ? 1 : 0).join(' / ') || rest.join(' / ') }); });
       var colourOf = function (x, md) {
@@ -1586,7 +1646,7 @@
         var cur = nowOf(x.v), over = tokOver.all[x.v.var], ctl;
         if (x.kind === 'colour') ctl = '<div class="cc-ts-pair">' + colourOf(x, 'light') + (COLOUR_AXIS ? colourOf(x, 'dark') : '') + '</div>';
         else if (x.kind === 'size' && bpOf(x.v)) ctl = bpFields(x);
-        else if (x.kind === 'size') { var u = unitOf(x.v, cur); ctl = '<label class="cc-ts-num cc-input cc-ts-tok-num"><input type="number" class="cc-ts-hex" data-tok="' + esc(x.v.var) + '" data-kind="size" data-scale="' + u.scale + '" data-px="' + (/px$/.test(String(cur).trim()) ? 1 : '') + '" step="' + (u.unit === 'px' || u.scale === 100 ? 1 : 0.1) + '" value="' + esc(u.unit === 'px' ? Math.round(parseFloat(cur) || 0) : Math.round((parseFloat(cur) || 0) * u.scale * 100) / 100) + '" aria-label="' + esc(x.label + (u.unit ? ' in ' + (u.unit === '%' ? 'percent' : u.unit) : '')) + '">' + (u.unit ? '<span class="cc-ts-mode-tag" aria-hidden="true">' + esc(u.unit) + '</span>' : '') + '</label>'; }
+        else if (x.kind === 'size') { var u = unitOf(x.v, cur); ctl = '<label class="cc-ts-num cc-input cc-ts-tok-num"><input type="number" class="cc-ts-hex" data-tok="' + esc(x.v.var) + '" data-kind="size" data-scale="' + u.scale + '" data-px="' + (/px$/.test(String(cur).trim()) && x.v.sets !== 'letter' ? 1 : '') + '" data-unit="' + (x.v.fromCss ? u.unit : '') + '" step="' + (x.v.sets === 'weight' ? 100 : x.v.sets === 'letter' ? 0.01 : u.unit === 'px' || u.scale === 100 ? 1 : 0.1) + '" value="' + esc(u.unit === 'px' && x.v.sets !== 'letter' ? Math.round(parseFloat(cur) || 0) : Math.round((parseFloat(cur) || 0) * u.scale * (x.v.fromCss ? 10000 : 100)) / (x.v.fromCss ? 10000 : 100)) + '" aria-label="' + esc(x.label + (u.unit ? ' in ' + (u.unit === '%' ? 'percent' : u.unit) : '')) + '">' + (u.unit ? '<span class="cc-ts-mode-tag" aria-hidden="true">' + esc(u.unit) + '</span>' : '') + '</label>'; }
         else ctl = toggle(' data-tok="' + esc(x.v.var) + '" data-kind="bool" aria-label="' + esc(x.label) + '"', /^true$/i.test(cur));
         // A token that takes its value from another shows, as Figma does, the name of what it follows in its field instead
         // of a value (a colour's with its swatch), and a button there to detach it; detached, it is set on its own, and the
@@ -1633,7 +1693,7 @@
       if (!all) html += textRow(c);
       if (list) { /* its list is drawn */ } else if (all) {
         // The primitives first, then what every component shares, then each component's own.
-        var shared = function (g) { return NAMES[normN(g)] ? 1 : 0; }, first = ['primitives', 'semantic', 'typography'], at = function (g) { var i = first.indexOf(g); return i < 0 ? 9 : i; };
+        var shared = function (g) { return NAMES[normN(g)] ? 1 : 0; }, first = ['primitives', 'semantic', 'typography'], at = function (g) { var i = first.indexOf(g); return i >= 0 ? i : READS.some(function (v) { return v.group === g; }) ? 3 : 9; };
         shownG.sort(function (x, y) { return shared(x) - shared(y) || at(x) - at(y) || x.localeCompare(y); }).forEach(function (g) {
           html += '<p class="cc-te-tg" data-g="' + esc(g) + '"><button type="button"><span>' + esc(groupName(g)) + '</span><span class="cc-count cc-te-tg-n"></span><svg class="cc-area-chev" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 4 4 4-4 4"/></svg></button></p>';
           // Its parts: the second level of its tokens' names, or a scale's own name (Neutral 100, 200…). One part has no heading.
@@ -1741,7 +1801,7 @@
         showMode(md); setTok(v, 'colour', full, md);
       }
       else if (k === 'colour-hex') { var hx = hexOf(t.value); if (hx) { t.parentNode.querySelector('[data-kind="colour"]').value = hex6(hx); showMode(md); setTok(v, 'colour', hx, md); } }
-      else if (k === 'size') { var n = parseFloat(t.value); if (!isNaN(n)) { if (t.getAttribute('data-px')) { n = Math.round(n); if (String(n) !== t.value) t.value = n; } n = n / (+t.getAttribute('data-scale') || 1); setTok(v, 'size', String(Math.round(n * 10000) / 10000) + (t.getAttribute('data-px') ? 'px' : '')); } }
+      else if (k === 'size') { var n = parseFloat(t.value); if (!isNaN(n)) { if (t.getAttribute('data-px')) { n = Math.round(n); if (String(n) !== t.value) t.value = n; } n = n / (+t.getAttribute('data-scale') || 1); setTok(v, 'size', String(Math.round(n * 10000) / 10000) + (t.getAttribute('data-px') ? 'px' : t.getAttribute('data-unit') || '')); } }
     });
     // The colour picker's System list (03-b): a token's colour field links to the token picked, in that mode, as a pick from
     // this card's own list does; Esc puts back what the token had when the picker opened.
@@ -1807,10 +1867,12 @@
     var FONT_TRY = '';   // the family under the pointer in the list: drawn in the preview, never kept until chosen
     var lastSide = 'bg';   // the menu's background or its content (the colours drawn on it): which was edited last
     var byHand = function (id) { var f = $(id + '-hex'); return f && f.dataset.hand === '1' ? hexOf(f.value) : null; };
+    // A percentage kept inside its slider's own ends: past them the components' text and lines run into each other.
+    var pctOf = function (id) { var f = $(id + '-num'), r = $(id); return f ? Math.min(+r.max, Math.max(+r.min, +f.value || 100)) : 100; };
     var current = function () {
       var fam = FONT_TRY ? FONT_TRY : $('ts-font').value === 'other' ? $('ts-font-other').value.trim() : $('ts-font').value;
       return withTry({ fontFamily: fam || start.fontFamily, primary: hexOf($('ts-primary-hex').value) || start.primary, secondary: hexOf($('ts-secondary-hex').value) || start.secondary, appBg: ($('ts-bg-hex') && hexOf($('ts-bg-hex').value)) || start.appBg, headerBg: ($('ts-hbg-hex') && hexOf($('ts-hbg-hex').value)) || start.headerBg,
-        buttonRadius: Math.max(0, Math.round(+$('ts-btn-r-num').value || 0)), cardRadius: Math.max(0, Math.round(+$('ts-card-r-num').value || 0)), spacing: $('ts-space-num') ? Math.max(0, +$('ts-space-num').value || 100) : 100, borderWidth: $('ts-border-num') ? Math.max(0, Math.round(+$('ts-border-num').value || 0)) : start.borderWidth, shadowColour: ($('ts-shc-hex') && hexOf($('ts-shc-hex').value)) || start.shadowColour, shadowBlur: $('ts-blur-num') ? Math.max(0, +$('ts-blur-num').value || 0) : start.shadowBlur,
+        buttonRadius: Math.max(0, Math.round(+$('ts-btn-r-num').value || 0)), cardRadius: Math.max(0, Math.round(+$('ts-card-r-num').value || 0)), spacing: $('ts-space-num') ? Math.max(0, +$('ts-space-num').value || 100) : 100, textScale: pctOf('ts-text'), density: pctOf('ts-density'), borderWidth: $('ts-border-num') ? Math.max(0, Math.round(+$('ts-border-num').value || 0)) : start.borderWidth, shadowColour: ($('ts-shc-hex') && hexOf($('ts-shc-hex').value)) || start.shadowColour, shadowBlur: $('ts-blur-num') ? Math.max(0, +$('ts-blur-num').value || 0) : start.shadowBlur,
         grad: STOPS.reduce(function (o, st) { var f = $(st.id + '-hex'); if (f && hexOf(f.value)) o[st.v] = hexOf(f.value); return o; }, {}),
         menuLead: lastSide, tokens: JSON.parse(JSON.stringify(tokOver)),
         dark: { primary: byHand('ts-primary-d'), secondary: byHand('ts-secondary-d'), appBg: byHand('ts-bg-d'), headerBg: byHand('ts-hbg-d'), shadowColour: byHand('ts-shc-d'), grad: STOPS.reduce(function (o, st) { var d = byHand(st.id + '-d'); if (d) o[st.v] = d; return o; }, {}) }, shadows: swVal('shadows') !== 'false' });
@@ -1841,13 +1903,14 @@
       STOPS.forEach(function (st) { var f = $(st.id + '-d-hex'), pick = $(st.id + '-d'), hex = (b.grad || {})[st.v]; if (!f || !hex || f.dataset.hand === '1') return; var d = tokenDark(st, hex); if (document.activeElement !== f) f.value = d; pick.value = hex6(d); });
       // What the spacing percentage changes, token by token: each spacing token the screens draw with, its size now and at
       // the percentage chosen, so a general change is never blind.
-      var aff = $('ts-space-affects');
-      if (aff) {
-        var pct = b.spacing || 100, list = SPACES.filter(function (v) { return USED[v.var] && SPACE_NOW[v.var]; });
-        var moved = list.filter(function (v) { var x = SPACE_NOW[v.var]; return Math.round(x.n * pct / 100) !== x.n; }).length;
-        aff.querySelector('summary').textContent = list.length + ' spacing token' + (list.length === 1 ? '' : 's') + ' on these screens' + (pct !== 100 ? ', ' + moved + ' changed' : '');
-        aff.querySelector('.cc-ts-affects-list').innerHTML = list.map(function (v) { var x = SPACE_NOW[v.var], to = Math.round(x.n * pct / 100); return '<li data-hit="' + esc(v.var) + '"><span class="cc-ts-affects-name">' + esc(v.figma) + '</span><span class="cc-ts-affects-val">' + x.n + 'px' + (to !== x.n ? ' → <b>' + to + 'px</b>' : '') + '</span></li>'; }).join('');
-      }
+      var affects = function (id, list, one, pct, now, to, on) {
+        var aff = $(id + '-affects'); if (!aff) return;
+        var moved = list.filter(function (v) { return to(v) !== now(v); }).length;
+        aff.querySelector('summary').textContent = list.length + ' ' + one + (list.length === 1 ? '' : 's') + (on == null || on === list.length ? ' on these screens' : ', ' + on + ' on these screens') + (pct !== 100 ? ', ' + moved + ' changed' : '');
+        aff.querySelector('.cc-ts-affects-list').innerHTML = list.map(function (v) { return '<li data-hit="' + esc(v.var) + '"><span class="cc-ts-affects-name" title="' + esc(v.var) + '">' + esc(v.figma) + '</span><span class="cc-ts-affects-val">' + now(v) + (to(v) !== now(v) ? ' → <b>' + to(v) + '</b>' : '') + '</span></li>'; }).join('');
+      };
+      affects('ts-space', SPACES.filter(function (v) { return USED[v.var] && SPACE_NOW[v.var]; }), 'spacing token', b.spacing || 100, function (v) { return SPACE_NOW[v.var].n + 'px'; }, function (v) { return Math.round(SPACE_NOW[v.var].n * (b.spacing || 100) / 100) + 'px'; });
+      SCALES.forEach(function (x) { var on = x.of.filter(function (v) { return READ_NOW[v.var]; }); affects(x.id, on, x.one, b[x.key], function (v) { return READ_NOW[v.var].n + READ_NOW[v.var].unit; }, function (v) { return scaled(v, b[x.key]); }, on.filter(function (v) { return (REACH || {})[v.var]; }).length); });
       // A component picked shows its tokens as they are now: drawn again, unless one of its own fields is being typed in.
       if (picked && !pickCard.contains(document.activeElement) && !document.querySelector('.cc-cp:popover-open')) pick(picked, true);   // never under an open colour picker, whose field it would replace
       else if (picked) refreshLinked();   // the card is in use: only the linked tokens' values follow, its fields stay as typed
@@ -1959,6 +2022,7 @@
     });
     root.addEventListener('change', function (e) {
       var id = e.target.id;
+      if (/^ts-(text|density)-num$/.test(id)) { e.target.value = pctOf(id.replace(/-num$/, '')); e.target.dispatchEvent(new Event('input', { bubbles: true })); }
       if (id === 'ts-font') { $('ts-font-other').hidden = e.target.value !== 'other'; if (e.target.value === 'other') $('ts-font-other').focus(); }
       if (id === 'ts-screen') { draft.screen = e.target.value; keep(); draw(e.target.value); }
       if (id === 'ts-base') { baseTheme = e.target.value; draft.base = baseTheme; keep(); draw(box.getAttribute('data-screen')); seed(true); }
@@ -2264,7 +2328,7 @@
     var out = [];
     ['light', 'dark'].forEach(function (md) {
       var m = modeIndex(md), a = was ? declsIn(themeCss(was, 'x', md)) : {}, b = declsIn(themeCss(now, 'x', md)), names = Object.keys(b).concat(Object.keys(a).filter(function (n) { return !(n in b); }));
-      var says = function (n, x) { return x == null ? null : String(x).replace(/^var\((--[\w-]+)\)$/, '$1'); }, drawn = function (n) { var v = BYVAR[n], x = v && (shown(v, md) || (v.values || [])[m]); return x == null ? null : String(x); };
+      var says = function (n, x) { return x == null ? null : String(x).replace(/^var\((--[\w-]+)\)$/, '$1'); }, drawn = function (n) { var v = BYVAR[n], x = v && (shown(v, md) || (v.values || [])[v.fromCss ? 0 : m]); return x == null ? null : String(x); };
       var follows = function (n, x) { var v = BYVAR[n], to = v && v.aliases && BY[v.aliases[m]]; return !!to && x === 'var(' + to.var + ')'; };
       names.forEach(function (n) {
         if ((!(n in a) || follows(n, a[n])) && (!(n in b) || follows(n, b[n]))) return;
