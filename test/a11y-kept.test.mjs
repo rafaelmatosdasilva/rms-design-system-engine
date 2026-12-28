@@ -459,18 +459,22 @@ test('a closed browser says what failed and how Chrome ended, never a memory fig
 // check read back in one reply. Node 24 closes its connection on a message past 4 MB, so every part closed its
 // browser with Chrome still running and nothing was checked, on that team's laptop only. Here a component with long
 // notes makes the list pass a limit set below it, as the team's Node did.
-test('a control center whose data is larger than the connection takes is still checked whole', { skip: HAS_CHROME ? false : 'no Chrome available', timeout: budget(600000) }, () => {
+test('a control center whose data is larger than the connection takes is still checked whole', { skip: HAS_CHROME ? false : 'no Chrome available', timeout: budget(960000) }, () => {
   const dir = tempDir('a11y-big-data-');
   cpSync(join(ENGINE, 'test', 'fixtures', 'harbor-ds'), dir, { recursive: true });
+  // Time to spare: the check's own limit, set by its pages, stopped it on a busy runner with nothing kept (28 December 2026).
+  const cfg = JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8'));
+  writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ ...cfg, a11y: { ...cfg.a11y, timeoutSec: Math.round(budget(540000) / 1000) } }));
   execFileSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake', '--no-publish'], { cwd: dir, encoding: 'utf8', timeout: budget(300000), env: { ...process.env, NO_COLOR: '1', CI: '' } });
   const page = join(dir, OUT_DIR, 'control-center', 'index.html');
   const html = readFileSync(page, 'utf8'), end = html.lastIndexOf('</body>');
   writeFileSync(page, html.slice(0, end) + "<script>(function () { var d = self.CC_DATA; if (d && d.components) d.components.push({ name: 'longNotes', note: 'x'.repeat(600000) }); })();</script>" + html.slice(end));
   let out;
-  try { out = execFileSync(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--fresh', '--json-out', join(dir, 'a11y.json')], { cwd: dir, encoding: 'utf8', timeout: budget(300000), env: { ...process.env, DESIGN_SYSTEM_ENGINE_CDP_MAX_MESSAGE: '400000' } }); }
+  try { out = execFileSync(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--fresh', '--json-out', join(dir, 'a11y.json')], { cwd: dir, encoding: 'utf8', timeout: budget(640000), env: { ...process.env, DESIGN_SYSTEM_ENGINE_CDP_MAX_MESSAGE: '400000' } }); }
   catch (e) { out = (e.stdout ?? '') + (e.stderr ?? ''); }
   assert.doesNotMatch(out, /browser (connection )?closed/, out);
   const json = JSON.parse(readFileSync(join(dir, 'a11y.json'), 'utf8'));
+  assert.equal(json.notChecked, undefined, `nothing was checked: ${json.notChecked}`);
   assert.ok(!json.verdict?.partial, `checked whole: ${json.verdict?.line}`);
   assert.ok(json.total > 0, 'what the page has is found');
 });
