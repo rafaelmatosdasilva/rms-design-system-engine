@@ -378,7 +378,7 @@
       if (open && scrolls(row)) {
         var r = btn.getBoundingClientRect(); list.classList.add('cc-list-placed');
         list.style.top = (r.bottom + 4) + 'px'; list.style.left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - list.offsetWidth - 8)) + 'px';
-        var note = document.querySelector('.cc-running:not([hidden])'), foot = note && note.getClientRects().length ? note.getBoundingClientRect().top : window.innerHeight;
+        var note = document.querySelector('.cc-running:not([hidden])'), foot = window.innerHeight - (note && note.getClientRects().length ? note.offsetHeight + (parseFloat(getComputedStyle(note).bottom) || 0) : 0);   // where it stands, also while it still slides in
         list.style.setProperty('--cc-list-room', Math.max(160, Math.round(foot - r.bottom - 12)) + 'px');   // it ends over the screen's foot and the note of a check that runs, its last items never under them
       } else if (list.classList.contains('cc-list-placed')) { list.classList.remove('cc-list-placed'); list.style.top = list.style.left = ''; list.style.removeProperty('--cc-list-room'); }
     });
@@ -386,7 +386,7 @@
   var chipLater = function () { setTimeout(function () { chipListsPlace(); }, 0); };
   document.addEventListener('click', chipLater); document.addEventListener('keydown', chipLater);
   window.addEventListener('scroll', function () { if (document.querySelector('.cc-list-placed')) chipListsPlace(); }, true);
-  window.addEventListener('resize', function () { chipListsPlace(true); }); window.addEventListener('cc:bars', function () { chipListsPlace(); });   // cc:bars: what sticks moved with the title (38)
+  window.addEventListener('resize', function () { chipListsPlace(true); }); window.addEventListener('cc:bars', function () { chipListsPlace(); }); window.addEventListener('cc:running', function () { chipListsPlace(); });   // cc:bars: what sticks moved with the title (38)
   edgeWatch(document);
 
   /* ── The cards at the top of a page swipe sideways on a phone ────────────────────────────────────────────────────── */

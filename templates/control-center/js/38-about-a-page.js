@@ -367,7 +367,7 @@
       // moment and the new page's head dropped then jumped up (the owner's, 1 December 2026). Eased out only when the
       // check ends on the page it ran on.
       if (!on && !note.hidden && Date.now() - navAt < 1000) { note.hidden = true; note.classList.remove('is-leaving'); }
-      else if (!on) { if (!note.hidden && !note.classList.contains('is-leaving')) { note.classList.add('is-leaving'); setTimeout(function () { note.hidden = true; note.classList.remove('is-leaving'); }, 320); } } else if (note.hidden && !showT) showT = setTimeout(function () { showT = 0; if (document.documentElement.hasAttribute('data-cc-trying') && (!window.__sgSweepProgress || window.__sgSweepProgress.done < window.__sgSweepProgress.total)) note.hidden = false; }, 1500);
+      else if (!on) { if (!note.hidden && !note.classList.contains('is-leaving')) { note.classList.add('is-leaving'); setTimeout(function () { note.hidden = true; note.classList.remove('is-leaving'); }, 320); } } else if (note.hidden && !showT) showT = setTimeout(function () { showT = 0; if (document.documentElement.hasAttribute('data-cc-trying') && (!window.__sgSweepProgress || window.__sgSweepProgress.done < window.__sgSweepProgress.total)) note.hidden = false; window.dispatchEvent(new Event('cc:running')); }, 1500);
       document.documentElement.classList.toggle('cc-testing', on);   // a phone's page keeps the line's height free under its last row
       if (on && !tick) { var pr = window.__sgSweepProgress; t0 = Date.now(); d0 = pr ? pr.done : 0; pausedFor = 0; say(); tick = setInterval(say, 1000); }
       if (!on && tick) { clearInterval(tick); tick = 0; }
