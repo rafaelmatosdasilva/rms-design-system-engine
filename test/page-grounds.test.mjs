@@ -19,12 +19,13 @@ async function read(body) {
 }
 const preview = (id, inside, style = '') => `<div class="pg-preview" id="${id}" style="${style}">${inside}</div>`;
 
-test('words in the colour of their ground are named, and what is dimmed, over a picture or a system\'s own is not', { skip, timeout: 120000 }, async () => {
+test('words in the colour of their ground are named, and what is dimmed, over a picture, changing colour or a system\'s own is not', { skip, timeout: 120000 }, async () => {
   const found = await read(`<p id="gone" style="color:#161616">Affected products</p><p id="fine">Read me</p><p id="dim" style="color:#161616;opacity:.4">Dimmed</p>
     <p id="art" style="color:#161616;background-image:linear-gradient(#fff,#fff)">On a picture</p><button disabled style="background:#111;color:#161616">Off</button>
+    <style>@keyframes swap{from,to{color:#161616}}@keyframes spin{to{rotate:1turn}}</style><p id="turning" style="animation:swap 9s infinite">2</p><p id="spun" style="color:#161616;animation:spin 9s infinite">Turned</p>
     ${preview('own', '<b>One</b><b>Two</b><b>Three</b><i style="color:#fefefe">Faint</i>')}
     ${preview('wrong', '<div><template shadowrootmode="open"><b>One</b><b>Two</b><b>Three</b></template></div>', 'color:#fafafa')}`);
-  assert.deepEqual(found.filter((f) => f.kind === 'unread').map((f) => [f.where, !!f.preview]), [['#gone', false], ['#wrong', true]]);
+  assert.deepEqual(found.filter((f) => f.kind === 'unread').map((f) => [f.where, !!f.preview]), [['#gone', false], ['#spun', false], ['#wrong', true]]);
   assert.match(found.find((f) => f.where === '#gone').says, /"Affected products" in #gone is the colour of what is behind it \(1\.\d+:1\), so it cannot be read \(Desktop, dark only\)/);
   assert.match(found.find((f) => f.where === '#wrong').says, /stands on the ground of another theme: 3 of its 3 words/);
 });

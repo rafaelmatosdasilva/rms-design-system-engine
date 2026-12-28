@@ -202,6 +202,8 @@ test('every page of the control center holds together on a phone', { skip: CHROM
     await size(390);
 
     // The note of a check that runs: one line along the foot, the whole width.
+    // Where scrollbars take room, one left from the wide size goes a moment after the page is narrow again: one that stays is a fault.
+    await until('((d) => d.scrollWidth <= d.clientWidth && d.clientHeight === innerHeight)(document.documentElement)', 'nothing sticks out sideways, and no scrollbar lies under the page');
     const note = await run(`(() => { const n = document.querySelector('.cc-running'), was = n.hidden; n.hidden = false; n.getAnimations().forEach((a) => a.finish()); const b = n.getBoundingClientRect(), o = { left: b.left, right: b.right, bottom: b.bottom, wide: document.documentElement.clientWidth, tall: b.height, words: n.innerText.replace(/\\s+/g, ' ').trim() }; n.hidden = was; return o; })()`);
     assert.deepEqual([note.left, note.right, note.bottom], [0, note.wide, 780]);
     assert.ok(note.tall <= 56, `one line, not ${note.tall}px`);
