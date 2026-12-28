@@ -152,16 +152,22 @@
     var opts = function (ctl) { return arr(ctl && ctl.options).map(function (o) { return one(o && typeof o === 'object' ? o.label : o); }).filter(Boolean).join(', '); };
     var rows = props.length ? ['| prop | type | default | values |', '|---|---|---|---|'].concat(props.map(function (p) {
       var ctl = ctls.filter(function (x) { return x.prop === p.name; })[0] || {};
-      return '| ' + cell(p.name) + ' | ' + cell(p.type) + ' | ' + one(ctl.default) + ' | ' + cell(opts(ctl)) + ' |';
+      return '| ' + cell(p.name) + ' | ' + cell(p.type) + ' | ' + one(ctl.fromCode ? p.default : ctl.default != null ? ctl.default : p.default) + ' | ' + cell(opts(ctl) || arr(p.values).join(', ')) + ' |';
     })) : ctls.length ? ['| option | type | default |', '|---|---|---|'].concat(ctls.map(function (x) { return '| ' + cell(x.prop || x.label) + ' | ' + cell(x.type) + ' | ' + one(x.default) + ' |'; })) : [];
     var part = function (h, lines) { lines = lines.filter(Boolean); return lines.length ? '\n## ' + h + '\n\n' + lines.join('\n') + '\n' : ''; };
     var items = function (x) { return arr(x).map(function (t) { return '- ' + one(t); }); };
+    var inHtml = function (p) { return p.attr === false ? ' (set in a script, not in HTML)' : p.attr && p.attr !== p.name.toLowerCase() ? ' (in HTML: ' + one(p.attr) + ')' : ''; };
+    var saidOf = function (kind, n) { var w = ((api.says || {})[kind] || {})[n]; return w ? ': ' + one(w) : ''; };
+    var each = function (kind, x) { return arr(x).map(function (n) { var w = one(typeof n === 'object' ? n.says || n.name || n.label || n.text : n); return w && '- ' + w + saidOf(kind, w); }); };
     var write = [];
     if (c.import && c.import.line) write.push('```', one(c.import.line), api.tag ? '<' + one(api.tag) + ' />' : '', '```');
     if (api.tag) write.push('Its tag is `' + one(api.tag) + '`.');
     if (api.file) write.push('Its code is `' + one(api.file) + '`.');
     return '# ' + c.name + '\n\n' + one(c.description) + '\n' + part('Write it like this', write) + part('What it takes', rows) +
-      part('Events', items(api.events)) + part('What it is for', [one(il.purpose)]) + part('When to use it', items(il.whenToUse)) +
+      part('What each prop is for', props.filter(function (p) { return p.description || inHtml(p); }).map(function (p) { return '- ' + one(p.name) + inHtml(p) + (p.description ? ': ' + one(p.description) : ''); })) +
+      part('Events', each('events', api.events)) + part('Slots', each('slots', api.slots || c.slots)) +
+      part('CSS properties a page may set on it', arr(api.cssProps).map(function (x) { return '- ' + one(x.name) + (x.default ? ' (' + one(x.default) + ')' : '') + (x.description ? ': ' + one(x.description) : ''); })) +
+      part('What it is for', [one(il.purpose)]) + part('When to use it', items(il.whenToUse)) +
       part('When not to use it', items(il.whenNotToUse)) + part('Rules', items(il.rules)) + part('Mistakes made with it', items(il.mistakes)) +
       part('What it cannot do', items(il.limitations));
   }

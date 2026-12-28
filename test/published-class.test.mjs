@@ -1,10 +1,14 @@
 // A web component read from its published package: the script its build wrote and the types beside it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, symlinkSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { asWritten, publishedStyles } from '../lib/published-class.mjs';
-import { classKind, classRootClass } from '../lib/class-components.mjs';
+import { classComponentApi, classKind, classRootClass } from '../lib/class-components.mjs';
+import { createApiReader } from '../lib/component-api.mjs';
+import { codeHalf, codeSlots } from '../lib/contract-code.mjs';
+import { apiView } from '../lib/control-center-data.mjs';
+import { componentPage } from '../lib/control-center-machine.mjs';
 import { codeComponents, textComponentApi, textReader } from '../lib/component-source.mjs';
 import { classStyles } from '../lib/code-grammar.mjs';
 import { scriptStyles } from '../lib/a11y-static.mjs';
@@ -149,4 +153,116 @@ test('the whole package is listed: no bundle twice, no base class, and same-name
     ['tile', 'packages/parts/components/tile/tile.js'],
     ['acme-r-tile', 'packages/recipes/recipes/tile/tile.js'],
   ]);
+});
+
+// A recipe in a package of its own, standing on a class another package of the project has.
+const PIER = `import { AcmeElement as m } from "@acme/parts/components/AcmeElement.js";
+import { html as c } from "lit";
+import { property as r } from "lit/decorators.js";
+${helper}
+class t extends m {
+  constructor() {
+    super(...arguments), this.mood = "calm";
+  }
+  render() {
+    return c\`<slot name="end"></slot><slot></slot>\`;
+  }
+}
+o([
+  r()
+], t.prototype, "mood");
+o([
+  r()
+], t.prototype, "edge");
+o([
+  r()
+], t.prototype, "shadow");
+o([
+  r()
+], t.prototype, "kind");
+o([
+  r({ type: Number })
+], t.prototype, "columns");
+o([
+  r({ attribute: "aria-pressed" })
+], t.prototype, "held");
+o([
+  r({ attribute: !1 })
+], t.prototype, "format");
+customElements.define("acme-pier", t);
+export {
+  t as AcmePier
+};
+`;
+const PIER_TYPES = `import { AcmeElement } from '@acme/parts/components/AcmeElement.js';
+import { EdgeValue } from './Edges';
+import { PierSpec } from './Edges';
+export type Mood = 'calm' | 'rough';
+declare const SHADOWS: readonly ["none", "sm", "lg"];
+/**
+ * Where boats tie up.
+ *
+ * @slot - The boats, in the order they came in,
+ *   the first one nearest.
+ * @slot end - What closes it.
+ * @fires acme-tied - when one ties up
+ * @cssprop --acme-pier-gap - The room between two boats
+ * @cssproperty [--acme-pier-edge=2px] - Its edge
+ */
+export declare class AcmePier extends AcmeElement {
+    mood: Mood;
+    edge?: EdgeValue;
+    shadow?: typeof SHADOWS[number];
+    kind?: PierSpec['kind'];
+    columns?: 3 | 6;
+    /** Whether it is held. */
+    held?: boolean | 'true' | 'mixed';
+    format?: (v: number) => string;
+}
+`;
+const pier = (link = true) => {
+  const { dir } = system();
+  put(dir, 'packages/parts/package.json', '{"name":"@acme/parts","version":"1.0.0"}');
+  if (link) { mkdirSync(join(dir, 'node_modules/@acme'), { recursive: true }); symlinkSync(join(dir, 'packages/parts'), join(dir, 'node_modules/@acme/parts'), 'junction'); }
+  put(dir, 'packages/recipes/recipes/pier/Edges.d.ts', "export type Edge = 'wave' | 'saw';\nexport type EdgeValue = Edge | 'theme' | '';\nexport interface PierSpec {\n    /** Which it is. */\n    kind: 'wood' | 'stone';\n}\n");
+  put(dir, 'packages/recipes/recipes/pier/pier.d.ts', PIER_TYPES);
+  return { dir, file: put(dir, 'packages/recipes/recipes/pier/pier.js', PIER) };
+};
+
+test('what it takes from a class in another package of the project is its own too', () => {
+  const { file } = pier(), props = textComponentApi(file, PIER).props;
+  assert.equal(props.styleModifier.type, 'string');
+  assert.equal(props.styleModifier.description, 'A class added to its own.');
+  // Not installed: nothing is made up, and it says why it may take more.
+  const alone = pier(false);
+  assert.equal('styleModifier' in textComponentApi(alone.file, PIER).props, false);
+  assert.match(classComponentApi(alone.file, PIER).unread.props, /it extends AcmeElement/);
+});
+
+test('a type its declarations name is read as the values it stands for, and any other is said as written', () => {
+  const { file } = pier(), { props } = textComponentApi(file, PIER);
+  assert.deepEqual([props.mood.options, props.mood.default], [['calm', 'rough'], 'calm']);
+  assert.deepEqual(props.edge.options, ['wave', 'saw', 'theme'], 'a name of names, from the declarations it imports, the empty one left out');
+  assert.deepEqual(props.shadow.options, ['none', 'sm', 'lg'], 'a list\'s members');
+  assert.deepEqual(props.kind.options, ['wood', 'stone'], 'one member of a shape');
+  assert.equal(props.columns.type, '3 | 6');
+  assert.equal(props.held.type, "boolean | 'true' | 'mixed'");
+  assert.equal(props.format.type, '(v: number) => string');
+});
+
+test('its slots, events and CSS properties keep the words of its declarations, and a prop the attribute a page writes', () => {
+  const { dir, file } = pier();
+  const api = createApiReader(dir, {}, { classFor: () => null, known: { pier: file } }).apiFor('pier');
+  assert.deepEqual(api.says, { slots: { default: 'The boats, in the order they came in, the first one nearest.', end: 'What closes it.' }, events: { 'acme-tied': 'when one ties up' } });
+  assert.deepEqual(api.cssProps, [{ name: '--acme-pier-gap', description: 'The room between two boats' }, { name: '--acme-pier-edge', description: 'Its edge', default: '2px' }]);
+  assert.deepEqual(codeSlots(api), [{ name: 'default', description: api.says.slots.default }, { name: 'end', description: 'What closes it.' }]);
+  const { codeOnly, events } = codeHalf([], {}, api, { component: 'pier' }), of = (n) => codeOnly.find((p) => p.name === n);
+  assert.deepEqual([of('held').attribute, of('format').attribute, 'attribute' in of('mood')], ['aria-pressed', false, false]);
+  assert.deepEqual(events, [{ name: 'acme-tied', description: 'when one ties up' }]);
+  const view = apiView(api), page = componentPage({ name: 'pier', api: { ...view, props: view.props.map((p) => ({ ...p, description: api.props[p.name].description })) } }, {});
+  assert.match(page, /- held \(in HTML: aria-pressed\): Whether it is held\./);
+  assert.match(page, /- format \(set in a script, not in HTML\)/);
+  assert.match(page, /\| mood \| {0,2}\| calm \| calm, rough \|/);
+  assert.match(page, /- end: What closes it\./);
+  assert.match(page, /- --acme-pier-edge \(2px\): Its edge/);
 });
