@@ -59,7 +59,7 @@
 .tl-pt:hover { background: none; }
 .tl-pt { margin-top: 0; }
 .tl-name > span { display: inline-block; padding: calc(var(--cc-space-xs) + var(--cc-space-xxs)) 0; }
-#history .tl-bar > .cc-chips:has(.cc-chip--menu[aria-expanded="true"]) { overflow: visible !important; }
+#history .tl-bar > .cc-chips:not(.cc-more-start, .cc-more-end):has(.cc-chip--menu[aria-expanded="true"]) { overflow: visible !important; }
 .tl-chart .tl-row, .tl-chart .tl-row .tl-track { cursor: pointer; }
 .tl-row:hover { background: var(--cc-hover-fill); }
 .tl-row:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: -2px; }

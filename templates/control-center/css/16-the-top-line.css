@@ -113,6 +113,7 @@ tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-cell-acts > .cc-btn--icon
   .cc-main { --cc-top-at: calc(var(--cc-control-h) + var(--cc-space-m)); }
   .cc-main .cc-section > .cc-section-badge:not(#cc-none), .cc-main .pg-header > .cc-section-badge:not(#cc-none) { position: sticky; top: calc(var(--cc-top-room) + var(--cc-top-label)); display: block; width: fit-content; height: var(--cc-space-l); margin: 0 0 0 var(--cc-top-at); white-space: nowrap; }
   .cc-main .cc-section > h2:not(#cc-none):not(#cc-none-2) { box-sizing: border-box; display: flex; align-items: center; gap: var(--cc-space-s); height: calc(var(--cc-control-h) + var(--cc-top-room) * 2) !important; margin: calc(-1 * var(--cc-space-l)) 0 var(--cc-space-xxs) !important; padding: calc(var(--cc-top-room) + var(--cc-space-l)) calc(var(--cc-top-w, 0px) + var(--cc-space-s)) var(--cc-top-room) var(--cc-top-at) !important; font-size: var(--cc-top-fs) !important; line-height: var(--cc-top-lh) !important; }
+  .cc-main .cc-section > h2:first-child:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { margin-top: 0 !important; padding-top: var(--cc-top-room) !important; }   /* no label over it: level with the buttons beside it */
   .cc-main .cc-section > h2 > .cc-title-words:not(#cc-none) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cc-main .cc-section > h2 > .cc-section-actions:not(#cc-none):not(#cc-none-2) { position: static; transform: none; translate: 0 -8px; flex: none; margin-left: auto; }
   .cc-main .pg-header > .pg-head:not(#cc-none):not(#cc-none-2) { margin-top: calc(-1 * var(--cc-space-l)); padding-top: calc(var(--cc-top-room) + var(--cc-space-l) - (var(--cc-top-lh) - var(--cc-space-xl)) / 2); }
@@ -132,7 +133,6 @@ tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-cell-acts > .cc-btn--icon
    stays on the row's own line when the row sticks (the owner's, 28 December 2026) */
 .cc-edge-more:not(#cc-none) { display: none; position: absolute; z-index: 1; align-self: center; translate: var(--cc-edge-x, 0) var(--cc-edge-y, 0); }
 .cc-more-start + .cc-edge-more--back:not(#cc-none), .cc-more-end + .cc-edge-more--back + .cc-edge-more--on:not(#cc-none) { display: flex; }
-:has(> .cc-chip-dd > .cc-chip--menu[aria-expanded="true"]) ~ .cc-edge-more:not(#cc-none):not(#cc-none-2), :has(> .cc-chips > .cc-chip-dd > .cc-chip--menu[aria-expanded="true"]) ~ .cc-edge-more:not(#cc-none):not(#cc-none-2) { display: none; }   /* a list open in the row takes its fade away, and the arrows with it */
 @media (max-width: 720px) {
   .cc-tabs > .cc-tab:not(#cc-none):not(#cc-none-2) { padding-inline: var(--cc-space-m); }   /* closer, so the next one shows at the edge */
 }
@@ -140,10 +140,9 @@ tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-cell-acts > .cc-btn--icon
 /* On a phone the view switch and the filters are one line that scrolls as one: the switch goes with it, never held back (the owner's, 26 December 2026) */
 @media (max-width: 720px) {
   .cc-todo-head > :is(.cc-tk-filter, .cc-todo-sum):has(> .cc-view-switch):not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--cc-space-s); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; max-width: none; margin-inline: calc(-1 * var(--cc-main-pad, var(--cc-space-l))); padding: var(--cc-space-xs) var(--cc-main-pad, var(--cc-space-l)); }
-  /* It fades where more of it is, the lines over and under it whole. A menu open in it is drawn over the page, so nothing is faded then: a fade would cut it to the line's height */
+  /* It fades where more of it is, the lines over and under it whole, a list open in it or not: the list is drawn over the page (chipListsPlace) */
   .cc-todo-head > :is(.cc-tk-filter, .cc-todo-sum):has(> .cc-view-switch) { mask-size: 100% 100%, 100% 1px, 100% 1px; mask-position: 0 0, 0 0, 0 100%; mask-repeat: no-repeat; mask-origin: border-box; }
   .cc-todo-head > :is(.cc-tk-filter, .cc-todo-sum):has(> .cc-view-switch):is(.cc-more-start, .cc-more-end) { mask-image: var(--cc-edge-fade), linear-gradient(var(--cc-text), var(--cc-text)), linear-gradient(var(--cc-text), var(--cc-text)); }
-  .cc-todo-head > :is(.cc-tk-filter, .cc-todo-sum):has(> .cc-view-switch):has(.cc-chip--menu[aria-expanded="true"]):not(#cc-none) { mask-image: none; }
   .cc-todo-head > :is(.cc-tk-filter, .cc-todo-sum):has(> .cc-view-switch)::-webkit-scrollbar { display: none; }
   .cc-todo-head > :is(.cc-tk-filter, .cc-todo-sum):has(> .cc-view-switch) > * { flex: none; }
   .cc-todo-head > .cc-tk-filter:has(> .cc-view-switch):not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5) { margin-inline: 0; }   /* Tokens' line is edge to edge already */

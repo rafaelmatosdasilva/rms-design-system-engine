@@ -124,6 +124,25 @@
   // name: what the switch chooses. The group says it (WCAG 1.3.1, 4.1.2): the page's own row is a named group, and the
   // system's control carries the name itself, so the role its script gives it (a radio group) has its name.
   // A number beside a name (how many a filter holds), in its own small badge so it never reads as part of the name.
+  // A phone's keyboard covers the page's foot and says so only in what is left to see: --cc-keys is how much it covers and
+  // --cc-seen what is left, so a dialog, a side panel and the search end over it (their CSS). Neither is set with no
+  // keyboard, nor while a person zooms in, which leaves less to see too.
+  (function () {
+    var v = window.visualViewport, html = document.documentElement, was = 0; if (!v) return;
+    var look = function () {
+      if (Math.abs(v.scale - 1) > 0.01) return;
+      var by = Math.round(window.innerHeight - v.offsetTop - v.height), open = window.innerHeight - v.height > 100; if (!open) by = 0;
+      if (open) { html.style.setProperty('--cc-keys', Math.max(0, by) + 'px'); html.style.setProperty('--cc-seen', Math.round(v.height) + 'px'); }
+      else if (was) { html.style.removeProperty('--cc-keys'); html.style.removeProperty('--cc-seen'); }
+      if (open && !was) requestAnimationFrame(function () { var f = document.activeElement; if (f && f.matches('input, textarea') && f.closest('.cc-dialog, .cc-comp-panel')) f.scrollIntoView({ block: 'nearest' }); });
+      was = open;
+    };
+    v.addEventListener('resize', look); v.addEventListener('scroll', look);
+  })();
+  // A field of the page's own holds a name, a value or a question, never a person's: it says so to the browser and to
+  // password managers, which offered passwords, cards and addresses for a theme's name.
+  function ownField(f) { if (!f.hasAttribute('autocomplete')) f.setAttribute('autocomplete', 'off'); [['data-1p-ignore', ''], ['data-bwignore', ''], ['data-lpignore', 'true'], ['data-form-type', 'other']].forEach(function (a) { if (!f.hasAttribute(a[0])) f.setAttribute(a[0], a[1]); }); }
+  document.addEventListener('focusin', function (e) { if (e.target.matches && e.target.matches('input:is(.cc-input, .cc-ts-hex, .cc-wi-val)')) ownField(e.target); }, true);
   // A question of the page's, every one in this one dialog: a picture of what it is about (top), a title, a text, what it
   // needs to know (body), then its two buttons under them. ready(dialog) says whether it can go on (a field left empty
   // says so and keeps it open). Its answer is given once it has closed as it opened, the other way round.
@@ -131,6 +150,7 @@
     var d = document.createElement('dialog'), id = 'cc-ask-' + Date.now().toString(36); d.className = 'cc-dialog'; d.setAttribute('aria-labelledby', id); if (o.text) d.setAttribute('aria-describedby', id + '-text');
     d.innerHTML = (o.top ? '<div class="cc-dialog-top" aria-hidden="true">' + o.top + '</div>' : '') + '<div class="cc-dialog-body"><h2 class="cc-dialog-title" id="' + id + '">' + esc(o.title) + '</h2>' + (o.text ? '<p class="cc-dialog-text" id="' + id + '-text">' + esc(o.text) + '</p>' : '') + (o.body || '') +
       '<div class="cc-dialog-acts">' + sysButton('button', 'Cancel', ' data-no') + sysButton('button', o.yes, ' data-yes data-tone="' + (o.danger ? 'danger' : 'primary') + '"', null, null, o.icon || null) + '</div></div>';
+    Array.prototype.forEach.call(d.querySelectorAll('input'), function (f) { ownField(f); f.setAttribute('enterkeyhint', 'done'); });   // Enter answers it, and the keyboard's key says so
     (document.querySelector('.cc-layout') || document.body).appendChild(d);
     var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var shut = function (then) { if (d.classList.contains('is-closing')) return; d.classList.add('is-closing'); setTimeout(function () { d.close(); d.remove(); document.documentElement.classList.remove('cc-asking'); if (then) then(); else if (from && from.isConnected) from.focus(); }, still ? 0 : 380); };

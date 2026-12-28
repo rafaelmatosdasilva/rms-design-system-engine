@@ -2239,7 +2239,7 @@
       var T = window.CC && window.CC.themes, sec = document.getElementById('history'), now = T && JSON.stringify(T.log()); if (!now || now === said || !sec) return; said = now;
       lazyDraw(sec, function () {
         (sec._offs || []).splice(0).forEach(function (off) { off(); });
-        Array.prototype.slice.call(sec.children).forEach(function (x) { if (x.tagName !== 'H2') x.remove(); });
+        Array.prototype.slice.call(sec.children).forEach(function (x) { if (x.tagName !== 'H2' && !x.matches('.cc-section-badge')) x.remove(); });   // its title and the label over it stay
         historyTable(sec);
         var q = new URLSearchParams(location.hash.split('?')[1] || ''); [['show', 'data-chip'], ['in', 'data-pb-in']].forEach(function (f) { var k = pageNow() === 'history' && q.get(f[0]), o = k && Array.prototype.filter.call(sec.querySelectorAll('.cc-todo-head [' + f[1] + ']'), function (x) { return x.getAttribute(f[1]) === k; })[0]; if (o) o.click(); });
       })();
