@@ -43,6 +43,14 @@ test('a page splits into its files, each named by what it holds; the system\'s C
   assert.equal(splitPage('<script type="application/json" id="cc-data">{}</script>').html, '<script type="application/json" id="cc-data">{}</script>');
 });
 
+test('a page read to be written again keeps its files: a refresh of its products never makes it one large file', () => {
+  const d = tempDir('cc-again-'), at = join(d, 'index.html'), first = writeControlCenter(at, page()), was = readFileSync(at, 'utf8');
+  const again = writeControlCenter(at, readPage(at, { marks: true }));
+  assert.deepEqual([...again.files].sort(), [...first.files].sort());
+  assert.equal(readFileSync(at, 'utf8').replace(/\s+/g, ' '), was.replace(/\s+/g, ' '));
+  assert.doesNotMatch(readPage(at), /cc-file/, 'read for its text alone, it says nothing of files');
+});
+
 test('the data file sets the same JSON the page tag held, every character kept', () => {
   const js = dataScript(json);
   const ctx = { self: {} };

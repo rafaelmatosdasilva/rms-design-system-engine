@@ -34,5 +34,9 @@ test('the page\'s axis says its kind, and each value whether it is dark', () => 
   assert.equal(ax.kind, 'themes');
   assert.deepEqual(ax.values.map((v) => [v.label, v.key, v.dark]), [['Paper', 'paper', false], ['Sand', 'sand', false], ['Ink', 'ink', true]]);
   assert.equal(modeAxes(cfg, { _collections: { color: 'Theme' } }, '')[0].label, 'Theme', 'named as the team names its collection');
+  const [named] = modeAxes(cfg, { _collections: { color: 'Theme', colorModes: ['Paper', 'Mode 1', 'Ink Theme'] } }, '');
+  assert.deepEqual(named.values.map((v) => v.label), ['Paper', 'Sand', 'Ink'], 'no mode of that name in Figma: the name the setup has');
+  const long = { figma: { modes: [['Paper', 'paper-theme'], ['Ink', 'ink-theme']].map(([name, snapshotKey]) => ({ name, snapshotKey, cssSelector: `class:t-${name}` })) } };
+  assert.deepEqual(modeAxes(long, { _collections: { colorModes: ['Paper Theme', 'Ink Theme'] } }, '')[0].values.map((v) => v.label), ['Paper Theme', 'Ink Theme'], 'one name for a mode everywhere: the one the team gives it in Figma');
   assert.equal(modeAxes({}, {}, '')[0].kind, 'scheme', 'a project that names none has light and dark');
 });

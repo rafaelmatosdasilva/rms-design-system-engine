@@ -8,6 +8,11 @@
   // The system's own font, read from its page's body, given back to what the page shows of the system (its previews):
   // the page's own words are the template's Schibsted Grotesk on every system (the owner's, 1 December 2026).
   try { var sysFont = getComputedStyle(document.body).fontFamily; if (sysFont) document.documentElement.style.setProperty('--cc-system-font', sysFont); } catch (e) {}
+  // Its text colour the same way, read again each time the page changes mode or theme (a class or an attribute of its root).
+  try {
+    var sysInk = function () { var h = document.documentElement, c = getComputedStyle(document.body).color; if (c && h.style.getPropertyValue('--cc-system-ink') !== c) h.style.setProperty('--cc-system-ink', c); };
+    sysInk(); new MutationObserver(sysInk).observe(document.documentElement, { attributes: true });
+  } catch (e) {}
   // A component that draws into its shadow root (a Lit one) comes as a declarative one, <template shadowrootmode>,
   // which a browser attaches only while it parses a page: markup put in later (a case, a thumbnail, a drawing in a
   // panel) keeps it inert, and the component shows its bare text. Each is attached as it arrives, wherever the page

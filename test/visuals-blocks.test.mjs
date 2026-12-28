@@ -40,7 +40,7 @@ async function visuals(ramps, css = '', { typeInFigma = true, tag = 0, type = nu
     const { sessionId } = await openPage(send, pathToFileURL(join(dir, '.design-system-engine-out', 'control-center', 'index.html')).href + '#identity');
     const ready = `!!document.querySelector('#identity [data-bk-block]')`;
     assert.ok(await waitForTrue(send, sessionId, ready, { attempts: 400, intervalMs: 50, tolerateErrors: true }), ready);
-    const a = await send('Runtime.evaluate', { returnByValue: true, expression: `(() => {
+    const a = await send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: `(async () => {
       const kit = document.querySelector('#identity [data-bk-block]').parentElement, hex = /#[0-9a-f]{6}/gi;
       const pill = kit.querySelector('.cc-bk-tick-pill');
       const px = () => [...kit.querySelectorAll('.cc-tm-px')].map((e) => Number(e.textContent)), sizes = px();
@@ -48,7 +48,12 @@ async function visuals(ramps, css = '', { typeInFigma = true, tag = 0, type = nu
       const wide = px();
       const ty = [...document.querySelectorAll('#typography tr[data-ty-row]')].map((e) => e.innerText || e.textContent);
       const lines = [...document.querySelectorAll('#typography tr[data-ty-row] .cc-ty-sample span')].map((e) => e.style.lineHeight);
-      return { bps: bps.map((e) => e.textContent), wide, ty, lines, pill: pill && getComputedStyle(pill).borderTopLeftRadius, blocks: [...kit.children].map((e) => e.getAttribute('data-bk-block')), greys: [...kit.querySelectorAll('.cc-bk-wall > span')].map((e) => e.textContent),
+      const fams = [...document.querySelectorAll('#typography .cc-ty-family')].map((e) => [e.querySelector('.cc-ty-fam-name').textContent, (e.querySelector('.cc-ty-var') || {}).textContent, getComputedStyle(e.querySelector('.cc-ty-aa')).fontFamily.split(',')[0].replace(/"/g, '')]);
+      location.hash = '#typography'; await new Promise((ok) => setTimeout(ok, 300));
+      const tops = [...document.querySelectorAll('#typography .cc-ty-family')].map((e) => Math.round(e.getBoundingClientRect().top));
+      const tail = (e) => { const c = getComputedStyle(e); return c.overflowY; }, row = document.querySelector('#typography tr[data-ty-row]'), cut = [row && tail(row.querySelector('.cc-ty-sample > span'))];
+      if (row) { row.click(); await new Promise((ok) => setTimeout(ok, 300)); const s = document.querySelector('#cc-ty-panel .cc-ty-sample > span'); cut.push(s && tail(s)); }
+      return { fams, tops, cut, bps: bps.map((e) => e.textContent), wide, ty, lines, pill: pill && getComputedStyle(pill).borderTopLeftRadius, blocks: [...kit.children].map((e) => e.getAttribute('data-bk-block')), greys: [...kit.querySelectorAll('.cc-bk-wall > span')].map((e) => e.textContent),
         sizes, durations: kit.querySelectorAll('.cc-bk-durs > i').length, curves: kit.querySelectorAll('.cc-bk-curve').length, layers: [...kit.querySelectorAll('.cc-bk-dp-call')].map((e) => e.textContent.slice(2)).reverse(),
         shown: [...new Set((kit.textContent.match(hex) || []).map((h) => h.toLowerCase()))],
         held: [...new Set((JSON.stringify([window.CC_DATA.allVars, window.CC_DATA.coloursFromPackage || []]).match(hex) || []).map((h) => h.toLowerCase()))] };
@@ -78,6 +83,20 @@ test('a system with more than the page shows gets the page’s own share of it, 
   assert.deepEqual(v.sizes, [54, 14], 'text styles Figma does not hold, at the sizes the CSS gives them, even set inside one component');
   assert.ok(v.blocks.length > 0 && !v.blocks.includes('greys'), v.blocks.join());
   assert.deepEqual(v.blocks, ORDER.filter((b) => v.blocks.includes(b)));
+});
+
+test('every typeface of the system is named and drawn as its own, side by side, and no letter of a sample is cut', { skip, timeout: budget(300000) }, async () => {
+  // Two faces only a component's own rule names: the page has no such variable at its root.
+  const css = `\n:root { --ac-heading-07-font-size: 4rem; --ac-heading-07-line-height: 1.05; --ac-body-01-font-size: 14px; --ac-body-01-line-height: 1.4; }
+.snippet { --ac-code-01-font-size: 12px; --ac-code-01-line-height: 1.3; --ac-code-01-font-family: 'Acme Mono', monospace; }
+.quote { --ac-quotation-01-font-size: 20px; --ac-quotation-01-line-height: 1.3; --ac-quotation-01-font-family: 'Acme Serif', serif; }\n`;
+  const v = await visuals({ blue: BLUE }, css, { typeInFigma: false });
+  assert.equal(v.fams.length, 3, JSON.stringify(v.fams));
+  assert.deepEqual(v.fams.slice(1).map((f) => f[0]).sort(), ['Acme Mono', 'Acme Serif']);
+  assert.equal(v.fams[0][1], '2 text styles', 'the styles that name none are in the system’s own family');
+  for (const f of v.fams) { assert.equal(f[2], f[0], 'drawn in the face it names'); assert.notEqual(f[0], 'Schibsted Grotesk', 'never the page’s own typeface'); }
+  assert.equal(v.tops[0], v.tops[1], `side by side, as many as fit: ${v.tops}`);
+  assert.deepEqual(v.cut, ['visible', 'visible'], 'nothing cut above or below, in the table and in the panel');
 });
 
 test('text styles that change by breakpoint in the system’s own type package do so in Visuals and on the Typography page', { skip, timeout: budget(300000) }, async () => {

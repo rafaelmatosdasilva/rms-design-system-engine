@@ -69,7 +69,7 @@ Inside a component or a group, **Undo changes** and **Done** are about that one 
 
 With no token called primary or app background, they are your brand or accent background and your default one. Each setting reaches the tokens named for it and every token that follows them, so the whole chain changes and nothing else does.
 
-- **Only what the screens use.** A setting is listed only when the screens on show draw with its token, so every setting changes something you see.
+- **Only what the screens use.** A setting is listed only when the screens on show draw with its token, so every setting changes something you see. When the font, the roundness, the spacing or the shadows are left out, a line under the settings says they are fixed in the system's CSS and are changed in its code.
 - **Spacing says what it changes.** Under its percentage, a list of each spacing token the screens use, its size now and at the percentage chosen (`spacing/gap/l 16px → 20px`), in whole pixels. Hovering one outlines what draws with it.
 - **A shadow colour** for every shadow at once (the system gives each component its own), and the shadow settings locked while shadows are off.
 - **Shadows off reaches every component with a shadow**: components draw their shadow from its colour token, never from the system's on-off switch, so off sets every shadow's colour to transparent, besides the switch.
@@ -82,7 +82,7 @@ With no token called primary or app background, they are your brand or accent ba
 The preview opens on **Components**, a screen the engine builds from your own system, so every system has something to preview: its font, its main colours and neutrals, its text sizes, and its components grouped by what they do. The list at the top left also has each product whose screens the page holds.
 
 - **Click a component to edit it.** In the preview of the components, a click opens that component's own tokens. In a product, turn **Inspect** on first, so a click still does what it does in the product until you ask.
-- **The mode and the breakpoint.** The editor opens in the page's light or dark. Changing the size of one breakpoint shows that breakpoint.
+- **The mode and the breakpoint.** The editor opens in the page's light or dark. A system whose themes are classes on the page is drawn in the theme it starts from, on that theme's own ground, and each colour is named by that theme. Changing the size of one breakpoint shows that breakpoint.
 - **Nothing invented.** The build plans the specimen (`lib/specimen.mjs`) and checks every component it places against the component catalog, with the same check prototypes, `--check-ui` and the MCP `check_ui` tool use. A component the check refuses, or one the code does not render, is left off. With no catalog yet (no audit has run), there is no specimen.
 - **Full screen.** The button at the end of the preview's bar shows it at the screen's real size. Escape brings the form back. It is for trying the screens: nothing is outlined or named there, and a click does what it does in the app.
 - **No scroll bars.** A screen still scrolls, as a phone does, but shows no bar of its own.

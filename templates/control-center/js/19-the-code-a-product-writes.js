@@ -66,6 +66,35 @@
       return on === !!x.negated;
     });
   }
+  // Whether what a control waits for is so: a switch on or off, or a choice at one value (the words of an error, State at Error).
+  var onlyMet = function (w, v) { return w.value != null ? low(v) === low(w.value) : (v === true || String(v).toLowerCase() === 'true') === !!w.on; };
+  var onlySaid = function (w) { return w.label + (w.value != null ? ' at ' + w.value : w.on ? ' on' : ' off'); };
+  // The component inside it, with what the choices made set there (a date picker's field, small): only what is set away
+  // from how it opens, the rest of it left to the product as what goes inside is.
+  function insideCode(c, props, state, syn, bind) {
+    var by = {}, rest = {};
+    var is = function (p) { return String(p.type === 'BOOLEAN' ? !!state[p.label] : state[p.label] == null ? '' : state[p.label]); }, was = function (p) { return String(p.type === 'BOOLEAN' ? !!p.default : p.default == null ? '' : p.default); };
+    // The choices first, so words typed for one it shows are the words said.
+    props.slice().sort(function (a, b) { return (a.type === 'TEXT') - (b.type === 'TEXT'); }).forEach(function (p) {
+      if (!p.within || is(p) === was(p)) return;
+      if ((p.onlyWith || []).some(function (w) { return !onlyMet(w, state[w.label]); })) return;
+      var tag = by[p.within.tag] = by[p.within.tag] || {}, sets = p.type === 'TEXT' ? {} : (p.within.sets || {})[is(p)] || {};
+      if (p.type === 'TEXT') sets[p.within.prop] = is(p);
+      Object.keys(sets).forEach(function (n) { tag[n] = sets[n]; });
+    });
+    return Object.keys(by).map(function (tag) {
+      var info = (c.codeInner || {})[tag] || {}, given = info.given || {};
+      var attrs = Object.keys(by[tag]).map(function (n) {
+        var v = by[tag][n], at = given[n], none = function (x) { return x == null || x === false || x === ''; }, name = /^(lit|html)$/.test(syn) ? (info.attrs || {})[n] || n : n;
+        if (none(v) ? none(at) : v === at) return '';
+        // One taken away: a switch turned off, words not given at all.
+        if (v == null || v === false) return bind(n, v === false || at === true ? 'false' : 'undefined') || name + '=""';
+        return v === true ? (syn === 'angular' ? bind(n, 'true') : name) : name + '="' + attrText(v) + '"';
+      }).filter(Boolean);
+      if (!attrs.length) return '';
+      return '<' + tag + ' ' + attrs.join(' ') + (/^(lit|html|angular)$/.test(syn) ? '></' + tag + '>' : ' />');
+    }).filter(Boolean);
+  }
   function callCode(c, props, state, put) {
     var api = c.api, syn = api.framework === 'lit' ? 'lit' : api.syntax, attrs = [];
     // A value bound as each framework writes it: Vue's :name="…", Angular's [name]="…", Lit's .name=${…}, React's
@@ -92,6 +121,7 @@
     var gave = c.codeGiven || null;
     var codeProp = function (n) { return (api.props || []).find(function (q) { return low(q.name) === low(n); }); };
     props.forEach(function (p) {
+      if (p.within) return;   // set on the component inside it, below
       if ((c.codeUnset || []).indexOf(p.label) >= 0 && String(state[p.label]) === String(p.default)) return;   // the preview was not given it, until a person sets it
       // The words written between its tags (a button's), where the project's Code Connect file puts them.
       if (p.type === 'TEXT' && !p.fromCode && all.some(function (x) { return x.role === 'value' && x.slot && x.code === 'default' && x.kind === 'string' && low(x.figma) === low(p.label); })) {
@@ -173,8 +203,11 @@
       if (syn === 'jsx' && named) attrs.push(name + '={' + (/^</.test(text) ? jsxText(text) : "'" + text + "'") + '}');
       else inside.push(syn === 'vue' && named ? '<template #' + name + '>\n' + indent(text) + '\n</template>' : syn === 'jsx' ? jsxText(text) : text);
     });
+    // The component it holds, set another way, before the rest of what goes inside.
+    var filled = (put || []).some(function (x) { return x.f.slot === 'default' || x.f.slot === 'children'; }), within = filled ? [] : insideCode(c, props, state, syn, bind);
+    if (within.length) { inside = inside.concat(within); inside.push(syn === 'jsx' ? '{…}' : '…'); }
     // Words its build put inside it so it says something (an element that holds text), as the preview has them.
-    if (words && !(put || []).some(function (x) { return x.f.slot === 'default' || x.f.slot === 'children'; })) inside.push(words);
+    else if (words && !(put || []).some(function (x) { return x.f.slot === 'default' || x.f.slot === 'children'; })) inside.push(words);
     else if (c.codeText && !governed && !(put || []).some(function (x) { return x.f.slot === 'default'; })) inside.push(c.codeText);
     else if ((holds || (c.codeLeft || []).indexOf('children') >= 0) && !(put || []).some(function (x) { return x.f.slot === 'default' || x.f.slot === 'children'; }) && !attrs.some(function (a) { return /^children[={]/.test(a || ''); })) inside.push(syn === 'jsx' ? '{…}' : '…');
     // The words its build put in a slot of its own (a panel's header), as the preview has them.
