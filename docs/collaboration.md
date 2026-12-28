@@ -265,7 +265,7 @@ The Playground is its own part: see [Try components in a playground](#try-compon
 
 Also on each component.
 
-- **API.** The props, events and slots your code declares, required ones marked. A plain HTML and CSS system has no API to read, so it is left out.
+- **API.** The props, events and slots your code declares, required ones marked, each with what its comment says it is for. A prop written in HTML under another name (`aria-pressed`) shows it. The CSS properties a page may set on a component (`@cssprop`) are listed too. A plain HTML and CSS system has no API to read, so it is left out.
 - **Code.** Its head stays in view as you scroll, with Copy code as a plain underlined button. Exactly what the Playground shows, as a product writes it (`<Chip size="l" />`), or the HTML with only the classes your CSS styles.
 - **A token's panel.** Click any token to see its value in each mode, the components that use it, and a button to copy it. A token your code has is named everywhere by the code's own name (`--base-radius-shelfItem`), with its Figma path under it; only a token the code lacks is named as the export would write it.
 - **Not agreed yet.** A prop only one side has, a different default or a token that differs is left out and counted at the top, so you decide each one first.

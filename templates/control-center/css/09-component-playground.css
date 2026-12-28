@@ -477,6 +477,16 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 /* Where a commit changed things besides a component: the same link, quieter, so a component still reads first. */
 .cc-log-where { color: var(--cc-muted); }
 .pg-inspect .pg-par-val { display: block; margin-top: var(--cc-space-xxs); color: var(--cc-muted); font-size: var(--cc-s); }   /* what a change did, under it */
+.pg-inspect td .pg-api-says { word-break: normal; overflow-wrap: anywhere; }   /* what the code says of a prop, a slot or an event: whole words */
+.pg-inspect td > .pg-api-says:first-child { margin-top: 0; }
+.pg-doc > .pg-selector { overflow-wrap: anywhere; }   /* a file's whole path, on a phone */
+.pg-api-says code { font-family: var(--cc-font-mono); color: var(--cc-text); }
+.pg-api-says ul:not([hidden]) { display: grid; gap: var(--cc-space-xs); margin: var(--cc-space-xs) 0 0; padding-left: var(--cc-space-l); list-style: disc; }
+.pg-api-says b { color: var(--cc-text); }
+.pg-api-wide { grid-column: 1 / -1; }   /* the props and the CSS properties say the most: the whole width, their names in a narrow column */
+.pg-inspect.pg-api-wide td:first-child { width: 28%; overflow-wrap: anywhere; }
+.pg-inspect.pg-api-wide td:last-child { word-break: normal; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .pg-inspect.pg-api-wide td:first-child { width: 36%; } }
 .pg-missing { font-style: italic; }
 
 .pg-inspect-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(min(240px, 100%), calc((100% - var(--cc-card-gap)) / 2)), 1fr)); gap: var(--cc-card-gap); align-items: start; }   /* two columns at most (a third card goes under), one when narrow */
@@ -1387,9 +1397,10 @@ tr.cc-row-open:focus-visible { outline: 2px solid var(--cc-accent); outline-offs
 .pg-cards { display: flex; flex-direction: column; gap: var(--cc-card-gap); }
 .pg-cards .pg-inspect td:last-child { word-break: normal; overflow-wrap: anywhere; }   /* a commit's words wrap between words */
 .pg-doc-card > .pg-updated { gap: 0; margin: 0; font-size: var(--cc-m); color: var(--cc-text); }
-.pg-doc-card > .pg-updated > div { grid-template-columns: 38% 1fr; align-items: center; box-sizing: border-box; border-bottom: var(--cc-line); }   /* rows as every other table's: as tall, as padded, centred */
+.pg-doc-card > .pg-updated > div { grid-template-columns: 38% minmax(0, 1fr); align-items: center; box-sizing: border-box; border-bottom: var(--cc-line); }   /* rows as every other table's: as tall, as padded, centred */
 .pg-doc-card > .pg-updated > div:last-child { border-bottom: none; }
 .pg-doc-card > .pg-updated dt { color: var(--cc-muted); }
+.pg-doc-card > .pg-updated dd { min-width: 0; overflow-wrap: anywhere; }   /* a file's whole path never pushes the page wider */
 .pg-doc-card > :not(.pg-inspect-head):not(.pg-updated) { margin: var(--cc-space-m); }
 .pg-doc-card > .pg-updated:empty { display: none; }
 .pg-examples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--cc-space-l) + var(--cc-space-s)); }
