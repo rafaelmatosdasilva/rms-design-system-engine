@@ -141,12 +141,12 @@
 .cc-dep-line { fill: none; stroke: var(--cc-line-colour); stroke-width: var(--cc-line-width, 1px); }   /* as thin as the page's own lines (the owner's, 6 December 2026) */
 .cc-dep-line.is-hot { stroke: var(--cc-text-2); }
 .cc-dep-cols { position: relative; display: flex; align-items: flex-start; gap: var(--cc-dep-gap); }
-.cc-dep-col { display: flex; flex-direction: column; gap: var(--cc-space-s); flex: 1 1 0; min-width: calc(var(--cc-space-xxl) * 5); max-height: var(--cc-dep-room, calc(100vh - var(--cc-space-xxl) * 8)); overflow-y: auto; padding-top: var(--cc-space-s); padding-right: var(--cc-space-m); scrollbar-gutter: stable; }   /* each column scrolls on its own (the owner's, 3 December 2026), once the page has (27 December 2026: 12-dependencies.js) */
+.cc-dep-col { display: flex; flex-direction: column; gap: var(--cc-space-s); flex: 1 1 0; min-width: calc(var(--cc-space-xxl) * 5); max-height: var(--cc-dep-room, calc(100dvh - var(--cc-space-xxl) * 8)); overflow-y: auto; padding-top: var(--cc-space-s); padding-right: var(--cc-space-m); scrollbar-gutter: stable; }   /* each column scrolls on its own (the owner's, 3 December 2026), once the page has (27 December 2026: 12-dependencies.js) */
 @media (hover: none) { .cc-dep-map.is-page-first .cc-dep-cols > .cc-dep-col:not(#cc-none):not(#cc-none-2) { overflow-y: hidden; } }
 .cc-dep-col--centre { align-self: flex-start; overflow: visible; }   /* a component found, alone, first and at the top */
 .cc-dep-col--all:not(#cc-none) { align-self: auto; overflow-y: auto; }   /* every token, scrolling as the others do */
 .cc-dep-col--all > .cc-dep-node[data-node] { position: sticky; top: 0; bottom: 0; z-index: 1; border-radius: var(--cc-control-radius); background: var(--cc-bg); }   /* the chosen token stays in view as its list scrolls past it, the list passing under it (the owner's, 6 December 2026) */
-.cc-dep-pick { flex: 2 1 0; align-self: stretch; display: flex; align-items: center; justify-content: center; min-height: var(--cc-dep-room, calc(100vh - var(--cc-space-xxl) * 8)); }
+.cc-dep-pick { flex: 2 1 0; align-self: stretch; display: flex; align-items: center; justify-content: center; min-height: var(--cc-dep-room, calc(100dvh - var(--cc-space-xxl) * 8)); }
 .cc-dep-col-head:not(#cc-none) { display: flex; align-items: center; gap: var(--cc-space-xs); flex: 1 1 0; min-width: calc(var(--cc-space-xxl) * 5); box-sizing: border-box; height: var(--cc-head-h); font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-weight: var(--cc-heading-weight); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cc-muted); }   /* a table head's look, over the columns */
 .cc-dep-col-head.is-finding > :not(.cc-col-find) { display: none; }   /* finding, the field takes the head as a table's does */
 .cc-dep-col-head .cc-col-find:not(#cc-none) { flex: 1 1 auto; max-width: var(--cc-dep-node-w, none); }   /* as wide as the nodes under it (the owner's, 8 December 2026) */
@@ -240,7 +240,7 @@
 .cc-dep-col--all > .cc-dep-node[data-node]:not(#cc-none):not(#cc-none-2) { z-index: 3; }   /* the chosen node over the impact names it sits between: its whole frame shows (the owner's, 6 December 2026) */
 /* Each column drawn whole: its side lines run its full height, under the nodes and on past the last one (the owner's,
    6 December 2026). The column takes the map's whole room, its lines at its nodes' edges. */
-.cc-dep-cols > .cc-dep-col:not(#cc-none):not(#cc-none-2) { height: var(--cc-dep-room, calc(100vh - var(--cc-space-xxl) * 8)); background: linear-gradient(var(--cc-line-colour), var(--cc-line-colour)) left top / var(--cc-line-width, 1px) 100% no-repeat, linear-gradient(var(--cc-line-colour), var(--cc-line-colour)) calc(var(--cc-dep-node-w, 100%) - var(--cc-line-width, 1px)) top / var(--cc-line-width, 1px) 100% no-repeat; background-origin: padding-box; }
+.cc-dep-cols > .cc-dep-col:not(#cc-none):not(#cc-none-2) { height: var(--cc-dep-room, calc(100dvh - var(--cc-space-xxl) * 8)); background: linear-gradient(var(--cc-line-colour), var(--cc-line-colour)) left top / var(--cc-line-width, 1px) 100% no-repeat, linear-gradient(var(--cc-line-colour), var(--cc-line-colour)) calc(var(--cc-dep-node-w, 100%) - var(--cc-line-width, 1px)) top / var(--cc-line-width, 1px) 100% no-repeat; background-origin: padding-box; }
 .cc-dep-cols > .cc-dep-col:empty:not(#cc-none):not(#cc-none-2) { background: none; }   /* an empty column draws no lines */
 .cc-dep-node:has(> .cc-dep-go[aria-pressed="true"]):not(#cc-none):not(#cc-none-2), .cc-btn.cc-dep-go[aria-pressed="true"]:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { border-radius: var(--cc-control-radius); }   /* the chosen node as round as a chosen chip (the owner's, 6 December 2026) */
 .cc-dep-map, .cc-tk-map { --cc-dep-gap: var(--cc-space-xxl); }   /* 32px between the map's columns (the owner's, 6 December 2026) */
@@ -399,3 +399,37 @@
 /* Compare's and Highlight changes' switches one over the other (the owner's, 22 December 2026): the word before each
    as wide as the wider (Before), set against its switch. */
 #cc-whatif-panel .cc-wi-compare-field > span:first-child { min-width: 3em; text-align: end; }
+
+/* On a phone the map shows one column at a time as wide as the screen, the edge of the next one showing. Nothing chosen,
+   its list has the whole width and what to do is a line over it, never a strip beside it: a name keeps its start. */
+@media (max-width: 1100px) {
+  .cc-tk-main > .cc-todo-head > .cc-dep-reach:not(:has(.cc-dep-say:not(:empty))):not(#cc-none) { display: none; }   /* nothing to say: no gap for it at the filters' end */
+}
+@media (max-width: 720px) {
+  .cc-dep-map:not(#cc-none) { --cc-dep-gap: var(--cc-space-l); }
+  .cc-dep-cols > .cc-dep-col:not(#cc-none):not(#cc-none-2):not(#cc-none-3), .cc-dep-heads > .cc-dep-col-head:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { flex: 0 0 auto; width: calc(100vw - 2 * var(--cc-page-x) - var(--cc-space-xl)); min-width: 0; }
+  .cc-dep-cols:has(> .cc-dep-pick) { flex-direction: column; gap: 0; }
+  .cc-dep-cols:has(> .cc-dep-pick) > .cc-dep-col:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { width: 100%; padding-right: 0; background: none; }
+  .cc-dep-cols > .cc-dep-pick:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { order: -1; flex: none; width: 100%; min-height: 0; justify-content: flex-start; }
+  .cc-dep-pick > .cc-empty:not(#cc-none):not(#cc-none-2) { display: block; min-height: 0; margin: 0; padding: var(--cc-space-m) 0; border: 0; text-align: left; color: var(--cc-muted); }
+  .cc-dep-pick > .cc-empty  .cc-empty-mark:not(#cc-none) { display: none; }
+}
+/* On a phone a text style is its name over its sample, the sample the row's whole width: beside its name it was cut to a word or two */
+@media (max-width: 720px) {
+  .cc-ty-table thead { display: none; }
+  .cc-ty-table :is(table, tbody):not(#cc-none):not(#cc-none-2) { display: block; }
+  .cc-ty-table tbody > tr:not(#cc-none) { height: auto !important; display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .cc-ty-table tbody > tr > td:not(#cc-none) { height: auto; width: auto; max-width: none; }
+  .cc-ty-table tbody > tr > td:first-child:not(#cc-none):not(#cc-none-2) { border-bottom: 0 !important; padding-bottom: 0; color: var(--cc-muted); }
+  .cc-ty-table tbody > tr > .cc-ty-sample:not(#cc-none) { grid-row: 2; grid-column: 1; }
+  .cc-ty-table tbody > tr > .cc-ty-sample > span:not(#cc-none) { width: auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  .cc-ty-table tbody > tr > .cc-row-go:not(#cc-none):not(#cc-none-2) { display: block; grid-row: 1 / 3; grid-column: 2; height: auto !important; width: auto !important; }
+}
+/* A token on a phone, in the table and in the map's list, is its name (the owner's, 27 December 2026): what it is in
+   each mode and its name in Figma are in the panel it opens */
+@media (max-width: 720px) {
+  #tokens .pg-inspect.cc-token-card.cc-tk-table table { table-layout: fixed !important; width: 100% !important; }
+  #tokens :is(.cc-tk-table, .cc-dep-words) .cc-tk-figma:not(#cc-none):not(#cc-none-2) { display: none; }
+  #tokens .cc-tk-table .cc-tk-open-cell:not(#cc-none):not(#cc-none-2) { width: calc(var(--cc-cell-act) + var(--cc-cell-x)); }
+  #tokens .cc-tk-table .cc-tk-open-cell .cc-cell-acts > :not(:last-child) { display: none; }   /* the arrow alone: the panel it opens has the rest */
+}

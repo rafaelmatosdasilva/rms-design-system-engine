@@ -55,7 +55,7 @@
 #cc-theme-panel .cc-te-tg [aria-expanded="true"] svg:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { transform: none; }
 #cc-theme-panel .cc-te-tg .cc-te-tg-n:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { margin-left: auto; }
 @media (max-width: 1100px) {
-  #cc-theme-panel .cc-tk-detail > .cc-ts-actions:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { position: sticky; top: auto; bottom: 0px; margin: 0; padding: var(--cc-space-l) 0; display: flex; align-items: center; gap: var(--cc-space-s); border-top: var(--cc-line); background: var(--cc-bg); z-index: 5; right: auto !important; }
+  #cc-theme-panel .cc-tk-detail > .cc-ts-actions:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { position: sticky; top: auto; bottom: 0px; margin: 0 calc(-1 * var(--cc-page-x)); padding: var(--cc-space-l) var(--cc-page-x); display: flex; align-items: center; gap: var(--cc-space-s); border-top: var(--cc-line); background: var(--cc-bg); z-index: 5; right: auto !important; }
 }
 #cc-theme-panel .cc-ts-preview-head .cc-ts-seg:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { flex: 0 0 auto; flex-wrap: nowrap; }
 #cc-theme-panel .cc-ts-preview-head > span:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0px; }
@@ -76,7 +76,7 @@ dialog.cc-dialog .cc-ts-error:empty:not(#cc-none#cc-none) { display: none; }
 #cc-theme-panel .cc-te-on-prod :is(#ts-pick-label, #ts-hover-label, .cc-ts-hitbox):not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { display: none !important; }
 .cc-ts-colour input[type="color"][data-alpha] { background: repeating-conic-gradient(color-mix(in srgb, var(--cc-text) 25%, var(--cc-bg)) 0 25%, var(--cc-bg) 0 50%) 0px 0px / 8px 8px content-box content-box; }
 .cc-ts-colour input[type="color"][data-alpha]::-webkit-color-swatch { opacity: var(--te-a,1); }
-.cc-te-fonts:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { max-height: min(480px, 60vh); padding-top: 0; }
+.cc-te-fonts:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { max-height: min(480px, 60vh); max-height: min(480px, 60dvh); padding-top: 0; }
 .cc-te-font-find .cc-search-field:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { display: block; }
 .cc-te-groups .cc-cp-col:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { padding: var(--cc-space-s) var(--cc-space-m); text-align: left; font-family: var(--cc-font-mono); font-size: var(--cc-xs); line-height: var(--cc-lh); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cc-muted); }
 .cc-te-groups .cc-dd-option ~ .cc-cp-col:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { margin-top: var(--cc-space-s); padding-top: var(--cc-space-l); border-top: var(--cc-line); }
@@ -320,7 +320,7 @@ dialog.cc-dialog .cc-ts-error:empty:not(#cc-none#cc-none) { display: none; }
 /* On a tablet or a phone the preview stands first, a part of the screen, then the fields, the foot always in reach */
 @media (max-width: 1100px) {
   :is(#cc-theme-panel, #cc-whatif-panel) .cc-tk-detail:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { padding-bottom: 0; }
-  #cc-theme-panel .cc-ts-split > .cc-ts-preview:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { top: 0; margin-top: 0; height: 46vh; display: flex; flex-direction: column; overflow: hidden; }
+  #cc-theme-panel .cc-ts-split > .cc-ts-preview:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { top: 0; margin-top: 0; height: 46vh; height: 46dvh; display: flex; flex-direction: column; overflow: hidden; }
   :is(#cc-theme-panel, #cc-whatif-panel) .cc-ts-preview-head:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { position: static; }
   #cc-theme-panel .cc-ts-split .cc-ts-stage:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { flex: 1 1 0; min-height: 0; padding: 0; }
   #cc-theme-panel .cc-ts-split .cc-ts-screen:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { height: 100%; }
@@ -331,3 +331,17 @@ dialog.cc-dialog .cc-ts-error:empty:not(#cc-none#cc-none) { display: none; }
 }
 /* A system with nothing to draw a theme with yet: the fields keep their own column, at the right. */
 @media (min-width: 1101px) { #cc-theme-panel .cc-ts-split > .cc-ts:only-child:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { grid-column: 2; } }
+
+/* Stacked on a phone: what the editors hold ends at the panel's margins, both sides alike, the buttons' bar reaches its
+   edges, and it stands at the panel's foot whatever the list over it holds */
+@media (max-width: 1100px) {
+  #cc-theme-panel .cc-tk-detail:not(#cc-none#cc-none) { display: flex; flex-direction: column; }
+  #cc-theme-panel .cc-tk-detail > .cc-panel-body:not(#cc-none#cc-none) { flex: 1 0 auto; }
+}
+@media (max-width: 720px) {
+  #cc-whatif-panel .cc-tk-detail:not(#cc-none#cc-none) { display: flex; flex-direction: column; }
+  #cc-whatif-panel .cc-tk-detail > .cc-panel-body:not(#cc-none#cc-none) { flex: 1 0 auto; }
+  #cc-whatif-panel .cc-te-foot:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { margin-inline: calc(-1 * var(--cc-page-x)); padding-inline: var(--cc-page-x); }
+  #cc-whatif-panel .cc-wi-preview:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4), #cc-whatif-panel .cc-wi-preview :is(.cc-wi-head, .cc-cgrid):not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { margin-right: 0; padding-right: 0; }
+  :is(#cc-theme-panel, #cc-whatif-panel) .cc-ts .pg-ctl > .cc-ts-field:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { box-sizing: content-box; }   /* the room its focus rings take is outside its width */
+}

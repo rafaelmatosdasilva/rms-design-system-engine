@@ -29,7 +29,8 @@ html:not(.cc-top-theme) .cc-controlbar .cc-brand-ctl { display: none; }
 /* The note of a check that runs: at the foot, never in the line */
 .cc-controlbar > .cc-running:not([hidden]):not(#cc-none):not(#cc-none-2) { position: fixed; left: calc(var(--cc-top-l, 0px) + 16px); right: 16px; bottom: 16px; width: fit-content; max-width: 560px; padding: var(--cc-space-m) var(--cc-space-l); margin: 0; background: var(--cc-bg); border: var(--cc-line); border-radius: var(--cc-radius); box-sizing: border-box; }
 @media (max-width: 1100px) {
-  .cc-controlbar.cc-controlbar:not(#cc-none):not(#cc-none-2) { margin: calc(var(--cc-space-xl) + var(--cc-space-xs)) 0 calc(-1 * (var(--cc-space-xl) + var(--cc-space-xs))); top: 28px; flex-wrap: nowrap !important; }   /* one line whatever shows: the note of a check that runs is at the foot, and never lowers the bar */
+  :root { --cc-top-room: var(--cc-space-xl); --cc-top-fs: var(--cc-xl); --cc-top-lh: var(--cc-space-xl); --cc-top-label: 0px; }   /* the room over the menu button and under it, one value (the owner's, 28 December 2026), and the title's size and line */
+  .cc-controlbar.cc-controlbar:not(#cc-none):not(#cc-none-2) { margin: calc(var(--cc-top-room) + var(--cc-control-h) / 2) 0 calc(-1 * (var(--cc-top-room) + var(--cc-control-h) / 2)); top: calc(var(--cc-top-room) + var(--cc-control-h) / 2); flex-wrap: nowrap !important; }   /* one line whatever shows: the note of a check that runs is at the foot, and never lowers the bar */
   .cc-main:not(#cc-none) { padding-top: 0; }
   .cc-controlbar #cc-menu { order: 0; margin-right: auto; }
 }
@@ -94,7 +95,7 @@ tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-cell-acts > .cc-btn--icon
 }
 /* On a phone, one More button holds the theme, About and what the page downloads or creates (js/38-b-the-top-line.js) */
 .cc-more-ctl { display: none; }
-.cc-more-ctl .cc-select-list:not(#cc-none):not(#cc-none-2) { left: auto; right: 0; min-width: 240px; max-height: 80vh; }
+.cc-more-ctl .cc-select-list:not(#cc-none):not(#cc-none-2) { left: auto; right: 0; min-width: 240px; max-height: 80vh; max-height: 80dvh; }
 /* A group of the menu under one row that opens it: what is chosen in it said at the row's end, its items in from it */
 .cc-menu-fold > .cc-menu-now { margin-left: auto; color: var(--cc-muted); }
 .cc-menu-fold > .cc-dd-mark { margin-left: auto; flex: none; transition: transform var(--cc-fast); }
@@ -110,13 +111,13 @@ tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-cell-acts > .cc-btn--icon
   /* The page's label and its title start where they stay, beside the menu button and as tall as it, and nothing of them
      moves, shrinks or leaves as the page scrolls (the owner's, 26 December 2026: gliding there read as a glitch) */
   .cc-main { --cc-top-at: calc(var(--cc-control-h) + var(--cc-space-m)); }
-  .cc-main .cc-section > .cc-section-badge:not(#cc-none), .cc-main .pg-header > .cc-section-badge:not(#cc-none) { position: sticky; top: var(--cc-space-s); display: block; width: fit-content; height: var(--cc-space-l); margin: 0 0 0 var(--cc-top-at); white-space: nowrap; }
-  .cc-main .cc-section > h2:not(#cc-none):not(#cc-none-2) { box-sizing: border-box; display: flex; align-items: center; gap: var(--cc-space-s); height: 72px !important; margin: calc(-1 * var(--cc-space-l)) 0 var(--cc-space-xxs) !important; padding: var(--cc-space-xl) calc(var(--cc-top-w, 0px) + var(--cc-space-s)) var(--cc-space-xl) var(--cc-top-at) !important; font-size: var(--cc-xl) !important; line-height: var(--cc-space-xl) !important; }
+  .cc-main .cc-section > .cc-section-badge:not(#cc-none), .cc-main .pg-header > .cc-section-badge:not(#cc-none) { position: sticky; top: calc(var(--cc-top-room) + var(--cc-top-label)); display: block; width: fit-content; height: var(--cc-space-l); margin: 0 0 0 var(--cc-top-at); white-space: nowrap; }
+  .cc-main .cc-section > h2:not(#cc-none):not(#cc-none-2) { box-sizing: border-box; display: flex; align-items: center; gap: var(--cc-space-s); height: calc(var(--cc-control-h) + var(--cc-top-room) * 2) !important; margin: calc(-1 * var(--cc-space-l)) 0 var(--cc-space-xxs) !important; padding: calc(var(--cc-top-room) + var(--cc-space-l)) calc(var(--cc-top-w, 0px) + var(--cc-space-s)) var(--cc-top-room) var(--cc-top-at) !important; font-size: var(--cc-top-fs) !important; line-height: var(--cc-top-lh) !important; }
   .cc-main .cc-section > h2 > .cc-title-words:not(#cc-none) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cc-main .cc-section > h2 > .cc-section-actions:not(#cc-none):not(#cc-none-2) { position: static; transform: none; translate: 0 -8px; flex: none; margin-left: auto; }
-  .cc-main .pg-header > .pg-head:not(#cc-none):not(#cc-none-2) { margin-top: calc(-1 * var(--cc-space-l)); padding-top: var(--cc-space-xl); }
+  .cc-main .pg-header > .pg-head:not(#cc-none):not(#cc-none-2) { margin-top: calc(-1 * var(--cc-space-l)); padding-top: calc(var(--cc-top-room) + var(--cc-space-l) - (var(--cc-top-lh) - var(--cc-space-xl)) / 2); }
   /* A component's name whole, on a second line when one is not enough */
-  .cc-main .pg-header > .pg-head > h2:not(#cc-none):not(#cc-none-2) { box-sizing: border-box; flex: 1 0 100%; padding: 0 calc(var(--cc-top-w, 0px) + var(--cc-space-s)) 0 var(--cc-top-at); font-size: var(--cc-xl); line-height: var(--cc-space-xl); transition: none; }
+  .cc-main .pg-header > .pg-head > h2:not(#cc-none):not(#cc-none-2) { box-sizing: border-box; flex: 1 0 100%; padding: 0 calc(var(--cc-top-w, 0px) + var(--cc-space-s)) 0 var(--cc-top-at); font-size: var(--cc-top-fs); line-height: var(--cc-top-lh); transition: none; }
   .cc-scrolled .cc-main :is(.cc-section > h2 > .cc-section-actions, .cc-about-btn:not([aria-expanded="true"]), .pg-head > .cc-btn):not(#cc-none):not(#cc-none-2) { opacity: 1; visibility: visible; pointer-events: auto; }
   .cc-brand-ctl .cc-dd-label { display: none; }
 }
@@ -126,13 +127,12 @@ tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-cell-acts > .cc-btn--icon
 .cc-search-field > .cc-search-clear:not(#cc-none):not(#cc-none-2) > svg { display: block; flex: none; width: 16px; height: 16px; margin: 0; color: inherit; opacity: 1; }
 .cc-search-field > input.cc-input:not(#cc-none):not(#cc-none-2) { padding-inline-end: calc(var(--cc-space-xxl) + var(--cc-space-m)); }
 
-/* A component's areas, more than the row has room for: an arrow where more of them are, the tabs faded out under it */
-.pg-areas > .pg-areas-more:not(#cc-none) { display: none; position: absolute; top: var(--cc-space-l); right: calc(-1 * var(--cc-space-s)); }
-.pg-areas > .pg-areas-more--back:not(#cc-none) { right: auto; left: calc(-1 * var(--cc-space-s)); }
-.pg-areas-scroll.cc-more-end ~ .pg-areas-more--on:not(#cc-none), .pg-areas-scroll.cc-more-start ~ .pg-areas-more--back:not(#cc-none) { display: inline-flex; }
-.pg-areas-scroll.cc-more-end:not(#cc-none) { mask-image: linear-gradient(to right, var(--cc-text) calc(100% - 4rem), transparent calc(100% - 1.5rem)); }
-.pg-areas-scroll.cc-more-start:not(#cc-none) { mask-image: linear-gradient(to right, transparent 1.5rem, var(--cc-text) 4rem); }
-.pg-areas-scroll.cc-more-start.cc-more-end:not(#cc-none) { mask-image: linear-gradient(to right, transparent 1.5rem, var(--cc-text) 4rem, var(--cc-text) calc(100% - 4rem), transparent calc(100% - 1.5rem)); }
+/* A row that scrolls sideways, more in it than there is room for: an arrow where more of it is, what is under it faded
+   out. One for a component's tabs and every row of filters (35-every-table-sorts.js), placed from the row itself, so it
+   stays on the row's own line when the row sticks (the owner's, 28 December 2026) */
+.cc-edge-more:not(#cc-none) { display: none; position: absolute; z-index: 1; align-self: center; translate: var(--cc-edge-x, 0) var(--cc-edge-y, 0); }
+.cc-more-start + .cc-edge-more--back:not(#cc-none), .cc-more-end + .cc-edge-more--back + .cc-edge-more--on:not(#cc-none) { display: flex; }
+:has(> .cc-chip-dd > .cc-chip--menu[aria-expanded="true"]) ~ .cc-edge-more:not(#cc-none):not(#cc-none-2), :has(> .cc-chips > .cc-chip-dd > .cc-chip--menu[aria-expanded="true"]) ~ .cc-edge-more:not(#cc-none):not(#cc-none-2) { display: none; }   /* a list open in the row takes its fade away, and the arrows with it */
 @media (max-width: 720px) {
   .cc-tabs > .cc-tab:not(#cc-none):not(#cc-none-2) { padding-inline: var(--cc-space-m); }   /* closer, so the next one shows at the edge */
 }
@@ -142,17 +142,17 @@ tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-cell-acts > .cc-btn--icon
   .cc-todo-head > :is(.cc-tk-filter, .cc-todo-sum):has(> .cc-view-switch):not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--cc-space-s); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; max-width: none; margin-inline: calc(-1 * var(--cc-main-pad, var(--cc-space-l))); padding: var(--cc-space-xs) var(--cc-main-pad, var(--cc-space-l)); }
   /* It fades where more of it is, the lines over and under it whole. A menu open in it is drawn over the page, so nothing is faded then: a fade would cut it to the line's height */
   .cc-todo-head > :is(.cc-tk-filter, .cc-todo-sum):has(> .cc-view-switch) { mask-size: 100% 100%, 100% 1px, 100% 1px; mask-position: 0 0, 0 0, 0 100%; mask-repeat: no-repeat; mask-origin: border-box; }
-  .cc-todo-head > :is(.cc-tk-filter, .cc-todo-sum):has(> .cc-view-switch).cc-more-end { mask-image: linear-gradient(to right, var(--cc-text) calc(100% - 2.5rem), transparent), linear-gradient(var(--cc-text), var(--cc-text)), linear-gradient(var(--cc-text), var(--cc-text)); }
-  .cc-todo-head > :is(.cc-tk-filter, .cc-todo-sum):has(> .cc-view-switch).cc-more-start { mask-image: linear-gradient(to right, transparent, var(--cc-text) 2.5rem), linear-gradient(var(--cc-text), var(--cc-text)), linear-gradient(var(--cc-text), var(--cc-text)); }
-  .cc-todo-head > :is(.cc-tk-filter, .cc-todo-sum):has(> .cc-view-switch).cc-more-start.cc-more-end { mask-image: linear-gradient(to right, transparent, var(--cc-text) 2.5rem, var(--cc-text) calc(100% - 2.5rem), transparent), linear-gradient(var(--cc-text), var(--cc-text)), linear-gradient(var(--cc-text), var(--cc-text)); }
+  .cc-todo-head > :is(.cc-tk-filter, .cc-todo-sum):has(> .cc-view-switch):is(.cc-more-start, .cc-more-end) { mask-image: var(--cc-edge-fade), linear-gradient(var(--cc-text), var(--cc-text)), linear-gradient(var(--cc-text), var(--cc-text)); }
   .cc-todo-head > :is(.cc-tk-filter, .cc-todo-sum):has(> .cc-view-switch):has(.cc-chip--menu[aria-expanded="true"]):not(#cc-none) { mask-image: none; }
   .cc-todo-head > :is(.cc-tk-filter, .cc-todo-sum):has(> .cc-view-switch)::-webkit-scrollbar { display: none; }
   .cc-todo-head > :is(.cc-tk-filter, .cc-todo-sum):has(> .cc-view-switch) > * { flex: none; }
   .cc-todo-head > .cc-tk-filter:has(> .cc-view-switch):not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4):not(#cc-none-5) { margin-inline: 0; }   /* Tokens' line is edge to edge already */
   .cc-todo-head > :is(.cc-tk-filter, .cc-todo-sum) > .cc-view-switch ~ .cc-chips:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { flex: none; overflow: visible; max-width: none; margin: 0; padding: 0; mask-image: none; }
 }
-/* A phone's label over the title, a step smaller (the owner's, 26 December 2026) */
+/* A phone's label over the title, a step smaller and 2px nearer to it, and the title 2px larger, its line tall enough for
+   an accent and a tail (the owner's, 26 and 28 December 2026) */
 @media (max-width: 720px) {
+  :root { --cc-top-fs: var(--cc-title-phone); --cc-top-lh: calc(var(--cc-space-xl) + var(--cc-space-xs)); --cc-top-label: 1px; }
   .cc-main :is(.cc-section, .pg-header) > .cc-section-badge:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { font-size: var(--cc-xxs); }
 }
 
@@ -160,3 +160,28 @@ tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-cell-acts > .cc-btn--icon
 .cc-dd-swatch.cc-dd-swatch { display: inline-block; flex: none; width: var(--cc-space-m); height: var(--cc-space-m); margin: 0 var(--cc-space-xs) 0 0; }
 .cc-select-trigger > .cc-dd-swatch.cc-dd-swatch { margin: 0; }
 .cc-dd-label:has(+ .cc-dd-swatch) { margin-right: var(--cc-space-xs); }   /* the colour nearer to the name it goes with than to the word before it (the owner's, 27 December 2026) */
+
+/* On a phone: a filter row's first divider stands after nothing, so it goes; between the view switch and the filters it stays */
+@media (max-width: 720px) {
+  .cc-chips:not(.cc-view-switch ~ .cc-chips) > .cc-sep:first-child:not(#cc-none) { display: none; }
+  .cc-chips:not(.cc-view-switch ~ .cc-chips) > .cc-sep:first-child + *:not(#cc-none), .cc-chips:not(.cc-view-switch ~ .cc-chips) > .cc-sep:first-child + .cc-chip-dd > .cc-chip:not(#cc-none) { padding-left: 0; }
+}
+/* A component's page in a side panel has no menu button: its name starts at the margin, its i beside it */
+@media (max-width: 1100px) {
+  .cc-embed .cc-main { --cc-top-at: 0px; }
+  .cc-embed .cc-main .pg-header > .pg-head > h2:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { flex: 1 1 0; }
+}
+/* On a phone the note of a check that runs is one line along the screen's foot, over nothing but its own height */
+.cc-running-short { display: none; }
+@media (max-width: 720px) {
+  .cc-controlbar > .cc-running:not([hidden]):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { left: 0; right: 0; bottom: 0; width: auto; max-width: none; min-height: var(--cc-control-h-l); padding: var(--cc-space-xs) var(--cc-page-x) calc(var(--cc-space-xs) + env(safe-area-inset-bottom, 0px)); border-width: var(--cc-line-width, 1px) 0 0; border-radius: 0; gap: var(--cc-space-s); }
+  .cc-running > .cc-running-text { flex-direction: row; align-items: baseline; gap: var(--cc-space-s); white-space: nowrap; overflow: hidden; }
+  .cc-running:not([hidden]):not(.is-leaving):not(#cc-none) { animation-name: cc-running-up; }   /* it comes from the foot it stands on, and leaves by it */
+  .cc-running.is-leaving:not(#cc-none) { animation-name: cc-running-down; }
+  .cc-running-long { display: none; }
+  .cc-running-short { display: inline; }
+  .cc-testing .cc-main { padding-bottom: calc(var(--cc-control-h-l) + var(--cc-space-m)); }
+}
+@keyframes cc-running-up { from { opacity: 0; transform: translateY(100%); } }
+@keyframes cc-running-down { to { opacity: 0; transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .cc-running:not([hidden]):not(#cc-none):not(#cc-none-2) { animation: none; } }
