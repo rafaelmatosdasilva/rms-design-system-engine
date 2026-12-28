@@ -124,7 +124,8 @@ Click a component on the screen. The innermost one under the pointer is picked (
 
 - The first save asks for the folder once (Chrome writes into it from then on). Other browsers download the file, to be put there by hand.
 - The next build reads the folder back into the page. A newer file replaces the browser's copy, and a theme you deleted is not brought back.
-- The link names the theme in use (`?theme=coral-reef`), so a link opens the guide with it.
+- The address always says the theme on screen (`?theme=coral-reef`), so a copied link opens with it. The system's own look adds nothing to it.
+- An older link that names a theme as a brand (`?brand=coral-reef`) still opens it, and the address is corrected. A name nothing has opens the system's own look.
 
 ### What it never does
 

@@ -12,9 +12,10 @@ const SCRIPT = /<script>\n(\/\/ The page opens the newest build published at its
 const SHOWN = 'Sun, 29 Nov 2026 12:00:00 GMT', LATER = 'Sun, 29 Nov 2026 13:00:00 GMT';
 
 function run({ published = SHOWN, hidden = false, protocol = 'https:', framed = false, typing = false, panel = false, offline = false, href = 'https://acme.example.com/cc/#c-chip' } = {}) {
-  const on = {}, timers = [], asked = [], state = { now: 1_000_000, hidden, published, opened: null };
+  const on = {}, timers = [], asked = [], state = { now: 1_000_000, hidden, published, opened: null, shown: href };
   const win = {
     location: { protocol, href, pathname: new URL(href).pathname, replace: (u) => { state.opened = u; } },
+    history: { state: null, replaceState: (_, __, u) => { state.shown = win.location.href = new URL(u, href).href; } },
     URL, Date: { now: () => state.now, parse: Date.parse },
     fetch: (url, opts) => { asked.push([url, { ...opts }]); return offline ? Promise.reject(new Error('offline')) : Promise.resolve({ headers: { get: (h) => (h === 'last-modified' ? state.published : null) } }); },
     addEventListener: (e, f) => { (on[e] ||= []).push(f); },
@@ -47,6 +48,10 @@ test('opening, a newer build published opens at once, and the address keeps the 
   const q = run({ published: LATER, href: `https://acme.example.com/cc/?v=${Date.parse(LATER)}#c-chip` });
   await q.settle();
   assert.equal(q.state.opened, null, 'that copy was asked for already');
+  assert.equal(q.state.shown, 'https://acme.example.com/cc/#c-chip', 'and its number is not left in the address');
+  const other = run({ href: 'https://acme.example.com/cc/?theme=ocean&v=1#tokens?view=map&token=a/b%20c' });
+  await other.settle();
+  assert.equal(other.state.shown, 'https://acme.example.com/cc/?theme=ocean#tokens?view=map&token=a/b%20c', 'one a person\'s link carries goes too, and the rest stays');
 });
 
 test('open: the same build published, nothing moves', async () => {

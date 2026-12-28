@@ -96,6 +96,7 @@ test('the control center\'s menus, lists and table buttons are one', { timeout: 
         const said = (n) => run(`(() => { const x = ${opener}[${n}]; return (x.getAttribute('aria-label') || x.textContent).trim().slice(0, 40); })()`);
         for (const id of [...pages, 'themes?view=table', 'c-chip']) {
           await go(id); await run(`document.activeElement.blur()`);
+          await until(`!document.documentElement.hasAttribute('data-cc-trying')`); await run(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r))))`);   // a component's page still being tried can say its address again, which closes an open menu
           const names = [], n = await run(`${opener}.length`);
           for (let i = 0; i < n; i++) {
             if (i >= await run(`${opener}.length`)) break;

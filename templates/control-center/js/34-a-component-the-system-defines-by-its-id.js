@@ -351,7 +351,7 @@
     setBrand = function (k) {
       if (k && brandOf(k)) { html.setAttribute('data-brand', k); brandFonts(); } else html.removeAttribute('data-brand');
       try { if (k) localStorage.setItem('cc-brand', k); else localStorage.removeItem('cc-brand'); } catch (e) {}
-      setQuery('brand', k && brandOf(k) ? k : 'default');   // the address always names the theme, the default one too
+      sayTheme({ brand: k && brandOf(k) ? k : '' });
       useA11yTheme(k);
       redrawAll();
       checkFonts(k);
@@ -383,11 +383,14 @@
     mount.appendChild(MENU.wrap); SGModes.register(MENU.wrap);
     if (BRANDS) {
       var kept = null; try { kept = localStorage.getItem('cc-brand'); } catch (e) {}
-      if (URLQ.get('brand') != null) kept = URLQ.get('brand');   // the address's brand first: a shared link opens in it
-      if (kept && bOf(kept)) { bSel.value = kept; setBrand(kept); } else setQuery('brand', 'default');
+      // The address first: a shared link opens in what it names. A theme it names comes before a brand (two that cannot
+      // go together are the theme), and a name nothing here has is the system itself.
+      if (URLQ.get('brand') != null || URLQ.get('theme') != null) { kept = [URLQ.get('theme'), URLQ.get('brand')].filter(function (k) { return k && bOf(k); })[0] || ''; if (!kept) try { localStorage.removeItem('cc-brand'); } catch (e) {} }
+      if (kept && bOf(kept)) { bSel.value = kept; setBrand(kept); } else useA11yTheme('');
     }
     MENU.wrap._sync();
   }
+  sayTheme();   // a name in the address that is not what shows goes (a theme made here is said by 36-theme-editor.js)
   // The browser's own setting leads until someone picks a mode: when it changes (the computer goes dark at night, the
   // window narrows), the page and every component not switched by hand follow it.
   AXES.forEach(function (axis) {
@@ -753,6 +756,7 @@
     markupOf: function (c) { return (c && c.renders && c.renders[0] && c.renders[0].markup) || (c && c.markup) || ''; },
     // The Showroom's screens, and one drawn in a box as its card draws it (inert, scaled to the box): drawScreen returns
     // the screen's element and its fit, to call again when the box changes size.
+    linkAsked: { brand: URLQ.get('brand'), theme: URLQ.get('theme') }, sayTheme: sayTheme,   // the theme the address named as it opened, and what writes the one shown
     axes: AXES,   // the system's modes: each { attr, colour, values: [{ label, value }] }
     icons: { figma: FIGMA_SVG }, navMarks: NAV_MARK,   // the menu's marks, so a module draws the same ones
     underTitle: underTitle,   // what sticks under a page's title measured again (00-start.js): every frame while the title eases (38)

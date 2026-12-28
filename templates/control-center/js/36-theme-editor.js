@@ -2058,9 +2058,10 @@
   // Saved themes: kept in this browser, each listed in the guide's Theme choice after the file's own; chosen, it is the
   // theme it is based on with its changes over it, everywhere the guide draws the system.
   var SAVED_KEY = 'cc-ts-themes' + PER, ACTIVE_KEY = 'cc-ts-active' + PER;
-  // The link names the theme in use beside its base (?brand=retail&theme=ocean), so it opens the same page.
+  // The address names the theme in use (?theme=ocean), beside the system's own it is made over when there is one.
   var slugOf = function (t) { return String(t.name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || t.id; };
-  var themeParam = function (t) { try { var u = new URL(location.href); if (t) u.searchParams.set('theme', slugOf(t)); else u.searchParams.delete('theme'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) { /* a page opened as a file */ } };
+  // Two themes of one name are told apart by the later one's id, and one named as a theme of the system is too, so a link opens the one it was copied from.
+  var themeParam = function (t) { var own = t && ((CC.brands && CC.brands.list) || []).some(function (b) { return b.key === slugOf(t); }), first = t && savedThemes().filter(function (x) { return slugOf(x) === slugOf(t); })[0]; CC.sayTheme({ theme: !t ? '' : own || first && first.id !== t.id ? t.id : slugOf(t) }); };
   var savedThemes = function () { try { return JSON.parse(localStorage.getItem(SAVED_KEY) || '[]'); } catch (e) { return []; } };
   // Themes are kept as files in a themes folder of their own, apart from the engine and from the system's project: one
   // file each in its <system>/ subfolder, which the build puts into the page. This browser keeps a working copy: a file newer than it
@@ -2250,12 +2251,17 @@
   new MutationObserver(soon).observe(document.documentElement, { attributes: true, attributeFilter: ['data-ts-theme', 'data-brand'] });
   paintSaved(); listSaved();
   setTimeout(function () { refreshOld(); }, 1500);   // defined further down: looked up when it runs
-  // On load the link decides: its theme when it names one; a link with a brand and no theme, that brand alone; a bare
-  // link, the theme last used here.
+  // On load the link decides: the theme it names, by its name or its id, and a theme it names as a brand (as links did
+  // before a theme was made here) when the system has no brand of that name. A link that names one of the system's own, or
+  // nothing there is, that alone; a bare link, the theme last used here.
   (function () {
-    var q = new URLSearchParams(location.search), want = q.get('theme'), a = null;
-    if (want) { var t = savedThemes().filter(function (x) { return slugOf(x) === want || x.id === want; })[0]; if (t) useTheme(t.id); else themeParam(null); return; }
-    if (q.has('brand')) { try { localStorage.removeItem(ACTIVE_KEY); } catch (e) {} return; }
+    var q = CC.linkAsked || {}, a = null, own = function (k) { return ((CC.brands && CC.brands.list) || []).some(function (b) { return b.key === k; }); };
+    var made = function (k) { return k && !own(k) ? savedThemes().filter(function (x) { return x.id === k; })[0] || savedThemes().filter(function (x) { return slugOf(x) === slugOf({ name: k }); })[0] : null; };
+    if (q.theme != null || q.brand != null) {
+      var t = made(q.theme) || (own(q.theme) || own(q.brand) ? null : made(q.brand));
+      if (t) useTheme(t.id); else { try { localStorage.removeItem(ACTIVE_KEY); } catch (e) {} themeParam(null); }
+      return;
+    }
     try { a = localStorage.getItem(ACTIVE_KEY); } catch (e) {} if (a) useTheme(a);
   })();
   // The editor's way of working a theme out: a saved theme from an older one is worked out again from what it holds (its
