@@ -38,8 +38,10 @@ test('Export saves the theme chosen, in every format, each file named for it: a 
   const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   const own = { id: 'mine', v: 6, name: 'Maré Alta', base: '', brief: {}, css: `html[data-ts-theme="mine"][data-ts-theme] :is(.cc-layout, .cc-layout *) { ${changed}: #7c3aed80; }` };
   // One whose spacing is no value at all, of a kind no reader of values knows.
+  // The system's own theme changed here, one value of it: its file comes back with that line alone different.
+  const edited = { ...own, id: 'edited', name: 'Edited', of: '', sets: { light: { [changed]: '#123456' }, dark: { [changed]: '#123456' } }, css: `html[data-ts-theme="edited"][data-ts-theme] :is(.cc-layout, .cc-layout *) { ${changed}: #123456; }` };
   const broken = { ...own, id: 'broken', name: 'Broken', css: 'html[data-ts-theme="broken"][data-ts-theme] :is(.cc-layout, .cc-layout *) { --padding-s: 0 NaNpx; }' };
-  writeFileSync(page, readFileSync(page, 'utf8').replace(/(id="cc-theme-editor-data">)([\s\S]*?)(<\/script>)/, (all, open, data, end) => open + JSON.stringify({ ...JSON.parse(data), files: [own, broken] }) + end));
+  writeFileSync(page, readFileSync(page, 'utf8').replace(/(id="cc-theme-editor-data">)([\s\S]*?)(<\/script>)/, (all, open, data, end) => open + JSON.stringify({ ...JSON.parse(data), files: [own, broken, edited] }) + end));
   const server = await serveStatic(join(dir, '.design-system-engine-out', 'control-center')), browser = await launchChrome(CHROME, { tmpPrefix: 'cc-theme-export-' });
   const { send, close } = await connectCDP(browser.wsUrl);
   try {
@@ -59,13 +61,16 @@ test('Export saves the theme chosen, in every format, each file named for it: a 
     assert.ok(token, `the variable the themes change (${changed}) is a token of the list`);
     const valueIn = (files, file) => token.split('/').reduce((o, k) => o[k], JSON.parse(files[file])).$value.hex;
     const base = await saveAll();
-    assert.deepEqual(Object.keys(base).sort(), ['_tokens.scss', 'style-dictionary.json', 'theme.json', 'tokens-studio.json', 'tokens.css', 'tokens.json']);
+    assert.deepEqual(Object.keys(base).sort(), ['_tokens.scss', 'style-dictionary.json', 'theme.css', 'theme.json', 'tokens-studio.json', 'tokens.css', 'tokens.json']);
+    assert.equal((await evalv(names))[0], 'theme.css', 'the system\'s own file first, by its real name');
+    assert.equal(base['theme.css'], readFileSync(join(dir, 'src', 'theme.css'), 'utf8'), 'byte for byte as the project has it');
 
     const themed = { css: 'tokens-reef.css', others: ['_tokens-reef.scss', 'style-dictionary-reef.json', 'theme-reef.json', 'tokens-studio-reef.json', 'tokens-reef.json'] };
     await evalv('CC.brandChoice.set("reef"), true');
     await until(`${names}.includes("tokens-reef.css")`, 'the menu names the theme\'s files');
     const reef = await saveAll();
-    assert.deepEqual(Object.keys(reef).sort(), [themed.css, ...themed.others].sort());
+    assert.deepEqual(Object.keys(reef).sort(), ['Reef.css', themed.css, ...themed.others].sort());
+    assert.equal(reef['Reef.css'], readFileSync(join(dir, 'Reef.css'), 'utf8'), 'the theme\'s own file, as it is');
     assert.notEqual(valueIn(base, 'tokens.json'), '#0f766e');
     assert.equal(valueIn(reef, 'tokens-reef.json'), '#0f766e', 'the theme\'s value');
     for (const [file, text] of Object.entries(reef)) { assert.match(text, /#0f766e/, `${file} holds the theme's value`); assert.doesNotMatch(text, /NaN|undefined|\[object/, file); }
@@ -80,16 +85,26 @@ test('Export saves the theme chosen, in every format, each file named for it: a 
     const mine = await saveAll();
     assert.match(mine['tokens-mare-alta.css'], /#7c3aed80/, 'its value, its opacity with it');
     assert.equal(valueIn(mine, 'tokens-mare-alta.json'), '#7c3aed');
+    // A new theme is a file of its own, holding only what it sets.
+    const ownFile = Object.keys(mine).find((n) => /^mare-alta\.css$/.test(n)); assert.ok(ownFile, Object.keys(mine).join(' '));
+    assert.deepEqual([...mine[ownFile].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => m[1]).filter((x) => x !== changed), [], mine[ownFile]);
+    assert.match(mine[ownFile], new RegExp(`${changed}:\\s*#7c3aed80;`));
+
+    await evalv('window.saved.length = 0, CC_TK.exports.save("own", "Edited", null, CC.themes.asks(CC.themes.saved().find((t) => t.id === "edited"))), true');
+    await until('window.saved.length === 1', 'the changed theme\'s file is saved');
+    const [name, text] = await evalv('window.saved[0][1].text().then((t) => [window.saved[0][0], t])'), was = base['theme.css'].split('\n'), now = text.split('\n');
+    assert.equal(name, 'theme.css'); assert.equal(now.length, was.length);
+    const moved = now.filter((l, i) => l !== was[i]); assert.ok(moved.length >= 1 && moved.every((l) => l.trim().startsWith(`${changed}: #123456;`)), moved.join('\n'));
 
     // A file with a value wrong in it is never saved: the page says which token, and what it holds.
     await send('Page.navigate', { url: `${server.url}/?theme=broken&at=own#tokens` }, sessionId);
     await until(`document.readyState === "complete" && ${names}.includes("tokens-broken.css")`, 'the menu names the broken theme\'s files');
     await evalv(CATCH);
-    for (const i of [0, 1]) {
+    for (const i of [0, 1, 2]) {
       await evalv('(document.querySelector(".cc-save-note") || document.createElement("i")).remove(), true');
       await evalv(press(i));
       await until('!!document.querySelector(".cc-save-note")', 'the note is shown');
-      assert.match(await evalv('document.querySelector(".cc-save-note").textContent'), /^(tokens-broken\.json|tokens-broken\.css) was not saved: .*NaNpx/s);
+      assert.match(await evalv('document.querySelector(".cc-save-note").textContent'), /^(broken\.css|tokens-broken\.json|tokens-broken\.css) was not saved: .*NaNpx/s);
     }
     assert.equal(await evalv('window.saved.length'), 0, 'nothing was saved');
 
