@@ -50,6 +50,14 @@ test('an empty, cut, tight, off-centre or bare picture is named, and a good one 
   for (const f of r.findings) assert.doesNotMatch(gridLine(f), /undefined|;/);
 });
 
+test('a picture still arriving at the first look is no fault, and one that never comes still is', { skip, timeout: 120000 }, async () => {
+  const live = (style) => `<div class="cc-thumb-live" style="flex: none; ${style}"></div>`;
+  const r = await read(doc(tile('Late', '', live('width: 120px; height: 40px')) + tile('Empty', '', live('width: 80px; height: 20px')), { components: [] },
+    `document.querySelectorAll('.cc-cgrid-stage').forEach(function (s) { s.__cgridK = s.querySelector('.cc-thumb-live'); s.__cgridSize = 'set'; });
+     document.querySelector('[data-v=grid]').onclick = function () { setTimeout(function () { document.querySelector('.cc-thumb-live').style.background = '#246'; }, 700); };`));
+  assert.deepEqual(r.findings.map((f) => [f.where, f.kind]), [['Empty', 'pictureempty']]);
+});
+
 test('the page places what a component paints in the middle, with room, whatever its own boxes do', { skip, timeout: 120000 }, async () => {
   const start = readFileSync(new URL('../templates/control-center/js/00-start.js', import.meta.url), 'utf8');
   const fns = start.slice(start.indexOf('  function cgridFit(view, k)'), start.indexOf("  // A slider's filled part"));

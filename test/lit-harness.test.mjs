@@ -334,6 +334,26 @@ export const Default = { render: () => html\`<acme-tray aria-label="Shelf"><acme
   assert.doesNotMatch(places, /Books/);
 });
 
+test('a field filled in one place keeps the label it opens with, and is kept once what it does a moment later is done', { skip: READY, timeout: budget(120000) }, async () => {
+  const dir = acme('lit-label-kept-'), at = join(dir, 'src', 'components');
+  writeFileSync(join(at, 'field.ts'), `import { LitElement, html } from 'lit';
+import { customElement } from 'lit/decorators.js';
+@customElement('acme-field')
+export class AcmeField extends LitElement {
+  firstUpdated() { const mark = (n) => setTimeout(() => { this.shadowRoot.querySelector('p').classList.add('late-' + n); if (n < 4) mark(n + 1); }, 150); mark(1); }
+  render() { return html\`<label><slot name="label"></slot></label><input><p><slot name="hint"></slot></p>\`; }
+}
+`);
+  const r = await renderedLit(dir, CFG, ['acme-field'], { locate: () => join(at, 'field.ts'), max: 2, playground: { max: 0 } });
+  assert.equal(r.why, undefined, r.why);
+  assert.match(r.markup['acme-field'], /<span slot="label">Acme Field<\/span>/);
+  const by = Object.fromEntries(r.aside['acme-field'].map((c) => [c.label, c.markup]));
+  assert.match(by['slot hint worded'], /<span slot="label">Acme Field<\/span>/, 'the label stays');
+  assert.match(by['slot hint marked'], /<span slot="label">Acme Field<\/span>/);
+  assert.doesNotMatch(by['slot label worded'], /Acme Field/, 'what is put in its place takes its place');
+  for (const m of [r.markup['acme-field'], ...Object.values(by)]) assert.match(m, /late-1 late-2 late-3 late-4/, 'nothing is kept half done');
+});
+
 test('a button that says what is put in it is given no second name in the slot beside it', { skip: READY, timeout: budget(120000) }, async () => {
   const dir = acme('lit-said-once-'), at = join(dir, 'src', 'components');
   writeFileSync(join(at, 'head.ts'), `import { LitElement, html } from 'lit';
