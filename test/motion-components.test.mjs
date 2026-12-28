@@ -166,3 +166,24 @@ test('a Vue component\'s scoped rules are its own by their mark: a loader with n
   assert.deepEqual(componentTransitions(sources, 'text', { scope: { own: null, known } }), [], 'the text component, its own mark unknown, leaves the loader\'s .text-wrapper alone');
   assert.equal(componentTransitions(sources, 'text').length, 1, 'with no marks known, the classes still decide');
 });
+
+// A large system's motion page took minutes: each of its components read every selector of every sheet again. What a
+// selector says is read once, however many components ask it, and the answers are each component's own.
+test('each selector is read once, however many components ask whether it is theirs', () => {
+  const names = Array.from({ length: 60 }, (_, i) => `acme-part${i}`);
+  const text = names.map((n, i) => `.${n}{transition:opacity ${100 + i}ms}.${n}:hover{opacity:.5}.${n}.is-open{opacity:1}.${n}__icon{animation:spin 1s infinite}`).join('') + '@keyframes spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.acme-part3{transition:none}}';
+  const asked = (some) => {
+    // A sheet of its own each time: one already read is kept by its text.
+    const sheets = [{ file: 'parts.css', text: `${text}.asked-by-${some.length}{color:red}` }], real = String.prototype.matchAll;
+    let read = 0;
+    String.prototype.matchAll = function (re) { if (String(re.source).includes('data-v-')) read++; return real.call(this, re); };
+    try { return { rows: some.map((n) => [motionSpec(null, sheets, n, n), componentMotionRows(null, sheets, () => n, [n])]), read: () => read }; } finally { String.prototype.matchAll = real; }
+  };
+  const few = asked(names.slice(0, 2)), all = asked(names);
+  assert.ok(few.read() > 0, 'the selectors are read');
+  assert.equal(all.read(), few.read(), 'sixty components read them no more often than two');
+  assert.deepEqual(all.rows.slice(0, 2), few.rows, 'and each has the same answer whoever else is asked');
+  assert.deepEqual(all.rows.map(([rows]) => rows.find((r) => r.when === 'Opens' || r.when === 'On hover').code.ms), names.map((_, i) => 100 + i), 'its own timing, never another\'s');
+  assert.equal(all.rows[3][0].find((r) => r.code.ms === 103).code.calm, true);
+  assert.equal(all.rows[4][0].find((r) => r.code.ms === 104).code.calm, false);
+});
