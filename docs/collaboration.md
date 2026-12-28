@@ -470,6 +470,8 @@ The whole control center is reachable without a pointer, and a change of view ne
 
 Every page fits a 320 pixel screen (WCAG 1.4.10).
 
+A table with no room for a column that tells its rows apart says it under the row's name: on Documentation, which page the row is about, with its path when two pages share a name.
+
 - **The control center's light and dark, and your system's modes.** They are two things and never change each other:
   - **The sun and moon button** in the menu turns the control center itself light or dark. It is on every page, whatever modes your system has.
   - **Your system's modes** are in the theme menu, at the top of the pages that draw your system. They have your team's own word, the name of their collection in Figma (Colour, Appearance), or **Mode** when Figma names none or calls it Theme, the word for the themes beside them. Picking one changes what is drawn from your system, and no colour of the control center.

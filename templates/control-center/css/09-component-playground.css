@@ -280,6 +280,9 @@ html.cc-panel-open { padding-right: var(--cc-gutter, 0px); }   /* at every width
 .cc-a11y-table td.cc-todo-whocell { white-space: normal; }
 .cc-a11y-under { display: none; }
 td:has(+ .cc-a11y-on.cc-col-off) > .cc-a11y-under { display: block; margin-top: var(--cc-space-s); }
+/* The Documentation table's own: the page, under what it is for, once its column gives way. */
+.cc-il-under { display: none; }
+td:has(~ .cc-il-file.cc-col-off) > .cc-il-under { display: block; margin-top: var(--cc-space-xs); color: var(--cc-text-2); overflow-wrap: anywhere; }
 td:has(+ .cc-a11y-on.cc-col-off) .cc-tip { display: none; }   /* what the criterion means is in the row's panel */
 /* The few short things a person does to check a criterion, numbered, and the command that records it. */
 .pg-a11y-steps { margin: var(--cc-space-xs) 0 0; padding-left: var(--cc-space-l); }

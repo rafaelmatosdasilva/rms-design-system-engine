@@ -83,7 +83,9 @@ test('every page of the control center holds together on a phone', { skip: CHROM
   const cfg = JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8')), shop = join(dir, 'apps', 'shop'), git = (at, ...args) => { const g = spawnSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_DATE: at, GIT_COMMITTER_DATE: at } }); assert.equal(g.status, 0, g.stderr); };
   const button = '<button class="tp-button" type="button">Save</button>', page = (n) => writeFileSync(join(shop, 'ui.html'), `<!doctype html><html lang="en"><body>${button.repeat(n)}</body></html>\n`), ago = (days) => new Date(Date.now() - days * 864e5).toISOString();
   mkdirSync(shop, { recursive: true }); writeFileSync(join(shop, 'package.json'), '{"name":"x"}');
-  writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ ...cfg, paths: { ...cfg.paths, plugins: ['shop'] }, pluginDirs: { shop: 'apps/shop' } }));
+  writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ ...cfg, intentLayer: 'guides', paths: { ...cfg.paths, plugins: ['shop'] }, pluginDirs: { shop: 'apps/shop' } }));
+  // Pages about no component, two of them of one name: on a phone each row says which page it is.
+  for (const f of ['start/overview', 'theming/overview', 'start/first-tide', 'start/low-water', 'theming/currents', 'theming/moorings']) { mkdirSync(join(dir, 'guides', dirname(f)), { recursive: true }); const n = f.split('/')[1].replace('-', ' '); writeFileSync(join(dir, 'guides', f + '.md'), `# ${n[0].toUpperCase()}${n.slice(1)}\n\nHow a team works through ${n} before it opens a harbour to visitors.\n`); }
   git(ago(60), 'init', '-q'); for (const [n, at] of [[1, 60], [12, 20]]) { page(n); git(ago(at), 'add', '-A'); git(ago(at), 'commit', '-q', '-m', 'shop'); }
   const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', timeout: budget(250000), env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
@@ -179,6 +181,18 @@ test('every page of the control center holds together on a phone', { skip: CHROM
     assert.ok(grown.before[0] <= grown.before[1] + 1 && grown.wide > grown.before[1] + 1, `the icon makes the table too wide: ${JSON.stringify(grown)}`);
     assert.ok(grown.after[0] <= grown.after[1] + 1, `fitted again: ${JSON.stringify(grown)}`);
     await size(390);
+
+    // Documentation: with no room for the File column, each row says its page under what it is for. Wide, its column does.
+    if (pages.includes('#documentation')) {
+      const under = `[...document.querySelectorAll('#documentation .cc-il tbody tr')].filter((r) => r.getClientRects().length && r.querySelector('.cc-il-under')).map((r) => [r.querySelector('.cc-il-file').getClientRects().length > 0, r.querySelector('.cc-il-under').getClientRects().length > 0, !!r.querySelector('.cc-il-under').textContent.trim()].join())`;
+      await on('#documentation');
+      const small = await run(under); assert.ok(small.length, 'the fixture has pages in its table');
+      assert.deepEqual([...new Set(small)], ['false,true,true'], 'on a phone');
+      const said = await run("[...document.querySelectorAll('#documentation .cc-il-under')].map((e) => e.textContent.trim())");
+      for (const n of ['guides/start/overview.md', 'guides/theming/overview.md']) assert.ok(said.includes(n), `${n} in ${said}`);
+      await size(1440); await until(`(${under}).every((x) => x === 'true,false,true')`, 'wide, the column says it alone');
+      await size(390);
+    }
 
     // The hover a finger leaves behind fills nothing.
     await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 780, deviceScaleFactor: 1, mobile: true }, sessionId);

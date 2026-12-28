@@ -3586,9 +3586,19 @@
       return { decision: decisionCell(p.action, p), write: docWriteOf(p), notes: notesOff(p).concat(sbFixes(p)), file: ilLink(p), forWhat: ilFor(p), todo: ilTodo(p), why: ilWhy(p), reads: ilReads(p), gets: ilGets(p), updated: p.updatedAt ? esc(ilWhen(p.updatedAt)) : '' };
     };
     var waitsKey = function (d) { return 'waits-' + String(d).toLowerCase().replace(/[^a-z0-9]+/g, '-'); };
+    // Its page again under what it is for, shown where the table has no room for the File column (a phone): many pages are
+    // for no component, or for one, and their rows read the same. Pages of one name (Overview) say where they are.
+    var ilNamed = null, ilPlain = function (h) { return String(h || '').replace(/<[^>]*>/g, '').trim(); };
+    var ilUnder = function (p, c) {
+      if (NO_LAYER || !p.file) return '';
+      var said = function (x, cells) { return ilPlain(firstLine((cells || ilCellsOf(x)).file)); };
+      if (!ilNamed) { ilNamed = {}; rows.forEach(function (x) { if (!x.file) return; var n = said(x); (ilNamed[n] = ilNamed[n] || {})[x.file] = 1; }); }
+      var n = said(p, c); if (!n) return '';
+      return '<span class="cc-il-under">' + (Object.keys(ilNamed[n] || {}).length > 1 ? esc(p.file).replace(/\//g, '/<wbr>') : n) + '</span>';
+    };
     var rowHTML = function (p, i) {
       var c = ilCellsOf(p);
-      return '<tr class="cc-row-open" tabindex="0" data-il-row="' + i + '" data-chip="' + esc(isKeep(p) ? 'keep' : p.tokens ? 'tokens' : p.absent ? 'system' : p.missingFor ? 'missing' : p.action === 'keep' ? 'left' : p.action) + '"' + (isKeep(p) ? '' : ' data-chip-group="' + [({ review: 'toReview', write: 'toWrite', remove: 'toRemove' })[statusOf(p)]].concat(needsRemove(p) && statusOf(p) !== 'remove' ? ['toRemove'] : [], statusOf(p) === 'review' && deciderOf(p) ? [waitsKey(deciderOf(p))] : []).join(' ') + '"') + ' data-f data-f-source="' + esc(ilSourceWords(p).join('|')) + '" data-f-status="' + esc(IL_WORD[statusOf(p)] || '') + '" data-f-waits="' + esc((statusOf(p) === 'review' && deciderOf(p)) || '') + '" data-f-area="' + esc(ilArea(p)) + '"' + '><td>' + firstLine(c.forWhat) + '</td><td>' + esc(ilArea(p)) + '</td>' + (NO_LAYER ? '' : '<td>' + firstLine(c.file) + '</td>') + '<td>' + ilSources(p) + '</td><td>' + firstLine(c.decision) + (p._part ? '<span class="pg-par-val cc-il-part">' + esc(IL_PART_WORD[p._part]) + '</span>' : '') + '</td><td class="cc-il-when">' + c.updated + '</td><td class="cc-row-go">' + rowMark() + '</td></tr>';
+      return '<tr class="cc-row-open" tabindex="0" data-il-row="' + i + '" data-chip="' + esc(isKeep(p) ? 'keep' : p.tokens ? 'tokens' : p.absent ? 'system' : p.missingFor ? 'missing' : p.action === 'keep' ? 'left' : p.action) + '"' + (isKeep(p) ? '' : ' data-chip-group="' + [({ review: 'toReview', write: 'toWrite', remove: 'toRemove' })[statusOf(p)]].concat(needsRemove(p) && statusOf(p) !== 'remove' ? ['toRemove'] : [], statusOf(p) === 'review' && deciderOf(p) ? [waitsKey(deciderOf(p))] : []).join(' ') + '"') + ' data-f data-f-source="' + esc(ilSourceWords(p).join('|')) + '" data-f-status="' + esc(IL_WORD[statusOf(p)] || '') + '" data-f-waits="' + esc((statusOf(p) === 'review' && deciderOf(p)) || '') + '" data-f-area="' + esc(ilArea(p)) + '"' + '><td>' + firstLine(c.forWhat) + ilUnder(p, c) + '</td><td>' + esc(ilArea(p)) + '</td>' + (NO_LAYER ? '' : '<td class="cc-il-file">' + firstLine(c.file) + '</td>') + '<td>' + ilSources(p) + '</td><td>' + firstLine(c.decision) + (p._part ? '<span class="pg-par-val cc-il-part">' + esc(IL_PART_WORD[p._part]) + '</span>' : '') + '</td><td class="cc-il-when">' + c.updated + '</td><td class="cc-row-go">' + rowMark() + '</td></tr>';
     };
     // A row's own address: its file, the component it is missing for, or the Tokens and system rows by their name.
     var ilKey = function (p, i) { return 'doc:' + (p.tokens ? 'tokens' : p.absent ? 'system' : p.file || p.missingFor || (p.recheckFor ? 'recheck:' + p.recheckFor : null) || p.name || i) + (p._part ? ':' + p._part : ''); };
