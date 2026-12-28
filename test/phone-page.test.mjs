@@ -20,7 +20,7 @@ const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const CHROME = findChrome({ playwright: true });
 
 test('each kind of fault is said in words', () => {
-  const each = { pastedge: { what: 'Row', by: 9 }, menuoff: { over: false, off: 20 }, listcovered: { list: 'Area', says: 'search' }, rowsalike: { count: 4, of: 6 }, noarrow: { what: 'Row', count: 2 }, allcut: { column: 'Preview' }, cutrow: { what: 'Area', says: 'open' }, cardcut: { what: 'Bar', by: 16 } };
+  const each = { pastedge: { what: 'Row', by: 9 }, menuoff: { over: false, off: 20 }, listcovered: { list: 'Area', says: 'search' }, rowsalike: { count: 4, of: 6 }, noarrow: { what: 'Row', count: 2 }, allcut: { column: 'Preview' }, cutrow: { what: 'Area', says: 'open' }, cardcut: { what: 'Bar', by: 16 }, offmargin: { what: 'Source', by: 12 }, dotsgap: { under: 12, over: 32 } };
   assert.deepEqual(Object.keys(each).sort(), [...PHONE_KINDS].sort());
   for (const k of PHONE_KINDS) assert.doesNotMatch(phoneLine({ kind: k, where: 'Rules', ...each[k] }), /undefined|;/, k);
 });
