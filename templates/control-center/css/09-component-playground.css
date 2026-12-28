@@ -347,6 +347,7 @@ html.cc-panel-open { padding-right: var(--cc-gutter, 0px); }   /* at every width
 .pg-controls > .pg-ctl > .cc-select > select, .pg-controls > .pg-ctl > .cc-input, .pg-controls > .pg-ctl > input { min-height: var(--pg-row-ctl); padding-block: 0; }   /* every control in a property's row one height (32px), the switch too */
 .pg-controls > .pg-ctl > .cc-input, .pg-controls > .pg-ctl > input { flex: 0 1 55%; min-width: 0; width: auto; }
 .pg-ctl-none { font-size: var(--cc-xs); color: var(--cc-muted); }
+.pg-preview-col > .pg-bare { position: absolute; inset: 50% var(--cc-space-xl) auto; max-width: 36ch; margin: 0 auto; transform: translateY(-50%); text-align: center; text-wrap: balance; pointer-events: none; }
 .pg-mix { margin: 0; padding: var(--cc-space-m) var(--cc-cell-x) 0; }
 .cc-dd-pic { flex: none; width: 16px; height: 16px; margin-right: var(--cc-space-s); vertical-align: middle; }   /* an icon beside its name in a list of icons */
 .cc-select-trigger > .cc-dd-pic { margin-right: 0; }   /* the one chosen: the control's own gap, its name right after it */

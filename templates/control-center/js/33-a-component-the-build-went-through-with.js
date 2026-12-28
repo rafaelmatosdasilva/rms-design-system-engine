@@ -800,12 +800,14 @@ var pgSelN = 0;
       // Seen only once its story is drawn and sized: Storybook's own loading screen never shows in the stage, and the
       // stage takes its height once, never the loading screen's and then the story's.
       storyReady = true;
-      P.channel.on('storyRendered', function () { storySize(); setTimeout(function () { storySize(); sayBare(); }, 400); if (inspecting) requestAnimationFrame(drawAnatomy); });
+      P.channel.on('storyRendered', function () { storySize(); storyAgain(); if (inspecting) requestAnimationFrame(drawAnatomy); });
       try { new storyIfr.contentWindow.ResizeObserver(function () { storySize(); }).observe(d.body); } catch (e) { /* sized on each render */ }
       storySent = null; storySync(); storySize();
-      var shown = function (n) { storySize(); if (n) { requestAnimationFrame(function () { shown(n - 1); }); return; } storyIfr.classList.add('is-drawn'); };
+      var shown = function (n) { storySize(); if (n) { requestAnimationFrame(function () { shown(n - 1); }); return; } storyIfr.classList.add('is-drawn'); storyAgain(); };
       setTimeout(function () { shown(2); }, 60);
     }
+    // Read again once what opens or closes in it has: a story set another way does not always say it was drawn.
+    function storyAgain() { [400, 1500].forEach(function (ms) { setTimeout(function () { storySize(); sayBare(); }, ms); }); }
     // How tall a screen the parts laid over it need: none when the story has no such part showing.
     function overScreen(d) {
       var r = d.querySelector('#storybook-root') || d.querySelector('#root'), need = 0;
@@ -880,7 +882,7 @@ var pgSelN = 0;
       var args = storyArgs(P.currentRender.story), key = JSON.stringify(args);
       if (key === storySent) { storySize(); return; }
       storySent = key;
-      P.channel.emit('updateStoryArgs', { storyId: P.currentRender.id, updatedArgs: args });
+      P.channel.emit('updateStoryArgs', { storyId: P.currentRender.id, updatedArgs: args }); storyAgain();
     }
     // A component taller than the stage: the room above and below it shrinks first (to the stage's least), then the stage
     // grows to it, so it always shows whole and centred, never cut at the bottom with the room left at the top.
@@ -2726,7 +2728,7 @@ var pgSelN = 0;
       if (again !== true) bareAgain = 0;
       if (on && bareAgain++ < 4) setTimeout(function () { sayBare(true); }, 250);
       if (!on && !bareEl) return;
-      if (!bareEl) { bareEl = document.createElement('p'); bareEl.className = 'pg-ctl-none pg-bare'; bareEl.setAttribute('role', 'status'); controlsEl.parentNode.insertBefore(bareEl, controlsEl.nextSibling); }
+      if (!bareEl) { bareEl = document.createElement('p'); bareEl.className = 'pg-ctl-none pg-bare'; bareEl.setAttribute('role', 'status'); preview.parentNode.appendChild(bareEl); }   // on the empty stage itself, where the eye is
       bareEl.textContent = on ? 'Nothing shows as it is set now. ' + c.name + ' is closed, or empty, until something opens or fills it.' : '';
       bareEl.hidden = !on;
     }
