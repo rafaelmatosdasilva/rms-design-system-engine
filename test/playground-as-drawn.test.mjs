@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { findChrome, launchChrome, connectCDP, openPage } from '../lib/cdp.mjs';
 import { AT_THE_TOP, codeCases } from '../lib/component-harness.mjs';
 import { parseConnectFile } from '../lib/code-connect-map.mjs';
-import { READERS, compareExpression, drawnExpression } from '../lib/playground-drawn.mjs';
+import { READERS, compareExpression, drawnExpression, drawnLine } from '../lib/playground-drawn.mjs';
 import { propMapOf } from '../lib/component-api.mjs';
 import { FAULTS_EXPRESSION } from '../lib/render-faults.mjs';
 import { templateText } from '../lib/control-center-template.mjs';
@@ -149,7 +149,7 @@ test('a code that leaves a web component’s content to its writer is drawn hold
     const host = (inside, shadow) => { const e = document.createElement('acme-shelf'); if (shadow) e.attachShadow({ mode: 'open' }).innerHTML = '<slot></slot>'; e.innerHTML = inside; return e; };
     const holding = ${/const holding = (\(now\) => \{.*\});\n/.exec(drawnExpression('x'))[1]};
     return [holding({ el: host('<b slot="end">Now</b>Tools', true), code: '<acme-shelf wide>…</acme-shelf>' }), holding({ el: host('Tools', true), code: '<acme-shelf>Mine</acme-shelf>' }), holding({ el: host('Tools', false), code: '<acme-shelf>…</acme-shelf>' }), holding({ el: host('', true), code: '<acme-shelf>…</acme-shelf>' })]; })()`);
-  assert.deepEqual(codes, ['<acme-shelf wide><b slot="end">Now</b>Tools</acme-shelf>', '<acme-shelf>Mine</acme-shelf>', '<acme-shelf>…</acme-shelf>', '<acme-shelf>…</acme-shelf>']);
+  assert.deepEqual(codes, ['<acme-shelf wide><b slot="end">Now</b>Tools</acme-shelf>', '<acme-shelf>Mine</acme-shelf>', '<acme-shelf>Tools</acme-shelf>', '<acme-shelf>…</acme-shelf>']);
 });
 
 test('what goes inside a web component is no part of what its code is held to, what it draws around that is', chrome, async () => {
@@ -193,4 +193,11 @@ test('a property its file only reads on the way to other props is still its own 
   assert.deepEqual(propMapOf([at('tagWords', { derived: true }), at('kind', { role: 'condition', equals: 'Boxed', fixed: 'boxed' })]), { Kind: 'kind' });
   assert.deepEqual(propMapOf([at('tagWords', { derived: true })]), { Kind: 'tagWords' }, 'the only one it reaches');
   assert.deepEqual(propMapOf([at('tagWords', { derived: true }), at('look')]), { Kind: 'look' });
+});
+
+test('Inspect over a story says when its marks sit elsewhere, and when Layers leaves parts out', () => {
+  const f = { kind: 'inspect-not-as-drawn', control: 'Inspect', layers: 1, parts: 4 };
+  assert.match(drawnLine({ ...f, off: 64 }), /marks sit 64px away/);
+  assert.match(drawnLine({ ...f, off: 0 }), /lists 1 of the 4 parts/);
+  for (const off of [0, 64]) assert.doesNotMatch(drawnLine({ ...f, off }), /undefined|;/);
 });

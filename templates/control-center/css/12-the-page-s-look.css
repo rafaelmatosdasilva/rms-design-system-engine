@@ -1570,7 +1570,7 @@ table.cc-issues.is-picking input.cc-pick { margin: 0 var(--cc-space-s) 0 0; vert
 .pg-stage-bar--tools > :empty, .pg-stage-bar--tools .cc-mode-ctl[hidden] { display: none; }
 .pg-stage-bar--tools > .pg-stage-mode > .cc-modes { display: flex; flex-direction: column; gap: var(--cc-space-s); }
 .pg-stage-bar--tools > :not(:empty) ~ :not(:empty)::before { content: ''; width: var(--cc-space-l); height: var(--cc-line-width, 1px); background: var(--cc-line-colour); }
-.pg-preview-col:has(> .pg-stage-bar--tools:not([hidden])) > :is(.pg-preview, .pg-frame, .pg-anatomy):not(#cc-none):not(#cc-none-2) { padding-left: calc(var(--cc-control-h) + var(--cc-space-m) * 2); }
+.pg-preview-col:has(> .pg-stage-bar--tools:not([hidden])) > :is(.pg-preview, .pg-frame, .pg-anatomy:not(.pg-anatomy--live)):not(#cc-none):not(#cc-none-2) { padding-left: calc(var(--cc-control-h) + var(--cc-space-m) * 2); }
 /* A tool with choices: its square button, the choice made in it, a small triangle in its bottom right corner; its list
    opens beside it, each choice its mark, its name and its width, the one made marked with a square. */
 .cc-flyout { position: relative; display: flex; }
