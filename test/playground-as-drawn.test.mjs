@@ -152,6 +152,14 @@ test('a code that leaves a web component’s content to its writer is drawn hold
   assert.deepEqual(codes, ['<acme-shelf wide><b slot="end">Now</b>Tools</acme-shelf>', '<acme-shelf>Mine</acme-shelf>', '<acme-shelf>…</acme-shelf>', '<acme-shelf>…</acme-shelf>']);
 });
 
+test('what goes inside a web component is no part of what its code is held to, what it draws around that is', chrome, async () => {
+  const faults = await inPage(`(() => {${READERS}
+    const sign = (around, inside) => '<acme-sign><template shadowrootmode="open"><p class="' + around + '"><slot></slot></p></template>' + inside + '</acme-sign>', was = words(parsed(sign('plain', '<acme-buoy>Moor</acme-buoy>')), { around: true });
+    window.__ccPlayKept = { sign: { rest: was, wide: was, own: words(parsed(sign('plain', 'Moor'))) } }; window.__ccPlayHeld = { sign: { rest: true, wide: true } };
+    return ${compareExpression('sign', [['rest', '<acme-sign><template shadowrootmode="open"><p class="plain"><slot></slot></p></template><acme-buoy role="listitem"><i>Moor</i></acme-buoy></acme-sign>'], ['wide', '<acme-sign><template shadowrootmode="open"><p class="wide"><slot></slot></p></template></acme-sign>'], ['own', '<acme-sign><template shadowrootmode="open"><p class="plain"><slot></slot></p></template></acme-sign>']])}.map((f) => f.control); })()`);
+  assert.deepEqual(faults, ['wide', 'own']);
+});
+
 test('where an element told to find its own side opened, and where a layer landed on its page, are no difference', chrome, async () => {
   const alike = await inPage(`(() => {${READERS}
     const one = (a, b) => words(parsed(a)).join('') === words(parsed(b)).join('');

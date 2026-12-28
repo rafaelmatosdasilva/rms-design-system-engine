@@ -2,7 +2,7 @@
 // an icon chosen from the system's, a slot filled where the component itself puts it, and a reason for each prop left.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { playgroundFills, openAsDrawn, declaredNames, drawnValues, caseCode, neverGiven, unsaidWords, unsetCases, propsAnswered, slotFor, iconNamed, stillControls, onElement, handedOn, unsetChoices, reachablePairs, pairsAsGiven } from '../lib/playground-controls.mjs';
+import { playgroundFills, openAsDrawn, declaredNames, drawnValues, caseCode, neverGiven, unsaidWords, unsetCases, propsAnswered, slotFor, iconNamed, stillControls, onElement, handedOn, unsetChoices, reachablePairs, pairsAsGiven, asDeclared } from '../lib/playground-controls.mjs';
 import { apiView, codeControls } from '../lib/control-center-data.mjs';
 import { asCode, codeCases, optionCases, offCases, asideOut, pairCases, pairLimit, playgroundCases, slotMark, slotChanges, wordsChange, givenMore, askedIn, saidIn, SLOT_CASE } from '../lib/component-harness.mjs';
 import { playgroundRead, playgroundLines } from '../lib/playground-check.mjs';
@@ -479,4 +479,13 @@ test('a choice the drawing opened loses its Not set, and a prop given under a na
   assert.deepEqual(neverGiven([size, old], api, { props: given }), ['ariaLabel']);
   assert.deepEqual(neverGiven([old], { props: [{ name: 'ariaLabel', attr: 'aria-label' }] }, { props: given }), [], 'its own attribute');
   assert.deepEqual(neverGiven([old], { props: [{ name: 'ariaLabel' }] }, { props: given }), ['ariaLabel'], 'the one every element takes, never this prop');
+});
+
+test('what a web component was given is said by the names its code declares, never as a page lower-cases them', () => {
+  const api = { tag: 'acme-shelf', props: [{ name: 'imgSrc' }, { name: 'open' }, { name: 'ariaLabel' }] };
+  assert.deepEqual(asDeclared({ props: { imgsrc: 'a.png', open: true, 'aria-label': 'Tools', rail: 'on' }, text: 'x' }, api), { props: { imgSrc: 'a.png', open: true, 'aria-label': 'Tools', rail: 'on' }, text: 'x' });
+  assert.deepEqual(asDeclared({ props: { imgsrc: 'a.png', imgSrc: 'b.png' } }, api).props, { imgSrc: 'b.png' }, 'its own name wins');
+  const react = { props: { imgsrc: 'a.png' } };
+  assert.equal(asDeclared(react, { props: [{ name: 'imgSrc' }] }), react);
+  assert.equal(asDeclared(undefined, api), undefined);
 });
