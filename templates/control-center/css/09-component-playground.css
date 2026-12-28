@@ -477,6 +477,8 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 /* Where a commit changed things besides a component: the same link, quieter, so a component still reads first. */
 .cc-log-where { color: var(--cc-muted); }
 .pg-inspect .pg-par-val { display: block; margin-top: var(--cc-space-xxs); color: var(--cc-muted); font-size: var(--cc-s); }   /* what a change did, under it */
+.pg-inspect td .pg-api-says { word-break: normal; overflow-wrap: anywhere; }   /* what the code says of a prop, a slot or an event: whole words */
+.pg-inspect td > .pg-api-says:first-child { margin-top: 0; }
 .pg-missing { font-style: italic; }
 
 .pg-inspect-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(min(240px, 100%), calc((100% - var(--cc-card-gap)) / 2)), 1fr)); gap: var(--cc-card-gap); align-items: start; }   /* two columns at most (a third card goes under), one when narrow */
