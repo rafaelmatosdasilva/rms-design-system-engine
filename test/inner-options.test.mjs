@@ -15,7 +15,8 @@ import { drawnAgain } from '../lib/control-center-render.mjs';
 import { readPage } from '../lib/control-center-files.mjs';
 import { findChrome } from '../lib/cdp.mjs';
 import { ENTRY, SYSTEMS, layOut } from './fixtures/inner-options.mjs';
-import { budget, tempDir } from './helpers.mjs';
+import { stripStyles } from '../lib/markup-source.mjs';
+import { budget, inPage, tempDir } from './helpers.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const CHROME = findChrome({ playwright: true });
@@ -98,7 +99,8 @@ test('the code that sets one inside it is read as that, in each syntax, and a co
 const system = (s) => layOut(s, tempDir('inner-'));
 const ready = (s) => (CHROME && typeof WebSocket !== 'undefined' && existsSync(join(ENGINE, 'test', s.tools, 'node_modules', s.pkg)) ? false : `no Chrome, or no build tools (npm ci --prefix test/${s.tools})`);
 // What each framework writes round the same drawing (a mark it reads, its own comments) is no difference here.
-const plain = (m) => String(m ?? '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/ (?:_ng|ng-|data-v-)[\w-]+(?:="[^"]*")?/g, '').replace(/\s+/g, ' ');
+const gone = (text, re) => { let out = text, was; do { was = out; out = out.replace(re, ''); } while (out !== was); return out; };
+const plain = (m) => gone(gone(stripStyles(m), /<!--[\s\S]*?-->/g), / (?:_ng|ng-|data-v-)[\w-]+(?:="[^"]*")?/g).replace(/\s+/g, ' ');
 const book = (m) => { const x = /<span class="book([^"]*)"(?: title="([^"]*)")?[^>]*>([\s\S]*?)<\/span>/.exec(plain(m)); return x && [x[1].trim().split(/\s+/).sort().join(' '), x[2], x[3].replace(/\s+(?=<|$)/g, '')]; };
 
 for (const [kind, s] of Object.entries(SYSTEMS)) test(`${kind}: an option of the component inside is drawn on that one, the rest as its story has it`, { skip: ready(s), timeout: budget(300000) }, async () => {
@@ -146,7 +148,7 @@ test('code that writes a wrong value on the one inside is reported, and the righ
     const { send } = await connectCDP(chrome.wsUrl), { sessionId } = await openPage(send, 'about:blank');
     const evalv = async (expression) => { const x = await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId); assert.equal(x.exceptionDetails, undefined, x.exceptionDetails?.exception?.description); return x.result.value; };
     // The previews the page showed, as its own check keeps them.
-    await evalv(`(() => {${READERS} window.__ccPlayKept = { ${s.name}: Object.fromEntries(${JSON.stringify([['Size Large', at('Size=Large')], ['Size Medium', at('Size=Medium')]])}.map(([l, m]) => [l, words(parsed(m))])) }; return true; })()`);
+    await evalv(`(() => {${READERS} window.__ccPlayKept = { ${inPage(s.name)}: Object.fromEntries(${inPage([['Size Large', at('Size=Large')], ['Size Medium', at('Size=Medium')]])}.map(([l, m]) => [l, words(parsed(m))])) }; return true; })()`);
     const out = [{ page: 'one', findings: [] }], played = { name: s.name, page: 'one', syntax: 'jsx', needs: ['children'], codes: [{ label: 'Size Large', code: code('m') }, { label: 'Size Medium', code: code('m') }] };
     const res = await drawnAgain([played], (cases) => renderedReact(dir, cfg, Object.keys(cases), { ...opts, cases, onlyCases: true }), () => evalv, out);
     assert.deepEqual([res.codes, res.unread, res.why], [2, [], null]);
