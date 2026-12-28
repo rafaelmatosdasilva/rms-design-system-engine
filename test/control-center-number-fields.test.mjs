@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { fixtureProject, budget } from './helpers.mjs';
+import { fixtureProject, budget, inPage } from './helpers.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const MARK = '<script type="application/json" id="cc-theme-editor-data">';
@@ -24,7 +24,7 @@ test('in every number field, a click on −, + and the reset arrow reaches that 
   // This system has one value a size: one of its gaps is given a value per breakpoint, as Figma and the code would say it.
   const sizes = ['Phone', 'Tablet', 'Laptop', 'Desktop'], px = ['4px', '6px', '8px', '10px'];
   const css = sizes.map((s, i) => `[data-size="${s.toLowerCase()}"] { --gap-s: ${px[i]}; }`).join(' ');
-  const give = `CC.axes.push({ attr: 'data-size', label: 'Size', colour: false, values: ${JSON.stringify(sizes.map((label) => ({ label, value: label.toLowerCase() })))} }); CC.allVars.forEach((v) => { if (v.var === '--gap-s') { v.modes = ${JSON.stringify(sizes)}; v.values = ${JSON.stringify(px)}; } });`;
+  const give = `CC.axes.push({ attr: 'data-size', label: 'Size', colour: false, values: ${inPage(sizes.map((label) => ({ label, value: label.toLowerCase() })))} }); CC.allVars.forEach((v) => { if (v.var === '--gap-s') { v.modes = ${inPage(sizes)}; v.values = ${inPage(px)}; } });`;
   writeFileSync(page, html.replace(MARK, () => `<style>${css}</style><script>${give}</script>` + MARK));
 
   const c = await launchChrome(chromePath);
@@ -67,13 +67,13 @@ test('in every number field, a click on −, + and the reset arrow reaches that 
       await every(P, `${W}, Basics`);
       await run(`document.querySelector('${P} [data-te-view="all"]').click()`); await until(`!!document.querySelector('${P} .cc-te-tg')`);
       for (const g of await run(`[...document.querySelectorAll('${P} .cc-te-tg')].map((x) => x.dataset.g)`)) {
-        await run(`document.querySelector('${P} .cc-te-tg[data-g=${JSON.stringify(g)}]').click()`); await until(`!!document.querySelector('${P} [data-tok-done]')`);
+        await run(`document.querySelector('${P} .cc-te-tg[data-g=${inPage(g)}]').click()`); await until(`!!document.querySelector('${P} [data-tok-done]')`);
         await every(P, `${W}, Tokens, ${g}`);
         await run(`document.querySelector('${P} [data-tok-done]').click()`); await until(`!!document.querySelector('${P} .cc-te-tg')`);
       }
       await run(`document.querySelector('${P} [data-te-view="comp"]').click()`); await until(`document.querySelector('${P} [data-te-view="comp"]').getAttribute('aria-selected') === 'true' && !!document.querySelector('${P} [data-te-comp], ${P} [data-te-group], ${P} .cc-empty')`);
       for (const g of await run(`[...document.querySelectorAll('${P} [data-te-comp]')].map((x) => x.dataset.teComp)`)) {
-        await run(`document.querySelector('${P} [data-te-comp=${JSON.stringify(g)}]').click()`); await until(`!!document.querySelector('${P} [data-tok-done]')`);
+        await run(`document.querySelector('${P} [data-te-comp=${inPage(g)}]').click()`); await until(`!!document.querySelector('${P} [data-tok-done]')`);
         await every(P, `${W}, Components, ${g}`);
         await run(`document.querySelector('${P} [data-tok-done]').click()`); await until(`!!document.querySelector('${P} [data-te-comp]')`);
       }

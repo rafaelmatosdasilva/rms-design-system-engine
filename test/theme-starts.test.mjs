@@ -9,7 +9,7 @@ import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { systemSlug } from '../lib/theme-editor.mjs';
-import { fixtureProject, budget, tempDir } from './helpers.mjs';
+import { fixtureProject, budget, tempDir, inPage } from './helpers.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const MARK = '<script type="application/json" id="cc-theme-editor-data">';
@@ -42,7 +42,7 @@ test('whatever a theme is started from, its components are drawn and the form sa
   // This project reads no Figma variable: its tokens are given to the page as Figma would say them.
   const v = (figma, name, type, values) => ({ figma, var: name, collection: 'Theme', type, modes: ['Light', 'Dark'], values });
   const vars = [v('button-primary/background', '--button-background', 'colour', ['#1f5fd6', '#5b8def']), v('radii/button', '--radii-button', 'radius', ['8px', '8px'])];
-  writeFileSync(page, html.replace(MARK, () => `<script>window.CC.allVars = ${JSON.stringify(vars)};</script>` + MARK));
+  writeFileSync(page, html.replace(MARK, () => `<script>window.CC.allVars = ${inPage(vars)};</script>` + MARK));
   const c = await launchChrome(chromePath);
   try {
     const { send, on, close } = await connectCDP(c.wsUrl);
@@ -60,7 +60,7 @@ test('whatever a theme is started from, its components are drawn and the form sa
       return { fields: ['ts-primary-hex', 'ts-primary-d-hex', 'ts-btn-r-num'].map((id) => document.getElementById(id).value), drawn: '#' + d.defaultView.getComputedStyle(b).backgroundColor.match(/\\d+/g).slice(0, 3).map((n) => (+n).toString(16).padStart(2, '0')).join('') }; })()`;
     const shut = async () => { await run(`document.querySelector('#cc-theme-panel .cc-ts-actions [data-ts="cancel"]').click()`); await until(`!document.getElementById('cc-theme-panel').classList.contains('is-open')`); };
     for (const [key, name] of starts) {
-      await run(`(() => { document.querySelector('#themes .cc-th-new [data-menu-open]').click(); const x = document.querySelector('#cc-th-start [data-key=${JSON.stringify(key)}]'); if (!x.getClientRects().length) document.querySelector('#cc-th-start [data-fold]').click(); x.click(); })()`);   // a theme is a step in, under From another theme
+      await run(`(() => { document.querySelector('#themes .cc-th-new [data-menu-open]').click(); const x = document.querySelector('#cc-th-start [data-key=${inPage(key)}]'); if (!x.getClientRects().length) document.querySelector('#cc-th-start [data-fold]').click(); x.click(); })()`);   // a theme is a step in, under From another theme
       const got = await until(form);
       assert.deepEqual(got, { fields: says[name], drawn: says[name][0] }, `started from ${name}`);
       await shut();
@@ -126,7 +126,7 @@ test('a theme the system has in its code opens on its own values too, whatever i
     const says = { 'Harbor · Standard': ['#5b3df5', '#7c66ff', true], 'Harbor · Night': ['#5b3df5', '#0f766e', true] };
     const menu = `[...document.querySelectorAll('[role="menu"]')].find((x) => !x.hidden && x.offsetWidth)`;
     for (const name of Object.keys(says)) for (const way of ['-edit', '-like']) {
-      await run(`[...document.querySelectorAll('#themes [data-th-row]')].find((r) => r.querySelector('strong').textContent.trim() === ${JSON.stringify(name)}).querySelector('[data-menu-open]').click()`);
+      await run(`[...document.querySelectorAll('#themes [data-th-row]')].find((r) => r.querySelector('strong').textContent.trim() === ${inPage(name)}).querySelector('[data-menu-open]').click()`);
       await until(`!!${menu}`); await run(`[...${menu}.querySelectorAll('[role^="menuitem"]')].find((x) => x.outerHTML.includes('"${way}"')).click()`);
       await until(form); await new Promise((r) => setTimeout(r, 1500)); assert.deepEqual(await run(form), says[name], `${name}: ${way}`);
       await run(`document.querySelector('#cc-theme-panel .cc-ts-actions [data-ts="cancel"]').click()`); await until(`!document.getElementById('cc-theme-panel').classList.contains('is-open')`);

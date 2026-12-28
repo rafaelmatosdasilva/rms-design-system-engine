@@ -9,7 +9,7 @@ import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { systemSlug } from '../lib/theme-editor.mjs';
-import { fixtureProject, budget, tempDir } from './helpers.mjs';
+import { fixtureProject, budget, tempDir, inPage } from './helpers.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const HASH = '#tokens?view=map&token=gap/s&modifier=all';   // the page's own part, which no choice of a theme touches
@@ -40,7 +40,7 @@ for (const own of [false, true]) test(`the address says the theme on screen, ${o
     let n = 0;
     const open = async (search, { fresh = true } = {}) => { if (fresh) await run(`try { localStorage.clear(); } catch {}`).catch(() => {}); await run(`window._left = 1`); await send('Page.navigate', { url: `${page}${search}${HASH}` }, sessionId); if (await run(`!!window._left`).catch(() => false)) await send('Page.reload', {}, sessionId); await waitForTrue(send, sessionId, FILE_PAGE_LOADED); await until(`!window._left && ${ready}`); n++; };
     const says = () => run(`({ search: location.search, hash: location.hash, choice: document.querySelector('#cc-theme-trigger .cc-dd-value').textContent, picked: CC.brandChoice.select.value, made: document.documentElement.getAttribute('data-ts-theme'), own: document.documentElement.getAttribute('data-brand') })`);
-    const agree = async (name, where, hash = HASH) => { const [picked, search, madeId, brand] = CHOICES[name], g = await says(); assert.deepEqual({ search: g.search, picked: g.picked, made: g.made, own: g.own }, { search, picked, made: madeId, own: brand }, `${where}: ${name}`); assert.equal(g.choice, await run(`[...CC.brandChoice.select.options].find((o) => o.value === ${JSON.stringify(picked)}).dataset.full || [...CC.brandChoice.select.options].find((o) => o.value === ${JSON.stringify(picked)}).textContent`), `${where}: the choice at the top`); if (hash !== null) assert.equal(decodeURIComponent(g.hash), hash, `${where}: the rest of the address stays`); };
+    const agree = async (name, where, hash = HASH) => { const [picked, search, madeId, brand] = CHOICES[name], g = await says(); assert.deepEqual({ search: g.search, picked: g.picked, made: g.made, own: g.own }, { search, picked, made: madeId, own: brand }, `${where}: ${name}`); assert.equal(g.choice, await run(`[...CC.brandChoice.select.options].find((o) => o.value === ${inPage(picked)}).dataset.full || [...CC.brandChoice.select.options].find((o) => o.value === ${inPage(picked)}).textContent`), `${where}: the choice at the top`); if (hash !== null) assert.equal(decodeURIComponent(g.hash), hash, `${where}: the rest of the address stays`); };
 
     // What a link opens on, and what its address becomes, with no entry added to the history.
     await open(''); await agree('Standard', 'a clean address');
