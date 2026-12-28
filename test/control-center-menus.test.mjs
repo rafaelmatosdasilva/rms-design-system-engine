@@ -4,7 +4,7 @@
 // found by the page itself, so one made later is held to it too. Invented names only.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdirSync, cpSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, cpSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -28,6 +28,12 @@ test('the control center\'s menus, lists and table buttons are one', { timeout: 
   const built = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(built.status, 0, built.stdout + built.stderr);
   const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
+  // Read as on a computer with a mouse, wherever this runs: GitHub's Linux says it has none, and the page then lights
+  // nothing under a pointer, as on a phone (a finger would leave its light behind).
+  for (const f of readdirSync(dirname(page), { recursive: true }).filter((x) => /\.(css|js|html)$/.test(x)).map((x) => join(dirname(page), x))) {
+    const was = readFileSync(f, 'utf8'), now = was.replace(/\(hover: ?none\)/g, '(max-width: 0px)').replace(/\(hover: ?hover\)/g, '(min-width: 0px)');
+    if (now !== was) writeFileSync(f, now);
+  }
   const c = await launchChrome(chromePath);
   try {
     const { send, on, close } = await connectCDP(c.wsUrl);
