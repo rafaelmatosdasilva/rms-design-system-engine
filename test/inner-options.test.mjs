@@ -9,7 +9,8 @@ import { join, dirname } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { innerCases, innerOptions, harnessCases, pairCases } from '../lib/component-harness.mjs';
-import { innerControls } from '../lib/playground-controls.mjs';
+import { innerControls, stillControls } from '../lib/playground-controls.mjs';
+import { fitConnect } from '../lib/code-connect-map.mjs';
 import { codeCase, READERS } from '../lib/playground-drawn.mjs';
 import { drawnAgain } from '../lib/control-center-render.mjs';
 import { readPage } from '../lib/control-center-files.mjs';
@@ -85,6 +86,46 @@ test('of a choice the component itself says in part, the rest is set on the one 
   // None of them drawn another way: what the row said stands, and words no choice here shows are not a field.
   const still = innerControls({ ...c, renders: [c.renders[0], c.renders[2]] }, inner, { given, noControl });
   assert.equal(still.controls.length, 1); assert.deepEqual(still.noControl.map((n) => n.short), ['Set elsewhere', 'Not shown']);
+});
+
+test('two set on the one inside are drawn together whatever the bound, and one that shows only beside the other waits for it', () => {
+  const on = (label, props, inner) => ({ label, props: { Style: 'Line', Fill: 'Own', ...props }, inner: inner && { [T]: inner } });
+  const cases = [on('default', {}), on('Style=Boxed', { Style: 'Boxed' }, { boxed: true }), on('Fill=Full', { Fill: 'Full' }, { full: true }), ...['a', 'b', 'c'].map((x) => on(`${x}=true`, { [x]: true }))];
+  assert.ok(pairCases(cases, 2).cases.some((p) => p.label === 'Style=Boxed + Fill=Full'), 'past the bound');
+  const at = (label, props, markup) => ({ label, props: { Style: 'Line', Fill: 'Own', ...props }, markup }), k = (label, options) => ({ label, type: 'VARIANT', default: options[0], options: options.map((o) => ({ label: o })), within: { tag: T, sets: {} } });
+  const c = { controls: [k('Style', ['Line', 'Boxed']), k('Fill', ['Own', 'Full'])], renders: [at('default', {}, '<b>x</b>'), at('Style=Boxed', { Style: 'Boxed' }, '<b class="x">x</b>'), at('Fill=Full', { Fill: 'Full' }, '<b>x</b>')],
+    pairs: [{ ...at('Style=Boxed + Fill=Full', { Style: 'Boxed', Fill: 'Full' }, '<b class="x full">x</b>'), pair: ['Style=Boxed', 'Fill=Full'] }] };
+  const r = stillControls(c);
+  assert.deepEqual(r.controls.map((x) => [x.label, x.onlyWith]), [['Style', undefined], ['Fill', [{ label: 'Style', value: 'Boxed' }]]]); assert.deepEqual(r.still, []);
+  // Together they draw what the other draws alone: it changes nothing anywhere.
+  const none = stillControls({ ...c, pairs: [{ ...c.pairs[0], markup: '<b class="x">x</b>' }] });
+  assert.deepEqual(none.still.map((n) => [n.label, n.short]), [['Fill', 'No change']]);
+});
+
+test('a switch that takes away words the one inside then says by itself says so', () => {
+  const at = (label, on) => ({ label, props: { Prefix: on }, markup: '<b>Acme</b>' });
+  const r = stillControls({ controls: [{ label: 'Prefix', type: 'BOOLEAN', default: true, within: { tag: T, sets: { false: { prefix: null }, true: { prefix: 'Acme' } } } }], renders: [at('default', true), at('Prefix=false', false)] });
+  assert.equal(r.still[0].why, 'Without it, AcmeBook still shows “Acme”, its own words for when none are given');
+  // Drawn one way alone, so there are no cases to compare.
+  const inner = innerOptions({ properties: { Prefix: { type: 'BOOLEAN', defaultValue: true }, 'Prefix text': { type: 'TEXT', defaultValue: 'Acme' } } }, [read('Prefix', 'prefix', { kind: 'boolean', role: 'condition' }), read('Prefix text', 'prefix')]);
+  const alone = innerControls({ controls: [], markup: '<b>Acme</b>' }, inner, { given: { inner: { [T]: { prefix: 'Acme' } } }, noControl: [{ label: 'Prefix', short: 'Only in Figma', why: 'x' }] });
+  assert.match(alone.noControl[0].why, /^Without it, AcmeBook still shows “Acme”/);
+});
+
+test('words the component takes itself and hands to the one inside are set by its own control, and the row names it', () => {
+  const entry = { properties: { 'Error text': { type: 'TEXT', defaultValue: 'Torn' } } }, inner = innerOptions(entry, [read('Error text', 'errorText')]);
+  const c = { controls: [{ label: 'errorText', prop: 'errorText', type: 'TEXT', default: 'Lost' }], renders: [{ label: 'default', props: {}, markup: '<p>A</p>' }] }, noControl = [{ label: 'Error text', short: 'Only in Figma', why: 'x' }];
+  const [n] = innerControls(c, inner, { given: { props: { errorText: 'Lost' }, inner: { [T]: { errorText: 'Lost' } } }, noControl }).noControl;
+  assert.deepEqual([n.short, n.why], ['Set elsewhere', 'The code says this with errorText, so it is set there']);
+  assert.equal(innerControls(c, inner, { given: { props: { errorText: 'Other' }, inner: { [T]: { errorText: 'Lost' } } }, noControl }).noControl[0].short, 'Not shown', 'two words of their own');
+});
+
+test('a file that writes another component than the one drawn: what it writes on a part is the drawn one\'s own prop, by its name', () => {
+  const file = () => ({ tag: 'AcmeBuiltShelf', props: [{ figma: 'Title text', code: null, role: 'value' }, { figma: 'Size', code: 'size', role: 'value' }], parts: [read('Title text', 'title'), read('Label', 'label', { kind: 'boolean', role: 'condition' }), read('Label text', 'label'), read('Tip text', 'tip')] });
+  const api = { props: { size: {}, shelfHeading: {}, shelfLabel: {} } }, m = file(); fitConnect(m, 'Shelf', api, 'export const Shelf = () => null');
+  assert.deepEqual(m.props.map((p) => [p.figma, p.code, p.role, p.part]), [['Size', 'size', 'value', undefined], ['Title text', 'shelfHeading', 'value', undefined], ['Label', 'shelfLabel', 'condition', undefined], ['Label text', 'shelfLabel', 'value', undefined]]);
+  assert.deepEqual(m.parts.map((p) => p.figma), ['Tip text'], 'one it has no prop for stays on the part');
+  const same = file(); fitConnect(same, 'Shelf', api, 'export const AcmeBuiltShelf = () => null'); assert.deepEqual(same, file(), 'the one it writes is the one drawn');
 });
 
 test('the code that sets one inside it is read as that, in each syntax, and a component put there whole is not', () => {
