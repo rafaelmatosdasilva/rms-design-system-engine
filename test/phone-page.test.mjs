@@ -162,8 +162,8 @@ test('every page of the control center holds together on a phone', { skip: CHROM
     await size(390);
 
     // The note of a check that runs: one line along the foot, the whole width.
-    const note = await run(`(() => { const n = document.querySelector('.cc-running'), was = n.hidden; n.hidden = false; n.getAnimations().forEach((a) => a.finish()); const b = n.getBoundingClientRect(), o = { left: b.left, right: b.right, bottom: b.bottom, tall: b.height, words: n.innerText.replace(/\\s+/g, ' ').trim() }; n.hidden = was; return o; })()`);
-    assert.deepEqual([note.left, note.right, note.bottom], [0, 390, 780]);
+    const note = await run(`(() => { const n = document.querySelector('.cc-running'), was = n.hidden; n.hidden = false; n.getAnimations().forEach((a) => a.finish()); const b = n.getBoundingClientRect(), o = { left: b.left, right: b.right, bottom: b.bottom, wide: document.documentElement.clientWidth, tall: b.height, words: n.innerText.replace(/\\s+/g, ' ').trim() }; n.hidden = was; return o; })()`);
+    assert.deepEqual([note.left, note.right, note.bottom], [0, note.wide, 780]);
     assert.ok(note.tall <= 56, `one line, not ${note.tall}px`);
     assert.match(note.words, /^Accessibility tests/);
 
@@ -209,6 +209,7 @@ test('every page of the control center holds together on a phone', { skip: CHROM
     await send('Emulation.setTouchEmulationEnabled', { enabled: false }, sessionId);
     await size(390);
 
+    // (A scroll bar that takes room, as Linux and Windows draw it, is the panel's own: the room is what it leaves.)
     // The token editor: its cards between equal margins, its buttons' bar edge to edge, nothing showing between its stuck heads.
     await on('#tokens');
     await run("document.querySelector('#tokens tbody tr[data-token]').click()");
@@ -216,8 +217,8 @@ test('every page of the control center holds together on a phone', { skip: CHROM
     await until(`!!${EDIT}`, 'a token opens with its value to edit');
     await run(`${EDIT}.click()`);
     await until("!!document.querySelector('#cc-whatif-panel.is-open .cc-te-foot')", 'the editor opens');
-    const PANEL = `(() => { const p = document.querySelector('#cc-whatif-panel'), box = (q) => { const e = p.querySelector(q); return e && e.getClientRects().length ? e.getBoundingClientRect() : null; }, i = box('.cc-cgrid-item'), f = box('.cc-te-foot'), h = box('.cc-panel-head'), w = box('.cc-wi-head'); return { card: i && [Math.round(i.left), Math.round(390 - i.right)], foot: [f.left, f.right], gap: w && Math.round(w.top - h.bottom) }; })()`;
-    await until(`(() => { const x = ${PANEL}; return x.foot[0] === 0 && x.foot[1] === 390; })()`, 'the buttons reach both sides');
+    const PANEL = `(() => { const p = document.querySelector('#cc-whatif-panel'), box = (q) => { const e = p.querySelector(q); return e && e.getClientRects().length ? e.getBoundingClientRect() : null; }, i = box('.cc-cgrid-item'), f = box('.cc-te-foot'), h = box('.cc-panel-head'), w = box('.cc-wi-head'), d = p.querySelector('.cc-tk-detail'), all = d.getBoundingClientRect(), W = all.left + d.clientWidth; return { all: [all.left, innerWidth - all.right], card: i && [Math.round(i.left), Math.round(W - i.right)], foot: [f.left, W - f.right], gap: w && Math.round(w.top - h.bottom) }; })()`;
+    await until(`(() => { const x = ${PANEL}; return [...x.all, ...x.foot].every((n) => n === 0); })()`, 'the buttons reach both sides');
     const at = await run(PANEL);
     if (at.card) assert.equal(at.card[0], at.card[1], `margins alike: ${at.card}`);
     if (await run("(() => { const d = document.querySelector('#cc-whatif-panel .cc-tk-detail'), w = d.querySelector('.cc-wi-head'); if (!w || d.scrollHeight < d.clientHeight + 400) return false; d.scrollTop = 500; return true; })()"))
