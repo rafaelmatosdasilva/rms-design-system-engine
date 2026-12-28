@@ -6,6 +6,7 @@
 // line, and the token editor's margins, stuck heads and buttons line up.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -51,6 +52,11 @@ const KEEPS = (id) => `(() => {
   // Fields, lists and switches that reach the right margin all end on it.
   const c = getComputedStyle(document.getElementById('cc-main')), end = wide - parseFloat(c.paddingRight);
   for (const e of s.querySelectorAll('.cc-input, .cc-select-trigger, .pg-switch, .pg-zoom')) { if (!up(e) || e.closest('.pg-preview, .cc-swipe, table, .cc-chips')) continue; const r = box(e).right; if (r > end - 12 && r < wide + 40 && !near(r, end, 1)) out.push(name(e) + ' ends ' + (r - end) + 'px from the right margin'); }
+  // A column of numbers that ends on the right: its heading and every number end on one line.
+  const ends2 = (e) => { const r = document.createRange(); r.selectNodeContents(e); return Math.max(-1, ...[...r.getClientRects()].filter((x) => x.width).map((x) => x.right)); };
+  for (const t of s.querySelectorAll('table')) { if (!up(t) || !t.tHead || !t.tBodies[0] || t.closest('.pg-preview')) continue; const heads = [...t.tHead.rows[t.tHead.rows.length - 1].cells], rows = [...t.tBodies[0].rows].filter((r) => up(r) && r.cells.length === heads.length).slice(0, 30);
+    heads.forEach((th, i) => { const cells = rows.map((r) => r.cells[i]); if (!up(th) || !cells.length || !cells.some((x) => /\\d/.test(x.textContent)) || !cells.every((x) => /^(-|[\\d.,]+%?)$/.test(x.textContent.trim())) || getComputedStyle(cells[0]).textAlign !== 'right') return;
+      const ends = [th, ...cells].map(ends2); if (Math.max(...ends) - Math.min(...ends) > 1.5) out.push(th.textContent.trim() + ': its heading ends at ' + Math.round(ends[0]) + 'px, its numbers at ' + Math.round(ends[1]) + 'px'); }); }
   // No divider before a row's first filter.
   for (const e of s.querySelectorAll('.cc-chips > .cc-sep:first-child')) if (up(e) && !(e.parentElement.previousElementSibling && e.parentElement.parentElement.querySelector(':scope > .cc-view-switch'))) out.push('a divider stands before the first filter');
   // A status's square on the middle of its words.
@@ -60,6 +66,12 @@ const KEEPS = (id) => `(() => {
 
 test('every page of the control center holds together on a phone', { skip: CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome available', timeout: budget(300000) }, async () => {
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'demo-ds'), 'phone-page-');
+  // A product that used the system differently 60 days ago, so Usage has its chart and its table of counts.
+  const cfg = JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8')), shop = join(dir, 'apps', 'shop'), git = (at, ...args) => { const g = spawnSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_DATE: at, GIT_COMMITTER_DATE: at } }); assert.equal(g.status, 0, g.stderr); };
+  const button = '<button class="tp-button" type="button">Save</button>', page = (n) => writeFileSync(join(shop, 'ui.html'), `<!doctype html><html lang="en"><body>${button.repeat(n)}</body></html>\n`), ago = (days) => new Date(Date.now() - days * 864e5).toISOString();
+  mkdirSync(shop, { recursive: true }); writeFileSync(join(shop, 'package.json'), '{"name":"x"}');
+  writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ ...cfg, paths: { ...cfg.paths, plugins: ['shop'] }, pluginDirs: { shop: 'apps/shop' } }));
+  git(ago(60), 'init', '-q'); for (const [n, at] of [[1, 60], [12, 20]]) { page(n); git(ago(at), 'add', '-A'); git(ago(at), 'commit', '-q', '-m', 'shop'); }
   const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', timeout: budget(250000), env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   // Served, not opened as a file: a page's script may read its linked styles only from its own site.
@@ -154,6 +166,48 @@ test('every page of the control center holds together on a phone', { skip: CHROM
     assert.deepEqual([note.left, note.right, note.bottom], [0, 390, 780]);
     assert.ok(note.tall <= 56, `one line, not ${note.tall}px`);
     assert.match(note.words, /^Accessibility tests/);
+
+    // Usage's chart under a finger, with real touches. Sideways the day goes with it and stays when it lifts, held at the
+    // first and the last. Up and down is the page's scroll. The bubble's button opens the day the bubble says.
+    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 780, deviceScaleFactor: 1, mobile: true }, sessionId);
+    await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 }, sessionId);
+    await on('#usage');
+    await until("!!document.querySelector('#usage .cc-usage-strips .cc-usage-plot > svg')", 'the chart is drawn');
+    const CHART = "document.querySelector('#usage .cc-usage-strips')";
+    const seen = () => run(`(() => { const b = ${CHART}, box = (q) => { const r = b.querySelector(q).getBoundingClientRect(); return { l: r.left, r: r.right, x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, m = document.getElementById('cc-usage-panel'); return { on: b.matches('.is-on'), day: b.querySelector('.cc-usage-dayname').textContent, line: box('.cc-usage-at').l, bubble: box('.cc-usage-peek'), go: box('[data-day-go]'), plot: box('.cc-usage-plot'), open: !!m && m.matches('.is-open') && m.querySelector('.cc-row-detail').textContent }; })()`);
+    const frames = () => run('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))');
+    const touch = (type, x, y) => send('Input.dispatchTouchEvent', { type, touchPoints: x == null ? [] : [{ x, y }] }, sessionId);
+    const finger = async (from, to) => { await touch('touchStart', ...from); for (let i = 1; to && i <= 8; i++) await touch('touchMove', from[0] + (to[0] - from[0]) * i / 8, from[1] + (to[1] - from[1]) * i / 8); await frames(); const mid = await seen(); await touch('touchEnd'); await frames(); return mid; };
+    const top = async () => { await run(`${CHART}.scrollIntoView({ block: 'start', behavior: 'instant' }); window.scrollBy({ top: -200, behavior: 'instant' })`); await frames(); return run(`${CHART}.querySelector('.cc-usage-plot').getBoundingClientRect().top + 20`); };
+    let y = await top();
+    await finger([200, y]); await until(`${CHART}.matches('.is-on')`, 'a tap picks a day'); const first = await seen();
+    const mid = await finger([200, y], [300, y + 4]), after = await seen();
+    assert.notEqual(after.day, first.day, 'a drag changes the day'); assert.equal(after.day, mid.day, 'and it stays when the finger lifts');
+    assert.ok(Math.abs(mid.line - 300) < 12, `the line is under the finger: ${mid.line}`);
+    assert.ok(mid.bubble.r < mid.line || mid.bubble.l > mid.line, 'the bubble beside the line, never over it, while the finger drags');
+    for (const [to, end] of [[2, 'l'], [388, 'r']]) {
+      const there = await finger([200, y], [to, y]), rest = await seen();
+      assert.ok(Math.abs(there.line - there.plot[end]) < 12, `held at the ${end === 'l' ? 'first' : 'last'} day: ${there.line}`);
+      for (const x of [there, rest]) assert.ok(x.bubble.l >= 0 && x.bubble.r <= 390, `the bubble is on the screen: ${x.bubble.l} to ${x.bubble.r}`);
+    }
+    // Up and down: the page goes, the day does not.
+    await finger([200, y], [260, y]); const held2 = await seen(), was = await run('window.scrollY');
+    await finger([200, y + 160], [203, y]); await until(`Math.abs(window.scrollY - ${was}) > 40`, 'the page scrolls');
+    assert.equal((await seen()).day, held2.day, 'the day is left alone');
+    // One tap on the button, off its middle, opens that day. Closed, the day is there again. A drag from it opens nothing.
+    y = await top(); await finger([200, y], [250, y]); const pick = await seen();
+    await finger([pick.go.x + 14, pick.go.y - 12]); await until("(document.getElementById('cc-usage-panel') || document.body).matches('.is-open')", 'the button opens the detail');
+    assert.ok((await seen()).open.includes(pick.day), `the detail of ${pick.day}`);
+    for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }, sessionId);
+    await until(`${CHART}.matches('.is-on') && !document.querySelector('#cc-usage-panel:not([hidden])')`, 'closed, the day is chosen still'); const again2 = await seen(); assert.equal(again2.day, pick.day);
+    await finger([again2.go.x, again2.go.y], [again2.go.x - 80, again2.go.y]); const moved = await seen();
+    assert.notEqual(moved.day, pick.day, 'a drag from the button changes the day'); assert.equal(moved.open, false, 'and opens nothing');
+    await run(`${CHART}.focus()`); await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }, sessionId);
+    await until(`(document.getElementById('cc-usage-panel') || document.body).matches('.is-open') && document.querySelector('#cc-usage-panel .cc-row-detail').textContent.includes(${inPage(moved.day)})`, 'Enter opens it too');
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }, sessionId);
+    await until("!document.querySelector('#cc-usage-panel:not([hidden])')", 'and it closes');
+    await send('Emulation.setTouchEmulationEnabled', { enabled: false }, sessionId);
+    await size(390);
 
     // The token editor: its cards between equal margins, its buttons' bar edge to edge, nothing showing between its stuck heads.
     await on('#tokens');
