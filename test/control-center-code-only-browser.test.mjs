@@ -3,7 +3,7 @@
 // Split from test/control-center-code-only.test.mjs on 13 December 2026: its 15 minutes were the floor of a CI machine's time.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, cpSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { appendFileSync, cpSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -68,11 +68,11 @@ test('in the browser: built from the code alone, nothing is shown empty', { time
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
     await waitForTrue(send, sessionId, `!!document.querySelector('#status .cc-matrix') && !!document.querySelector('#status .cc-health-tile')`);
     // The cards: Code and Accessibility, never a dash over 0 of everything for Parity or Documentation.
-    assert.deepEqual(await run(`[...document.querySelectorAll('#status .cc-health-label')].map((p) => p.textContent)`), ['Accessibility'], 'no Code card: every component is from the code, so it could only say 100%');
+    assert.deepEqual(await run(`[...document.querySelectorAll('#status .cc-health-label')].map((p) => p.textContent)`), ['Code', 'Accessibility'], 'these are only classes in the CSS, which the Code card says');
     // The table: no Figma, Parity or Documentation column, and no filter for them; sorted by a column that shows.
     const shown = await run(`[...document.querySelectorAll('#status .cc-matrix thead th[data-sort]')].filter((th) => getComputedStyle(th).display !== 'none').map((th) => th.textContent.trim()).filter(Boolean)`);
-    assert.deepEqual(shown, ['Component', 'Accessibility', 'Last checked']);
-    assert.deepEqual(await run(`[...document.querySelectorAll('#status .cc-chip-label')].map((s) => s.textContent)`), ['Accessibility']);
+    assert.deepEqual(shown, ['Component', 'Code', 'Accessibility', 'Last checked']);
+    assert.deepEqual(await run(`[...document.querySelectorAll('#status .cc-chip-label')].map((s) => s.textContent)`), ['Code', 'Accessibility']);
     assert.equal(await run(`!!document.querySelector('#status .cc-matrix th[aria-sort="descending"][data-sort="Accessibility"]')`), true, 'sorted by Accessibility');
     // A component's page: no Parity, Documentation, Products or History area, and the Playground points to its props.
     const first = await run(`document.querySelector('.cc-nav a[href^="#c-"]').getAttribute('href')`);
@@ -90,6 +90,16 @@ test('in the browser: built from the code alone, nothing is shown empty', { time
     for (const [control, short, why] of said.rows) assert.ok(control || (short && why.length > 20), JSON.stringify(said.rows));
     assert.doesNotMatch(await run(`document.querySelector('${first}').textContent`), /none in Figma/);
     assert.deepEqual(errors, []);
+    // Every component built, with nothing but the code to compare it with: Code could only say 100%, so no card, column or
+    // filter of it, and a link that filters by it still shows every row.
+    const assets = join(dir, '.design-system-engine-out/control-center/assets');
+    for (const f of readdirSync(assets).filter((x) => /^index\.data\..*\.js$/.test(x))) appendFileSync(join(assets, f), '\nself.CC_DATA.components.forEach(function (c) { c.codeOnly = true; });');
+    const again = await openPage(send, `file://${join(dir, '.design-system-engine-out/control-center/index.html')}#status?code=Missing`);
+    const see = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, again.sessionId)).result.value;
+    await waitForTrue(send, again.sessionId, `!!document.querySelector('#status .cc-matrix') && !!document.querySelector('#status .cc-health-tile')`, { attempts: 400, intervalMs: 50, tolerateErrors: true });
+    assert.equal(await see(`[...document.querySelectorAll('#status .cc-health-label, #status .cc-chip-label')].some((p) => p.textContent === 'Code')`), false, 'no Code card and no filter');
+    assert.equal(await see(`[...document.querySelectorAll('#status .cc-matrix thead th')].some((th) => th.textContent.trim() === 'Code' && getComputedStyle(th).display !== 'none')`), false, 'no Code column');
+    assert.ok(await see(`[...document.querySelectorAll('#status .cc-mx-row')].filter((r) => !r.hidden && r.offsetHeight).length > 0`), 'its rows are there');
     close();
   } finally { c.kill(); }
 });
