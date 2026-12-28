@@ -276,6 +276,23 @@ test('a Figma prop with no control says which one sets it, that using it shows i
   assert.equal(by.Shelf.short, 'Only in Figma');
 });
 
+test('a prop the code has under a like name nobody paired is said, never paired, and a likeness that is none is not', () => {
+  const yes = (name) => [{ label: name, prop: name, type: 'BOOLEAN', fromCode: true }, { name, type: 'boolean' }], pick = (name, options) => [{ label: name, prop: name, type: 'VARIANT', options: options.map((label) => ({ label })), fromCode: true }, { name, values: options }];
+  const says = (label, d, own, connect = []) => { const r = playgroundFills({ controls: own.map((x) => x[0]), api: { props: own.map((x) => x[1]), slots: [] } }, { defs: { [label]: d }, connect }); assert.ok(!r.fills.some((f) => f.label === label)); return r.noControl.find((n) => n.label === label); };
+  const ON = { type: 'BOOLEAN' }, ONE_OF = { type: 'VARIANT', variantOptions: ['Left', 'Middle'] };
+  const near = says('Alignment', ONE_OF, [pick('align', ['start', 'end'])]);
+  assert.equal(near.short, 'Not paired'); for (const w of [/The code has align\b/, /nothing says/, /under its own name here/, /Code Connect/]) assert.match(near.why, w); assert.doesNotMatch(near.why, /;/);
+  assert.equal(says('Warning message', ON, [yes('warn')]).short, 'Not paired');
+  assert.equal(says('Show warning', ON, [yes('warn')]).short, 'Not paired');
+  assert.equal(says('Warning message', { type: 'VARIANT', variantOptions: ['False', 'True'] }, [yes('warn')]).short, 'Not paired', 'a switch written as two options');
+  const number = [{ label: 'maxFileSize', prop: 'maxFileSize', type: 'VARIANT', number: true, options: [{ label: '0' }], fromCode: true }, { name: 'maxFileSize', type: 'number' }];
+  for (const [label, d, own, connect] of [
+    ['Total pages', ONE_OF, [pick('page', ['1', '2'])]], ['Resizer', ONE_OF, [pick('size', ['s', 'l'])]], ['Resizer', ON, [yes('size')]],
+    ['Warning text', { type: 'TEXT' }, [yes('warn')]], ['Files', ONE_OF, [number]], ['Alignment', ON, [pick('align', ['start', 'end'])]],
+    ['Tabular', ON, [yes('tab')]], ['Warning message', ON, [yes('warn'), yes('warning')]], ['Warning message', ON, [yes('warn')], [{ figma: 'Alert', code: 'warn', role: 'value' }]],
+  ]) assert.equal(says(label, d, own, connect).short, 'Only in Figma', label);
+});
+
 test('a Figma choice drawn the same every time is no control, and names the one that sets it', () => {
   const c = { controls: [{ label: 'Icon', type: 'BOOLEAN', default: false }, { label: 'Glow', type: 'BOOLEAN', default: false }, { label: 'Wide', type: 'BOOLEAN', default: false }],
     renders: [{ props: { Icon: false, Glow: false, Wide: false }, markup: '<b></b>' }, { props: { Icon: true, Glow: false, Wide: false }, markup: '<b></b>' }, { props: { Icon: false, Glow: true, Wide: false }, markup: '<b></b>' }, { props: { Icon: false, Glow: false, Wide: true }, markup: '<b class="wide"></b>' }] };
