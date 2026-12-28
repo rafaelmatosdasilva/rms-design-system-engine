@@ -511,6 +511,9 @@ test('a field that waits for a switch the page has not got is never disabled for
   assert.deepEqual(m.noControl.map((n) => n.label), ['State']);
   const connect = [{ figma: 'State', code: 'bad', role: 'value', values: { Error: 'true' } }, { figma: 'State', code: 'Lost', role: 'condition', values: { Error: 'true' } }, { figma: 'State', code: 'off', role: 'value', values: { Off: 'true' } }];
   assert.deepEqual(metWaits(c, { connect }).controls.find((k) => k.label === 'Lost').onlyWith, [{ label: 'bad', on: true }], 'its file writes both at the same choice');
+  // One that is a choice, freed and seen to change nothing, is no control.
+  const flat = metWaits({ controls: [{ label: 'Open', prop: 'open', type: 'BOOLEAN', default: false, at: 3, onlyWith: [{ label: 'Folds', on: true }] }], renders: [r('default', { Open: false }, '<b>A</b>'), r('Open=true', { Open: true }, '<b>A</b>')] });
+  assert.deepEqual([flat.controls, flat.noControl.map((n) => [n.label, n.short])], [[], [['Open', 'No change']]]);
   // Nothing drawn by its own build, or the one waited for a slot of the page's: as before, or free.
   assert.equal(metWaits({ controls: [text('A', 'x', 'B')] }).controls[0].onlyWith, undefined);
   assert.deepEqual(metWaits({ controls: [text('A', 'x', 'B')] }, { beside: [{ label: 'B' }] }).controls[0].onlyWith, [{ label: 'B', on: true }]);

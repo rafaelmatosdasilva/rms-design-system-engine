@@ -625,6 +625,8 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - A component's picture on the Components page with a button holding nothing, or without the words or the picture nearly all its other cases have.
 - A menu, title, filter bar, table head or notice that stays in place while one of the control center's own pages scrolls, and is see-through, so the rows are read through it.
 - A colour or size on one of the control center's own pages taken from a variable that has no value there.
+- Words on one of the control center's own pages in the colour of what is behind them, or a preview standing on the ground of another theme.
+- A component's preview with a tall band where nothing is drawn.
 
 The last twenty-six are read from the pages themselves. A full build (`--control-center`) opens each page its menu links to, as a person does, at each of your system's breakpoints, in light and dark. Then it reads them again in each other theme the page offers, at the narrowest and the widest of them, with one component's page for them all. The page is served as your team opens it, never read from the disk. Each check is first tried on a page planted with its own fault, and one that misses it is said as not proved on that run rather than read. It needs Chrome, and turning off the browser's checks of the control center (`"a11y": { "controlCenter": false }`) turns these off too.
 
