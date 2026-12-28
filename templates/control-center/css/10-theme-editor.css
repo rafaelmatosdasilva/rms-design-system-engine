@@ -221,6 +221,7 @@ button.cc-ts-alias-chip:hover .cc-ts-chip > span:last-child { text-decoration: u
 .cc-ts .pg-controls > .pg-ctl.cc-ts-has-under { flex-wrap: wrap; row-gap: 0; }
 .cc-ts-has-under > .cc-ts-affects { flex: 1 0 100%; }   /* the row's whole width, under its label and its field */
 .cc-ts-affects { margin-top: var(--cc-space-s); font-size: var(--cc-s); color: var(--cc-text-2); }
+.cc-ts-affects:has(> summary:empty) { display: none; }   /* nothing counted yet (the screens not drawn): no lone mark to open */
 .cc-ts-affects > summary { cursor: pointer; }
 .cc-ts-affects-list { margin: var(--cc-space-xs) 0 0; padding: 0; list-style: none; max-height: 14rem; overflow: auto; }
 .cc-ts-affects-list > li { display: flex; justify-content: space-between; gap: var(--cc-space-m); padding: var(--cc-space-xxs) 0; border-bottom: var(--cc-line); }

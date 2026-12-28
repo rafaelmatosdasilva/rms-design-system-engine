@@ -207,6 +207,9 @@
 .tl-tags li { display: flex; align-items: center; flex-wrap: wrap; gap: var(--cc-space-s) var(--cc-space-m); }
 .tl-tags + .cc-il-line { margin-top: var(--cc-space-m); }
 /* What was done is the main thing in the panel: its card leads, its first line larger */
+@media (max-width: 720px) {
+  .tl-bar > .cc-chips .tl-kinds button { padding-inline: var(--cc-space-s); }   /* the three kinds fit the narrowest phone */
+}
 /* The kinds, at the top of the Affects filter */
 .tl-kinds { display: flex; }
 .cc-dd-finds:has(.tl-kinds):not(#cc-none) { overflow-x: hidden; }   /* its own scrollbar takes room from the switch: never a second one under it */
@@ -327,3 +330,5 @@
 .tl-sort:not([data-tl-sort=""]) .cc-mx-tri { opacity: 1; }
 .tl-sort[data-tl-sort="az"] .cc-mx-tri { transform: rotate(180deg); }
 .tl-sort:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
+/* The timeline's zoom over the note of a check that runs, on a phone where both are at the foot */
+@media (max-width: 720px) { .cc-testing .tl-float { bottom: calc(var(--cc-control-h-l) + var(--cc-space-l)); } }

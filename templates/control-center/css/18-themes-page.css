@@ -37,7 +37,7 @@
 .cc-th-changes > li + li { border-top: var(--cc-line); }
 .cc-th-changes code { overflow-wrap: anywhere; }
 /* The same list in a dialog: it scrolls within, so what can be done stays in view. */
-.cc-dialog .cc-th-changes { max-height: 40vh; overflow-y: auto; margin: var(--cc-space-l) 0; }
+.cc-dialog .cc-th-changes { max-height: 40vh; max-height: 40dvh; overflow-y: auto; margin: var(--cc-space-l) 0; }
 .cc-th-n { flex: none; font-size: var(--cc-s); color: var(--cc-muted); white-space: nowrap; }
 .cc-th-changes > li > span { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-xs) var(--cc-space-s); }
 .cc-th-changes > li > span > .cc-token-swatch { margin: 0; }

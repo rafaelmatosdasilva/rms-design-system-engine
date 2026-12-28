@@ -49,7 +49,7 @@
 .cc-dd-label + .cc-dd-value { margin-right: auto; }
 .cc-mode-label.cc-dd-named { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* said for a screen reader; seen inside the dropdown */
 .cc-dd-mark { flex: none; width: var(--cc-mark); height: var(--cc-mark); color: var(--cc-muted); }
-.cc-select-list { position: absolute; top: calc(100% + var(--cc-space-xs)); left: 0; right: 0; z-index: 30; box-sizing: border-box; max-height: 60vh; overflow: auto; background: var(--cc-surface); border: var(--cc-line); border-radius: var(--cc-radius); box-shadow: var(--cc-shadow-lift); outline: none; }
+.cc-select-list { position: absolute; top: calc(100% + var(--cc-space-xs)); left: 0; right: 0; z-index: 30; box-sizing: border-box; max-height: 60vh; max-height: 60dvh; overflow: auto; background: var(--cc-surface); border: var(--cc-line); border-radius: var(--cc-radius); box-shadow: var(--cc-shadow-lift); outline: none; }
 .cc-select-list[hidden] { display: none; }
 /* A button's tone, on the system's own button (its shape, size and padding kept): primary inverts it, danger is the
    page's own red, whatever the system or a theme makes of its colours. */
@@ -62,7 +62,7 @@
 /* The page's one dialog (askDialog, 03-a-tip.js): square, in the middle, a line all round, its picture beside its words
    and its buttons under them. It opens as a line drawn from the middle that grows into it, and closes the same way back. On
    a smaller screen it is docked at the bottom, without the picture. (The owner's, 26 December 2026.) */
-.cc-dialog { position: fixed; inset: 0; font-weight: var(--cc-text-weight); line-height: var(--cc-lh); box-sizing: border-box; width: min(55rem, calc(100vw - 2 * var(--cc-space-l))); max-width: none; height: fit-content; max-height: 80vh; margin: auto; padding: 0; overflow: auto; border: var(--cc-line); border-radius: 0; background: var(--cc-bg); color: var(--cc-text); }
+.cc-dialog { position: fixed; inset: 0; font-weight: var(--cc-text-weight); line-height: var(--cc-lh); box-sizing: border-box; width: min(55rem, calc(100vw - 2 * var(--cc-space-l))); max-width: none; height: fit-content; max-height: 80vh; max-height: 80dvh; margin: auto; padding: 0; overflow: auto; border: var(--cc-line); border-radius: 0; background: var(--cc-bg); color: var(--cc-text); }
 .cc-dialog[open]:has(> .cc-dialog-top) { display: grid; grid-template-columns: 17rem minmax(0, 1fr); }
 .cc-dialog-top { position: relative; min-height: 15rem; overflow: hidden; }
 .cc-dialog-body, .cc-dialog:not(:has(> .cc-dialog-body)) { padding: var(--cc-space-xl); }
@@ -102,7 +102,7 @@
 .cc-agent-menu-head { position: sticky; top: calc(-1 * var(--cc-space-s)); z-index: 1; margin-top: calc(-1 * var(--cc-space-s)); background: inherit; padding: calc(var(--cc-space-s) + var(--cc-space-xs)) var(--cc-space-m) var(--cc-space-s); font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-muted); text-transform: uppercase; letter-spacing: 0.05em; }
 .cc-agent-menu-name { margin-right: auto; padding-right: var(--cc-space-l); }
 .cc-agent-menu-key { flex: none; width: 1em; height: 1em; }   /* the tick on the agent in use, drawn in line as the marks are */
-.cc-agent-menu [aria-checked="true"] { background: var(--cc-hover-fill); }   /* the agent in use, plainly apart from the rest (the owner's, 8 December 2026) */
+.cc-agent-menu [aria-checked="true"] { background: var(--cc-a2); }   /* the agent in use, plainly apart from the rest (the owner's, 8 December 2026) */
 .cc-agent-menu [aria-checked="false"] { color: var(--cc-text-2); }   /* the others quieter: words a little, marks more (the owner's, 8 December 2026) */
 .cc-agent-menu [aria-checked="true"] > svg:first-child { color: var(--cc-text); }   /* each mark placed as the Export menu's are (.cc-menu-item > svg) */
 .cc-agent-menu [aria-checked="false"] > svg:first-child { color: var(--cc-muted); }
@@ -111,7 +111,8 @@
 .cc-dd-icon svg { width: 100%; height: 100%; }
 .cc-dd-option { border-radius: calc(var(--cc-radius) - var(--cc-space-xxs)); font-size: var(--cc-s); color: var(--cc-text); cursor: pointer; }
 /* One item lit in any list: the one under the pointer, or the one the keys are on while the keys are used (00-start.js, byKeys) */
-:root:not([data-cc-keys]) .cc-dd-option:hover, :root[data-cc-keys] .cc-dd-option.is-active { background: var(--cc-hover-fill); }
+:root:not([data-cc-keys]) .cc-dd-option:hover { background: var(--cc-hover-fill); }
+:root[data-cc-keys] .cc-dd-option.is-active { background: var(--cc-a2); }
 .cc-dd-option + .cc-dd-option { margin-top: var(--cc-space-xxs); }   /* each option a little apart, so two marked ones never touch */
 .cc-dd-option[aria-selected="true"] { background: var(--cc-switch-on); color: var(--cc-text); }
 /* Every dropdown's chosen option outlined, as a segmented control's choice, a list's or a menu's alike, its name full and
@@ -197,9 +198,8 @@
 .cc-cp-tok .cc-tk-figma:not(#cc-none) { margin-top: var(--cc-space-xxs); }   /* each row given room, its two names a step apart (the owner's, 7 December 2026) */
 .cc-cp-tok :is(.cc-tk-export, .cc-tk-figma):not(#cc-none):not(#cc-none-2) { font-weight: var(--cc-text-weight); }   /* the table's weight, not a button's */
 .cc-cp-list > .cc-cp-tok:not(#cc-none):not(#cc-none-2) { flex: none; height: auto; min-height: 0; padding: var(--cc-space-s); }   /* as tall as its two names and its room, not a button's fixed height */
-@media (max-width: 720px) { .cc-rail-full:not(#cc-none), .cc-full-btn:not(#cc-none) { display: none; } }   /* no full screen on a phone (the owner's, 7 December 2026) */
+@media (max-width: 720px) { .cc-full-btn:not(#cc-none) { display: none; } }   /* a phone's full screen is in the menu's rail, over Mode (the owner's, 27 December 2026), never one more button in its top line */
 .cc-rail-full[hidden]:not(#cc-none), .cc-full-btn[hidden]:not(#cc-none) { display: none; }
-@media (max-width: 720px) { .cc-rail > .cc-rail-mode:not(#cc-none):not(#cc-none-2) { margin-top: auto; } }   /* with no full screen, Mode itself at the rail's foot */
 .cc-rail > .cc-rail-full[hidden] ~ .cc-rail-mode:not(#cc-none):not(#cc-none-2) { margin-top: auto; }
 
 /* A select inside a field of controls (cc-select-wrap--in-field): no frame of its own, the field's, as an icon button

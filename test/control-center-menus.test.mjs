@@ -34,6 +34,7 @@ test('the control center\'s menus, lists and table buttons are one', { timeout: 
     const errors = []; on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
     const visit = async (hash, width, height, scheme = 'light', before = '') => {
       const { sessionId } = await openPage(send, 'about:blank', { before });
+      await send('Emulation.setFocusEmulationEnabled', { enabled: true }, sessionId);   // each page in a window of its own: only one has the focus, and which is the computer's choice (none on GitHub's Linux at times)
       await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, sessionId);
       await send('Page.navigate', { url: `file://${page}${hash}` }, sessionId);
       await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
@@ -163,6 +164,16 @@ test('the control center\'s menus, lists and table buttons are one', { timeout: 
       assert.ok(await run(`T.held.isConnected && T.list() === T.held`), 'the list opened is still open');
       await key('Escape'); await until(`!T.list() && !T.head.isConnected`);   // drawn again, with what was found
       assert.ok(await run(`document.activeElement === ${chip}`), 'the keys are still on the filter they closed');
+    });
+
+    await t.test('a menu closes when its button leaves its place, and by no other scroll', async () => {
+      const { run, until, click } = await visit('#themes?view=table', 1440, 420);
+      await until(`document.querySelectorAll('#themes [data-th-row]').length === 3`);
+      await run(`(() => { const x = T.other = document.createElement('div'); x.style.cssText = 'position:fixed;left:0;bottom:0;width:20px;height:20px;overflow:auto'; x.innerHTML = '<p style="height:400px"></p>'; document.body.append(x); const room = document.createElement('div'); room.style.height = '1500px'; document.querySelector('#themes').append(room); })()`);
+      const scrolled = (what) => run(`new Promise((r) => { addEventListener('scroll', () => requestAnimationFrame(() => r()), { capture: true, once: true }); ${what}; })`);
+      await click(await run(`T.mid(${more('Quay')})`)); await until(`!!T.list()`);
+      await scrolled(`T.other.scrollTop = 100`); assert.ok(await run(`!!T.list()`), 'another part of the page scrolls: it stays open');
+      await scrolled(`document.scrollingElement.scrollBy({ top: 60, behavior: 'instant' })`); assert.ok(!await run(`!!T.list()`), 'the page scrolls under it: it closes');
     });
 
     await t.test('a menu keeps its header\'s height from one panel to the next', async () => {

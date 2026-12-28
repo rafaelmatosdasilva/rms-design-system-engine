@@ -463,11 +463,13 @@
     var mark = function (i, pointed) { var its = items(); at = (i + its.length) % its.length; Array.prototype.forEach.call(menu.querySelectorAll('.is-active'), function (x) { x.classList.remove('is-active'); }); its[at].classList.add('is-active'); menu.setAttribute('aria-activedescendant', its[at].id); if (!pointed) keepInView(menu, its[at]); };
     var outside = function (e) { if (!wrap.contains(e.target)) shut(false); };
     // over: shown over everything (the top layer) and placed by its button, for a menu in a tile or a table that cuts what
-    // comes out of it. It closes when the page scrolls under it.
-    var moved = function (e) { if (!menu.contains(e.target)) shut(false); };
+    // comes out of it. It closes when the page scrolls under it, which is its button leaving its
+    // place: another part of the page scrolling, or a scroll from before it was opened, leaves it open.
+    var stood = '', stands = function () { var r = btn.getBoundingClientRect(); return Math.round(r.left) + ',' + Math.round(r.top); };
+    var moved = function (e) { if (!menu.contains(e.target) && stands() !== stood) shut(false); };
     var place = function () {
       if (!menu.popover && menu.showPopover) menu.popover = 'manual'; if (menu.showPopover && !menu.matches(':popover-open')) menu.showPopover();
-      menu.style.maxHeight = ''; var r = btn.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight, gap = 4, under = innerHeight - r.bottom - 2 * gap, over = r.top - 2 * gap, below = side = side == null ? h <= under || under >= over : side;
+      menu.style.maxHeight = ''; stood = stands(); var r = btn.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight, gap = 4, under = innerHeight - r.bottom - 2 * gap, over = r.top - 2 * gap, below = side = side == null ? h <= under || under >= over : side;
       menu.style.left = Math.max(gap, Math.min(r.right - w, innerWidth - w - gap)) + 'px';
       menu.style.top = below ? r.bottom + gap + 'px' : 'auto'; menu.style.bottom = below ? 'auto' : innerHeight - r.top + gap + 'px';
       menu.style.maxHeight = (below ? under : over) + 'px';   // a group's panel taller than the list grows into the room there is, the menu staying where it is

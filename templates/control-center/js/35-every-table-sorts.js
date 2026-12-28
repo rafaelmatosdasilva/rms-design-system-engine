@@ -106,10 +106,10 @@
         if (m.target.closest && m.target.closest(SORT_OWN)) return;
         Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) { sortTables(n); fitTables(n); edgeWatch(n); swipeRows(n); } });
         var t = m.target.closest && m.target.closest('table');
-        if (t && t._sortSeen && again.indexOf(t) < 0 && m.addedNodes.length) again.push(t);
+        if (t && t._sortSeen && m.addedNodes.length) { fitDress(t, m.target); if (again.indexOf(t) < 0) again.push(t); }
       });
       again.forEach(function (t) { var was = SORTED[sortKey(t)]; if (was) sortTable(t, was.col, was.dir); if (t._fitSeen && t._fitBatch !== fitBatch) { t._fitW = null; fitTable(t); } });   // one fitted just now, in this batch, already holds these rows: fitting it again restyled the whole table for nothing
-      fitFocusable();
+      edgeKeep(ms); fitFocusable();
       sortWatch.takeRecords();
     });
     sortWatch.observe(document.body, { childList: true, subtree: true });
@@ -132,13 +132,14 @@
     { sel: '.cc-th-table', title: ['Theme'], key: ['Changed tokens'], order: ['Products', 'Exists in'] },
     { sel: '.cc-prod-table', title: ['Product'], key: ['Release'], order: ['Version', 'Theme', 'Last updated'] },
     { sel: '.cc-matrix', title: ['Component'], key: ['Parity'], order: ['Accessibility', 'Figma', 'Code', 'Documentation', 'Last checked'] },
-    { sel: '.cc-a11y-table', title: ['Affects', 'Component', 'WCAG'], key: ['Status'], order: ['WCAG', 'Who acts', 'Task nr', 'Last checked'] },
+    { sel: '.cc-a11y-table', title: ['WCAG', 'Affects', 'Component'], key: ['Status'], order: ['Affects', 'Who acts', 'Task nr', 'Last checked'] },
     { sel: '.cc-log', title: ['Affects'], key: ['Date'], order: ['Source', 'Action', 'Author'] },
     { sel: '.cc-ty-table table', title: ['Style'], key: ['Preview'], order: ['Size', 'Line height', 'Weight', 'Letter spacing', 'Case'], keepGo: true },   // Typography: on a small screen its style and sample, the row's panel the rest (the owner's, 3 December 2026)
     { sel: '.cc-cards-table table', title: ['Component', 'Template', 'Name'], key: ['Updated'], order: ['Status', 'Version'], phone: true },   // Components and Templates as a list (the owner's, 3 December 2026), a phone's its name and its day alone (26 December 2026)
     { sel: '.cc-usage-most', title: ['Name'], key: ['Times used'], order: ['Version', 'Changed by', 'Used by', 'Type'] },   // Usage: its kind goes first, never which products change it
     { sel: '.cc-issues', title: ['What to do', 'What happens', 'When', 'Type', 'Where'], key: ['Status'], order: ['Where', 'WCAG', 'Level', 'Figma', 'Code', 'What changes', 'Who acts', 'Open since', 'Task nr', 'Last checked'] },
     { sel: '.cc-token-card:not(.cc-tk-table) table', title: ['Name'], key: ['Preview', 'Value'], order: [] },   // the Tokens table keeps every mode (the owner's, 1 December 2026: a mode was dropped), and past four says the one the page is in and whether the others differ (tkShort)
+    { sel: '.cc-tk-table table', title: ['Name'], key: [], order: [], only: true, phone: true },   // Tokens: a phone's its name alone, and the arrow (the owner's, 27 December 2026): every mode's value is in the panel the row opens
     { sel: '.cc-motion-table, #motion table', title: ['Timing'], key: ['Tokens'], order: ['For', 'Used by', 'Figma', 'For the system'] },
     { sel: 'table', title: [], key: [], order: [] }
   ];
@@ -163,7 +164,7 @@
     var title = spec.title.map(named).filter(Boolean)[0] || cols.filter(function (c) { return !c.go; })[0];
     take(title, true);
     var keys = spec.key.map(named).filter(Boolean);
-    if (!spec.key.length || !keys.length) keys = cols.filter(function (c) { return !c.go && c !== title; }).slice(0, spec.key.length ? 1 : 2);
+    if (!spec.key.length || !keys.length) keys = cols.filter(function (c) { return !c.go && c !== title; }).slice(0, spec.only ? 0 : spec.key.length ? 1 : 2);
     keys.forEach(function (c) { take(c, true); });
     spec.order.map(named).forEach(function (c) { take(c, false); });
     cols.forEach(function (c) { if (!c.go) take(c, false); });
@@ -173,6 +174,19 @@
   function fitCells(t, col, fn) {
     Array.prototype.forEach.call(t.rows, function (tr) { var c = sortCellAt(tr, col.i); if (c && (tr.cells.length > 1 || (c.colSpan || 1) === 1)) fn(c); });
     var cg = t.querySelector(':scope > colgroup'); if (cg && cg.children[col.i]) fn(cg.children[col.i]);
+  }
+  // Rows drawn again in a table already fitted (a check that ran again, a filter) take the state of its columns at once,
+  // before they are painted: a new cell of a dropped column showed for a moment, the table grew past the screen, and a
+  // phone widened the whole page for it, what is fixed to the screen (the note of a check that runs) running off its
+  // right edge. A table whose head was drawn again is ranked again.
+  function fitDress(t, at) {
+    var ranks = t._fitRanks; if (!ranks || !t.classList.contains('cc-fit')) return;
+    if (ranks.some(function (c) { return !t.contains(c.th); })) { t._fitRanks = null; t._fitSig = ''; return; }
+    var one = at.closest('tr'), rows = one ? [one] : t.rows;
+    ranks.forEach(function (col) {
+      var has = ['cc-col-off', 'cc-fit-title', 'cc-fit-last'].filter(function (k) { return col.th.classList.contains(k); }); if (!has.length) return;
+      Array.prototype.forEach.call(rows, function (tr) { if (tr.cells.length < 2) return; var c = sortCellAt(tr, col.i); if (c && !c.classList.contains(has[0])) has.forEach(function (k) { c.classList.add(k); }); });
+    });
   }
   function fitLabel(t, ranks) {
     ranks.forEach(function (col) { if (col.name) Array.prototype.forEach.call(t.tBodies, function (tb) { Array.prototype.forEach.call(tb.rows, function (tr) { var c = sortCellAt(tr, col.i); if (c && tr.cells.length > 1 && !c.hasAttribute('data-label')) c.setAttribute('data-label', col.name); }); }); });
@@ -307,15 +321,50 @@
   var EDGE_SEL = '.pg-areas-scroll, .cc-chips, .pg-par-filter, .cc-swipe, :is(.cc-tk-filter, .cc-todo-sum):has(> .cc-view-switch)';
   function edgeMarks(el) {
     var more = el.scrollWidth > el.clientWidth + 1, x = Math.abs(el.scrollLeft);
+    if (el.isConnected) el._at = x;
     el.classList.toggle('cc-more-start', more && x > 1);
     el.classList.toggle('cc-more-end', more && x + el.clientWidth < el.scrollWidth - 1);
+    if (more && !el.matches('.cc-swipe')) edgeArrows(el);
   }
-  var edgeRO = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(function (es) { es.forEach(function (e) { edgeMarks(e.target); }); }) : null;
+  // An arrow at each side where more of the row is, since a row cut between two reads as all there is (the owner's, 26
+  // and 28 December 2026). Made the first time a row overflows, beside it. Where it stands is measured from the row, never
+  // from the bar it is in: a bar whose room changes as it sticks left the arrow under the row's line. The keys reach
+  // everything in the row already, so the arrow is for the pointer alone.
+  function edgeArrows(el) {
+    var back = el.nextElementSibling;
+    if (!back || !back.matches('.cc-edge-more--back')) {
+      var what = el.matches('.pg-areas-scroll') ? 'tabs' : 'filters';
+      el.insertAdjacentHTML('afterend', [-1, 1].map(function (d) { return '<button type="button" class="cc-btn cc-btn--icon cc-edge-more cc-edge-more--' + (d < 0 ? 'back' : 'on') + '" data-edge-more="' + d + '" tabindex="-1" aria-hidden="true" title="' + (d < 0 ? 'Earlier ' : 'More ') + what + '"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="' + (d < 0 ? 'M10 3.5 5.5 8l4.5 4.5' : 'M6 3.5 10.5 8 6 12.5') + '"/></svg></button>'; }).join(''));
+      back = el.nextElementSibling;
+    }
+    var r = el.getBoundingClientRect(), wide = document.documentElement.clientWidth;
+    [back, back.nextElementSibling].forEach(function (b, i) {
+      if (!b || !b.getClientRects().length) return;
+      var w = b.getBoundingClientRect(), x = parseFloat(b.style.getPropertyValue('--cc-edge-x')) || 0, y = parseFloat(b.style.getPropertyValue('--cc-edge-y')) || 0;
+      var to = i ? Math.min(r.right + 5, wide - 4) - w.width : Math.max(r.left - 5, 4), dx = Math.round(x + to - w.left), dy = Math.round((y + r.top + r.height / 2 - w.top - w.height / 2) * 2) / 2;
+      if (dx !== x) b.style.setProperty('--cc-edge-x', dx + 'px'); if (dy !== y) b.style.setProperty('--cc-edge-y', dy + 'px');
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-edge-more]'); if (!b) return;
+    var d = +b.getAttribute('data-edge-more'), el = d < 0 ? b.previousElementSibling : b.previousElementSibling.previousElementSibling;
+    el.scrollBy({ left: d * el.clientWidth * 0.7, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+  var edgeRO = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(function (es) { var seen = []; es.forEach(function (e) { var el = e.target.matches(EDGE_SEL) ? e.target : e.target.parentElement; if (el && el._edge && seen.indexOf(el) < 0) { seen.push(el); edgeMarks(el); } }); }) : null;   // the row, or what is in it: a filter that says more makes the row longer, not its box
+  function edgeHeld(el) { Array.prototype.forEach.call(el.children, function (c) { edgeRO.observe(c); }); }
+  // A row drawn again while a check runs stays where the person took it, or it slid back to its start every few seconds.
+  function edgeKeep(records) {
+    records.forEach(function (m) { var el = m.target; if (el._edge) { if (edgeRO) edgeHeld(el); edgeMarks(el); } else if (el.nodeType === 1 && el.matches(EDGE_SEL)) edgeWatch(el); });   // a row filled after it was made is one only then
+    var rows = function (k) { var o = []; records.forEach(function (m) { Array.prototype.forEach.call(m[k], function (n) { if (n.nodeType !== 1) return; if (n.matches(EDGE_SEL)) o.push(n); o.push.apply(o, n.querySelectorAll(EDGE_SEL)); }); }); return o; };
+    var was = rows('removedNodes').filter(function (e) { return e._at > 1 && !e.isConnected; }); if (!was.length) return;
+    var now = rows('addedNodes').filter(function (e) { return e.isConnected; }), same = function (e) { return e.className.replace(/ ?cc-more-\w+/g, '') + '|' + (e.getAttribute('aria-label') || ''); };
+    was.forEach(function (old) { var i = now.findIndex(function (e) { return same(e) === same(old); }); if (i >= 0) now.splice(i, 1)[0].scrollLeft = old._at; });
+  }
   function edgeWatch(root) {
     var els = [];
     if (root.matches && root.matches(EDGE_SEL)) els.push(root);
     if (root.querySelectorAll) els = els.concat(Array.prototype.slice.call(root.querySelectorAll(EDGE_SEL)));
-    els.forEach(function (el) { if (el._edge) return; el._edge = true; el.addEventListener('scroll', function () { edgeMarks(el); }, { passive: true }); if (edgeRO) edgeRO.observe(el); edgeMarks(el); });
+    els.forEach(function (el) { if (el._edge) return; el._edge = true; el.addEventListener('scroll', function () { edgeMarks(el); }, { passive: true }); if (edgeRO) { edgeRO.observe(el); edgeHeld(el); } edgeMarks(el); });
   }
   // A list once placed stays placed while it is open: out of the row, the row no longer overflows, so measured again
   // (a key typed in the list's search, a scroll inside it) it went back into the row and was cut (14 December 2026).
@@ -329,14 +378,17 @@
       if (again === true && list.classList.contains('cc-list-placed')) { list.classList.remove('cc-list-placed'); list.style.top = list.style.left = ''; }
       if (open && scrolls(row)) {
         var r = btn.getBoundingClientRect(); list.classList.add('cc-list-placed'); list.style.left = '8px';   // measured with the whole screen to grow in, or one that starts by the edge is taken for a narrow one
+        list.style.setProperty('--cc-list-wide', document.documentElement.clientWidth + 'px');   // the page's width, a scroll bar that takes room left out
         list.style.top = (r.bottom + 4) + 'px'; list.style.left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - list.offsetWidth - 8)) + 'px';
-      } else if (list.classList.contains('cc-list-placed')) { list.classList.remove('cc-list-placed'); list.style.top = list.style.left = ''; }
+        var note = document.querySelector('.cc-running:not([hidden])'), foot = window.innerHeight - (note && note.getClientRects().length ? note.offsetHeight + (parseFloat(getComputedStyle(note).bottom) || 0) : 0);   // where it stands, also while it still slides in
+        list.style.setProperty('--cc-list-room', Math.max(160, Math.round(foot - r.bottom - 12)) + 'px');   // it ends over the screen's foot and the note of a check that runs, its last items never under them
+      } else if (list.classList.contains('cc-list-placed')) { list.classList.remove('cc-list-placed'); list.style.top = list.style.left = ''; list.style.removeProperty('--cc-list-room'); }
     });
   }
   var chipLater = function () { setTimeout(function () { chipListsPlace(); }, 0); };
   document.addEventListener('click', chipLater); document.addEventListener('keydown', chipLater);
   window.addEventListener('scroll', function () { if (document.querySelector('.cc-list-placed')) chipListsPlace(); }, true);
-  window.addEventListener('resize', function () { chipListsPlace(true); }); window.addEventListener('cc:bars', function () { chipListsPlace(); });   // cc:bars: what sticks moved with the title (38)
+  window.addEventListener('resize', function () { chipListsPlace(true); }); window.addEventListener('cc:bars', function () { chipListsPlace(); }); window.addEventListener('cc:running', function () { chipListsPlace(); });   // cc:bars: what sticks moved with the title (38)
   edgeWatch(document);
 
   /* ── The cards at the top of a page swipe sideways on a phone ────────────────────────────────────────────────────── */

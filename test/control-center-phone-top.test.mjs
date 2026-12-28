@@ -91,17 +91,17 @@ test('on a smaller screen the title stands beside the menu button and stays, and
     assert.ok(foot > 0 && foot <= 801, `the tabs end inside the window: ${foot}`);
 
     // More areas than the row has room for are said by an arrow where they are, never by a row that looks whole.
-    const arrows = () => run(`(() => { const a = ${SEC}.querySelector('.pg-areas'), s = a.querySelector('.pg-areas-scroll'), up = (x) => a.querySelector(x).getClientRects().length > 0; return { back: up('.pg-areas-more--back') === s.scrollLeft > 1, on: up('.pg-areas-more--on') === s.scrollLeft + s.clientWidth < s.scrollWidth - 1, more: s.scrollWidth > s.clientWidth + 1 }; })()`);
+    const arrows = () => run(`(() => { const a = ${SEC}.querySelector('.pg-areas'), s = a.querySelector('.pg-areas-scroll'), up = (x) => a.querySelector(x).getClientRects().length > 0; return { back: up('.cc-edge-more--back') === s.scrollLeft > 1, on: up('.cc-edge-more--on') === s.scrollLeft + s.clientWidth < s.scrollWidth - 1, more: s.scrollWidth > s.clientWidth + 1 }; })()`);
     await go(320, component, `!!${SEC}.querySelector('.pg-areas-scroll.cc-more-end')`);
     assert.deepEqual(await arrows(), { back: true, on: true, more: true });
-    await run(`${SEC}.querySelector('.pg-areas-more--on').click()`);
+    await run(`${SEC}.querySelector('.cc-edge-more--on').click()`);
     await until(`${SEC}.querySelector('.pg-areas-scroll').matches('.cc-more-start')`, 'pressed, it slides the row on');
     assert.deepEqual(await arrows(), { back: true, on: true, more: true });
 
     // Pressed just after a tab is chosen, the row stays where the arrow took it: what waits to centre that tab is dropped.
     const waiting = await run(`(() => { const s = ${SEC}.querySelector('.pg-areas-scroll'), later = window.setTimeout, drop = window.clearTimeout, kept = new Map(); let n = -1;
       window.setTimeout = (f, ms, ...a) => { if (ms !== 450) return later(f, ms, ...a); kept.set(n, f); return n--; }; window.clearTimeout = (id) => { if (!kept.delete(id)) drop(id); };
-      const tab = s.querySelector('[role="tab"]'); tab.click(); const chosen = kept.size; s.scrollLeft = 0; ${SEC}.querySelector('.pg-areas-more--on').click();
+      const tab = s.querySelector('[role="tab"]'); tab.click(); const chosen = kept.size; s.scrollLeft = 0; ${SEC}.querySelector('.cc-edge-more--on').click();
       window.setTimeout = later; window.clearTimeout = drop; return { chosen, after: kept.size }; })()`);
     assert.deepEqual(waiting, { chosen: 1, after: 0 });
 
