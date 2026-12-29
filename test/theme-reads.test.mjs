@@ -13,6 +13,8 @@ import { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const STACK = "'Shelf Sans', system-ui, sans-serif";
+// A value put into the page's code, with nothing in it that could end a string or a script.
+const asCode = (v) => JSON.stringify(v).replace(/[<>/\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 const named = (rows) => Object.fromEntries(rows.map((r) => [r.var, r]));
 
 test('what the CSS reads from outside is a token: its name, what it sets, and the value the CSS gives it', () => {
@@ -90,7 +92,7 @@ function build() {
   assert.ok(html.includes(mark));
   const from = html.indexOf(mark), to = html.indexOf('</script>', from), data = JSON.parse(html.slice(from + mark.length, to)), reads = data.reads;
   Object.assign(data, { settings: { font: { name: '$family', key: null, from: '@shelf/type' } }, specimen: { ...data.specimen, sections: [{ components: ['chip'] }] } });
-  const set = `CC.allVars = CC.allVars.filter((v) => v.type === 'colour'); CC.tokens = Object.assign({}, CC.tokens, { radii: [], typeFamily: undefined }); CC.typeFromCode = ${JSON.stringify({ family: STACK })}; CC.components[0].renders = ${JSON.stringify(MARKUP)}.map((markup) => Object.assign({ props: {} }, (CC.components[0].renders || [])[0], { markup }));`;
+  const set = `CC.allVars = CC.allVars.filter((v) => v.type === 'colour'); CC.tokens = Object.assign({}, CC.tokens, { radii: [], typeFamily: undefined }); CC.typeFromCode = ${asCode({ family: STACK })}; CC.components[0].renders = ${asCode(MARKUP)}.map((markup) => Object.assign({ props: {} }, (CC.components[0].renders || [])[0], { markup }));`;
   writeFileSync(page, `${html.slice(0, from)}<script>${set.replace(/<\//g, '<\\/')}</script>${mark}${JSON.stringify(data).replace(/<\//g, '<\\/')}${html.slice(to)}`);
   return { page, reads };
 }
@@ -123,7 +125,7 @@ test('the tokens the CSS reads are settings like any other, in every framework a
     await run(`window.put = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }; put('ts-text-num', '300')`);
     assert.equal(await run(`document.getElementById('ts-text-num').value`), '115', 'kept where components still hold');
     await run(`put('ts-text-num', '110'); put('ts-density-num', '90'); put('ts-btn-r-num', '6')`);
-    const look = (q, p) => run(`(() => { const d = ${D}, e = ${q}; return d.defaultView.getComputedStyle(e)[${JSON.stringify(p)}]; })()`), at = (q) => `d.querySelector('.cc-spec-grid ${q}')`;
+    const look = (q, p) => run(`(() => { const d = ${D}, e = ${q}; return d.defaultView.getComputedStyle(e)[${asCode(p)}]; })()`), at = (q) => `d.querySelector('.cc-spec-grid ${q}')`;
     await until(`${D}.defaultView.getComputedStyle(${D}.querySelector('.cc-spec-grid .shelf-button')).borderTopLeftRadius === '6px'`);
     for (const q of [at('.shelf-tile'), at('[data-v-1a2b3c4d]'), at('[_ngcontent-abc-c12]'), `${at('shelf-card')}.shadowRoot.querySelector('.in')`]) assert.equal(await look(q, 'fontSize'), '17.6px', q);
     assert.equal(await look(at('.shelf-tile'), 'height'), '36px', 'through what the component sets on itself'); assert.equal(await look(at('.shelf-tile'), 'paddingLeft'), '14.4px');
@@ -145,7 +147,7 @@ test('the tokens the CSS reads are settings like any other, in every framework a
     assert.match(kept.css, /--shelf-body-size: 1\.1rem; /); assert.match(kept.css, /--shelf-body-weight: 500/); assert.match(kept.css, /--shelf-button-corner: 6px/);
 
     // The files: the same formats, each token under the CSS's own name; the system's own files do not gain any.
-    await run(`window.files = []; const make = URL.createObjectURL; URL.createObjectURL = (b) => { b.text().then((t) => files.push(t)); return make.call(URL, b); }; CC.themes.use(${JSON.stringify(kept.id)}); CC_TK.exports.save('css', 'Reef')`);
+    await run(`window.files = []; const make = URL.createObjectURL; URL.createObjectURL = (b) => { b.text().then((t) => files.push(t)); return make.call(URL, b); }; CC.themes.use(${asCode(kept.id)}); CC_TK.exports.save('css', 'Reef')`);
     await until(`files.length === 1`); const css = await run(`files[0]`);
     for (const l of ['--shelf-body-size: 1.1rem;', '--shelf-body-weight: 500;', '--shelf-button-corner: 6px;', '--shelf-height-m: 36px;', '--shelf-pad: 14.4px;']) assert.ok(css.includes(l), l);
     await run(`CC_TK.exports.save('dtcg', 'Reef')`); await until(`files.length === 2`);
