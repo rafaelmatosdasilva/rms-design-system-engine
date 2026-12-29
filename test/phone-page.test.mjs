@@ -138,6 +138,12 @@ test('every page of the control center holds together on a phone', { skip: CHROM
       }
     }
 
+    // A system whose products have no dates yet has no chart on Usage: its list follows the cards, at the same distance.
+    await size(390); const usage = await on('#usage');
+    assert.equal(await run("(() => { const cards = document.querySelector('#usage .cc-swipe-dots').closest('.cc-usage-part'), dated = cards.nextElementSibling; if (dated.matches('.cc-usage-list')) return 0; dated.remove(); const list = cards.nextElementSibling.matches('.cc-usage-list'); window.__dated = () => cards.after(dated); return list; })()"), true, 'the list comes right after the cards');
+    assert.deepEqual((await run(phoneExpression(usage))).map(phoneLine), [], 'Usage with no dates');
+    await run('window.__dated()');
+
     // An arrow pressed takes its row on, the arrow back comes, and the row drawn again stays where it was taken.
     await size(360); await on('#status');
     const ROW = "[...document.querySelectorAll('#status .cc-chips')].find((e) => e.getClientRects().length)";

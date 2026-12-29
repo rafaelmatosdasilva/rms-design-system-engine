@@ -33,6 +33,7 @@
   .cc-swipe-dots { display: flex; justify-content: center; gap: calc(var(--cc-space-s) + var(--cc-space-xs)); margin-top: var(--cc-space-l); margin-bottom: var(--cc-space-xl); }
   .cc-main .cc-section .cc-health-box:has(.cc-swipe-dots):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { margin-bottom: 0; }   /* the box adds no gap of its own to the dots' */
   .cc-usage-part:has(> .cc-swipe-dots) { gap: 0; margin-bottom: calc(var(--cc-space-xxs) - var(--cc-space-xxl)); } .cc-usage-part > .cc-swipe-dots { margin-bottom: 0; }   /* Usage: the same 24px, down to the dates, which stand 14px into their own line */
+  .cc-usage-part:has(> .cc-swipe-dots):has(+ .cc-usage-list) { margin-bottom: calc(-1 * var(--cc-space-l)); }   /* no dates yet: the list follows, from its own top */
   .cc-swipe-dot { width: var(--cc-space-s); height: var(--cc-space-s); border-radius: var(--cc-dot-radius); background: var(--cc-muted); opacity: 0.35; transition: opacity var(--cc-fast); }
   .cc-swipe-dot.is-on { opacity: 1; background: var(--cc-text); }
   .cc-health-tiles.cc-swipe:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
