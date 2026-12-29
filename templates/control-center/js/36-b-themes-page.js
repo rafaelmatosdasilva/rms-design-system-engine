@@ -10,6 +10,10 @@
   var READS = CC.readVars || [], LISTED = VARS.concat(READS), FALL = {}; READS.forEach(function (v) { if (v.fallback) FALL[v.var] = v.values[0]; });
   var LIST = (CC.brands && CC.brands.list) || [];
   var saved = function () { return CC.themes ? CC.themes.saved() : []; };
+  // A system whose colour modes are a set of themes (mode-kinds.mjs), with no brand beside them: each mode is a theme here
+  // too, by the system's own name for it and in its order, as the theme menu has them. The first is the system's own.
+  var TAX = LIST.length ? null : (CC.axes || []).filter(function (a) { return a.colour && a.kind === 'themes' && (a.values || []).length > 1; })[0] || null;
+  var MODE_THEMES = TAX ? TAX.values.map(function (v, i) { return { k: i ? 'mode:' + (v.key || v.value) : '', name: v.label, own: !i, mode: v, at: i }; }).filter(function (t) { return !t.mode.notInCode; }) : [];
   // key: '' the system's own, a brand's key, 'ts:<id>' one made here.
   var all = function () {
     var nameOf = LIST.length ? CC.brands.nameOf : function () { return 'Standard'; }, order = [];
@@ -18,7 +22,8 @@
     LIST.forEach(function (b) { if (order.indexOf(b.key) < 0) order.push(b.key); });
     // A theme of the system changed here stands in its own place, drawn with its changes (src: the theme as the system has it).
     var here = function (x) { var m = saved().filter(function (t) { return t.of === x.k; })[0]; return m ? Object.assign({}, x, { k: 'ts:' + m.id, made: m, src: x }) : x; };
-    return [here({ k: '', name: nameOf(''), own: true })].concat(order.map(function (k) { return here({ k: k, name: nameOf(k), brand: k }); }),
+    if (MODE_THEMES.length) nameOf = function () { return MODE_THEMES[0].name; };
+    return (MODE_THEMES.length ? MODE_THEMES.map(here) : [here({ k: '', name: nameOf(''), own: true })]).concat(order.map(function (k) { return here({ k: k, name: nameOf(k), brand: k }); }),
       saved().filter(function (t) { return t.of == null; }).map(function (t) { return { k: 'ts:' + t.id, name: t.name, brand: t.base || '', made: t, from: t.from || nameOf(t.base || '') }; }));
   };
 
@@ -39,6 +44,7 @@
     as(t, function () {
       MODES.forEach(function (m) {
         var el = document.createElement('span'); el.hidden = true; if (AXIS && m.value) el.setAttribute(AXIS.attr, m.value);
+        if (t.mode && t.mode.value) { if (TAX.classes) el.className = t.mode.value; else if (TAX.attr) el.setAttribute(TAX.attr, t.mode.value); }
         sec.appendChild(el); var cs = getComputedStyle(el), o = out[m.key] = {};
         names.forEach(function (n) { o[n] = cs.getPropertyValue(n).trim() || FALL[n] || ''; }); el.remove();
       });
@@ -201,7 +207,11 @@
   // gives its tokens as files, in the formats the Tokens page gives. With the editor off, the files alone.
   var IC = function (d) { return '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; };
   var ICONS = { changes: IC('<path d="M8 2.5v6M5 5.5h6M5 12.5h6"/>'), edit: IC('<path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5Z"/><path d="M9 4l3 3"/>'), rename: IC('<path d="M5.5 3h5M8 3v10M5.5 13h5"/><path d="M3.5 5.5h-1v5h1M12.5 5.5h1v5h-1"/>'), like: IC('<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/>'), remove: IC('<path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 8.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L12 4.5"/>'), files: IC('<path d="M8 2.5v7.5m0 0L5 7m3 3 3-3M2.5 13.5h11"/>') };
+  // A theme that is one of the system's colour modes is in every file of the system's own already, beside the others, and the
+  // editor starts from the first: so the others give their files, and are not edited here.
+  var isMode = function (t) { return !!t.mode && !t.own && !t.made; };
   var items = function (t) {
+    if (isMode(t)) return TK.exports ? TK.exports.items(null) : [];
     var files = TK.exports ? TK.exports.items(t.own ? null : t.name) : []; if (!CC.themes) return files;
     return (t.src ? [{ key: '-edit', label: 'Edit', icon: ICONS.edit }, { key: '-changes', label: 'See changes', icon: ICONS.changes }] : t.made ? [{ key: '-edit', label: 'Edit', icon: ICONS.edit }, { key: '-rename', label: 'Rename', icon: ICONS.rename }] : [{ key: '-edit', label: 'Edit', icon: ICONS.edit }]).concat([{ key: '-like', label: 'New theme from this', icon: ICONS.like }],
       files.map(function (x) { return Object.assign({}, x, { fold: { name: 'Download tokens', icon: ICONS.files } }); }), t.src ? [{ key: '-discard', label: 'Discard changes', icon: ICONS.remove, tone: 'danger' }] : t.made ? [{ key: '-remove', label: 'Delete', icon: ICONS.remove, tone: 'danger' }] : []);
@@ -213,7 +223,7 @@
     if (k === '-like') return like(t, from);
     if (k === '-rename') return rename(t, from);
     if (k === '-remove') return remove(t, from);
-    TK.exports.save(k, t.own ? null : t.name, function (fn) { return as(t, fn); });
+    TK.exports.save(k, t.own || isMode(t) ? null : t.name, function (fn) { return as(t, fn); });
   };
   var like = function (t, from) { CC.themes.like({ name: t.name, key: t.k, base: t.brand, brief: t.made && t.made.brief, css: t.made && t.made.css }, from); };
   var focusOn = function (k) { setTimeout(function () { focusNow(k); }, 60); };   // once the list has been put in order
@@ -276,12 +286,13 @@
     if (!CC.themes || sec.querySelector('.cc-th-new')) return;
     var h = sec.querySelector(':scope > h2'), at = h.querySelector('.cc-section-actions'); if (!at) { at = document.createElement('div'); at.className = 'cc-section-actions'; h.appendChild(at); }
     at.appendChild(CC.menuButton({ id: 'cc-th-start', over: true, aria: 'New theme', head: ['New theme'], lead: '<svg class="cc-link-mark cc-add-plus" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>', cls: 'cc-th-new', btnCls: 'cc-btn--fill cc-icon-only', menuCls: 'cc-th-menu',
-      items: function () { return THEMES.map(function (t, i) { return { key: 'like:' + i, label: t.name, icon: '<span class="cc-th-mark">' + swatch(t) + '</span>', fold: { name: 'From another theme', icon: ICONS.like } }; }).concat(CC.themes.starts); },
+      items: function () { return THEMES.map(function (t, i) { return isMode(t) ? null : { key: 'like:' + i, label: t.name, icon: '<span class="cc-th-mark">' + swatch(t) + '</span>', fold: { name: 'From another theme', icon: ICONS.like } }; }).filter(Boolean).concat(CC.themes.starts); },
       onChoose: function (k, btn) { if (/^like:/.test(k)) like(THEMES[+k.slice(5)], btn); else CC.themes.make(k, btn); } }));
   };
 
   // Opened: the theme is the one the page shows, on Visuals.
   var show = function (t) {
+    var ms = t.mode && document.getElementById('cc-theme-select'); if (ms) { ms.value = String(t.at); ms.dispatchEvent(new Event('change')); }
     var c = CC.brandChoice; if (c) { c.select.value = t.k; c.select.dispatchEvent(new Event('change')); c.sync(); }
     location.hash = '#identity';
   };

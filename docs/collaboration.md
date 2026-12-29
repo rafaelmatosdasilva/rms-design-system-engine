@@ -616,6 +616,11 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - Two parts of one of the control center's pages out of the order they have on every system.
 - A part of one of the control center's pages drawn with nothing in it.
 - A token the map says leads nowhere though Figma gives its value, or one nothing uses sorted before those in use.
+- A theme in the theme menu that the Themes page does not list.
+- A product the theme editor's Preview menu leaves out with no reason given.
+- A component the theme editor's preview draws that its Components list leaves out.
+- A panel of the theme editor that opens with nothing in it.
+- Activity starting where this copy of the repository begins, later than the system's own history, and not saying so.
 - Something on one of the control center's own pages drawn past a phone's edge, with no way to scroll to it.
 - The menu button on a phone over a page's title, or not level with it, at the top or once scrolled.
 - A filter's list on a phone with its search over its first item, cut by the row it opens from, or running under the foot of the screen or past its edge.
@@ -643,7 +648,7 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - Words on one of the control center's own pages in the colour of what is behind them, or a preview standing on the ground of another theme.
 - A component's preview with a tall band where nothing is drawn.
 
-The last twenty-six are read from the pages themselves. A full build (`--control-center`) opens each page its menu links to, as a person does, at each of your system's breakpoints, in light and dark. Then it reads them again in each other theme the page offers, at the narrowest and the widest of them, with one component's page for them all. The page is served as your team opens it, never read from the disk. Each check is first tried on a page planted with its own fault, and one that misses it is said as not proved on that run rather than read. It needs Chrome, and turning off the browser's checks of the control center (`"a11y": { "controlCenter": false }`) turns these off too.
+The last thirty-one are read from the pages themselves. A full build (`--control-center`) opens each page its menu links to, as a person does, at each of your system's breakpoints, in light and dark. Then it reads them again in each other theme the page offers, at the narrowest and the widest of them, with one component's page for them all. The page is served as your team opens it, never read from the disk. Each check is first tried on a page planted with its own fault, and one that misses it is said as not proved on that run rather than read. It needs Chrome, and turning off the browser's checks of the control center (`"a11y": { "controlCenter": false }`) turns these off too.
 
 ## Try components in a playground
 

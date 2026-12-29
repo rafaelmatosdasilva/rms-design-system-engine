@@ -87,7 +87,7 @@ With no token called primary or app background, they are your brand or accent ba
 
 ### The preview
 
-The preview opens on **Components**, a screen the engine builds from your own system, so every system has something to preview: its font, its main colours and neutrals, its text sizes, and its components grouped by what they do. The list at the top left also has each product whose screens the page holds.
+The preview opens on **Components**, a screen the engine builds from your own system, so every system has something to preview: its font, its main colours and neutrals, its text sizes, and its components grouped by what they do. The list at the top left also has your products. One the page holds the screens of is drawn with the theme, and one read from its repository is listed with the reason it cannot be.
 
 - **Click a component to edit it.** In the preview of the components, a click opens that component's own tokens. In a product, turn **Inspect** on first, so a click still does what it does in the product until you ask.
 - **The mode and the breakpoint.** The editor opens in the page's light or dark. A system whose themes are classes on the page is drawn in the theme it starts from, on that theme's own ground, and each colour is named by that theme. Changing the size of one breakpoint shows that breakpoint.
