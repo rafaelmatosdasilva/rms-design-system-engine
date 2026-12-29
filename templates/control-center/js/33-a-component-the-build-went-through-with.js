@@ -2768,17 +2768,17 @@ var pgSelN = 0;
     // One that shows nothing as it is set (a panel closed until something opens it, a menu with nothing in it): said, so
     // an empty stage is not taken for a drawing that failed. Read once it is laid out.
     var bareEl = null, bareAgain = 0;
-    // Whether an element shows something itself: words, a picture, a field, a ground, a line or a shadow.
-    function paints(n) {
-      if (/^(img|picture|video|canvas|iframe|object|embed|input|textarea|select|progress|meter|audio|hr|path|rect|circle|ellipse|line|polyline|polygon|text|use|image)$/i.test(n.tagName)) return true;
-      if (Array.prototype.some.call(n.childNodes, function (k) { return k.nodeType === 3 && k.textContent.trim(); })) return true;
-      return ['', '::before', '::after'].some(function (part) {
-        var cs = getComputedStyle(n, part || null); if (part && /^(none|normal)$/.test(cs.content)) return false;
-        return (part && !/^(""|'')$/.test(cs.content)) || !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(cs.backgroundColor) || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none'
-          || ['Top', 'Right', 'Bottom', 'Left'].some(function (s) { return cs['border' + s + 'Style'] !== 'none' && parseFloat(cs['border' + s + 'Width']) > 0; });
-      });
-    }
     function drawsNothing(root) {
+      // Whether an element shows something itself: words, a picture, a field, a ground, a line or a shadow.
+      function paints(n) {
+        if (/^(img|picture|video|canvas|iframe|object|embed|input|textarea|select|progress|meter|audio|hr|path|rect|circle|ellipse|line|polyline|polygon|text|use|image)$/i.test(n.tagName)) return true;
+        if (Array.prototype.some.call(n.childNodes, function (k) { return k.nodeType === 3 && k.textContent.trim(); })) return true;
+        return ['', '::before', '::after'].some(function (part) {
+          var cs = getComputedStyle(n, part || null); if (part && /^(none|normal)$/.test(cs.content)) return false;
+          return (part && !/^(""|'')$/.test(cs.content)) || !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(cs.backgroundColor) || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none'
+            || ['Top', 'Right', 'Bottom', 'Left'].some(function (s) { return cs['border' + s + 'Style'] !== 'none' && parseFloat(cs['border' + s + 'Width']) > 0; });
+        });
+      }
       return ![root].concat(deepAll(root)).some(function (n) {
         if (n.tagName === 'STYLE' || n.checkVisibility && !n.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
         // A line is seen however thin (a divider). A box with nothing of its own to see is not, whatever its size: a
