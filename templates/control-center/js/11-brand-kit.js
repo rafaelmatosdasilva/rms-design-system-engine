@@ -1831,7 +1831,19 @@
         // Each sample whole. The sizes too tall together for the tile are drawn smaller from the largest down, so a larger
         // one never reads smaller than the next, and a row drawn smaller says so. Words too long for a size give way to
         // shorter ones (the family's name, then two letters) before the size does.
-        var tmCv = document.createElement('canvas').getContext('2d'), tmRowsEl = tmT.querySelector('.cc-bk-tm-rows'), tmPx = TD.bp[TD.at].px;
+        var tmRowsEl = tmT.querySelector('.cc-bk-tm-rows'), tmPx = TD.bp[TD.at].px;
+        // How wide words are at 1px in a row's own look, measured on the page: a canvas can take another face than the page
+        // does where the system's font is not on the computer, and the words were cut.
+        var tmProbe = document.createElement('span'), tmBox = document.createElement('span'), tmWide = {};
+        tmBox.setAttribute('aria-hidden', 'true'); tmBox.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;overflow:hidden;visibility:hidden'; tmBox.appendChild(tmProbe); tmT.appendChild(tmBox);
+        var tmWidth = function (cs, ls, w, s) {
+          var key = [cs.fontFamily, cs.fontStyle, cs.textTransform, ls, w, s].join('|');
+          if (key in tmWide) return tmWide[key];
+          tmProbe.style.cssText = 'display:inline-block;white-space:nowrap;transition:none;font-size:100px'; tmProbe.style.fontFamily = cs.fontFamily; tmProbe.style.fontStyle = cs.fontStyle; tmProbe.style.fontWeight = w; tmProbe.style.textTransform = cs.textTransform; tmProbe.style.letterSpacing = ls + 'em';
+          tmProbe.textContent = s;
+          var wide = tmProbe.getBoundingClientRect().width / 100; tmProbe.textContent = '';
+          return (tmWide[key] = wide);
+        };
         var tmFit = function (list) {
           tmPx = list;
           // A scale whose words all fit at their own sizes stands as it always has. Only one that does not makes its room.
@@ -1842,8 +1854,8 @@
             e.style.lineHeight = e._lh;
             var cs = getComputedStyle(e), now = parseFloat(cs.fontSize) || 1, ls = (parseFloat(cs.letterSpacing) || 0) / now;
             // How wide the words are at 1px, in the widest weight the tile steps through.
-            var wide = function (s) { return Math.max.apply(null, (TD.w.length ? TD.w : [cs.fontWeight]).map(function (w) { tmCv.font = w + ' 100px ' + cs.fontFamily; return tmCv.measureText(s).width / 100 + ls * s.length; })); };
-            return { e: e, k: k, wide: wide, fam: cs.fontFamily.split(',')[0].replace(/["']/g, '').trim(), room: e.clientWidth, lh: Math.max(1, (parseFloat(cs.lineHeight) || now * 1.2) / now) };
+            var wide = function (s) { return Math.max.apply(null, (TD.w.length ? TD.w : [cs.fontWeight]).map(function (w) { return tmWidth(cs, ls, w, s); })); };
+            return { e: e, k: k, wide: wide, fam: cs.fontFamily.split(',')[0].replace(/["']/g, '').trim(), room: Math.max(0, e.clientWidth - 1), lh: Math.max(1, (parseFloat(cs.lineHeight) || now * 1.2) / now) };
           }); };
           var says = read();
           if (!says.length || !says[0].room) return;
@@ -1873,7 +1885,8 @@
             if (note) { note.hidden = !small; note.textContent = small ? 'shown at ' + Math.round(r.at / r.px * 100) + '%' : ''; }
           });
         };
-        if (typeof ResizeObserver === 'function' && tmRowsEl) { var tmWide = 0; if (bkOut._tmRO) bkOut._tmRO.disconnect(); bkOut._tmRO = new ResizeObserver(function () { var w = tmRowsEl.clientWidth; if (w && w !== tmWide) { tmWide = w; tmFit(tmPx); } }); bkOut._tmRO.observe(tmRowsEl); }
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { tmWide = {}; if (tmT.isConnected) tmFit(tmPx); });   // measured again in the system's own font once it is in
+        if (typeof ResizeObserver === 'function' && tmRowsEl) { var tmLast = 0; if (bkOut._tmRO) bkOut._tmRO.disconnect(); bkOut._tmRO = new ResizeObserver(function () { var w = tmRowsEl.clientWidth; if (w && w !== tmLast) { tmLast = w; tmFit(tmPx); } }); bkOut._tmRO.observe(tmRowsEl); }
         var tmShow = function (s) {
           var bi = Math.floor(s / nW) % nB, wi = s % nW, b = TD.bp[bi], xxl = b.px[0], f = TD.F * xxl / TD.max;
           if (TD.w.length > 1) tmT.style.setProperty('--tm-w', TD.w[wi]);

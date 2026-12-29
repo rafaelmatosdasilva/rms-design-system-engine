@@ -114,16 +114,17 @@ test('text styles that change by breakpoint in the system’s own type package d
   assert.match(v.ty[0].replace(/\s+/g, ' '), /heading 07.*4rem → 2rem.*1\.1 → 1\.25/);
 });
 
+// Its faces are on no computer, so the words are measured in whatever the page draws them in.
 test('a scale too large for its words keeps every size, whole and in its own font, and a size that follows its box stands apart', { skip, timeout: budget(300000) }, async () => {
   const st = (name, size, family) => ` --ac-${name}-font-size: ${size}; --ac-${name}-line-height: 1; --ac-${name}-font-family: ${family};`;
-  const css = `\n:root {${st('display-01', '11rem', 'Georgia')}${st('display-02', '7rem', 'Georgia')}${['80', '72', '64', '56', '48', '40', '32', '24'].map((n, i) => st(`heading-0${i + 1}`, `${n}px`, 'Georgia')).join('')}${st('body-01', '1rem', 'Verdana')}${st('display-03', 'clamp(2.5rem, 15cqi, 20rem)', 'Georgia')}${st('label-09', 'clamp(10cqi, calc(130cqi / 6), 24cqi)', 'Georgia')} }\n`;
+  const css = `\n:root {${st('display-01', '11rem', 'NoSuchFace')}${st('display-02', '7rem', 'NoSuchFace')}${['80', '72', '64', '56', '48', '40', '32', '24'].map((n, i) => st(`heading-0${i + 1}`, `${n}px`, 'NoSuchFace')).join('')}${st('body-01', '1rem', 'OtherNoFace')}${st('display-03', 'clamp(2.5rem, 15cqi, 20rem)', 'NoSuchFace')}${st('label-09', 'clamp(10cqi, calc(130cqi / 6), 24cqi)', 'NoSuchFace')} }\n`;
   const v = await visuals({ blue: BLUE }, css, { typeInFigma: false });
   assert.deepEqual([v.sizes[0], v.sizes.at(-1), v.sizes.length], [176, 16, 8], 'eight at most, the body size always one');
   assert.equal(v.tall, true);
   assert.deepEqual(v.scale.filter((r) => r.cut), [], 'no word cut');
   for (const [i, r] of v.scale.entries()) assert.ok(parseFloat(r.css) === v.sizes[i] || /^shown at \d+%$/.test(r.shown), `${v.sizes[i]}: ${JSON.stringify(r)}`);
   for (let i = 1; i < v.scale.length; i++) assert.ok(parseFloat(v.scale[i].css) <= parseFloat(v.scale[i - 1].css), 'a larger size never reads smaller');
-  assert.equal(v.scale[0].font, 'Georgia'); assert.equal(v.scale.at(-1).font, 'Verdana');
+  assert.equal(v.scale[0].font, 'NoSuchFace'); assert.equal(v.scale.at(-1).font, 'OtherNoFace');
   assert.ok(v.fluid.some((s) => /40–320px, 15% of its container/.test(s)) && v.fluid.some((s) => /10–24% of its container/.test(s)), JSON.stringify(v.fluid));
   assert.match(v.how, /^11× the size/);
 });
