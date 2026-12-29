@@ -30,7 +30,7 @@ test('the list says why each difference is there, and counts the causes', () => 
   sortByCause(d, opts);
   assert.deepEqual(d.causes, { code: 1, older: 1, kept: 1, unsorted: 1 });
   assert.equal(causesSummary(d.causes), '1 the code got it wrong · 1 a product is on an older version · 1 kept on purpose · 1 not sorted yet');
-  assert.match(causeLine(d.groups[0].items[0].cause), /^the code got it wrong \(the code changed since .*\) · the code acts$/);
+  assert.match(causeLine(d.groups[0].items[0].cause), /^the code got it wrong \(the code changed since .*\) · in the code$/);
   const md = differencesMarkdown(d);
   assert.match(md, /Why each is there, where the engine can read it: 1 the code got it wrong · 1 a product is on an older version/);
   assert.match(md, /chip size option missing · _not sorted: did the code get it wrong, or did the spec never say\?/);

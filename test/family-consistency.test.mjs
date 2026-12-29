@@ -26,8 +26,8 @@ test('one state shaped one way, one thing called one name, what most of them hav
 test('each finding reads plainly and keeps the exception as an option', () => {
   const [shape, , missing] = familyFindings(snap);
   assert.equal(plainDifference(familyLine(shape), 'tileThree'), 'In Figma, its disabled state is built differently from the other tile components: 3 of the 4 tiles with a disabled state make it a property of its own (on or off).');
-  assert.deepEqual(plainAction(familyLine(shape), 'tileThree'), { who: 'both', todo: 'In Figma, make disabled a property of its own (on or off), as the other tile components do, or keep it as a known exception.' });
-  assert.deepEqual(plainAction(familyLine(missing), 'tileFour'), { who: 'both', todo: 'In Figma, check whether it needs showIcon (most tile components have it), or keep it as a known exception.' });
+  assert.deepEqual(plainAction(familyLine(shape), 'tileThree'), { who: 'figma', todo: 'In Figma, make disabled a property of its own (on or off), as the other tile components do, or keep it as a known exception.' });
+  assert.deepEqual(plainAction(familyLine(missing), 'tileFour'), { who: 'figma', todo: 'In Figma, check whether it needs showIcon (most tile components have it), or keep it as a known exception.' });
 });
 
 test('a type named in two words when every one of them starts so', () => {

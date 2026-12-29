@@ -9,7 +9,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { makeFixture, budget } from './helpers.mjs';
 import { findChrome, launchChrome, connectCDP, openPage } from '../lib/cdp.mjs';
-import { settledInModal, steadyDesc, a11yFindingRecord, whoSays, SET_ALONE, axeFindings } from '../lib/a11y-check.mjs';
+import { settledInModal, steadyDesc, a11yFindingRecord, SET_ALONE, axeFindings } from '../lib/a11y-check.mjs';
 import { inkBeside, inverseBeside } from '../lib/theme-page.mjs';
 import { codeGrammarOf } from '../lib/code-grammar.mjs';
 import { preferenceStyles, listSamples } from '../lib/vue-harness.mjs';
@@ -159,8 +159,7 @@ test('with no Figma file, no task is sent to it', () => {
   const words = (figma) => a11yFindingRecord('contrast', { desc: 'p' }, { figma }).tasks.map((t) => t.todo).join(' ');
   assert.match(words(true), /in Figma/);
   assert.doesNotMatch(words(false), /Figma/);
-  assert.equal(whoSays('designer'), 'A designer, in Figma');
-  assert.doesNotMatch(whoSays('designer', false), /Figma/);
+  assert.deepEqual(a11yFindingRecord('contrast', { desc: 'p' }, { figma: false }).tasks.map((t) => [t.who, t.steps]), [['code', 1]], 'both steps are one task in the code');
 });
 
 test('the text colour and the dark surface beside a page\'s are named as the system names them', () => {

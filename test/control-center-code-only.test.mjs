@@ -84,7 +84,7 @@ test('with Figma\'s components a component only the code has is shown, marked so
   const withFigma = agreedView({ ...figma, cfg: { controlCenter: { showCodeOnly: false } } });
   assert.deepEqual(withFigma.components.map((c) => c.name), ['badge'], 'Figma\'s components only');
   assert.deepEqual([withFigma.codeOnly, withFigma.notInFigma], [0, [{ name: 'Chip', file: 'components/Chip.vue' }]]);
-  assert.equal(withFigma.notAgreed.line, 'Left off this page until Figma and the code agree: 1 component the code has and Figma does not. Each one is on the Status page, with who does it and what to do.');
+  assert.equal(withFigma.notAgreed.line, 'Left off this page until Figma and the code agree: 1 component the code has and Figma does not. Each one is on the Status page, with where it is fixed and what to do.');
   // Figma's own components are drawn as they were.
   const figmaOnly = agreedView({ ...figma, codeOnly: [] });
   assert.deepEqual(withFigma.components, figmaOnly.components);

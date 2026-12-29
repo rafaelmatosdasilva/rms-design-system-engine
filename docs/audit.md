@@ -782,7 +782,7 @@ The collections that switch (a colour mode by media, class or attribute, a sizin
 
 #### Who owns what
 
-Each task's panel says who owns what it is about, in an Owner line under who acts, with where that was read ("Cards team · From CODEOWNERS `/src/components/tile*/`"). The tables never say it: who acts stays the column. For a component the engine reads, in order:
+Each task's panel says who owns what it is about, in an Owner line, with where that was read ("Cards team · From CODEOWNERS `/src/components/tile*/`"). The tables never say it: they say where the work is. For a component the engine reads, in order:
 
 1. `owners` in `ds-config.json`, when a key names the component: its name, a glob (`"tile*"`) or an area. The team's own word overrides everything else.
 2. Else the repository's code owners for the component's file (`CODEOWNERS`, `.github/`, `.gitlab/` or `docs/`), the last rule that matches it, as GitHub and GitLab read them. A team that changes is changed where the team already keeps it, and the next build says the new team.
@@ -918,7 +918,7 @@ The last three set its risk (high, medium or low), which the reason says. For ex
 
 Where you see it:
 
-- **The control center's Status page.** Each task says Local or Shared beside who acts, and the reason when you open it. A task whose files are all one product's is that product's.
+- **The control center's Status page.** Each task says Local or Shared beside where it is fixed, and the reason when you open it. A task whose files are all one product's is that product's.
   - A component only one side has is counted too. Only in Figma, not built yet: shared, the system's to build. Only in one product's code (the usage map): local, that product's own.
 - **The intent layer's proposals.** Each Fix, Add, Move and review says which, with its reason, on the Documentation page and in `--intent-decide`. One about a component's page (or a template's, a pattern's, a foundation's) is shared. One about a product's flow or page is local.
 - **The issues the engine opens.** Each issue's body has one line: "Shared: waits on Cards lead — the reason" or "Local: the product team's own — the reason". A difference in a product's own files is local: a control its screen builds by hand, or anything else whose files are all that product's (the same reading as the usage map). Any other difference is the system's. The list of open issues by the fix each needs counts them too.
@@ -1156,7 +1156,7 @@ The engine reads what your design system defines in Figma, its tokens and each c
   Your parity score may fall at first: these differences were always there, and now they are seen.
 - **Sub-frames in the structure contract.** A frame the contract names whose gap or padding differs is said with the file and line of the rule that sets it.
 
-Every difference comes with its fix in plain words and who acts, you in Figma or Claude in the code.
+Every difference comes with its fix in plain words and where it is made, in Figma or in the code.
 
 ### How the code's CSS is read
 
@@ -1292,7 +1292,7 @@ A full audit writes `.design-system-engine-out/differences.md` and `differences.
 - Marked new when the last run did not have it. One whose line number only moved is not new.
 - Each check that did not run is named at the top, so a difference it would have found is never mistaken for a pass.
 - Lines that only point at a difference (a Figma link, who last changed it, what was skipped) stay in the audit and out of the list.
-- **Why each one is there, where the engine can read it.** Who acts follows from the cause:
+- **Why each one is there, where the engine can read it.** Where it is fixed follows from the cause:
   - **the code got it wrong:** the record of what Figma and the code last agreed on says the code moved since, or that Figma moved and the code has not followed;
   - **a product is on an older version:** the product's pinned version of the system is behind the system's own, so moving it up may settle it;
   - **kept on purpose:** the team's kept differences, listed apart.

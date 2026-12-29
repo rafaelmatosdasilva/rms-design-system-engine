@@ -147,8 +147,9 @@ test('every page of the control center holds together on a phone', { skip: CHROM
     // An arrow pressed takes its row on, the arrow back comes, and the row drawn again stays where it was taken.
     await size(360); await on('#status');
     const ROW = "[...document.querySelectorAll('#status .cc-chips')].find((e) => e.getClientRects().length)";
-    // Pressed again only when the page's own checks drew the row again before it had moved.
-    await until(`(() => { const e = ${ROW}, go = e.nextElementSibling.nextElementSibling; if (e.scrollLeft < 1 && e !== window.__pressed) { window.__pressed = e; go.click(); } return e.scrollLeft > 20 && e.matches('.cc-more-start'); })()`, 'the row goes on');
+    // Pressed again only when the page's own checks drew the row again before it had got there: drawn again part way, it
+    // rests where it was, and nothing takes it on.
+    await until(`(() => { const e = ${ROW}, go = e.nextElementSibling.nextElementSibling; if (e.scrollLeft <= 20 && e !== window.__pressed) { window.__pressed = e; go.click(); } return e.scrollLeft > 20 && e.matches('.cc-more-start'); })()`, 'the row goes on');
     assert.deepEqual(await run(KEEPS('status')), [], 'gone on, its arrows are right');
     // In one step, since the page's own checks may draw the row again at any moment.
     await until(`(() => { const e = ${ROW}, at = e.scrollLeft; if (!(at > 1) || Math.abs(e._at - at) > 1) { e.scrollLeft = 40; return false; } window.__at = Math.round(at); e.parentElement.innerHTML = e.parentElement.innerHTML; return true; })()`, 'the row rests where it was taken');
