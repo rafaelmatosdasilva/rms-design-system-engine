@@ -164,3 +164,14 @@ test('a theme that is one of the system\'s modes downloads the system\'s own fil
   assert.deepEqual(ask({ k: 'mode:dusk', mode: 'dusk' }), { key: '' }, 'never asked for by a theme key the files do not have');
   assert.deepEqual([ask({ k: 'reef' }), ask({ k: '', own: true, mode: 'day' }), ask({ k: 'x', made: { id: 'x' } })], [{ key: 'reef' }, { key: '' }, { made: 'x' }]);
 });
+
+test('a theme\'s picture takes the colour of a button named whole (button-primary), never a text that is called primary', () => {
+  const page = readFileSync(new URL('../templates/control-center/js/36-b-themes-page.js', import.meta.url), 'utf8');
+  const find = new Function('VARS', /var find = (function \(\) \{[^\n]*\});/.exec(page)[1].replace(/^/, 'return '))([
+    { figma: 'Text/text-primary', var: '--text' }, { figma: 'Icon/icon-primary', var: '--icon' }, { figma: 'Button/button-primary-hover', var: '--hover' },
+    { figma: 'Button/button-primary', var: '--button' }, { figma: 'Button/button-secondary', var: '--second' }, { figma: 'Text/text-on-color', var: '--on' }]);
+  const asks = (role) => new Function('find', `return find(${new RegExp(`${role}: find\\(([\\s\\S]*?)\\),(?: +//[^\\n]*)?\\n`).exec(page)[1]}\n)`)(find);
+  assert.equal(asks('main'), '--button');
+  assert.equal(asks('second'), '--second');
+  assert.equal(asks('on'), '--on', 'never an icon, whose name ends in "on"');
+});

@@ -78,10 +78,12 @@
     var sh = find(/(modal|dialog|card|popover)[^/]*\/shadow\/blur$/i, /shadow(\/|-)blur$/i), at = sh && VARS.filter(function (v) { return v.var === sh; })[0].figma.replace(/blur$/i, ''), part = function (re) { var v = at && VARS.filter(function (x) { return x.figma.indexOf(at) === 0 && re.test(x.figma.slice(at.length)); })[0]; return v ? v.var : null; };
     return (ROLE = {
       main: find(/button-?primary\/(background|bg|fill)(\/default)?(\/colou?r)?$/i, /primary\/(background|bg|fill)/i, /^(?!.*(text|ink|icon|label|border|line|content|foreground|surface)).*(^|\/)primary(-?hue)?(\/default)?(\/colou?r)?$/i,
+        // A button's own colour named for it whole (button-primary), with no part of it said.
+        /(^|\/)(button|btn)-primary(\/default)?(\/colou?r)?$/i,
         // A system with one button and no primary one: its button's fill, then its accent. A text called primary comes last.
         /(^|\/)button\/(background|bg|fill)(\/default)?(\/colou?r)?$/i, /(^|\/)(accent|brand)(-?hue)?(\/default)?(\/colou?r)?$/i, /primary/i),
-      on: find(/button-?primary\/(icon-?text|text|label|content|foreground)(\/default)?(\/colou?r)?$/i, /on-?primary/i),
-      second: find(/(^|\/)secondary-?hue/i, /(content|brand|action|accent)\/secondary(\/default)?(\/colou?r)?$/i, /(^|\/)secondary(\/default)?(\/colou?r)?$/i),
+      on: find(/button-?primary\/(icon-?text|text|label|content|foreground)(\/default)?(\/colou?r)?$/i, /(^|[^a-z])on-?primary/i, /(^|[^a-z])on-?colou?r(\/default)?$/i),   // a word of its own: "icon-primary" ends in it too
+      second: find(/(^|\/)secondary-?hue/i, /(content|brand|action|accent)\/secondary(\/default)?(\/colou?r)?$/i, /(^|\/)secondary(\/default)?(\/colou?r)?$/i, /(^|\/)(button|btn)-secondary(\/default)?(\/colou?r)?$/i),
       ramp: ramp, good: find(/background\/(positive|success)(\/colou?r)?$/i, /(^|\/)(positive|success)(\/|$)/i), bad: find(/background\/(negative|error|danger)(\/colou?r)?$/i, /(^|\/)(negative|error|danger)(\/|$)/i),
       field: find(/(^|\/)(input|text-?field)[^/]*\/border(\/default)?(\/colou?r)?$/i), edge: find(/(^|\/)(card|modal)\/border(\/default)?(\/colou?r)?$/i), ground: find(/(^|\/)modal\/(background|surface)(\/default)?(\/colou?r)?$/i),
       rBtn: rad(/button/i) || rad(/control/i), rCard: rad(/card/i) || rad(/surface|container/i), rBox: rad(/modal|dialog/i) || rad(/card/i),
