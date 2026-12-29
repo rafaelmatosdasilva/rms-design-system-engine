@@ -183,7 +183,7 @@ const FETCHED = {
 };
 
 test('a name handed on whole (export * from) is followed to the file that exports it, in Vue, React, Angular and Web Components', () => {
-  const dir = project({ ...WHOLE, ...FETCHED }), WHO = 'Switch';
+  const dir = project({ ...WHOLE, ...FETCHED });
   const files = productFiles(dir, {}, { systemFiles: Object.values(HELD), definedIn: HELD }).filter((f) => f.productName);
   const u = usageMap(Object.keys(HELD), { files, definedIn: HELD });
   assert.deepEqual(Object.fromEntries(Object.entries(u).map(([n, x]) => [n, x.products.reduce((t, p) => t + p.uses, 0)])),
