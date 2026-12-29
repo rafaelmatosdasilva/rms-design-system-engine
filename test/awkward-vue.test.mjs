@@ -43,13 +43,22 @@ test('Vue: a large, untidy library is drawn whole from its code under the limit 
     const errors = []; on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
     // How many pictures of components each of the page's own steps draws. All of them in one step kept the page from
     // answering anything for half a minute on a slow computer.
-    const before = `window.__steps = []; new MutationObserver((ms) => { const n = ms.reduce((t, m) => t + (m.target.matches?.('.cc-thumb') ? [...m.addedNodes].filter((x) => x.classList?.contains('cc-thumb-live')).length : 0), 0); if (n) window.__steps.push(n); }).observe(document, { subtree: true, childList: true });`;
-    const { sessionId } = await openPage(send, `${pathToFileURL(file).href}#components`, { before });
+    const inSteps = `window.__steps = []; new MutationObserver((ms) => { const n = ms.reduce((t, m) => t + (m.target.matches?.('.cc-thumb') ? [...m.addedNodes].filter((x) => x.classList?.contains('cc-thumb-live')).length : 0), 0); if (n) window.__steps.push(n); }).observe(document, { subtree: true, childList: true });`;
+    // Each time a picture is put in the page after one was measured, the whole page is laid out again.
+    const inTurns = `window.__turns = 0; window.__drawn = 0; (() => {
+      let measured = false; const pic = '.cc-thumb, .cc-row-thumb', wide = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth');
+      Node.prototype.appendChild = ((own) => function (e) { if (this.matches?.(pic)) { __drawn++; if (measured) __turns++; measured = false; } return own.call(this, e); })(Node.prototype.appendChild);
+      Object.defineProperty(Element.prototype, 'clientWidth', { ...wide, get() { if (this.matches(pic)) measured = true; return wide.get.call(this); } });
+    })();`;
+    const { sessionId } = await openPage(send, `${pathToFileURL(file).href}#components`, { before: inSteps + inTurns });
     assert.equal(await waitForTrue(send, sessionId, FILE_PAGE_LOADED, { attempts: 1200 }), true);
     assert.equal(await waitForTrue(send, sessionId, "[...document.querySelectorAll('#components .cc-thumb')].every((x) => x.firstElementChild)", { attempts: 1200 }), true, 'every component has its picture');
     const steps = (await send('Runtime.evaluate', { expression: 'window.__steps', returnByValue: true }, sessionId)).result.value;
     assert.ok(Math.max(...steps) < names.length / 2, `drawn a few at a time, the page free in between (${steps.join()})`);
     assert.deepEqual(errors, [], 'no script error on the page');
+    const { result: { value: [pictures, turns] } } = await send('Runtime.evaluate', { expression: '[__drawn, __turns]', returnByValue: true }, sessionId);
+    assert.ok(pictures >= names.length, `the pictures of the whole library (${pictures})`);
+    assert.ok(turns < pictures / 4, `drawn together, then measured: ${turns} of ${pictures} drawn after one was measured`);
     close();
   } finally { c.kill(); }
   // Its accessibility tried as a build tries it: ended by its deadline, whatever the video players.

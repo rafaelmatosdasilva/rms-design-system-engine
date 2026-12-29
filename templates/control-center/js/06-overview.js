@@ -74,18 +74,18 @@
   // library's were most of the page's elements, there before anyone looked and slowing every other page.
   var THUMB_DUE = {};
   function thumbNow(id) { var c = THUMB_DUE[id]; if (!c) return; delete THUMB_DUE[id]; try { thumbOf(c, baseElement(c)); } catch (e) { /* no drawing of it */ } }
-  // Every card's picture, as its page opens: drawn if it was still due, else fitted again. Each one is drawn and then
-  // measured, which lays the whole page out again, so a large library's took seconds in one go (half a minute on a slow
-  // computer) with the page answering nothing. The first ones come at once and the rest a few at a time, the page free
-  // in between. Opened again meanwhile, it starts over, and stops once the cards are hidden.
+  // Every card's picture, as its page opens: drawn if it was still due, else fitted again. Some at a time, each lot drawn
+  // together and then measured (thumbsTogether), with the page free to answer between two lots: a large library's in one
+  // go kept it silent for half a minute on a slow computer. Opened again meanwhile, it starts over, and it stops once the
+  // cards are hidden.
   var thumbsTurn = 0;
   function thumbsAll() {
-    var turn = ++thumbsTurn, ids = Object.keys(THUMBS), at = 0;
-    (function some(least) {
+    var turn = ++thumbsTurn, ids = Object.keys(THUMBS), LOT = 24;
+    (function some(from) {
       if (turn !== thumbsTurn || !thumbsShown()) return;
-      for (var t0 = performance.now(), n = 0; at < ids.length && (n < least || performance.now() - t0 < 50); n++) { var id = ids[at++]; if (THUMB_DUE[id]) thumbNow(id); else fitThumb(THUMBS[id]); }
-      if (at < ids.length) setTimeout(function () { some(1); }, 0);
-    })(24);
+      thumbsTogether(function () { ids.slice(from, from + LOT).forEach(function (id) { if (THUMB_DUE[id]) thumbNow(id); else fitThumb(THUMBS[id]); }); });
+      if (from + LOT < ids.length) setTimeout(function () { some(from + LOT); }, 0);
+    })(0);
   }
   // A thumbnail is fitted again whenever its box changes size (a grid's card, a list's row, a narrower window), so its
   // component always shows whole, never cut at an edge (the owner's, 3 December 2026)
@@ -300,7 +300,7 @@
       at.innerHTML = ''; if (!e) { at.__cgridNext = null; at.innerHTML = '<span class="cc-thumb-none">Nothing to see on its own</span>'; rowThumb(cid(c.name), at.firstChild); return; }
       e.classList.add('cc-thumb-live'); e.setAttribute('inert', ''); at.appendChild(e); rowThumb(cid(c.name), e); fitThumb(at);
     };
-    if (thumbsShown()) fitThumb(at);   // the cards hidden: fitted when their page opens (route), nothing to measure before
+    if (THUMB_WAIT || thumbsShown()) fitThumb(at);   // the cards hidden: fitted when their page opens (route), nothing to measure before
   }
   // Scaled to fit its card once the overview is on screen (a hidden card has no size to fit). What it draws is measured,
   // not only its own box: a part may reach past it (a modal's buttons wider than its panel, a row wider than its cell),
@@ -309,7 +309,7 @@
   function rowThumb(id, live) {
     var at = document.querySelector('.cc-cards-table tr[data-href="#' + id + '"] .cc-row-thumb'); if (!at || !live) return;
     var k = live.cloneNode(true); uniqueIds(k); k.style.transform = ''; at.innerHTML = ''; at.appendChild(k);
-    if (THUMB_RO) THUMB_RO.observe(at); if (at.clientWidth) fitThumb(at);
+    if (THUMB_RO) THUMB_RO.observe(at); if (THUMB_WAIT || at.clientWidth) fitThumb(at);
   }
   // A component's picture put anywhere else on the page (an answer that offers a few): a copy of its card's drawing, fitted
   // to the box given. false when nothing is drawn for it yet.
@@ -318,7 +318,15 @@
     var from = THUMBS[cid(name)], live = from && from.querySelector('.cc-thumb-live'); if (!live || !live.childElementCount && !live.textContent.trim() && !live.offsetHeight) return false;
     var k = live.cloneNode(true); uniqueIds(k); k.style.transform = ''; at.innerHTML = ''; at.appendChild(k); if (THUMB_RO) THUMB_RO.observe(at); if (at.clientWidth) fitThumb(at); return true;
   };
+  // While many are drawn at once (the Components page opening), none is measured until all are in: each one put in the page
+  // and measured in turn laid the whole page out again, seconds for a large library.
+  var THUMB_WAIT = null;
+  function thumbsTogether(draw) {
+    var mine = THUMB_WAIT = []; try { draw(); } finally { THUMB_WAIT = null; }
+    mine.filter(function (at, i) { return mine.indexOf(at) === i; }).forEach(fitThumb);
+  }
   function fitThumb(at) {
+    if (THUMB_WAIT) { THUMB_WAIT.push(at); return; }
     var k = at.querySelector('.cc-thumb-live'); if (!k || !at.clientWidth) return;
     // One with no box of its own (display: contents, as a table's row or cell written as an element often is) cannot be
     // measured, moved or scaled: drawn in a box that can.
