@@ -6,7 +6,7 @@ import { cpSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { asCode, leftOut, optionCases, harnessCases, propsOf, pageColours, loadTypeScript, variantsFromCode } from '../lib/component-harness.mjs';
+import { asCode, leftOut, optionCases, harnessCases, propsOf, pageColours, loadTypeScript, variantsFromCode, PAGE_CASES } from '../lib/component-harness.mjs';
 import { findChrome } from '../lib/cdp.mjs';
 import { extractOptions } from '../lib/component-source.mjs';
 import { budget, tempDir, jsonFrom } from './helpers.mjs';
@@ -237,4 +237,10 @@ test('a name the documentation says is required, empty until a page gives it, is
   assert.equal(variantsFromCode(api('What the chart is called (required).'))[0].props.chartLabel, 'ChartLabel');
   assert.equal(variantsFromCode(api('What the chart is called.'))[0].props.chartLabel, '');
   assert.equal(variantsFromCode(api('What it is called, not required.'))[0].props.chartLabel, '');
+});
+
+test('a prop that names one of two hundred is drawn with each of them on its page', () => {
+  const options = Array.from({ length: 200 }, (_, i) => `scene${i}`);
+  const cases = variantsFromCode({ props: { scene: { type: 'string', options } } }, '', PAGE_CASES);
+  for (const o of options) assert.ok(cases.some((c) => c.props.scene === o), o);
 });

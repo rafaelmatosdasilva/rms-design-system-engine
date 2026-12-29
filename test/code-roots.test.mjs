@@ -29,6 +29,8 @@ test('the project, then the folders the config names outside it: pluginDirs and 
   writeFileSync(join(ds, 'ds-config.json'), JSON.stringify({ pluginDirs: { app: '../app', inner: 'src' }, codeRoots: ['../app', '../missing'] }));
   assert.deepEqual(codeRoots(ds), [ds, app]);
   assert.deepEqual(codeRoots(ds, {}), [ds]);
+  // A product listed by its folder is read like one of pluginDirs, once however many times it is named.
+  assert.deepEqual(codeRoots(ds, { products: { gallery: { dir: '../app' }, own: { dir: 'src' }, unread: { uses: '1.2.0' } }, pluginDirs: { app: '../app' } }), [ds, app]);
 });
 
 test('a scan reads the sibling folder: its styles and its UI files', () => {

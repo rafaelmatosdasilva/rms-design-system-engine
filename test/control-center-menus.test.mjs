@@ -56,6 +56,8 @@ test('the control center\'s menus, lists and table buttons are one', { timeout: 
       await run(`(() => { document.documentElement.setAttribute('data-cc-scheme', '${scheme}'); const s = document.createElement('style'); s.textContent = '*, *::before, *::after { transition: none !important; animation: none !important; }'; document.head.append(s);
         window.T = {   // a way back wears its header's ground, so it is never counted as lit
           seen: (x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.right > 0 && r.left < innerWidth && getComputedStyle(x).visibility !== 'hidden' && !x.closest('[inert]') && !x.closest('.pg-preview, .pg-frame, .pg-story, .cc-bk, .cc-thumb'); },
+          slides: (x) => { for (let p = x.parentElement; p && p !== document.body; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowX) && p.scrollWidth > p.clientWidth && T.seen(p)) return true; return false; },
+          there: (x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(x).visibility !== 'hidden' && !x.closest('[inert]') && !x.closest('.pg-preview, .pg-frame, .pg-story, .cc-bk, .cc-thumb') && (r.right > 0 && r.left < innerWidth || T.slides(x)); },   // one its row has scrolled past is there still
           clear: (v) => { const m = /[\\/,]\\s*([\\d.]+)\\)$/.exec(v); return v === 'transparent' || (/^rgba|\\//.test(v) && +m[1] === 0); },
           mid: (x) => { const r = x.getBoundingClientRect(); return [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)]; },
           list: () => [...document.querySelectorAll('.cc-select-list')].filter((x) => !x.hidden && T.seen(x)).pop(),
@@ -101,7 +103,7 @@ test('the control center\'s menus, lists and table buttons are one', { timeout: 
         const { run, until, click, key, mouse, go, pages } = await visit('#components', width, 900, scheme), wrong = [], looked = [];
         // Every component tried first: a page is drawn again as each is, which a press between two looks would meet.
         await go('status'); await until(`window.__ccSweepDone === true && !document.documentElement.hasAttribute('data-cc-trying')`);
-        const opener = `[...document.querySelectorAll('[data-menu-open], .cc-chip--menu, .cc-select-trigger, .cc-flyout-btn, [role="tab"][aria-haspopup]')].filter((x) => T.seen(x) && !x.disabled)`;
+        const opener = `[...document.querySelectorAll('[data-menu-open], .cc-chip--menu, .cc-select-trigger, .cc-flyout-btn, [role="tab"][aria-haspopup]')].filter((x) => T.there(x) && !x.disabled)`;
         const said = (n) => run(`(() => { const x = ${opener}[${n}]; return (x.getAttribute('aria-label') || x.textContent).trim().slice(0, 40); })()`);
         for (const id of [...pages, 'themes?view=table', 'c-chip']) {
           await go(id); await run(`document.activeElement.blur()`);

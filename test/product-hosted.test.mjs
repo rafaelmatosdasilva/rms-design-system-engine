@@ -167,6 +167,11 @@ test('a picture the team chose is the thumbnail, before the page\'s own, and one
   const cfg = JSON.parse(readFileSync(join(sys, 'ds-config.json'), 'utf8')), list = (p) => { put(sys, 'products.json', JSON.stringify({ products: [{ repo: 'acme/acme-app', ...p }] })); return productList(sys, cfg, {})[0]; };
   const one = list({ url: 'https://proto.example.com/acme/', picture: 'shots/home.png' });
   assert.deepEqual([one.url, one.chosen, one.hosted.state], ['https://proto.example.com/acme/', 'shots/home.png', 'waiting'], 'it still opens at its page');
+  // Listed by its folder alone, it names both in ds-config.json. An address that is no page is not one.
+  const byFolder = (p) => productList(join(top, 'other'), { name: 'Acme', products: { 'acme-app': { dir: '../acme-app', ...p } } }, {})[0];
+  const two = byFolder({ url: 'https://proto.example.com/acme/', picture: 'shots/home.png' });
+  assert.deepEqual([two.url, two.chosen, two.hosted.state], ['https://proto.example.com/acme/', 'shots/home.png', 'waiting']);
+  assert.deepEqual([byFolder({ url: 'not a page', picture: ' ' }).url, byFolder({}).chosen], [undefined, undefined]);
   const seen = [], shots = async (items) => { seen.push(readFileSync(items[0].page, 'utf8')); return shot(1)(items); };
   const take = (picture, more = {}) => takeHosted(sys, [{ key: 'acme-app', url: null, picture, dir: app }], { shots, check: async () => assert.fail('no page is asked'), ...more });
   await take('shots/home.png');
