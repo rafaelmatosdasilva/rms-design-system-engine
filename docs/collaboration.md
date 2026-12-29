@@ -204,7 +204,7 @@ Each of the page's own pages is also held to one structure, the same for every s
 - **A token never says two things at once.** The token map says a token leads nowhere only when Figma gives no value for it. A token of a library, in a Figma file of its own, is drawn as one and marked From a library.
 - **Every page holds together on a phone.** Each one is opened at a phone's size: nothing runs past the screen's edge, the menu button stands level with the title and clear of it, a filter's list shows all its items, a row that goes on to the side fades there, a component's picture is whole in its card, the first filter starts on the page's margin, the dots under the cards keep one distance on every page, and a table's rows say what they are and that they open.
 - **Every picture on the Components page can be seen.** Each one is measured by what it draws: something to see, nothing cut, room all round, in the middle of its tile, and no button left empty. A component that shows nothing on its own says so in its tile, and the build names it apart, as no fault. A Web Component whose stories are not beside its code (a published package) is filled with what your built Storybook (`storybook-static`) puts in it: a table's rows, a card's title, a menu's items.
-- **The icons and text samples can be seen.** On the Iconography page, each icon is in the colour of the words unless its file names its own, at the size of an icon and inside its cell. On the Typography page, a sample too large for its first two words shares its row with no more than its size. On the Visuals page, the icon drawn large has a line to see.
+- **The icons and text samples can be seen.** On the Iconography page, each icon is in the colour of the words unless its file names its own, at the size of an icon and inside its cell. On the Typography page, a sample too large for its first four words shares its row with no more than its size. On the Visuals page, the icon drawn large has a line to see.
 - **Inspect draws what the preview draws.** The copy it lays out to pick parts in holds the same elements and words, those in a Web Component's shadow root too.
 
 A page with other themes is then read in each of them: the page's own pages and one component's, at the narrowest and the widest of those widths, in light and dark. The windows are shared out among the themes, and each build starts with the theme and the pages read longest ago, so every theme is read over a few builds. When each was read is kept in `.design-system-engine-out/pages-read.json`: a build that starts from an empty folder each time, as on a CI runner, has to bring that file from the build before.
@@ -409,7 +409,7 @@ A table is in the mode you chose at the top of the page, with its values in one 
 - **The pills in Visuals.** They have the corners of your own tag, chip or badge. With none in Figma, they take your largest radius token.
   - A block whose values your system does not have is left out. Nothing is added to fill the page.
   - The page also decides how much of each it shows, such as six durations and four easing curves. The rest stays on the Tokens page.
-  - Depth shows the surfaces your system stacks on a page, shadow or not: cards, bars, panels, menus, toasts and dialogs, whatever you call them (a tile, a drawer, a snackbar). They come from your tokens, else from your components' CSS, in the order your `z-index` gives.
+  - Depth shows the surfaces your system stacks on a page, shadow or not: cards, bars, panels, menus, toasts and dialogs, whatever you call them (a tile, a drawer, a snackbar). They come from your tokens, else from your components' CSS, in the order your `z-index` gives. It is an example, not one of your pages: the bar and the cards sit where your products' pages usually put them, and in a plain arrangement when there is no page to read.
   - Type comes from your text styles in Figma, else from your CSS variables (`--heading-07-font-size` with its weight and line height). When they use more than one typeface, the Typography page shows each side by side, with how many styles use it.
   - The type scale draws each size as it is, in its style's own font, and always includes the body size. Where the words do not fit, they give way to the font's name, then to "Aa", and the block grows. A sample still too large is drawn smaller, and its row says at what share.
   - A size that follows the box it is in (`10cqi`) is no step of the scale: it stands under it, with its range.
@@ -482,6 +482,7 @@ A table with no room for a column that tells its rows apart says it under the ro
   - **Light or dark is read from the mode's own page background** when its name does not say, so its components stand on a stage that suits them. To correct it, add `"scheme": "dark"` (or `"light"`) to that mode in `ds-config.json`, under `figma.modes`.
   - Both open as your device asks, light or dark.
 - **The theme menu.** Your themes at the left and your modes at the right, so you pick both in one go. Each theme stands under the one it extends, at any depth.
+  - When your modes are themes themselves, more than a light and a dark, there is one list: your system's own themes, and each one made here under the one it starts from. The Themes page lists the same ones.
   - With up to ten themes, all of them are in view. With more, only the branch of the theme you are in is open, and a search shows.
   - The search reads a theme's name and the names of what it extends, with or without accents and with its words in any order. Enter picks the first one found.
   - With one theme, the menu holds only the modes. **Manage themes**, at its foot, opens the Themes page.
@@ -639,7 +640,7 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - An icon on the Iconography page whose file names no colour, drawn in another colour than the words beside it.
 - An icon on the Iconography page drawn far larger than an icon, or past the edge of its cell.
 - The system's icon drawn large on the Visuals page with no line to see.
-- A sample on the Typography page too large to say its first two words, with columns of values still beside it.
+- A sample on the Typography page too large to say its first four words, with columns of values still beside it.
 - A menu, title, filter bar, table head or notice that stays in place while one of the control center's own pages scrolls, and is see-through, so the rows are read through it.
 - A colour or size on one of the control center's own pages taken from a variable that has no value there.
 - Words on one of the control center's own pages in the colour of what is behind them, or a preview standing on the ground of another theme.

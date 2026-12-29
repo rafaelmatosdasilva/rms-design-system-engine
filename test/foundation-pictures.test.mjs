@@ -76,3 +76,11 @@ test('a copy of a component keeps what its shadow roots draw, and its parts are 
   })()`));
   assert.deepEqual(got, { rail: 'rail', pad: '9px', parts: ['p', 'i'], ring: 'rgb(1, 2, 3)', same: true, inRing: true, up: true, holds: true, words: 'MoorNow', box: true, live: true });
 });
+
+test('a large sample with only its size and the row’s arrow beside it is no fault, and one with a column of values still there is', { skip, timeout: budget(60000) }, async () => {
+  const page = (more) => `data:text/html,${encodeURIComponent(`<!doctype html><section id="typography"><div class="cc-ty-table"><table><thead><tr><th>Style</th><th>Preview</th><th>Size</th>${more ? '<th>Weight</th>' : ''}<th class="cc-row-go"><span>Open</span></th></tr></thead><tbody><tr><td>display</td><td class="cc-ty-sample"><span style="display:block;width:200px;overflow:hidden;white-space:nowrap;font-size:90px">The quick brown fox jumps</span></td><td>90px</td>${more ? '<td>700</td>' : ''}<td></td></tr></tbody></table></div></section>`)}`;
+  for (const [more, want] of [[false, []], [true, [['samplecrowded', 1]]]]) await inPage(page(more), async (run, until) => {
+    assert.ok(await until(`!!document.querySelector('.cc-ty-sample span')`));
+    assert.deepEqual((await run(foundationExpression('typography'))).map((f) => [f.kind, f.beside]), want);
+  });
+});

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tempDir } from './helpers.mjs';
-import { codeGrammarOf, anatomyOf, shadowLayers, codeGrammarLines, codeGrammarFor, cssInJs, namesTextStyle, resolveSass, sassVars } from '../lib/code-grammar.mjs';
+import { codeGrammarOf, anatomyOf, shadowLayers, codeGrammarLines, codeGrammarFor, cssInJs, namesTextStyle, resolveSass, sassVars, classesSpelled } from '../lib/code-grammar.mjs';
 import { constructionView } from '../lib/construction-page.mjs';
 import { decidedRules } from '../lib/construction-grammar.mjs';
 
@@ -391,4 +391,26 @@ test('a rule the team already wrote into its linter is the team\'s, said with wh
   assert.deepEqual(lintReports(dir, decided, ['a.vue'], { run }), { 'vue/prop-name-casing': 1 });
   assert.equal(runs, 1, 'read again from what was kept, nothing changed');
   rmSync(dir, { recursive: true, force: true });
+});
+
+test('a class is read where it is put on: a comment, a library in the file and a hidden name are no class of the part', () => {
+  const text = `/**
+ * Written like this:
+ * <acme-tile><h1 class="q-title">Words</h1></acme-tile>
+ */
+var h = lib.extend("typescript", {});
+class AcmeTile extends Base {
+  render() {
+    const h = this.names("acme-tile", {
+      // Links only: a button says it another way.
+      "acme-tile--big": this.big === !0
+    });
+    return html\`<button class="\${h}"><span class="\${this.hide ? "acme-u-hidden acme-tile__word" : "acme-tile__word"}"><slot></slot></span></button>\`;
+  }
+}`;
+  const template = classesSpelled(/html`([\s\S]*?)`;/.exec(text)[1], text);
+  const a = anatomyOf({ file: 'tile.js', text, template, root: 'acme-tile' });
+  assert.deepEqual(a.parts.map((p) => p.class), ['acme-tile__word']);
+  assert.deepEqual(a.modifiers, ['acme-tile--big']);
+  assert.deepEqual(anatomyOf({ file: 'tile.js', text, root: 'acme-tile' }).parts.map((p) => p.class).filter((x) => x === 'q-title'), [], 'an example in a comment is no part');
 });
