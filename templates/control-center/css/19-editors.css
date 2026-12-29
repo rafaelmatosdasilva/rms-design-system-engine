@@ -348,4 +348,6 @@ dialog.cc-dialog .cc-ts-error:empty:not(#cc-none#cc-none) { display: none; }
 /* On a phone the zoom stands in a line under the preview, which is small enough to be covered by it (the owner's, 28 December 2026) */
 @media (max-width: 720px) {
   #cc-theme-panel .cc-ts-preview > .cc-te-zoom:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { position: static; flex: none; flex-direction: row; justify-content: flex-end; margin-top: var(--cc-space-s); }
+  /* a colour's or a number's field in use is ringed as any other field: the box wears it, the input inside has no edge of its own */
+  .cc-input:has(> .cc-ts-hex:focus):not(#cc-none) { background-color: var(--cc-bg); border-color: var(--cc-text); outline: 2px solid var(--cc-field-ring); outline-offset: 0; }
 }

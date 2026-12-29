@@ -244,6 +244,15 @@ test('every page of the control center holds together on a phone', { skip: CHROM
         await keyboard(0);
       }
     }
+    // The first field, one in the middle and the last: the whole box, not a point of it, between the tabs and the buttons, and ringed.
+    await run("document.querySelector('#cc-theme-panel [data-te-view=\"base\"]').click()"); await until(`${FIELDS}.length > 3`, 'Basics');
+    const many = await run(`${FIELDS}.length`);
+    for (const i of [0, Math.floor(many / 2), many - 1]) {
+      await run(`(() => { document.activeElement.blur(); const f = ${FIELDS}[${i}]; f.scrollIntoView({ block: 'center' }); f.focus({ preventScroll: true }); })()`); await keyboard(340);
+      await until(`(() => { const f = document.activeElement, b = f.closest('.cc-input').getBoundingClientRect(), tabs = document.querySelector('#cc-theme-panel .cc-ts-pick-head').getBoundingClientRect(), foot = document.querySelector('#cc-theme-panel .cc-ts-actions').getBoundingClientRect(); return b.top >= tabs.bottom && b.bottom <= foot.top; })()`, `field ${i + 1} of ${many} is whole between the tabs and the buttons`);
+      assert.equal(await run("getComputedStyle(document.activeElement.closest('.cc-input')).outlineStyle"), 'solid', `field ${i + 1} of ${many} shows it is in use`);
+      await keyboard(0);
+    }
     assert.equal(await run("Math.round(document.querySelector('#cc-theme-panel .cc-comp-panel-box').getBoundingClientRect().bottom)"), 780, 'whole again without the keyboard');
     await run("document.querySelector('#cc-theme-panel [data-te-view=\"base\"]').click(); document.querySelector('#cc-theme-panel .cc-ts-actions [data-ts=\"cancel\"]').click()");
     await until("!document.querySelector('#cc-theme-panel.is-open')", 'and it closes');
