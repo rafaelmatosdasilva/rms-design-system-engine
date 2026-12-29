@@ -283,9 +283,11 @@
       if (ax.attr) document.querySelectorAll('.pg-preview[' + ax.attr + '], .cc-scope[' + ax.attr + ']').forEach(function (p) { p.removeAttribute(ax.attr); p.style.colorScheme = ''; });
       SGModes.choose(ax, to.value); redrawAll(); SGModes.syncAll();
     });
+    // The one the page starts from: the one its code draws with nothing chosen, else the first that is not dark.
+    var first = Math.max(0, ax.values.map(function (v) { return ax.restValue != null ? (v.value || '') === ax.restValue : !v.dark; }).indexOf(true));
     return { select: tSel, own: ax.label, name: /^themes?$/i.test(ax.label) ? 'Mode' : ax.label, many: ax.kind === 'themes', axis: ax,
       // Each as a theme of the one list: the one the page starts from is the system's own ('').
-      keyOf: function (i) { var v = ax.values[+i]; return !v || (v.value || '') === (ax.restValue || '') ? '' : 'mode:' + v.value; }, root: String(Math.max(0, ax.values.map(function (v) { return v.value; }).indexOf(ax.restValue || ''))), sync: function () { tSel.value = String(ax.values.indexOf(SGModes.current(ax))); } };
+      keyOf: function (i) { var v = ax.values[+i]; return !v || +i === first ? '' : 'mode:' + v.value; }, root: String(first), sync: function () { tSel.value = String(ax.values.indexOf(SGModes.current(ax))); } };
   })();
   var BRANDS = DATA.brands && DATA.brands.list && DATA.brands.list.length ? DATA.brands : null, BRAND_CTL = null, setBrand = null, fontNote = null, brandColour = function (v) { return window.CC && CC.themeColour ? CC.themeColour(v) : null; };
   if (BRANDS) {
