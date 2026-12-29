@@ -63,15 +63,15 @@ export class AcmeRemark extends LitElement {
       const sec = document.getElementById('c-acme-flag'), bar = document.getElementById('mode-controls'), box = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
       // The title's words as drawn: its box is as wide as the page, whatever it says.
       const words = (e) => { const g = document.createRange(); g.selectNodeContents(e); const all = [...g.getClientRects()].filter((b) => b.width > 1); return [Math.min(...all.map((b) => b.left)), Math.min(...all.map((b) => b.top)), Math.max(...all.map((b) => b.right)), Math.max(...all.map((b) => b.bottom))]; };
-      const drop = bar.querySelector('#cc-theme-select'), stage = sec.querySelector('.pg-preview-col'), story = document.createElement('div');
+      const stage = sec.querySelector('.pg-preview-col'), story = document.createElement('div');
       story.className = 'pg-story'; stage.appendChild(story);
       const ground = getComputedStyle(story).backgroundColor, grows = getComputedStyle(story).flexGrow; story.remove();
       const field = [...sec.querySelectorAll('input[type="text"], input:not([type])')].find((i) => !i.closest('.cc-search'));
       const look = [...sec.querySelectorAll('.pg-panel td, .pg-panel th')].map((e) => e.textContent).join(' | ');
-      const out = { look, motion: [...document.querySelectorAll('#motion tbody tr')].map((r) => [...r.cells].map((x) => x.textContent).join(' | ')), page: sec.innerText, todos: JSON.stringify((window.CC_DATA_OF || {}).systemTodo || []), words: bar.textContent, options: drop ? [...drop.options].map((o) => o.textContent) : null, bar: box([...document.querySelectorAll('.cc-more-ctl, #mode-controls')].find((e) => e.offsetWidth) || bar), title: words(sec.querySelector('h2')), variant: [...sec.querySelectorAll('.cc-dd-value')].map((e) => e.textContent), field: field ? field.disabled : null, ground, grows };
+      const out = { look, motion: [...document.querySelectorAll('#motion tbody tr')].map((r) => [...r.cells].map((x) => x.textContent).join(' | ')), page: sec.innerText, todos: JSON.stringify((window.CC_DATA_OF || {}).systemTodo || []), words: bar.textContent, bar: box([...document.querySelectorAll('.cc-more-ctl, #mode-controls')].find((e) => e.offsetWidth) || bar), title: words(sec.querySelector('h2')), variant: [...sec.querySelectorAll('.cc-dd-value')].map((e) => e.textContent), field: field ? field.disabled : null, ground, grows };
       const more = document.querySelector('.cc-more-ctl > button'); more.click();
       document.querySelector('.cc-more-ctl [data-key="theme"]').click();
-      const held = [...document.querySelectorAll('#cc-theme-menu [data-m]')].filter((e) => e.getClientRects().length);
+      const held = [...document.querySelectorAll('#cc-theme-menu .cc-tm-row')].filter((e) => e.getClientRects().length);
       out.more = held.map((e) => e.textContent.trim());
       const canyon = held.find((e) => /canyon/i.test(e.textContent)); if (canyon) canyon.click();
       out.now = THEMES_IN(document.documentElement);
@@ -116,7 +116,7 @@ export class AcmeRemark extends LitElement {
     assert.match(tokens.row, /304053.*Differs in 6/i, tokens.row);
     assert.match(tokens.dock, /Not set.*Set in 1/i, `a token only another theme has says so: ${tokens.dock}`);
     assert.ok(['--acme-field', '--acme-line', '--acme-pad', '--acme-duration'].every((x) => uses.includes(x)), `a component's own styles name its tokens: ${uses}`);
-    assert.equal(v.options?.length, 7, said);
+    assert.equal(v.more.length, 7, said);
     assert.equal(v.now, 'canyon', said);
     assert.ok(!/undefined/.test(v.words), said);
     assert.ok(THEMES.every((t) => v.more.some((x) => x.toLowerCase() === t)), `More holds every theme: ${v.more}`);
