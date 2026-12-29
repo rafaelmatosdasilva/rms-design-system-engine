@@ -86,12 +86,12 @@ function build() {
   writeFileSync(join(dir, 'ds-config.json'), JSON.stringify({ ...cfg, controlCenter: { ...(cfg.controlCenter ?? {}), themes: tempDir('theme-reads-own-') } }));
   const made = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(made.status, 0, made.stdout + made.stderr);
-  const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html'), mark = '<script type="application/json" id="cc-theme-editor-data">', plan = '"specimen":{"sections":[]', html = readFileSync(page, 'utf8');
-  assert.ok(html.includes(mark) && html.includes(plan));
-  const reads = JSON.parse(html.slice(html.indexOf(mark) + mark.length, html.indexOf('</script>', html.indexOf(mark)))).reads;
+  const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html'), mark = '<script type="application/json" id="cc-theme-editor-data">', html = readFileSync(page, 'utf8');
+  assert.ok(html.includes(mark));
+  const from = html.indexOf(mark), to = html.indexOf('</script>', from), data = JSON.parse(html.slice(from + mark.length, to)), reads = data.reads;
+  Object.assign(data, { settings: { font: { name: '$family', key: null, from: '@shelf/type' } }, specimen: { ...data.specimen, sections: [{ components: ['chip'] }] } });
   const set = `CC.allVars = CC.allVars.filter((v) => v.type === 'colour'); CC.tokens = Object.assign({}, CC.tokens, { radii: [], typeFamily: undefined }); CC.typeFromCode = ${JSON.stringify({ family: STACK })}; CC.components[0].renders = ${JSON.stringify(MARKUP)}.map((markup) => Object.assign({ props: {} }, (CC.components[0].renders || [])[0], { markup }));`;
-  writeFileSync(page, html.replace(mark, () => `<script>${set.replace(/<\//g, '<\\/')}</script>${mark}`)
-    .replace(plan, () => '"settings":{"font":{"name":"$family","key":null,"from":"@shelf/type"}},"specimen":{"sections":[{"components":["chip"]}]'));
+  writeFileSync(page, `${html.slice(0, from)}<script>${set.replace(/<\//g, '<\\/')}</script>${mark}${JSON.stringify(data).replace(/<\//g, '<\\/')}${html.slice(to)}`);
   return { page, reads };
 }
 
