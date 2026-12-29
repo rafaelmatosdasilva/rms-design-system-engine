@@ -8,7 +8,6 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { budget, fixtureProject, tempDir } from './helpers.mjs';
 import { readTokens, drawnCss } from '../lib/read-tokens.mjs';
-import { packSheets } from '../lib/shared-rules.mjs';
 import { editorSettings, sassFontSetting } from '../lib/sass-settings.mjs';
 import { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } from '../lib/cdp.mjs';
 
@@ -44,7 +43,7 @@ test('one the page knows, one with no value of its own and one a theme could not
 
 test('the sheets components share are read whole, a rule inside a media query with it', () => {
   const lit = '@media (min-width: 40em) { .a { color: red } .b { font-size: var(--shelf-small-size, 12px) } }', two = '.a { color: red } .c { border-radius: var(--shelf-corner, 2px) }';
-  const view = { sheets: packSheets({ lit, two }), components: [{ renders: [{ markup: '<style data-dse-adopted="lit"></style><style>.d{height:var(--shelf-row, 40px)}</style>' }, {}] }, {}] };
+  const view = { sheets: { lit, two }, components: [{ renders: [{ markup: '<style data-dse-adopted="lit"></style><style>.d{height:var(--shelf-row, 40px)}</style>' }, {}] }, {}] };
   assert.deepEqual(drawnCss(view), [lit, two, '.d{height:var(--shelf-row, 40px)}']);
   assert.deepEqual(readTokens(drawnCss(view)).map((r) => r.var).sort(), ['--shelf-corner', '--shelf-row', '--shelf-small-size']);
   assert.deepEqual(drawnCss({}), []);
