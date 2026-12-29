@@ -75,6 +75,11 @@ const DISTURBED = {
   'another page is opened while a component is tried': onTry("() => dispatchEvent(new HashChangeEvent('hashchange'))"),
   'the page is scrolled and measured again while a component is tried': onTry("() => { let n = 0; const t = setInterval(() => { document.documentElement.classList.toggle('cc-scrolled'); document.documentElement.setAttribute('data-size-read', ++n); if (n > 40) clearInterval(t); }, 20); }"),
 };
+// The list of variants is worked out while the page is idle, by drawing each one in the Playground. On a busy computer
+// that moment can come between a press and its reading: here it comes there every time.
+DISTURBED['the list of variants is worked out as a button is pressed'] = `(() => { const own = window.requestIdleCallback.bind(window), held = []; window.__times = 0;
+  window.requestIdleCallback = (f, o) => f.name === 'vListIdle' ? held.push(f) : own(f, o);
+  addEventListener('pointerdown', (e) => { if (e.isTrusted || !e.target.closest || !e.target.closest('.pg-preview')) return; window.__times++; held.splice(0).forEach((f) => setTimeout(f, 5)); }, true); })();`;
 for (const [when, before] of Object.entries(DISTURBED)) {
   test(`the same result when ${when}`, { skip: SKIP, timeout: budget(240000) }, async () => {
     const a = await undisturbed(), b = await tried(before);
