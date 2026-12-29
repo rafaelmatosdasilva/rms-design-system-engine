@@ -1834,14 +1834,14 @@
         var tmRowsEl = tmT.querySelector('.cc-bk-tm-rows'), tmPx = TD.bp[TD.at].px;
         // How wide words are at 1px in a row's own look, measured on the page: a canvas can take another face than the page
         // does where the system's font is not on the computer, and the words were cut.
-        var tmProbe = document.createElement('span'), tmBox = document.createElement('span'), tmWide = {};
-        tmBox.setAttribute('aria-hidden', 'true'); tmBox.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;overflow:hidden;visibility:hidden'; tmBox.appendChild(tmProbe); tmT.appendChild(tmBox);
+        var tmWord = document.createElement('span'), tmBox = document.createElement('span'), tmWide = {};
+        tmBox.setAttribute('aria-hidden', 'true'); tmBox.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;overflow:hidden;visibility:hidden'; tmBox.appendChild(tmWord); tmT.appendChild(tmBox);
         var tmWidth = function (cs, ls, w, s) {
           var key = [cs.fontFamily, cs.fontStyle, cs.textTransform, ls, w, s].join('|');
           if (key in tmWide) return tmWide[key];
-          tmProbe.style.cssText = 'display:inline-block;white-space:nowrap;transition:none;font-size:100px'; tmProbe.style.fontFamily = cs.fontFamily; tmProbe.style.fontStyle = cs.fontStyle; tmProbe.style.fontWeight = w; tmProbe.style.textTransform = cs.textTransform; tmProbe.style.letterSpacing = ls + 'em';
-          tmProbe.textContent = s;
-          var wide = tmProbe.getBoundingClientRect().width / 100; tmProbe.textContent = '';
+          tmWord.style.cssText = 'display:inline-block;white-space:nowrap;transition:none;font-size:100px'; tmWord.style.fontFamily = cs.fontFamily; tmWord.style.fontStyle = cs.fontStyle; tmWord.style.fontWeight = w; tmWord.style.textTransform = cs.textTransform; tmWord.style.letterSpacing = ls + 'em';
+          tmWord.textContent = s;
+          var wide = tmWord.getBoundingClientRect().width / 100; tmWord.textContent = '';
           return (tmWide[key] = wide);
         };
         var tmFit = function (list) {

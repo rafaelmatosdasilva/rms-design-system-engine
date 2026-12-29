@@ -37,9 +37,11 @@ async function visuals(ramps, css = '', { typeInFigma = true, tag = 0, type = nu
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const browser = await launchChrome(CHROME, { tmpPrefix: 'cc-visuals-' }), { send, close } = await connectCDP(browser.wsUrl);
   try {
-    const { sessionId } = await openPage(send, pathToFileURL(join(dir, '.design-system-engine-out', 'control-center', 'index.html')).href + '#identity');
+    const url = pathToFileURL(join(dir, '.design-system-engine-out', 'control-center', 'index.html')).href + '#identity';
+    // Its width set before it opens: widened after, a busy computer read what was fitted to the narrower window.
+    const { sessionId } = await openPage(send, wide ? 'about:blank' : url);
     const ready = `!!document.querySelector('#identity [data-bk-block]')`;
-    if (wide) await send('Emulation.setDeviceMetricsOverride', { width: wide, height: 900, deviceScaleFactor: 1, mobile: false }, sessionId);
+    if (wide) await send('Emulation.setDeviceMetricsOverride', { width: wide, height: 900, deviceScaleFactor: 1, mobile: false }, sessionId), await send('Page.navigate', { url }, sessionId);
     assert.ok(await waitForTrue(send, sessionId, ready, { attempts: 400, intervalMs: 50, tolerateErrors: true }), ready);
     const a = await send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: `(async () => {
       const kit = document.querySelector('#identity [data-bk-block]').parentElement, hex = /#[0-9a-f]{6}/gi;
