@@ -177,7 +177,7 @@ html.cc-panel-open { padding-right: var(--cc-gutter, 0px); }   /* at every width
 .cc-chip:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
 .cc-chip.cc-chip--only, .cc-chip.cc-chip--only:hover { cursor: default; background: var(--cc-bg); color: var(--cc-text); }   /* the one status there is: shown chosen, as it is all there is, and never unchosen */
 .cc-chip.cc-chip--only > .cc-count { color: var(--cc-bg); }
-.cc-issues tr.cc-st-off, .cc-issues tr.cc-who-off, .cc-issues tr.cc-lf-off, .pg-par-card.cc-st-empty { display: none; }
+.cc-issues tr.cc-st-off, .cc-issues tr.cc-lf-off, .pg-par-card.cc-st-empty { display: none; }
 .pg-par-sum { display: flex; flex-wrap: wrap; gap: var(--cc-space-l); margin: 0 0 var(--cc-card-gap); font-size: var(--cc-m); color: var(--cc-text-2); }
 /* Wide enough, the table never scrolls on its own (a box that scrolls would hold its head back); on a phone it does. */
 @media (max-width: 720px) {
@@ -272,10 +272,10 @@ html.cc-panel-open { padding-right: var(--cc-gutter, 0px); }   /* at every width
 .cc-dec-table { --cc-dec-area-w: 9rem; --cc-dec-affects-w: 16rem; --cc-dec-kind-w: 10.5rem; } .cc-dec-table col.cc-dec-area { width: var(--cc-dec-area-w); } .cc-dec-table col.cc-dec-affects { width: var(--cc-dec-affects-w); } .cc-dec-table col.cc-dec-kind { width: var(--cc-dec-kind-w); } .cc-dec-table col.cc-dec-col { width: 6.5rem; } .cc-dec-table col.cc-dec-about { width: 8.5rem; } .cc-dec-table col:last-child { width: 3rem; }
 .cc-dec-table td:nth-child(2), .cc-dec-table td:nth-child(3), .cc-dec-table td:nth-child(4) { white-space: nowrap; }
 
-.cc-issues .cc-todo-who { display: block; color: var(--cc-text); }   /* who acts, above what to do */
-/* Who acts, in a column of its own where the table has one (Accessibility): its words stay on one line. */
+.cc-issues .cc-todo-who { display: block; color: var(--cc-text); }   /* where it is fixed */
+/* Where it is fixed, in a column of its own where the table has one (Accessibility): its words stay on one line. */
 .cc-issues td.cc-todo-whocell { white-space: nowrap; }
-/* The Accessibility page's table: the criterion takes the room, who acts and the status keep theirs, so neither runs into the next. */
+/* The Accessibility page's table: the criterion takes the room, where it is fixed and the status keep theirs, so neither runs into the next. */
 .cc-a11y-table { table-layout: fixed; } 
 .cc-a11y-table td.cc-todo-whocell { white-space: normal; }
 .cc-a11y-under { display: none; }
@@ -1239,7 +1239,7 @@ tr.cc-row-open:focus-visible { outline: 2px solid var(--cc-accent); outline-offs
 /* One style in every panel: running text muted; what names something (a title, a label, a table's heading, a link, a
    code name, a status) in the text colour. A line's leading title is a step larger (below). */
 .cc-row-detail-body :is(strong, b, th, a, code, .cc-il-head, .cc-il-label, .pg-par-status, .cc-uses-link) { color: var(--cc-text); }
-.cc-row-detail-body .cc-todo-who { display: inline; margin: 0; font-weight: inherit; color: inherit; }   /* who acts is running text in a panel, as what to do is: one colour, one weight */
+.cc-row-detail-body .cc-todo-who { display: inline; margin: 0; font-weight: inherit; color: inherit; }   /* where it is fixed is running text in a panel, as what to do is: one colour, one weight */
 /* A panel's card in the page's running text, the table's own: one size and one line height for all it holds, each
    finding a paragraph of its own (its sign, a table's mark, left to the table). */
 .cc-row-detail-body :is(.pg-a11y-item, .pg-par-status, .cc-todo-who, .cc-il-line, .pg-missing) { font-size: inherit; line-height: inherit; }   /* a secondary line (pg-par-val) keeps the table's own size and colour */

@@ -47,11 +47,11 @@ test('in Chrome: a contrast failure shows in the theme it is in, light and dark,
     const settled = `(() => { const tr = ${rowOf}; return !!tr && tr.getAttribute('data-status') !== 'pending' && !document.querySelector('#accessibility tr[data-status="pending"]'); })()`;
     // which: a pattern written here, never a value read from the page, so no page text is run as code.
     const choose = (which) => run(`(() => { const s = document.querySelector('#cc-brand-select'); s.value = [...s.options].map((o) => o.value).find((v) => ${which}.test(v)); s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-    const designer = `(() => { const tr = ${rowOf}; return tr.getAttribute('data-status') === 'todo' && /designer/.test(tr.textContent); })()`;
+    const inFigma = `(() => { const tr = ${rowOf}; return tr.getAttribute('data-status') === 'todo' && /In Figma/.test(tr.textContent); })()`;
     assert.equal(await waitForTrue(send, sessionId, settled, { attempts: 900 }), true, 'the page tried every component');
-    assert.equal(await run(designer), false, 'the system\'s own theme passes');
+    assert.equal(await run(inFigma), false, 'the system\'s own theme passes');
     await choose('/coast/i');
-    assert.equal(await waitForTrue(send, sessionId, `${settled} && ${designer}`, { attempts: 900 }), true, 'Coast fails, and shows it');
+    assert.equal(await waitForTrue(send, sessionId, `${settled} && ${inFigma}`, { attempts: 900 }), true, 'Coast fails, and shows it');
     const seen = await run(`(async () => { const tr = ${rowOf}; tr.scrollIntoView(); tr.cells[2].click(); await new Promise((r) => setTimeout(r, 400));
       const m = document.querySelector('#cc-row-panel:not([hidden])'); const said = m.textContent;
       const tiles = [...m.querySelectorAll('.cc-pair-tile')].map((x) => getComputedStyle(x.firstElementChild).color);
@@ -59,9 +59,9 @@ test('in Chrome: a contrast failure shows in the theme it is in, light and dark,
     assert.ok(seen.tiles.includes('rgb(74, 74, 74)'), `the pair is drawn in Coast's own colour (${seen.tiles.join(' ')})`);
     assert.deepEqual(seen.modes, ['Light', 'Dark']);
     await choose('/north/i');
-    assert.equal(await waitForTrue(send, sessionId, `${settled} && !${designer}`, { attempts: 900 }), true, 'North never shows Coast\'s failure');
+    assert.equal(await waitForTrue(send, sessionId, `${settled} && !${inFigma}`, { attempts: 900 }), true, 'North never shows Coast\'s failure');
     await choose('/^$/');
-    assert.equal(await waitForTrue(send, sessionId, `${settled} && !${designer}`, { attempts: 900 }), true, 'nor does the system\'s own theme');
+    assert.equal(await waitForTrue(send, sessionId, `${settled} && !${inFigma}`, { attempts: 900 }), true, 'nor does the system\'s own theme');
     assert.deepEqual(errors, []);
     close();
   } finally { c.kill(); }

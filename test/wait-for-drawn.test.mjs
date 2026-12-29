@@ -1,7 +1,7 @@
 // A harness's page is waited for while it goes on drawing, and given up only once it stands still.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { waitForDrawn } from '../lib/cdp.mjs';
+import { waitForDrawn, waitForTrue } from '../lib/cdp.mjs';
 
 const page = (says) => { let i = 0; const send = async () => ({ result: { value: says(i++) } }); return { send, asked: () => i }; };
 
@@ -23,4 +23,20 @@ test('a page that would move for ever is ended by its ceiling', async () => {
   const p = page((i) => `${i},0,0`);
   assert.equal(await waitForDrawn(p.send, 's', { quiet: 5, ceiling: 30, intervalMs: 0 }), false);
   assert.equal(p.asked(), 30);
+});
+
+test('a page that closed is not waited for: the first answer that says so ends the wait', async () => {
+  for (const said of ['Runtime.evaluate: Session with given id not found.', 'Runtime.evaluate: the browser connection closed']) {
+    const gone = () => { let n = 0; return { send: async () => { n++; throw new Error(said); }, asked: () => n }; };
+    const drawn = gone(), loaded = gone(), harness = gone();
+    assert.equal(await waitForDrawn(drawn.send, 's', { quiet: 5, intervalMs: 0 }), false);
+    assert.equal(await waitForTrue(loaded.send, 's', 'true', { attempts: 5, intervalMs: 0, tolerateErrors: true }), false);
+    assert.equal(await waitForTrue(harness.send, 's', 'window.__dseHarnessReady === true', { attempts: 5, intervalMs: 0, tolerateErrors: true }), false);
+    assert.deepEqual([drawn.asked(), loaded.asked(), harness.asked()], [1, 1, 1], said);
+  }
+  // Any other error is a page on its way somewhere, still asked.
+  let n = 0;
+  const moving = async () => { if (++n < 4) throw new Error('Runtime.evaluate: Inspected target navigated or closed'); return { result: { value: true } }; };
+  assert.equal(await waitForTrue(moving, 's', 'true', { attempts: 5, intervalMs: 0, tolerateErrors: true }), true);
+  assert.equal(n, 4);
 });

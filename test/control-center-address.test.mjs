@@ -38,7 +38,7 @@ for (const own of [false, true]) test(`the address says the theme on screen, ${o
     const ready = `!!window.CC?.themes && !!document.querySelector('#cc-theme-trigger .cc-dd-value')?.textContent`;
     // A document of its own each time: only what the last one kept in this browser is shared, and it is taken out when asked.
     let n = 0;
-    const open = async (search, { fresh = true } = {}) => { if (fresh) await run(`try { localStorage.clear(); } catch {}`).catch(() => {}); await run(`window._left = 1`); await send('Page.navigate', { url: `${page}${search}${HASH}` }, sessionId); if (await run(`!!window._left`).catch(() => false)) await send('Page.reload', {}, sessionId); await waitForTrue(send, sessionId, FILE_PAGE_LOADED); await until(`!window._left && ${ready}`); n++; };
+    const open = async (search, { fresh = true } = {}) => { if (fresh) await run(`try { localStorage.clear(); } catch {}`).catch(() => {}); await run(`window._left = 1`); await send('Page.navigate', { url: `${page}${search}${HASH}` }, sessionId); if (await run(`!!window._left`).catch(() => false)) await send('Page.reload', {}, sessionId); await waitForTrue(send, sessionId, FILE_PAGE_LOADED, { tolerateErrors: true }); await until(`!window._left && ${ready}`); n++; };
     const says = () => run(`({ search: location.search, hash: location.hash, choice: document.querySelector('#cc-theme-trigger .cc-dd-value').textContent, picked: CC.brandChoice.select.value, made: document.documentElement.getAttribute('data-ts-theme'), own: document.documentElement.getAttribute('data-brand') })`);
     const agree = async (name, where, hash = HASH) => { const [picked, search, madeId, brand] = CHOICES[name], g = await says(); assert.deepEqual({ search: g.search, picked: g.picked, made: g.made, own: g.own }, { search, picked, made: madeId, own: brand }, `${where}: ${name}`); assert.equal(g.choice, await run(`[...CC.brandChoice.select.options].find((o) => o.value === ${inPage(picked)}).dataset.full || [...CC.brandChoice.select.options].find((o) => o.value === ${inPage(picked)}).textContent`), `${where}: the choice at the top`); if (hash !== null) assert.equal(decodeURIComponent(g.hash), hash, `${where}: the rest of the address stays`); };
 
@@ -49,7 +49,7 @@ for (const own of [false, true]) test(`the address says the theme on screen, ${o
     for (const [link, name] of LINKS) { const was = await run('history.length'); await open(link); await agree(name, `a link with ${link}`); assert.ok(await run('history.length') <= was + 1, `${link}: rewritten in place`); }
     // A name nobody has opens the system's own look, and a reload keeps it whatever was chosen here before.
     await open('?theme=classic'); await open('?theme=nothing', { fresh: false }); await agree('Standard', 'an unknown name after Classic');
-    await send('Page.reload', {}, sessionId); await waitForTrue(send, sessionId, FILE_PAGE_LOADED); await until(ready); await agree('Standard', 'and reloaded');
+    await send('Page.reload', {}, sessionId); await waitForTrue(send, sessionId, FILE_PAGE_LOADED, { tolerateErrors: true }); await until(ready); await agree('Standard', 'and reloaded');
 
     // Chosen from the menu, in each mode, from each start.
     const choose = async (picked, mode) => { await run(`document.getElementById('cc-theme-trigger').getAttribute('aria-expanded') === 'true' || document.getElementById('cc-theme-trigger').click()`); await until(`document.getElementById('cc-theme-trigger').getAttribute('aria-expanded') === 'true' && !document.getElementById('cc-theme-menu').hidden`);
@@ -67,7 +67,7 @@ for (const own of [false, true]) test(`the address says the theme on screen, ${o
       await run(`new Promise((r) => { addEventListener('popstate', () => setTimeout(r, 50), { once: true }); history.back(); })`); await agree(other, 'gone back');
       await run(`new Promise((r) => { addEventListener('popstate', () => setTimeout(r, 50), { once: true }); history.forward(); })`); await agree(other, 'and forward', '#themes');
       await choose(picked, 'Light'); await agree(name, 'chosen again', '#themes');
-      await run(`window._left = 1`); await send('Page.reload', {}, sessionId); await waitForTrue(send, sessionId, FILE_PAGE_LOADED); await until(`!window._left && ${ready}`); await agree(name, `from "${start}", reloaded`, '#themes');
+      await run(`window._left = 1`); await send('Page.reload', {}, sessionId); await waitForTrue(send, sessionId, FILE_PAGE_LOADED, { tolerateErrors: true }); await until(`!window._left && ${ready}`); await agree(name, `from "${start}", reloaded`, '#themes');
     }
     // A link copied from one browser to another, with another theme in use there.
     for (const [name, [, search]] of Object.entries(CHOICES)) if (search) { await open('?theme=classic'); await open(search, { fresh: false }); await agree(name, 'a copied link'); }

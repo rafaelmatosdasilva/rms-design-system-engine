@@ -186,9 +186,9 @@ Each kind of finding the browser check and the check of the code alone can raise
 The control center has a page of its own for accessibility, under Documentation in the menu, as Rules and Documentation have theirs.
 
 - **One table for every component.** Each row is one criterion of one component, the same row its own Accessibility area shows, under the same task number.
-- **The same panel.** A row opens the panel it opens on the component's page, with what to do first, and under it a link to where the fix is made: See in Figma on a designer's task, See in code (the component's file) on a developer's, then the component it is on (a link to its page) and where it was read, then the criterion's level and its principle (Level AA · Operable).
+- **The same panel.** A row opens the panel it opens on the component's page, with what to do first, and under it a link to where the fix is made: See in Figma on a task in Figma, See in code (the component's file) on one in the code, then the component it is on (a link to its page) and where it was read, then the criterion's level and its principle (Level AA · Operable).
 - **Only A and AA.** The criteria WCAG 2.2 AA asks for, and nothing else. What the engine looks at beyond them (high contrast mode, reduced motion, AAA advice) and a Figma note no check reads stay on each component's own Accessibility area.
-- **Filters.** A chip for each status (Issues, Review, Met) and one for what differs by browser, then the level and who acts. They combine, and each says how many rows it would leave. The component is in each row, and the principle and what a criterion depends on are in its panel.
+- **Filters.** A chip for each status (Issues, Review, Met) and one for what differs by browser, then the level and where it is fixed. They combine, and each says how many rows it would leave. The component is in each row, and the principle and what a criterion depends on are in its panel.
 - **A card a level.** Level A and Level AA, each the share of its criteria the system meets, with a bar for each principle (perceivable, operable, understandable, robust). The tip at each card's top right gives the sum in plain words.
 - **Drawn at once.** The table shows as the page opens, with every result already known (tried when the page was built, or kept by this browser).
 - **Being tried in this browser.** A component not tried yet has its rows say so, with a grey dot. When its try ends, each of its rows is drawn again where it is: nothing moves and nothing is sorted again while you read. The cards count only what is known. A try waits while you type in a field or have a list or menu open, and goes on the moment you leave it. A focus that only rests somewhere (a row a closed panel returned it to, a page's title, a button you pressed) never holds it up.
@@ -265,7 +265,7 @@ The control center has a page of its own for accessibility, under Documentation 
   - **In the code:** a patch at the line that sets the text colour (a token at an opacity is written `rgb(from var(--token) r g b / 60%)`), `.design-system-engine-out/handback/contrast-changes.diff`, applied with `git apply` (and undone with `git apply -R`). Nothing is applied for you.
   - **One colour for each mode.** A system whose colours flip with the mode can have no single token that passes in both, on a background that does not flip (a yellow badge). Then the failing token keeps its name and each mode's value is pointed at a colour the system has that passes there: "Point `badge/label` at `Neutral 100` in light and at `Neutral 1000` in dark". A change to the variable in Figma, with no code patch.
   - **No colour passes at any opacity:** it says so plainly, with the closest one, and asks nothing more. Never a new value, and never a colour to add.
-- **Each pair seen on its own.** In the control center, each line of a contrast task's What to do is one failing pair's change in plain words, what to use instead of what, with that pair's pictures shown under it. They show the text, icon or edge on its background in each mode, as it is now and with the colour proposed at its opacity, with the contrast under each. A pair no colour of the system passes shows only how it is now. Each token is named as the person who acts names it: Figma's name for a designer, the code's variable for a developer. A colour criterion that fails in the code of a system that has Figma is two tasks, fixed in two stages: the colours in Figma first, by a designer, then in the code, by a developer, each with only its own What to do. Each task's Fix in Figma or Fix in code button sends the fix to the agent chosen in the control center: in Figma it shows each change and asks before writing anything, and the code's change comes back as a patch for a person to apply. Beside it, Don't fix keeps the colours as they are, on purpose: the agent asks the person why, in their own words. Either choice is recorded as a decision (`--decision`), with who made it and when. The Accessibility table keeps one row per criterion and side, and the criterion's count is unchanged.
+- **Each pair seen on its own.** In the control center, each line of a contrast task's What to do is one failing pair's change in plain words, what to use instead of what, with that pair's pictures shown under it. They show the text, icon or edge on its background in each mode, as it is now and with the colour proposed at its opacity, with the contrast under each. A pair no colour of the system passes shows only how it is now. Each token is named as the side the task is on names it: Figma's name for a designer, the code's variable for a developer. A colour criterion that fails in the code of a system that has Figma is two tasks, fixed in two stages: the colours in Figma first, by a designer, then in the code, by a developer, each with only its own What to do. Each task's Fix in Figma or Fix in code button sends the fix to the agent chosen in the control center: in Figma it shows each change and asks before writing anything, and the code's change comes back as a patch for a person to apply. Beside it, Don't fix keeps the colours as they are, on purpose: the agent asks the person why, in their own words. Either choice is recorded as a decision (`--decision`), with who made it and when. The Accessibility table keeps one row per criterion and side, and the criterion's count is unchanged.
 - **The system's own opacities.** When the system has opacity variables in Figma, a colour is offered only at one of them, named by it (`text/primary` at `opacity/strong`, 70%). With none, it is offered at the closest 5% step that passes.
 - **Only the modes that fail change.** A mode where the pair already passes keeps its colour, so a fix never makes it worse there. The pair says so (Stays as it is). A patch to the code's own declaration still changes every theme, since one declaration holds one colour for all of them.
 - A background Figma draws see-through (a badge's tint at 8%, on its frame or on a `Background` layer) is measured as it is drawn: at its opacity, over each surface of the page, in each mode, never as the solid colour. A proposal for it passes on those same mixed colours.
@@ -499,29 +499,31 @@ axe-core left out, so only the engine's code answers.
 
 The check ends with one line, `Verdict: 1 blocker · 2 warnings · 1 advisory · WCAG 2.2 AA`. A must-pass check (`"a11yStrict": true`) never stops on an advisory.
 
-### Who acts on each finding
+<a id="who-acts-on-each-finding"></a>
+### Where each finding is fixed
 
-A criterion is not a task. One criterion often owes work to more than one person, and a single finding can owe two
-of them a step each: a colour pair is picked in Figma, then used in the code.
+A criterion is not a task. One criterion often needs work in more than one place, and a single finding can owe a step
+in two: a colour pair is picked in Figma, then used in the code. Each task says the place, never a person, because
+whoever works there does it, an agent included.
 
-| Person | What falls to them |
+| Where | What is done there |
 |---|---|
-| A designer, in Figma | Colour pairs, focus states, target sizes, a visible label, a role not stated yet |
-| A developer, in the code | Markup, ARIA, keyboard, focus, ids, reading order |
-| Whoever writes the words | Alternative text, a link's words, a label, a heading, a page title, captions |
-| Whoever owns the flow | Help in the same place, navigation alike across pages, a step that can be undone |
-| A person checks it by hand | What no machine decides: whether a heading describes its section, whether an error says how to put it right |
+| In Figma | Colour pairs, focus states, target sizes, a visible label, a role not stated yet |
+| In the code | Markup, ARIA, keyboard, focus, ids, reading order, and the words and pages the code holds: alternative text, a label, a heading, a page title, captions |
+| By hand | What no machine decides: whether a heading describes its section, whether an error says how to put it right |
 
-- **It comes from the finding, not the criterion.** Each kind of finding names the people it owes work to, and what
-  each of them does. A kind that names nobody is the code's, in one step.
-- **Two people, in order.** Where a finding owes two steps, each person gets their own task and the second says which
-  step it is (`2/2`), so a task read on its own still says it follows another's.
-- **It travels with the result.** Every finding in `a11y.json` carries its tasks, so an agent reading the file knows
-  who acts without being told.
-- **Where it shows.** The check prints the tasks under each finding, and ends with a count per person. On a
-  component's Accessibility area each criterion becomes one row per person, with a **Who acts** column and a filter
-  that takes several people at once, so a team sees only its own work. What is done keeps its person, so a team can
-  see what it has finished as well as what is left.
+- **The same words everywhere.** The check in the terminal, every page of the control center and the comparison of
+  Figma with the code use these. A difference where either side could be right says `In Figma or in the code`.
+- **It comes from the finding, not the criterion.** Each kind of finding names the places it owes work in, and what
+  is done in each. A kind that names none is in the code, in one step.
+- **Two places, in order.** Where a finding owes a step in Figma and one in the code, each is a task of its own and
+  the second says which step it is (`2/2`), so a task read on its own still says it follows another. A system with no
+  Figma has one task, in the code.
+- **It travels with the result.** Every finding in `a11y.json` carries its tasks, each with its place (`figma`, `code`
+  or `person`), so an agent reading the file knows where to work.
+- **Where it shows.** The check prints the tasks under each finding, and ends with a count per place. On the
+  Accessibility page and on a component's Accessibility area each criterion is one row per place, with a **Where**
+  column and a filter by place.
 
 ### What a person checks by hand
 
@@ -717,7 +719,7 @@ Each gap reaches the design team:
 
 - **In the control center.** A gap of a component with no page of its own is a row of the Accessibility page, called what it is about: the criterion it fails, or what the advice is about (`Figma, states not drawn`). The row names the part and opens it in Figma. Advice is there to review, never an issue.
 - **In Figma.** `--figma-edits` puts each one on the page "Design system to do", in a frame "Accessibility the design owes": one card per gap, with its WCAG criterion and its fix. It is written only after you say yes, and afresh each time, so what is fixed clears.
-- **On the control center.** Each one is on its component's Accessibility list and on the Status page, for you in Figma.
+- **On the control center.** Each one is on its component's Accessibility list and on the Status page, as a task in Figma.
 
 The same contrast and target-size checks reach the screens your team designs too, not only the components, once they are read (`--figma-a11y`).
 
@@ -733,4 +735,4 @@ An automated check finds many failures, but it cannot show that a product meets 
 
 - **Meaning.** Whether a label, an error message or a heading makes sense is for a person to judge.
 - **Whole tasks.** Whether someone using a screen reader or only a keyboard can finish a flow from start to end is tried by a person.
-- **Where it shows.** These are listed as You check by hand on the Status page, and a row stays open until someone says it was checked.
+- **Where it shows.** These are listed as By hand on the Accessibility page, and a row stays open until someone says it was checked.

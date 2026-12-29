@@ -1,6 +1,6 @@
   /* ── One table for every issue: the Status page, and each component's Parity and Accessibility areas ─────────────
      The same columns everywhere: its issue number (the Status page's), its area (Parity or Accessibility, with the type or the WCAG criterion
-     under it), what Figma has and what the code has, what to do with who acts above it, and the status with when it was
+     under it), what Figma has and what the code has, what to do with where it is fixed, and the status with when it was
      last updated and where it was read under it. The Status page lists the open rows of every component; a component's area lists all of its own,
      the open ones under the same numbers. A row: { key, area, kind, kindHTML, type, figma, code, todo (html), who, st,
      rel, at, src, extra }. */
@@ -81,10 +81,10 @@
     written: function (r) { return '<td class="pg-written">' + plainTokens(clip(r.written)) + '</td>'; },
     code: function (r) { return '<td>' + plainTokens(clip(firstLine(r.code))) + '</td>'; },
     where: function (r) { return '<td>' + plainTokens(r.where || r.code || esc(r.kind || '')) + '</td>'; },
-    // What to do says only what to do: who acts, and whether it is local or shared, are not repeated in it (the owner's,
+    // What to do says only what to do: where it is fixed, and whether it is local or shared, are not repeated in it (the owner's,
     // 12 November 2026).
-    todo: function (r) { return '<td>' + (r.steps > 1 ? '<span class="cc-todo-step" title="' + esc('Step ' + r.step + ' of ' + r.steps + ': it follows another person\u2019s task') + '">' + r.step + '/' + r.steps + '</span>' : '') + plainTokens(r.todo) + '</td>'; },
-    // Who acts, in a column of its own: an accessibility task says the person, so a team can see its own work without
+    todo: function (r) { return '<td>' + (r.steps > 1 ? '<span class="cc-todo-step" title="' + esc('Step ' + r.step + ' of ' + r.steps + ': it follows the task before it') + '">' + r.step + '/' + r.steps + '</span>' : '') + plainTokens(r.todo) + '</td>'; },
+    // Where the work happens, in a column of its own, so a team can see what is in Figma and what is in the code without
     // opening every row.
     whoCell: function (r) { return '<td class="cc-todo-whocell">' + (r.who ? '<span class="cc-todo-who">' + esc(r.who) + '</span>' : '') + '</td>'; },
     // Where it was read, by name only (Figma, Intent layer, Code, Contract, Guidelines); the file and its path are in the
@@ -101,18 +101,18 @@
   };
   var ISSUE_COLS = {
     Parity: [['Task nr', 'no'], ['Type', 'kind'], ['Figma', 'figma'], ['Code', 'code'], ['What to do', 'todo'], ['Status', 'status'], ['Open since', 'since'], ['Last checked', 'updated']],
-    Accessibility: [['Task nr', 'no'], ['WCAG', 'kind'], ['Who acts', 'whoCell'], ['What to do', 'todo'], ['What the Figma notes say', 'figma'], ['What the check found', 'code'], ['Status', 'status'], ['Last checked', 'updated']],
+    Accessibility: [['Task nr', 'no'], ['WCAG', 'kind'], ['Where', 'whoCell'], ['What to do', 'todo'], ['What the Figma notes say', 'figma'], ['What the check found', 'code'], ['Status', 'status'], ['Last checked', 'updated']],
     Motion: [['Task nr', 'no'], ['When', 'kind'], ['What changes', 'changes'], ['Code', 'code'], ['Figma', 'figma'], ['What to do', 'todo'], ['Status', 'status'], ['Last checked', 'updated']],
     Documentation: [['Task nr', 'no'], ['Type', 'kind'], ['Source', 'source'], ['What is written', 'written'], ['What to do', 'todo'], ['Status', 'status'], ['Last checked', 'updated']],
     Migration: [['Task nr', 'no'], ['Where', 'where'], ['What to do', 'todo'], ['Status', 'status'], ['Last checked', 'updated']],
     Products: [['Task nr', 'no'], ['Where', 'where'], ['What to do', 'todo'], ['Status', 'status'], ['Last checked', 'updated']],
-    // The Figma review's findings on a component's page: who acts and where are the same for every row, so said once above.
+    // The Figma review's findings on a component's page: where it is fixed is the same for every row, so said once above.
     Rules: [['Task nr', 'no'], ['Rule', 'kind'], ['What to do', 'todo'], ['Status', 'status'], ['Last checked', 'updated']],
     System: [['Task nr', 'no'], ['Type', 'kind'], ['What to do', 'todo'], ['Status', 'status'], ['Last checked', 'updated']],
     Page: [['Task nr', 'no'], ['Type', 'kind'], ['What to do', 'todo'], ['Status', 'status'], ['Last checked', 'updated']]
   };
   var colsOf = function (area) { return (ISSUE_COLS[area] || ISSUE_COLS.System).filter(function (col) { return col[1] !== 'since' || HAS_SINCE; }); };
-  // What a table leaves to its row's panel: Accessibility's table is its task, criterion, who acts, status and when it
+  // What a table leaves to its row's panel: Accessibility's table is its task, criterion, where it is fixed, status and when it
   // was checked, what to do and what was found read in full in its panel (the owner's choice, 11 November 2026);
   // Documentation's table is its task, kind, status and when it was checked, what is written and what to do read in
   // its panel.
@@ -142,7 +142,7 @@
   }
   function issueRowHTML(r, area) {
     var a = area || r.area, id = ROW_DETAIL.push({ r: r, area: a }) - 1;
-    return '<tr class="cc-row-open" data-row-detail="' + id + '" tabindex="0" data-status="' + r.st + '"' + (r.area ? ' data-area="' + esc(r.area) + '"' : '') + (r.whoKey ? ' data-who="' + esc(r.whoKey) + '"' : '') + (r.said ? ' data-said="1"' : '') + (r.type ? ' data-type="' + esc(r.type) + '"' : '') + listAttrs(r, a) + (r.extra ? ' data-extra' : '') + '>' +
+    return '<tr class="cc-row-open" data-row-detail="' + id + '" tabindex="0" data-status="' + r.st + '"' + (r.area ? ' data-area="' + esc(r.area) + '"' : '') + (r.said ? ' data-said="1"' : '') + (r.type ? ' data-type="' + esc(r.type) + '"' : '') + listAttrs(r, a) + (r.extra ? ' data-extra' : '') + '>' +
       tableColsOf(a).map(function (col) { return ISSUE_CELL[col[1]](r); }).join('') + '<td class="cc-row-go">' + rowMark() + '</td></tr>';
   }
   // A row in full, in a panel from the right, as a token opens: each column of its table as a card, nothing cut short,
@@ -176,21 +176,21 @@
     // 15 November 2026).
     var A11Y_TOP = d.area === 'Accessibility' && !!comp;
     // Where to see it, in what to do, as a link it names for what it does (See, never Fix: nothing is fixed by a click).
-    // A designer's task: the component's node in the Figma file, with Figma's mark. A developer's: its file in the
+    // A task in Figma: the component's node in the Figma file, with Figma's mark. One in the code: its file in the
     // code, with the code's mark. In a tab of their own. A task of the code never links to Figma (the owner's,
     // 15 November 2026). The system's own button, as a component's Figma and Code links at the top of its page are.
     var see = '';
     if (A11Y_TOP) {
       var c0 = HAS_PAGE[comp], codeUrl = c0 ? ((c0.links || []).filter(function (l) { return l.label === 'Code'; })[0] || {}).url : null;
-      var seeOf = r.who && r.who.indexOf(WHO.designer) === 0 && figmaOf() ? ['cc-cx-figma', figmaOf(), FIGMA_SVG, 'See in Figma', 'Open ' + comp + ' in Figma']
-        : r.who && r.who.indexOf(WHO.developer) === 0 && codeUrl ? ['cc-cx-code', codeUrl, CODE_SVG, 'See in code', 'Open ' + comp + '\'s file in the code'] : null;
+      var seeOf = r.who === WHO.figma && figmaOf() ? ['cc-cx-figma', figmaOf(), FIGMA_SVG, 'See in Figma', 'Open ' + comp + ' in Figma']
+        : r.who === WHO.code && codeUrl ? ['cc-cx-code', codeUrl, CODE_SVG, 'See in code', 'Open ' + comp + '\'s file in the code'] : null;
       if (seeOf) see = '<p class="cc-see">' + sysButton('a', seeOf[3], ' href="' + esc(seeOf[1]) + '" target="_blank" rel="noopener" title="' + esc(seeOf[4]) + '" data-see="' + seeOf[0] + '"', null, null, seeOf[2]) + '</p>';
     }
     // A Figma task on no component, such as a problem on a designed screen: its own layer in the Figma file.
-    else if (r.figmaUrl && r.who && r.who.indexOf(WHO.figma) === 0) see = '<p class="cc-see">' + sysButton('a', 'See in Figma', ' href="' + esc(r.figmaUrl) + '" target="_blank" rel="noopener" title="Open the layer in Figma" data-see="cc-cx-figma"', null, null, FIGMA_SVG) + '</p>';
+    else if (r.figmaUrl && r.who === WHO.figma) see = '<p class="cc-see">' + sysButton('a', 'See in Figma', ' href="' + esc(r.figmaUrl) + '" target="_blank" rel="noopener" title="Open the layer in Figma" data-see="cc-cx-figma"', null, null, FIGMA_SVG) + '</p>';
     // Every panel's one order (panelCard, 00-start.js): what to do (and, for something still to write, where), what it
     // affects and the component it is on, its status, then the rest in its table's order, why, where it was read and when
-    // it was last checked (the owner's, 12 and 16 November 2026). Who acts is a card of its own where the table has its column.
+    // it was last checked (the owner's, 12 and 16 November 2026). Where it is fixed is a card of its own where the table has its column.
     // Where it was read: its See button alone when it has one, which says the place and opens it (the owner's,
     // 22 December 2026), else the words.
     var readAt = function () { return see && !r.writeTo ? see : srcLines() || ''; };
@@ -203,7 +203,7 @@
       // Written in two places: what each says, apart, under where it was read.
       if (k === 'written' && (r.writtenParts || []).length > 1) return r.writtenParts.map(function (p) { return card(col[0] + ' · ' + p.where.replace(/\s*\([^()]*\)$/, ''), p.html); }).join('');
       // A criterion's level and the WCAG principle it is under, the Accessibility page's Level and Principle filters, said
-      // before who acts on it (the owner's, 15 November 2026).
+      // before where it is fixed (the owner's, 15 November 2026).
       // Level is the Accessibility page's column, a card of its own by that name (the owner's, 29 November 2026), and the
       // principle a card beside it.
       if (k === 'whoCell') return (r.k && r.k.sc ? card('Level', '<p>' + esc(r.k.beyond || !r.k.level ? 'Beyond A and AA' : r.k.level) + '</p>') + (/^(\d)\./.test(r.k.sc) ? card('Principle', '<p>' + esc(A11Y_PRINCIPLE[r.k.sc.charAt(0)]) + '</p>') : '') : '') + card(col[0], r.who ? '<p><span class="cc-todo-who">' + esc(r.who) + '</span></p>' : '');
@@ -230,7 +230,7 @@
       // 2026).
       return card(col[0], v || '');
     };
-    // Who owns what the row is about, under who acts and never in the table (the owner's, 14 December 2026): the team, then
+    // Who owns what the row is about, under where it is fixed and never in the table (the owner's, 14 December 2026): the team, then
     // where it was read (CODEOWNERS and its rule, or ds-config.json owners and its key), so a wrong name is fixed there.
     var ownerCard = function () {
       var f = r.from || {}, o = taskOwner(comp || f.say || '', f.team);
@@ -404,7 +404,7 @@
   }
   // The chips: All, then each status there is, its dot, its name and its count in the segments' badge; a click shows
   // only those rows (filterChips).
-  // lead: a filter (Who acts) inside the same group, after All and before every status, as every page orders its chips
+  // lead: a filter inside the same group, after All and before every status, as every page orders its chips
   // (All, then the filters, then the rest), and as far from the next chip as the chips are from each other (the
   // owner's rule, 11 November 2026).
   function chipsHTML(n, area, lead) {
@@ -417,11 +417,6 @@
     if (sts.length === 1) return '<span class="cc-chips">' + lead + '<span class="cc-chip cc-chip--only"><span class="pg-par-status pg-par--' + STATUS[sts[0]][2] + '"><span class="pg-par-sign" aria-hidden="true"></span></span>' + esc(rowWord(sts[0], area)) + countHTML(all) + '</span></span>';
     return '<span class="cc-chips" role="group" aria-label="Show">' + lead + sts.map(function (k) { return chip(k, rowWord(k, area), n[k]); }).join('') + '<button type="button" class="cc-mx-clear" data-st-clear hidden>Clear filters</button></span>';   // no All chip: Clear filters once a status is chosen (the owner's, 3 December 2026)
   }
-  // ── Who acts, as a filter before the status chips ────────────────────────────────────────────────────────────────
-  // An accessibility table says the person on every row, so a team can show its own work and nobody has to read the
-  // rest. Several at once, because one criterion often owes work to more than one of them. The shape is the Status
-  // page's own filter (a chip that opens a listbox, each choice with how many rows it has), and it combines with the
-  // status chips: a row is shown when both let it through.
   // ── The page's own list filters, in a component's area ───────────────────────────────────────────────────────────
   // A component's area filters its rows as the page of the same name does (the owner's, 15 November 2026): the
   // Documentation page's Source, the Rules page's Area, each a chip that opens a list, beside the status chips and
@@ -454,7 +449,7 @@
       tr.classList.toggle('cc-lf-off', !picked.every(function (p) { return !p[1] || String(tr.getAttribute('data-lf-' + p[0]) || '').split('|').indexOf(p[1]) >= 0; }));
     });
     dds.forEach(function (dd, i) { var btn = dd.querySelector('.cc-chip--menu'), w = picked[i][1]; btn.setAttribute('aria-pressed', w ? 'true' : 'false'); btn.querySelector('.cc-chip-word').textContent = w || 'All'; });
-    Array.prototype.forEach.call(scope.querySelectorAll('.pg-par-card'), function (card) { card.classList.toggle('cc-st-empty', !Array.prototype.some.call(card.querySelectorAll('tbody tr'), function (tr) { return !tr.classList.contains('cc-st-off') && !tr.classList.contains('cc-who-off') && !tr.classList.contains('cc-lf-off') && !tr.hidden; })); });
+    Array.prototype.forEach.call(scope.querySelectorAll('.pg-par-card'), function (card) { card.classList.toggle('cc-st-empty', !Array.prototype.some.call(card.querySelectorAll('tbody tr'), function (tr) { return !tr.classList.contains('cc-st-off') && !tr.classList.contains('cc-lf-off') && !tr.hidden; })); });
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('.cc-lf-dd .cc-chip--menu');
@@ -467,68 +462,14 @@
     }
     if (!(e.target.closest && e.target.closest('.cc-lf-dd'))) Array.prototype.forEach.call(document.querySelectorAll('.cc-lf-dd .cc-chip--menu[aria-expanded="true"]'), function (x) { x.setAttribute('aria-expanded', 'false'); document.getElementById(x.getAttribute('aria-controls')).hidden = true; });
   });
-  var WHO_DD = 0;
-  function whoChipsHTML(rows) {
-    var n = {}, keys = [], total = 0;
-    Array.prototype.forEach.call(rows, function (tr) {
-      if (tr.hasAttribute('data-extra')) return;
-      if (String(tr.dataset.who || '').trim()) total++;
-      String(tr.dataset.who || '').split(' ').filter(Boolean).forEach(function (k) { if (!n[k]) { n[k] = 0; keys.push(k); } n[k]++; });
-    });
-    if (keys.length < 2) return '';   // one person, or none said: nothing to filter
-    keys.sort(function (a, b) { return ORDER.indexOf(a) - ORDER.indexOf(b); });
-    var id = 'cc-who-dd-' + (++WHO_DD);
-    return '<span class="cc-chip-dd cc-who-dd"><button type="button" class="cc-chip cc-chip--menu" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '" aria-pressed="false">' +
-      '<span class="cc-chip-label">Who acts</span><span class="cc-chip-word">All</span><span class="cc-chip-n"></span>' + FILTER_MARK + '</button>' +
-      '<span class="cc-select-list" id="' + id + '" role="listbox" aria-multiselectable="false" aria-label="Who acts" tabindex="-1" hidden>' +
-      '<span class="cc-dd-option" role="option" data-whopick="all" aria-selected="true"><span>All</span><span class="cc-count">' + total + '</span></span>' +
-      keys.map(function (k) { return '<span class="cc-dd-option" role="option" data-whopick="' + esc(k) + '" aria-selected="false"><span>' + esc(WHO[k]) + '</span><span class="cc-count">' + n[k] + '</span></span>'; }).join('') +
-      '</span></span>';
-  }
-  // The rows this filter lets through, and the words on its chip: none chosen is All.
-  function applyWho(dd) {
-    var list = document.getElementById(dd.querySelector('.cc-chip--menu').getAttribute('aria-controls'));
-    var picked = Array.prototype.filter.call(list.querySelectorAll('.cc-dd-option'), function (o) { return o.getAttribute('aria-selected') === 'true'; })
-      .map(function (o) { return o.dataset.whopick; }).filter(function (k) { return k !== 'all'; });   // All is every row: no filter at all
-    var scope = dd.closest('.pg-par, .cc-todo') || dd.parentElement, shown = 0;
-    Array.prototype.forEach.call(scope.querySelectorAll('table.cc-issues tbody tr'), function (tr) {
-      var has = !picked.length || picked.some(function (k) { return (' ' + (tr.dataset.who || '') + ' ').indexOf(' ' + k + ' ') >= 0; });
-      tr.classList.toggle('cc-who-off', !has);
-      if (has && !tr.classList.contains('cc-st-off')) shown++;
-    });
-    var btn = dd.querySelector('.cc-chip--menu');
-    btn.setAttribute('aria-pressed', picked.length ? 'true' : 'false');
-    btn.querySelector('.cc-chip-word').textContent = !picked.length ? 'All' : picked.length === 1 ? String(WHO[picked[0]]).split(',')[0] : String(WHO[picked[0]]).split(',')[0] + ' +' + (picked.length - 1);
-    btn.querySelector('.cc-chip-n').textContent = shown;
-    Array.prototype.forEach.call(scope.querySelectorAll('.pg-par-card'), function (card) {
-      card.classList.toggle('cc-st-empty', !Array.prototype.some.call(card.querySelectorAll('tbody tr'), function (tr) { return !tr.classList.contains('cc-st-off') && !tr.classList.contains('cc-who-off') && !tr.hidden; }));
-    });
-  }
-  document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('.cc-who-dd .cc-chip--menu');
-    if (b) {
-      var list = document.getElementById(b.getAttribute('aria-controls')), open = b.getAttribute('aria-expanded') !== 'true';
-      list.hidden = !open; b.setAttribute('aria-expanded', String(open));
-      return;
-    }
-    var o = e.target.closest && e.target.closest('.cc-who-dd .cc-dd-option[data-whopick]');
-    if (o) {
-      Array.prototype.forEach.call(o.parentElement.querySelectorAll('.cc-dd-option'), function (x) { x.setAttribute('aria-selected', x === o ? 'true' : 'false'); });
-      applyWho(o.closest('.cc-who-dd')); return;
-    }
-    if (!(e.target.closest && e.target.closest('.cc-who-dd'))) Array.prototype.forEach.call(document.querySelectorAll('.cc-who-dd .cc-chip--menu[aria-expanded="true"]'), function (x) {
-      x.setAttribute('aria-expanded', 'false'); document.getElementById(x.getAttribute('aria-controls')).hidden = true;
-    });
-  });
   function chipsCount(rows) { var n = {}; Array.prototype.forEach.call(rows, function (tr) { if (!tr.hasAttribute('data-extra')) n[tr.dataset.status] = (n[tr.dataset.status] || 0) + 1; }); return n; }
   function applyChip(b, want) {
     var group = b.closest('.cc-chips'), scope = group.closest('.pg-par, .cc-todo') || group.parentElement, st = want || b.dataset.st;
     scope._chip = st;
     Array.prototype.forEach.call(group.querySelectorAll('.cc-chip[data-st]'), function (x) { x.setAttribute('aria-pressed', x.dataset.st === st ? 'true' : 'false'); });
-    var clr = group.querySelector('[data-st-clear]'); if (clr) clr.hidden = st === 'all';   // the status chips only: a filter in the same group (Who acts) keeps its own
+    var clr = group.querySelector('[data-st-clear]'); if (clr) clr.hidden = st === 'all';   // the status chips only: a filter in the same group keeps its own
     Array.prototype.forEach.call(scope.querySelectorAll('table.cc-issues tbody tr'), function (tr) { tr.classList.toggle('cc-st-off', st !== 'all' && tr.dataset.status !== st); });
-    Array.prototype.forEach.call(scope.querySelectorAll('.pg-par-card'), function (card) { card.classList.toggle('cc-st-empty', !Array.prototype.some.call(card.querySelectorAll('tbody tr'), function (tr) { return !tr.classList.contains('cc-st-off') && !tr.classList.contains('cc-who-off') && !tr.classList.contains('cc-lf-off') && !tr.hidden; })); });
-    Array.prototype.forEach.call(scope.querySelectorAll('.cc-who-dd'), function (dd) { applyWho(dd); });   // the two filters agree on what is shown
+    Array.prototype.forEach.call(scope.querySelectorAll('.pg-par-card'), function (card) { card.classList.toggle('cc-st-empty', !Array.prototype.some.call(card.querySelectorAll('tbody tr'), function (tr) { return !tr.classList.contains('cc-st-off') && !tr.classList.contains('cc-lf-off') && !tr.hidden; })); });
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.cc-chip[data-st], [data-st-clear]'); if (!b) return; var st = b.hasAttribute('data-st-clear') || b.getAttribute('aria-pressed') === 'true' ? 'all' : b.dataset.st; applyChip(b, st); if (e.isTrusted && hashParts().id !== 'status') setHashQuery({ st: st }); });   // a chosen chip, pressed again, lets go
   var ST_ORDER = { todo: 0, check: 1, done: 2, kept: 3, skip: 4, none: 5 };
