@@ -885,12 +885,15 @@
       Array.prototype.forEach.call(root.querySelectorAll('[data-seg="bp"] > button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === v)); });
       fit(); if (SCOPE.v) { SCOPE.els = drawnWith(SCOPE.v, true); scopeShow(); } soloFit();
     };
+    // On a phone the zoom stands under the preview, never on it (19-editors.css): there it takes the page's own mode.
+    var UNDER = window.matchMedia('(max-width: 720px)'), zoomIn = function (zb, md) { zb._md = md; if (UNDER.matches) zb.removeAttribute('data-cc-scheme'); else zb.setAttribute('data-cc-scheme', md); };
+    UNDER.addEventListener('change', function () { var zb = root.querySelector('.cc-te-zoom'); if (zb && zb._md) zoomIn(zb, zb._md); });
     var setMode = function (md) {
-      var zb = root.querySelector('.cc-te-zoom'), sg = root.querySelector('.cc-ts-stage'); if (zb) { zb.setAttribute('data-cc-scheme', md); }   // the zoom and the ground take the preview's own mode, as the Playground's do
+      var zb = root.querySelector('.cc-te-zoom'), sg = root.querySelector('.cc-ts-stage'); if (zb) zoomIn(zb, md);   // the zoom and the ground take the preview's own mode, as the Playground's do
       if (!fdoc) return;
       var html = fdoc.documentElement, v = axisValue(md);
       if (COLOUR_AXIS && v != null) html.setAttribute(COLOUR_AXIS.attr, v);
-      var sch = CLASS_AXIS ? (CLASS_AXIS.values[0].dark ? 'dark' : 'light') : md; if (zb) zb.setAttribute('data-cc-scheme', sch);
+      var sch = CLASS_AXIS ? (CLASS_AXIS.values[0].dark ? 'dark' : 'light') : md; if (zb) zoomIn(zb, sch);
       html.setAttribute('data-cc-scheme', sch); html.style.colorScheme = sch; html.setAttribute('data-cc-content', sch); html.style.setProperty('--cc-content-scheme', sch);
     };
     var fit = function () {
@@ -1059,7 +1062,7 @@
       new MutationObserver(function () { var o = document.getElementById(list.getAttribute('aria-activedescendant')), over = 92; if (o && !list.hidden && o.offsetTop - over < list.scrollTop) list.scrollTop = Math.max(0, o.offsetTop - over); }).observe(list, { attributes: true, attributeFilter: ['aria-activedescendant'] });
       new MutationObserver(function (ms) {
         if (list.hidden) { moved = 0; tryOn(''); if (find.value) { find.value = ''; filter(); } return; }
-        if (ms.some(function (m) { return m.attributeName === 'hidden'; })) find.focus({ preventScroll: true });
+        if (ms.some(function (m) { return m.attributeName === 'hidden'; })) focusIn(find, list);
         var at = document.getElementById(list.getAttribute('aria-activedescendant') || ''); if (moved && at) tryOn(at.dataset.v === 'other' ? '' : at.dataset.v);
       }).observe(list, { attributes: true, attributeFilter: ['hidden', 'aria-activedescendant'] });
       if (sel._dd) sel._dd.sync();
@@ -1808,7 +1811,7 @@
       place();
       clr.addEventListener('click', function () { q.value = ''; q.dispatchEvent(new Event('input')); q.focus(); });
       q.addEventListener('input', function () { clr.hidden = !q.value; var t = q.value.toLowerCase(); Array.prototype.forEach.call(box.querySelectorAll('.cc-ts-lib-item'), function (it) { it.hidden = t && it.textContent.toLowerCase().indexOf(t) < 0; }); });
-      q.focus({ preventScroll: true });
+      focusIn(q, box);
     };
     // Outside the list, a click closes it (its own button toggles it); Escape closes it and gives the focus back; the
     // panel scrolling moves its field away, so it closes too.

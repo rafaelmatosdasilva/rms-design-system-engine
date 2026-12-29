@@ -371,7 +371,7 @@
         // As wide as its longest value for as long as it is open: a search or a kind chosen in it leaves fewer values, never a narrower list.
         list.style.width = ''; list.classList.add('is-measured'); list.style.width = Math.ceil(list.getBoundingClientRect().width) + 'px'; list.classList.remove('is-measured'); }
       chipListsPlace();   // where it stays, before it is first drawn (35)
-      var sel = opts.map(function (o) { return o.getAttribute('aria-selected'); }).indexOf('true'); if (sel >= 0 || byKeys()) setActive(Math.max(0, sel)); else { list._i = -1; opts.forEach(function (o) { o.classList.remove('is-active'); }); } (find || list).focus({ preventScroll: true });
+      var sel = opts.map(function (o) { return o.getAttribute('aria-selected'); }).indexOf('true'); if (sel >= 0 || byKeys()) setActive(Math.max(0, sel)); else { list._i = -1; opts.forEach(function (o) { o.classList.remove('is-active'); }); } focusIn(find || list, list);
       btn._outside = function (e) { if (!btn.parentElement.contains(e.target)) mxMenu(btn, false); }; document.addEventListener('mousedown', btn._outside, true);
     } else {
       list.hidden = true; btn.setAttribute('aria-expanded', 'false');

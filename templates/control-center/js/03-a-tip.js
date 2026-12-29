@@ -130,13 +130,27 @@
   (function () {
     if (typeof window === 'undefined') return;   // read with no window (the build's own reading of the page)
     var v = window.visualViewport, html = document.documentElement, was = 0; if (!v) return;
+    // The field in use and its label stand between what sticks over and under them in a panel or a dialog: its head, its tabs
+    // and its buttons, which the browser scrolls a field behind.
+    var clear = function () {
+      var f = document.activeElement, box = f && was && f.matches('input, textarea') && f.closest('.cc-dialog, .cc-comp-panel-box'); if (!box) return;
+      var sc = f.parentElement; while (sc !== box && !(/auto|scroll/.test(getComputedStyle(sc).overflowY) && sc.scrollHeight > sc.clientHeight + 1)) sc = sc.parentElement;
+      var all = sc.getBoundingClientRect(), top = all.top, foot = Math.min(all.bottom, v.offsetTop + v.height);
+      Array.prototype.forEach.call(box.querySelectorAll('.cc-panel-head, .cc-ts-pick-head, .cc-ts-actions, .cc-te-foot, .cc-dialog-acts'), function (e) {
+        var r = e.getBoundingClientRect(); if (!r.height || e.contains(f) || !/sticky|absolute|fixed/.test(getComputedStyle(e).position)) return;
+        if (e.matches('.cc-ts-actions, .cc-te-foot, .cc-dialog-acts')) foot = Math.min(foot, r.top); else if (r.top < top + 1 && r.bottom > top) top = r.bottom;
+      });
+      var own = f.closest('.pg-ctl, .cc-ts-tok, .cc-add-field'), a = f.getBoundingClientRect(), b = own ? own.getBoundingClientRect() : a, from = Math.min(a.top, b.top), room = foot - top - 16;
+      if (a.bottom - from > room) from = a.top;
+      if (from < top + 8) sc.scrollTop -= top + 8 - from; else if (a.bottom > foot - 8) sc.scrollTop += Math.min(a.bottom - foot + 8 + Math.max(0, (room - (a.bottom - from)) / 2), from - top - 8);
+    };
+    document.addEventListener('focusin', function () { if (was) requestAnimationFrame(clear); });
     var look = function () {
       if (Math.abs(v.scale - 1) > 0.01) return;
       var by = Math.round(window.innerHeight - v.offsetTop - v.height), open = window.innerHeight - v.height > 100; if (!open) by = 0;
       if (open) { html.style.setProperty('--cc-keys', Math.max(0, by) + 'px'); html.style.setProperty('--cc-seen', Math.round(v.height) + 'px'); }
       else if (was) { html.style.removeProperty('--cc-keys'); html.style.removeProperty('--cc-seen'); }
-      if (open && !was) requestAnimationFrame(function () { var f = document.activeElement; if (f && f.matches('input, textarea') && f.closest('.cc-dialog, .cc-comp-panel')) f.scrollIntoView({ block: 'nearest' }); });
-      was = open;
+      was = open; if (open) requestAnimationFrame(clear);
     };
     v.addEventListener('resize', look); v.addEventListener('scroll', look);
   })();
