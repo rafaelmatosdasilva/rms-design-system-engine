@@ -45,3 +45,13 @@ test('a component’s own styles said of itself count as its class does: Angular
   ];
   assert.deepEqual(said(depthLayers({ files })), ['card:card', 'toast:toast', 'modal:modal']);
 });
+
+test('a published web component keeps its sheet in its script, and its class has a letter for its kind', () => {
+  const file = (name, css) => ({ file: `parts/components/${name}/${name}.js`, text: `import { unsafeCSS as p, LitElement as L } from "lit";\nconst k = '${css}';\nclass t extends L { static get styles() { return p(k.toString()); } }\ncustomElements.define("acme-${name}", t);\nexport { t as AcmeElement };\n` });
+  const d = depthLayers({ files: [
+    file('card', ':host{display:block}.acme-c-card{background:var(--surface);border-radius:8px;box-shadow:var(--acme-shadow-md)}'),
+    file('dialog', '.acme-c-dialog{z-index:900}.acme-c-dialog__window{background:var(--surface);box-shadow:var(--acme-shadow-lg)}'),
+    file('menu', '.acme-c-menu__panel{background:var(--surface);box-shadow:var(--acme-shadow-sm)}'),
+  ], components: ['card', 'dialog', 'menu'] });
+  assert.deepEqual(d.layers.map((l) => [l.role, l.name, l.background, l.shadow]), [['card', 'card', 'var(--surface)', 'var(--acme-shadow-md)'], ['drop', 'menu', 'var(--surface)', 'var(--acme-shadow-sm)'], ['modal', 'dialog', 'var(--surface)', 'var(--acme-shadow-lg)']]);
+});

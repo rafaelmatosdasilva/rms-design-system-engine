@@ -748,7 +748,7 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-bk-t.cc-bk-tm { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) calc(20.75% + var(--cc-space-xxl) * 2.5); grid-template-rows: minmax(0, 1fr); gap: 0; padding: 0; }   /* its columns held to its height: on a wide screen the drawing grew with the width and its line height was cut off at the foot */
 .cc-bk-tm-left, .cc-bk-tm-mid, .cc-bk-tm-bars { position: relative; display: flex; flex-direction: column; gap: var(--cc-space-m); padding: var(--cc-space-l); min-width: 0; }
 .cc-bk-tm-kicker { font-size: var(--cc-s); opacity: .7; }   /* in the system's own case: no capitals it does not use */
-.cc-bk-tm-svg { flex: 1; width: 100%; min-height: 0; overflow: visible; }   /* as large as its panel allows; its labels kept at the kit's label size (--tm-k, its scale) */
+.cc-bk-tm-svg { flex: 1 1 0; width: 100%; height: 0; min-height: 0; overflow: visible; }   /* as large as its panel allows; its labels kept at the kit's label size (--tm-k, its scale) */
 .cc-bk-tm-svg .is-acc { stroke: var(--bk-1); fill: var(--bk-1); }
 .cc-bk-tm-svg .is-mute { stroke: currentColor; fill: currentColor; opacity: .7; }   /* readable in both modes */
 .cc-bk-tm-svg .is-dash { stroke-dasharray: 4 4; }
@@ -757,13 +757,17 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-bk-tm-aa { fill: var(--bk-1); }
 .cc-bk-tm::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; box-shadow: inset 0 0 0 var(--bk-line-w, 1px) var(--cc-line-colour), inset 0 0 0 var(--bk-line-w, 1px) var(--t-bg); pointer-events: none; }   /* its outline over what fills it to the edge (the bars' panel), on a ring of the card's own ground so it is one colour all round */
 .cc-bk-tm-ws { display: flex; flex-wrap: wrap; column-gap: var(--cc-space-l); row-gap: var(--cc-space-xxs); font-size: var(--cc-s); }
-.cc-bk-tm-rows { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: var(--cc-space-s); }
+.cc-bk-tm-rows { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; gap: var(--cc-space-s); }
+.cc-bk-tm.is-tall .cc-bk-tm-rows { justify-content: space-between; }   /* only a scale whose words do not fit at their own sizes makes room */
 .cc-bk-tm-row { display: grid; grid-template-columns: calc(5rem - var(--cc-space-xl)) minmax(0, 1fr); align-items: baseline; gap: var(--cc-space-m); }
-.cc-bk-tm-rows.is-named .cc-bk-tm-row { grid-template-columns: 7.5rem minmax(0, 1fr); }   /* a style named in words (heading 07), wider than a step (xl) */
+.cc-bk-tm-rows.is-named .cc-bk-tm-row { grid-template-columns: 7.5rem minmax(0, 1fr); } .cc-bk-tm.is-tall .is-named .cc-bk-tm-row { grid-template-columns: 9.5rem minmax(0, 1fr); }   /* a style named in words (heading 07), wider than a step (xl) */
 .cc-bk-tm-rows.is-named .cc-bk-tm-size { overflow: hidden; text-overflow: ellipsis; }
 .cc-bk-tm-size { font-size: var(--cc-s); font-variant-numeric: tabular-nums; opacity: .7; white-space: nowrap; }
 .cc-bk-tm-row.is-reg .cc-bk-tm-size { opacity: 1; font-weight: var(--cc-heading-weight); }   /* the body size, by weight, not colour */
 .cc-bk-tm-say { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-bk-tm-size .cc-tm-shown { display: block; font-size: inherit; } .cc-bk-tm-size .cc-tm-shown[hidden] { display: none; }
+.cc-bk-tm.is-tall .cc-bk-tm-fluid { grid-template-columns: 9.5rem minmax(0, 1fr); }
+.cc-bk-tm-fluid { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: var(--cc-space-m); margin: 0; font-size: var(--cc-s); }   /* a size that follows its box: said, not drawn */
 .cc-bk-tm-note { margin: 0; font-size: var(--cc-s); }
 .cc-bk-tm-cols { flex: 1; display: flex; align-items: flex-end; gap: var(--cc-space-xs); }
 .cc-bk-tm-cols > span { position: relative; flex: 1; align-self: stretch; }
@@ -870,7 +874,7 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 @media (min-width: 1280px) { :is(#identity, #personality) .cc-bk-hero { min-height: calc(var(--cc-space-xxl) * 11 + var(--cc-space-s) + var(--bk-grow)); } }   /* on a large screen the top colours 32px taller (the owner's, 6 December 2026) */
 :is(#identity, #personality) :is(.cc-bk-side, .cc-bk-tile) { min-width: 0; } :is(#identity, #personality) .cc-bk-tile { overflow-wrap: anywhere; }   /* a long token name wraps in its tile: kept whole, it pushed the page sideways on a narrow window */
 :is(#identity, #personality) .cc-bk-t.cc-bk-tm { padding: 0 0 0 calc(var(--cc-main-pad) - var(--cc-space-l)); }   /* its columns carry 16px of their own: the first one's words in line with the title */
-:is(#identity, #personality) .cc-bk-bento:has(> .cc-bk-tm) { grid-auto-rows: auto; } :is(#identity, #personality) .cc-bk-t.cc-bk-tm { grid-row: auto; height: calc(var(--cc-space-xxl) * 16 + var(--cc-space-xs) + var(--bk-grow) + 40px); }   /* and 40px more (the owner's, 6 December 2026) */   /* five rows of the bento (484px) and 32px more (the owner's, 6 December 2026) */
+:is(#identity, #personality) .cc-bk-bento:has(> .cc-bk-tm) { grid-auto-rows: auto; } :is(#identity, #personality) .cc-bk-t.cc-bk-tm { grid-row: auto; min-height: calc(var(--cc-space-xxl) * 16 + var(--cc-space-xs) + var(--bk-grow) + 40px); }   /* and 40px more (the owner's, 6 December 2026) */   /* five rows of the bento (484px) and 32px more (the owner's, 6 December 2026) */
 :is(#identity, #personality) .cc-bk-tm::after { display: none; }   /* its own outline drew a second line beside the page's */
 :is(#identity, #personality) :is(.cc-bk-tm-left, .cc-bk-tm-mid) { padding-block: var(--cc-main-pad); }   /* the tiles' own room above and below: "line height" no longer on the line under it */
 :is(#identity, #personality) .cc-bk-tm-bars { padding: var(--cc-main-pad); }   /* the page's margin on all four sides, as the other blocks have (the owner's, 6 and 7 December 2026) */

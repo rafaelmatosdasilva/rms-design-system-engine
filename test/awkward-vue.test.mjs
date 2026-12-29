@@ -41,9 +41,19 @@ test('Vue: a large, untidy library is drawn whole from its code under the limit 
   try {
     const { send, on, close } = await connectCDP(c.wsUrl);
     const errors = []; on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
-    const { sessionId } = await openPage(send, `${pathToFileURL(file).href}#components`);
+    // Each time a picture is put in the page after one was measured, the whole page is laid out again.
+    const before = `window.__turns = 0; window.__drawn = 0; (() => {
+      let measured = false; const pic = '.cc-thumb, .cc-row-thumb', wide = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth');
+      Node.prototype.appendChild = ((own) => function (e) { if (this.matches?.(pic)) { __drawn++; if (measured) __turns++; measured = false; } return own.call(this, e); })(Node.prototype.appendChild);
+      Object.defineProperty(Element.prototype, 'clientWidth', { ...wide, get() { if (this.matches(pic)) measured = true; return wide.get.call(this); } });
+    })();`;
+    const { sessionId } = await openPage(send, `${pathToFileURL(file).href}#components`, { before });
     assert.equal(await waitForTrue(send, sessionId, FILE_PAGE_LOADED, { attempts: 1200 }), true);
     assert.deepEqual(errors, [], 'no script error on the page');
+    await waitForTrue(send, sessionId, `!!document.querySelector('#components .cc-thumb-live') && !document.querySelector('#components[data-thumbs-due]')`, { attempts: 600, intervalMs: 100, tolerateErrors: true });   // drawn a few at a time
+    const { result: { value: [pictures, turns] } } = await send('Runtime.evaluate', { expression: '[__drawn, __turns]', returnByValue: true }, sessionId);
+    assert.ok(pictures >= names.length, `the pictures of the whole library (${pictures})`);
+    assert.ok(turns < pictures / 4, `drawn together, then measured: ${turns} of ${pictures} drawn after one was measured`);
     close();
   } finally { c.kill(); }
   // Its accessibility tried as a build tries it: ended by its deadline, whatever the video players.

@@ -13,7 +13,7 @@
     var BK_ALL = ALL_TOKENS.filter(function (t) { return t.modes && t.values; });
     // A colour is any token whose value is one, whatever Figma scopes it to (a ramp scoped to strokes too is still colour).
     var bkIsCol = function (t) { return (t.values || []).some(function (v) { return /^(#[0-9a-f]{3,8}|rgba?\()/i.test(String(v || '')); }); };
-    var bkCols = BK_ALL.filter(bkIsCol);
+    var bkEvery = BK_ALL.filter(bkIsCol), bkCols = bkEvery;   // every theme's, and those the theme shown has a value for (bkDraw)
     var bkLeaf = function (n) { return String(n).split('/').pop(); };
     // A token's own name: the last part of its path that says what it is, never the kind it ends on (color, value).
     // A short name that still says whose it is: its last two telling parts (button/radius, card/all).
@@ -66,7 +66,7 @@
       if (m) c = 'rgba(' + [m[1], m[2], m[3]].map(function (x) { return Math.round(+x * 255); }).join(', ') + ', ' + (m[4] == null ? 1 : m[4]) + ')';
       return hexOf(c);
     };
-    var bkPx = function (t) { var css = bkCss(t, 'px'), v = bkPlain(css), n = /^-?[\d.]+(px)?$/.test(v) ? parseFloat(v) : parseFloat(bkRead('width', css)); return isFinite(n) ? Math.round(n * 10) / 10 : null; };   // a plain px value read straight, the probe only for what the browser works out
+    var bkPx = function (t) { var css = bkCss(t, 'px'), v = bkPlain(css); if (!v) return null; var n = /^-?[\d.]+(px)?$/.test(v) ? parseFloat(v) : parseFloat(bkRead('width', css)); return isFinite(n) ? Math.round(n * 10) / 10 : null; };   // a plain px value read straight, the probe only for what the browser works out
     var bkRgb = function (c) { var h = String(c).replace(/^#/, ''); if (!/^[0-9a-f]{6}/i.test(h)) return null; return [0, 2, 4].map(function (i) { return parseInt(h.slice(i, i + 2), 16) / 255; }); };
     var bkLum = function (c) { var r = bkRgb(c); if (!r) return null; r = r.map(function (x) { return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * r[0] + 0.7152 * r[1] + 0.0722 * r[2]; };
     var bkRatio = function (a, b) { var x = bkLum(a), y = bkLum(b); return x == null || y == null ? null : (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
@@ -694,6 +694,9 @@
       ['xxs', 'xs', 's', 'm', 'l', 'xl', 'xxl'].forEach(function (k) { var v = rootCs.getPropertyValue('--cc-space-' + k).trim(); if (v) bkOut.style.setProperty('--cc-space-' + k, v); });
       ['--cc-card-gap', '--cc-radius'].forEach(function (n) { var v = rootCs.getPropertyValue(n).trim(); if (v) bkOut.style.setProperty(n, v); });
       var html = '';
+      // One only another theme sets has nothing to draw here: asked of the browser, it answered with the page's own text colour,
+      // and a ramp of such answers stood as the system's greys.
+      bkCols = bkEvery.filter(function (t) { return !!bkPlain(bkCss(t)); });
       var prim = bkCols.filter(isPrim), sem = bkCols.filter(function (t) { return !isPrim(t); });
       // The lightest and darkest from the system's own ramp (its primitives and base colours, the ones a theme restyles),
       // never a component's own colour (a map's water) that keeps one value in every theme; words that need black or
@@ -1263,6 +1266,17 @@
       var MORPH = '';
       var tv = function (o) { return o && o.var ? 'var(' + o.var + (o.said ? ', ' + o.said : '') + ')' : ''; };   // `said`: what the CSS gives it, for a variable set only inside a component
       // A line height said as a number of times the size (1.25) is that many of its own size's pixels.
+      // What a size that follows its box says: the ends of its clamp(), a share of the box as a percentage and the rest in px.
+      var fluidSay = function (v) {
+        var end = function (s) { var m = /^\s*(-?[\d.]+)(cq\w+|rem|px)\s*$/.exec(s || ''); return !m ? null : /^cq/.test(m[2]) ? { n: +m[1], u: '%' } : { n: Math.round(m[1] * (m[2] === 'rem' ? 16 : 1)), u: 'px' }; };
+        var one = end(v); if (one) return one.n + one.u + ' of its container';
+        var m = /^\s*clamp\(([\s\S]*)\)\s*$/.exec(v), at = [], d = 0, from = 0, body = m ? m[1] : '';
+        for (var i = 0; i <= body.length; i++) { var c = body[i]; if (c === '(') d++; else if (c === ')') d--; else if ((c === ',' && !d) || i === body.length) { at.push(body.slice(from, i)); from = i + 1; } }
+        var a = end(at[0]), b = at.length === 3 ? end(at[2]) : null, mid = at.length === 3 ? end(at[1]) : null;
+        if (!a || !b) return 'set by its container';
+        var range = a.u === b.u ? a.n + '–' + b.n + b.u : a.n + a.u + '–' + b.n + b.u;
+        return a.u === '%' && b.u === '%' ? range + ' of its container' : range + (mid && mid.u === '%' ? ', ' + mid.n + '% of its container' : ', set by its container');
+      };
       var lhIn = function (n, px) { return n > 0 && n < 4 ? Math.round(n * px * 10) / 10 : n; };
       var stySized = (TOKENS.typography || []).filter(function (st) { return st.size && st.size.var; });
       // None in Figma: the styles its CSS variables name, the shortest name first, so it is the one kept for a size several share.
@@ -1279,6 +1293,10 @@
         var lsPx = st.ls ? parseFloat(bkRead('letterSpacing', tv(st.ls))) || 0 : 0;
         return { st: st, name: st.scale || st.size.figma, px: px, w: w, lh: lh, ls: px ? lsPx / px : 0 };
       }).filter(function (x) { return x.px; });
+      // A size that follows the box it is in (10cqi) has none of its own: measured here it said this page's width. It leaves
+      // the scale for a line of its own under it, which says its range, unless too few sizes would be left to draw one.
+      var FLUID = [], fluidOf = function (x) { return [x.st.size.value, x.st.size.var ? bkVarNow(x.st.size.var) : ''].map(String).find(function (v) { return /\dcq(?:[wihb]|min|max)\b/.test(v); }); };
+      (function () { var fixed = STY.filter(function (x) { return !fluidOf(x); }); if (fixed.length < 2 || fixed.length === STY.length) return; FLUID = STY.filter(fluidOf).map(function (x) { return { name: x.name, say: fluidSay(fluidOf(x)) }; }); STY = fixed; })();
       var near16 = function (list) { return list.slice().sort(function (a, b) { return Math.abs(a.px - 16) - Math.abs(b.px - 16) || a.w - b.w; })[0]; };
       var reg = near16(STY.filter(function (x) { return /regular|body|book|normal/i.test(x.name); })) || near16(STY);
       var disp = STY.slice().sort(function (a, b) { return b.px - a.px || b.w - a.w; })[0];
@@ -1300,7 +1318,9 @@
         var lhPx = disp.lh || Math.round(disp.px * 1.2);
         // The scale: one line for each size the brand has (its regular style where there is one), largest first.
         var bySize = {}; STY.forEach(function (x) { var k = Math.round(x.px); if (!bySize[k] || (x === reg) || (/regular/i.test(x.name) && bySize[k] !== reg)) bySize[k] = x; });
-        var scale = Object.keys(bySize).map(Number).sort(function (a, b) { return b - a; }).map(function (k) { return bySize[k]; }).slice(0, 8);
+        var scale = Object.keys(bySize).map(Number).sort(function (a, b) { return b - a; }).map(function (k) { return bySize[k]; });
+        // Eight at most, the body size always one of them: what every other is compared with.
+        scale = scale.indexOf(reg) >= 8 ? scale.slice(0, 7).concat([reg]) : scale.slice(0, 8);
         // Every breakpoint's sizes in the theme chosen, read from its own variables (a probe in each mode): the tile steps
         // through them, each in each weight, the letters, the scale and the bars together. Starts at the page's own.
         var bpMode = (DATA.modes || []).find(function (m) { return m.attr === 'data-size'; }), bpEl = bkOut.closest('[data-size]'), bpVal = bpEl ? bpEl.getAttribute('data-size') : '';
@@ -1354,10 +1374,11 @@
         // breakpoint shown (its size in px), in the weight shown (--tm-w), its other values its own tokens.
         var rows = scale.map(function (x, i) {
           var css = 'font-size:' + now.px[i] + 'px;font-weight:var(--tm-w, ' + (x.st.weight ? tv(x.st.weight) : x.w) + ');' + (x.st.lh ? 'line-height:' + tv(x.st.lh) + ';' : '') + (x.st.ls ? 'letter-spacing:' + tv(x.st.ls) + ';' : '') + (famCss ? 'font-family:' + famCss + ';' : '') + (i === 0 ? 'color:var(--bk-1);' : '');   /* the largest in the tile's accent, which reads on its ground */
-          return '<div class="cc-bk-tm-row' + (x === reg ? ' is-reg' : '') + '"><span class="cc-bk-tm-size">' + esc(String(x.name).split('/')[0]) + '  ·  <span class="cc-tm-px">' + now.px[i] + '</span></span><span class="cc-bk-tm-say" style="' + esc(css) + '">' + esc(SAYS[i] || SAYS[SAYS.length - 1]) + '</span></div>';
+          return '<div class="cc-bk-tm-row' + (x === reg ? ' is-reg' : '') + '"><span class="cc-bk-tm-size">' + esc(String(x.name).split('/')[0]) + '  ·  <span class="cc-tm-px">' + now.px[i] + '</span><small class="cc-tm-shown" hidden></small></span><span class="cc-bk-tm-say" style="' + esc(css + (tv(x.st.family) ? ';font-family:' + tv(x.st.family) + ', system-ui, sans-serif' : '')) + '">' + esc(SAYS[i] || SAYS[SAYS.length - 1]) + '</span></div>';
         }).join('');
         var howOf = function (b) { var r = b.px[regAt] || reg.px; return '<b>' + Math.round(b.px[0] / r * 10) / 10 + '×</b> the size' + (disp.w !== reg.w ? ', <b>' + (disp.w > reg.w ? '+' : '') + (disp.w - reg.w) + '</b> weight' : ''); };
         var mid = '<div class="cc-bk-tm-mid"><span class="cc-bk-tm-kicker">The scale  ·  ' + plural(scale.length, 'size', 'sizes') + '</span><div class="cc-bk-tm-rows' + (styCode ? ' is-named' : '') + '">' + rows + '</div>' +
+          FLUID.map(function (x) { return '<p class="cc-bk-tm-fluid"><span class="cc-bk-tm-size">' + esc(String(x.name).split('/')[0]) + (/fluid/i.test(x.name) ? '' : '  ·  fluid') + '</span><span>' + esc(x.say) + '</span></p>'; }).join('') +
           '<p class="cc-bk-tm-note" style="' + fam + '">' + esc(String(reg.name).split('/')[0]) + ' → ' + esc(String(disp.name).split('/')[0]) + ': <span class="cc-tm-how">' + howOf(now) + '</span></p></div>';
         // The sizes as bars, smallest to largest, none singled out; a dotted mark on each at that size in every other
         // breakpoint, so a change shows at a glance.
@@ -1810,6 +1831,65 @@
       if (tmT) {
         var TD = JSON.parse(tmT.getAttribute('data-tm')), nW = Math.max(1, TD.w.length), nB = TD.bp.length, tmHold = false;
         var tmQ = function (sel) { return tmT.querySelectorAll(sel); }, tmSet = function (sel, txt) { var e = tmT.querySelector(sel); if (e) e.textContent = txt; };
+        // Each sample whole. The sizes too tall together for the tile are drawn smaller from the largest down, so a larger
+        // one never reads smaller than the next, and a row drawn smaller says so. Words too long for a size give way to
+        // shorter ones (the family's name, then two letters) before the size does.
+        var tmRowsEl = tmT.querySelector('.cc-bk-tm-rows'), tmPx = TD.bp[TD.at].px;
+        // How wide words are at 1px in a row's own look, measured on the page: a canvas can take another face than the page
+        // does where the system's font is not on the computer, and the words were cut.
+        var tmWord = document.createElement('span'), tmBox = document.createElement('span'), tmWide = {};
+        tmBox.setAttribute('aria-hidden', 'true'); tmBox.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;overflow:hidden;visibility:hidden'; tmBox.appendChild(tmWord); tmT.appendChild(tmBox);
+        var tmWidth = function (cs, ls, w, s) {
+          var key = [cs.fontFamily, cs.fontStyle, cs.textTransform, ls, w, s].join('|');
+          if (key in tmWide) return tmWide[key];
+          tmWord.style.cssText = 'display:inline-block;white-space:nowrap;transition:none;font-size:100px'; tmWord.style.fontFamily = cs.fontFamily; tmWord.style.fontStyle = cs.fontStyle; tmWord.style.fontWeight = w; tmWord.style.textTransform = cs.textTransform; tmWord.style.letterSpacing = ls + 'em';
+          tmWord.textContent = s;
+          var wide = tmWord.getBoundingClientRect().width / 100; tmWord.textContent = '';
+          return (tmWide[key] = wide);
+        };
+        var tmFit = function (list) {
+          tmPx = list;
+          // A scale whose words all fit at their own sizes stands as it always has. Only one that does not makes its room.
+          tmT.classList.remove('is-tall'); tmRowsEl.style.minHeight = '';
+          var side = getComputedStyle(tmT).gridTemplateColumns.split(' ').length > 1;
+          var read = function () { return Array.prototype.map.call(tmQ('.cc-bk-tm-say'), function (e, k) {
+            if (e._say === undefined) { e._say = e.textContent; e._lh = e.style.lineHeight; }
+            e.style.lineHeight = e._lh;
+            var cs = getComputedStyle(e), now = parseFloat(cs.fontSize) || 1, ls = (parseFloat(cs.letterSpacing) || 0) / now;
+            // How wide the words are at 1px, in the widest weight the tile steps through.
+            var wide = function (s) { return Math.max.apply(null, (TD.w.length ? TD.w : [cs.fontWeight]).map(function (w) { return tmWidth(cs, ls, w, s); })); };
+            return { e: e, k: k, wide: wide, fam: cs.fontFamily.split(',')[0].replace(/["']/g, '').trim(), room: Math.max(0, e.clientWidth - 1), lh: Math.max(1, (parseFloat(cs.lineHeight) || now * 1.2) / now) };
+          }); };
+          var says = read();
+          if (!says.length || !says[0].room) return;
+          var gap = (parseFloat(getComputedStyle(tmRowsEl).rowGap) || 0) * (says.length - 1);
+          // What each row is drawn at for a breakpoint's sizes, and how tall they stand together.
+          var plan = function (px) {
+            var cap = Math.max.apply(null, px);
+            var tall = function () { return gap + says.reduce(function (n, x) { var p = px[x.k]; return n + Math.max(Math.min(p, cap) * x.lh, p > cap ? 40 : 20); }, 0); };   // never under its label, two lines where it is drawn smaller
+            // Beside the drawing the rows stand no taller than this. Under it, on a phone, they take what they need.
+            if (side) while (cap > 24 && tall() > 720) cap--;
+            var rows = says.map(function (x) {
+              var at = Math.min(px[x.k], cap), can = [x.e._say, /^(system-ui|(ui-)?(sans-serif|serif|monospace|rounded)|cursive|fantasy)$/.test(x.fam) ? '' : x.fam, 'Aa'].filter(Boolean), fits = can.find(function (s) { return x.wide(s) * at <= x.room; });
+              if (!fits) { fits = 'Aa'; at = Math.floor(x.room / x.wide(fits)); cap = Math.min(cap, at); }
+              return { x: x, px: px[x.k], at: at, words: fits };
+            });
+            return { rows: rows, tall: Math.ceil(tall()) };
+          };
+          var most = TD.bp.map(function (b) { return plan(b.px); });
+          var fitsAll = most.every(function (m) { return m.rows.every(function (r) { return r.words === r.x.e._say && r.at >= r.px - 0.5; }) && (!side || m.tall <= tmRowsEl.clientHeight + 1); });
+          if (!fitsAll) { tmT.classList.add('is-tall'); says = read(); }
+          // The room of the tallest breakpoint, whichever is shown: the page under it stays still as they step.
+          if (!fitsAll) tmRowsEl.style.minHeight = Math.max.apply(null, TD.bp.map(function (b) { return plan(b.px).tall; })) + 'px';
+          plan(list).rows.forEach(function (r) {
+            var e = r.x.e, small = r.at < r.px - 0.5, note = e.parentNode.querySelector('.cc-tm-shown');
+            if (e.textContent !== r.words) e.textContent = r.words;
+            e.style.fontSize = r.at + 'px'; e.style.lineHeight = String(Math.round(r.x.lh * 100) / 100);
+            if (note) { note.hidden = !small; note.textContent = small ? 'shown at ' + Math.round(r.at / r.px * 100) + '%' : ''; }
+          });
+        };
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { tmWide = {}; if (tmT.isConnected) tmFit(tmPx); });   // measured again in the system's own font once it is in
+        if (typeof ResizeObserver === 'function' && tmRowsEl) { var tmLast = 0; if (bkOut._tmRO) bkOut._tmRO.disconnect(); bkOut._tmRO = new ResizeObserver(function () { var w = tmRowsEl.clientWidth; if (w && w !== tmLast) { tmLast = w; tmFit(tmPx); } }); bkOut._tmRO.observe(tmRowsEl); }
         var tmShow = function (s) {
           var bi = Math.floor(s / nW) % nB, wi = s % nW, b = TD.bp[bi], xxl = b.px[0], f = TD.F * xxl / TD.max;
           if (TD.w.length > 1) tmT.style.setProperty('--tm-w', TD.w[wi]);
@@ -1823,13 +1903,15 @@
           put('cc-tm-lh', TD.base + (b.lh / xxl - 1) * f + f * 0.22, 'line height  ·  ' + b.lh + 'px');
           var sz = tmT.querySelector('.cc-tm-size'); if (sz) sz.textContent = sz.textContent.replace(/\d+px$/, xxl + 'px');
           // The scale at this breakpoint, a size that differs from the page's own in the hue.
-          tmQ('.cc-bk-tm-row').forEach(function (r, k) { var say = r.querySelector('.cc-bk-tm-say'), px = r.querySelector('.cc-tm-px'); if (say) say.style.fontSize = b.px[k] + 'px'; if (px) { px.textContent = b.px[k]; px.classList.toggle('is-diff', b.px[k] !== TD.bp[TD.at].px[k]); } });
-          var r = b.px[TD.reg] || 1, how = tmT.querySelector('.cc-tm-how'); if (how) how.innerHTML = '<b>' + Math.round(xxl / r * 10) / 10 + '×</b> the size' + (TD.dw ? ', <b>' + (TD.dw > 0 ? '+' : '') + TD.dw + '</b> weight' : '');
+          tmQ('.cc-bk-tm-row').forEach(function (r, k) { var px = r.querySelector('.cc-tm-px'); if (px) { px.textContent = b.px[k]; px.classList.toggle('is-diff', b.px[k] !== TD.bp[TD.at].px[k]); } });
+          tmFit(b.px);
+          var r = b.px[TD.reg], how = tmT.querySelector('.cc-tm-how'); if (how && r) how.innerHTML = '<b>' + Math.round(xxl / r * 10) / 10 + '×</b> the size' + (TD.dw ? ', <b>' + (TD.dw > 0 ? '+' : '') + TD.dw + '</b> weight' : '');
           // The bars grow to it; the marks show the same size in the other breakpoints.
           tmQ('.cc-bk-tm-cols > span').forEach(function (col) { var k = +col.getAttribute('data-k'), i = col.querySelector('i'); if (i) i.style.height = Math.round(b.px[k] / TD.max * 100) + '%'; col.querySelectorAll('s').forEach(function (m) { m.hidden = +m.getAttribute('data-bp') === bi; }); });
           tmSet('.cc-tm-min', b.px[b.px.length - 1]); tmSet('.cc-tm-max', xxl);
         };
         var tmStep = TD.at * nW;
+        tmFit(TD.bp[TD.at].px);
         tmQ('.cc-bk-tm-bps i').forEach(function (c) { var go = function () { tmHold = true; tmStep = +c.getAttribute('data-bp') * nW + tmStep % nW; tmShow(tmStep); }; c.addEventListener('click', go); c.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
         tmQ('.cc-bk-tm-wts i').forEach(function (c, k) { var go = function () { tmHold = true; tmStep = Math.floor(tmStep / nW) * nW + k; tmShow(tmStep); }; c.addEventListener('click', go); c.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { tmShow(tmStep); if (nB * nW > 1) bkOut._tmTimer = setInterval(function () { if (tmHold || ccQuiet()) return; tmStep = (tmStep + 1) % (nB * nW); tmShow(tmStep); }, 1800); }

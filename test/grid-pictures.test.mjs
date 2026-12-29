@@ -118,7 +118,7 @@ test('one with nothing to see tries its other cases, then says so, whichever of 
 test('the thumbnails of the Components page are drawn a few at a time, so a large library\'s page answers as it opens', () => {
   const at = (f) => readFileSync(new URL(`../templates/control-center/js/${f}`, import.meta.url), 'utf8');
   const overview = at('06-overview.js'), route = at('34-a-component-the-system-defines-by-its-id.js');
-  assert.match(overview, /function thumbsDue\(sec\)[\s\S]{0,500}performance\.now\(\) < end[\s\S]{0,500}setTimeout\(on, 0\)/, 'a slice of time, then the page has its turn');
+  assert.match(overview, /function thumbsDue\(sec\)[\s\S]{0,300}thumbsTogether\([\s\S]{0,80}slice\(0, THUMB_SLICE\)[\s\S]{0,500}setTimeout\(on, 0\)/, 'a few drawn together, then the page has its turn');
   assert.match(route, /thumbsDue\(target\)/);
   assert.doesNotMatch(route, /Object\.keys\(THUMB_DUE\)\.forEach\(thumbNow\)/, 'never every one at once');
 });
