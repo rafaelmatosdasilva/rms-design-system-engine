@@ -394,7 +394,11 @@ test('a rule the team already wrote into its linter is the team\'s, said with wh
 });
 
 test('a class is read where it is put on: a comment, a library in the file and a hidden name are no class of the part', () => {
-  const text = `var h = lib.extend("typescript", {});
+  const text = `/**
+ * Written like this:
+ * <acme-tile><h1 class="q-title">Words</h1></acme-tile>
+ */
+var h = lib.extend("typescript", {});
 class AcmeTile extends Base {
   render() {
     const h = this.names("acme-tile", {
@@ -408,4 +412,5 @@ class AcmeTile extends Base {
   const a = anatomyOf({ file: 'tile.js', text, template, root: 'acme-tile' });
   assert.deepEqual(a.parts.map((p) => p.class), ['acme-tile__word']);
   assert.deepEqual(a.modifiers, ['acme-tile--big']);
+  assert.deepEqual(anatomyOf({ file: 'tile.js', text, root: 'acme-tile' }).parts.map((p) => p.class).filter((x) => x === 'q-title'), [], 'an example in a comment is no part');
 });

@@ -82,6 +82,13 @@ test('the handles stand on what is drawn, a drag changes it at once, and the bre
     assert.ok(Math.abs(stands.above - stands.below) < 4 && stands.tall === 60, `in the middle: ${JSON.stringify(stands)}`);
     await run(`location.hash = '${at}'`);
     await until(`document.querySelector('${at} .pg-preview').getBoundingClientRect().height > 0`);
+    // A web component that draws itself a moment later is as wide, zoomed, as it draws itself: read at once, it kept the
+    // width of its label, its buttons over one another.
+    const late = await run(`(async () => { customElements.define('late-field', class extends HTMLElement { connectedCallback() { this.style.display = 'block'; this.attachShadow({ mode: 'open' }).innerHTML = '<b style="display:block;width:40px;height:20px">No.</b>'; setTimeout(() => { this.shadowRoot.innerHTML += '<div style="width:200px;height:40px">Field</div>'; }, 60); } });
+      const p = document.querySelector('${at} .pg-preview'); p.replaceChildren(document.createElement('late-field')); document.querySelector('${at} [data-zoom="1"]').click();
+      const first = p.style.getPropertyValue('--pg-zoom-w'); for (let i = 0; i < 60 && p.style.getPropertyValue('--pg-zoom-w') !== '200px'; i++) await new Promise((r) => setTimeout(r, 25)); return [first, p.style.getPropertyValue('--pg-zoom-w')]; })()`);
+    assert.deepEqual(late, ['40px', '200px'], 'measured again once it has drawn');
+    await run(`document.querySelector('${at} [data-zoom="-1"]').click()`);
     // On a phone, a part fixed to the window stays in the stage, never over the page's own heading.
     await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 800, deviceScaleFactor: 1, mobile: true }, sessionId);
     await run(`location.hash = '#c-noteBox'`);

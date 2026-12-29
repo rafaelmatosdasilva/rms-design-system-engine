@@ -682,6 +682,47 @@
       anatomyCache[key] = out;
       return out;
     }
+    // The brand's main colour and what it is told from: one reading for Visuals and for every square that stands for a theme.
+    var bkMain = function (prim) {
+      // Its two hues (named so in Figma, else its most used hues) colour the hero and every sample.
+      // Its identity is the system's own colours: never one inside a component (promoBox/iconMuted/color, as a
+      // published guide once showed in its two large cards, both the same grey), never a status colour (the swatches below show those),
+      // and never one value twice. A token is a component's when, past its layer (its collection's own name, or a word for
+      // a layer), one of its groups is a component's name (component/promoBox/accent/color), or begins with one and goes on
+      // in a capital (promoBoxIcon/color). The layer is never the component, even where one shares its name: a system
+      // whose first layer and one of its components had the same name lost its brand hue to that component.
+      var compNames = COMPONENTS.map(function (c) { return String(c.name); }).filter(function (n) { return n.length > 2; });
+      var LAYER = /^(base|primitives?|semantic|advanced|core|global|system|sys|brand|theme|tokens?|alias(es)?|ref(erence)?|foundations?)$/i;
+      var ofComponent = function (t) {
+        var parts = String(t.figma).split('/'); if (parts.length > 1 && (LAYER.test(parts[0]) || parts[0].toLowerCase() === String(t.collection || '').toLowerCase())) parts = parts.slice(1);
+        return parts.slice(0, -1).some(function (g) { return compNames.some(function (n) { return g.toLowerCase() === n.toLowerCase() || (g.indexOf(n) === 0 && /^[A-Z]/.test(g.charAt(n.length))); }); });
+      };
+      var STATUS_HUE = /(^|[\/_-])(positive|success|accept|negative|error|danger|warning|alert|caution|pending|info|information|notice)([\/_-]|$)/i;
+      var own = bkCols.filter(function (t) { return !ofComponent(t); });
+      // A see-through colour (an overlay, a tinted border) is never one of its hues: it has no colour of its own.
+      var solid = function (t) { var h = bkHex(t) || ''; return !/^#[0-9a-f]{8}$/i.test(h) || /ff$/i.test(h); };
+      var hues = prim.filter(function (t) { return bkChroma(bkHex(t)) > 0.15 && solid(t) && !ofComponent(t) && !STATUS_HUE.test(t.figma); }).sort(function (a, b) { return (used[b.figma] || 0) - (used[a.figma] || 0); });
+      var differs = function (t, from) { return from.every(function (f) { return !f || (t !== f && String(bkHex(t)).toLowerCase() !== String(bkHex(f)).toLowerCase()); }); };
+      // A system whose colour lives only on its components (its primary button, what it marks as chosen) and nowhere of
+      // its own: that colour, the most used, before a token named primary that is grey (panel/background/primary) - a
+      // theme that turns those blue showed a grey Identity (the owner's, 2 December 2026).
+      // Only a component colour whose name says it is the brand's (primary, chosen, accent, focus, active): a highlight's red is no brand.
+      // The colour the components use as their primary, the same token in every mode (only its value changes): the primary
+      // button's background first, then any other primary (an icon named primary is a primary only after it), then
+      // what is chosen or the accent; a colour before a neutral, read across all its modes, never only the one showing. A
+      // system whose primary is a neutral (the RMS DS: #2b2b2b, #f5f5f5 in Dark) shows that neutral, never the first hue
+      // of its palette (its green, which is its positive) (the owner's, 2 December 2026). A palette's hue stands only
+      // where no component names a primary.
+      var primRank = function (t) { var n = String(t.figma); return /primary\/(background|bg|fill)|(^|\/)primary\/?$/i.test(n) ? 0 : /(^|\/)[a-z]*primary(\/|$)/i.test(n) && !/icon|text|label|border/i.test(n) ? 1 : /primary/i.test(n) ? 2 : 3; };
+      var anyChroma = function (t) { return [bkHex(t)].concat((t.values || []).map(function (v) { return hexOf(v); })).some(function (h) { return h && bkChroma(h) > 0.15; }) ? 1 : 0; };
+      var compHues = bkCols.filter(function (t) { return ofComponent(t) && solid(t) && /primary|selected|accent|focus|active/i.test(t.figma) && !STATUS_HUE.test(t.figma); }).sort(function (a, b) { return primRank(a) - primRank(b) || anyChroma(b) - anyChroma(a) || (used[b.figma] || 0) - (used[a.figma] || 0) || (a.figma < b.figma ? -1 : 1); });
+      var colourOf = function (t) { return t && bkChroma(bkHex(t)) > 0.15; };
+      var named = own.find(function (t) { return /(^|\/)(brand|primary)/i.test(t.figma); });
+      // One that says so at its end (surface/tile-brand), when none is named so from its start.
+      if (!colourOf(named)) named = own.find(function (t) { return solid(t) && colourOf(t) && /[_-]brand$/i.test(t.figma); }) || named;
+      var hero = own.find(function (t) { return /primary-?hue/i.test(t.figma); }) || (colourOf(named) ? named : null) || compHues[0] || hues[0] || named;
+      return { own: own, hues: hues, differs: differs, hero: hero, ofComponent: ofComponent, solid: solid, STATUS_HUE: STATUS_HUE, colourOf: colourOf };
+    };
     var bkDraw = function () {
       if (bkProbe) { bkProbe.remove(); bkProbe = null; }
       bkMemo = {};
@@ -756,43 +797,7 @@
       // Shadows are on unless the brand switches them off; then none is drawn or named anywhere in the kit.
       var shadowsOn = !shOn || /^true$/i.test(bkNow(shOn));
       bkOut.style.setProperty('--bk-shadow', '0 0 #0000');   // set from the brand's card shadow below, when it has one on
-      // Its two hues (named so in Figma, else its most used hues) colour the hero and every sample.
-      // Its identity is the system's own colours: never one inside a component (cardTile/iconMuted/color, as a
-      // published guide once showed in its two large cards, both the same grey), never a status colour (the swatches below show those),
-      // and never one value twice. A token is a component's when, past its layer (its collection's own name, or a word for
-      // a layer), one of its groups is a component's name (component/cardTile/accent/color), or begins with one and goes on
-      // in a capital (cardTileIcon/color). The layer is never the component, even where one shares its name: a system
-      // whose first layer and one of its components had the same name lost its brand hue to that component.
-      var compNames = COMPONENTS.map(function (c) { return String(c.name); }).filter(function (n) { return n.length > 2; });
-      var LAYER = /^(base|primitives?|semantic|advanced|core|global|system|sys|brand|theme|tokens?|alias(es)?|ref(erence)?|foundations?)$/i;
-      var ofComponent = function (t) {
-        var parts = String(t.figma).split('/'); if (parts.length > 1 && (LAYER.test(parts[0]) || parts[0].toLowerCase() === String(t.collection || '').toLowerCase())) parts = parts.slice(1);
-        return parts.slice(0, -1).some(function (g) { return compNames.some(function (n) { return g.toLowerCase() === n.toLowerCase() || (g.indexOf(n) === 0 && /^[A-Z]/.test(g.charAt(n.length))); }); });
-      };
-      var STATUS_HUE = /(^|[\/_-])(positive|success|accept|negative|error|danger|warning|alert|caution|pending|info|information|notice)([\/_-]|$)/i;
-      var own = bkCols.filter(function (t) { return !ofComponent(t); });
-      // A see-through colour (an overlay, a tinted border) is never one of its hues: it has no colour of its own.
-      var solid = function (t) { var h = bkHex(t) || ''; return !/^#[0-9a-f]{8}$/i.test(h) || /ff$/i.test(h); };
-      var hues = prim.filter(function (t) { return bkChroma(bkHex(t)) > 0.15 && solid(t) && !ofComponent(t) && !STATUS_HUE.test(t.figma); }).sort(function (a, b) { return (used[b.figma] || 0) - (used[a.figma] || 0); });
-      var differs = function (t, from) { return from.every(function (f) { return !f || (t !== f && String(bkHex(t)).toLowerCase() !== String(bkHex(f)).toLowerCase()); }); };
-      // A system whose colour lives only on its components (its primary button, what it marks as chosen) and nowhere of
-      // its own: that colour, the most used, before a token named primary that is grey (panel/background/primary) - a
-      // theme that turns those blue showed a grey Identity (the owner's, 2 December 2026).
-      // Only a component colour whose name says it is the brand's (primary, chosen, accent, focus, active): a highlight's red is no brand.
-      // The colour the components use as their primary, the same token in every mode (only its value changes): the primary
-      // button's background first, then any other primary (an icon named iconPrimary is a primary only after it), then
-      // what is chosen or the accent; a colour before a neutral, read across all its modes, never only the one showing. A
-      // system whose primary is a neutral (the RMS DS: #2b2b2b, #f5f5f5 in Dark) shows that neutral, never the first hue
-      // of its palette (its green, which is its positive) (the owner's, 2 December 2026). A palette's hue stands only
-      // where no component names a primary.
-      var primRank = function (t) { var n = String(t.figma); return /primary\/(background|bg|fill)|(^|\/)primary\/?$/i.test(n) ? 0 : /(^|\/)[a-z]*primary(\/|$)/i.test(n) && !/icon|text|label|border/i.test(n) ? 1 : /primary/i.test(n) ? 2 : 3; };
-      var anyChroma = function (t) { return [bkHex(t)].concat((t.values || []).map(function (v) { return hexOf(v); })).some(function (h) { return h && bkChroma(h) > 0.15; }) ? 1 : 0; };
-      var compHues = bkCols.filter(function (t) { return ofComponent(t) && solid(t) && /primary|selected|accent|focus|active/i.test(t.figma) && !STATUS_HUE.test(t.figma); }).sort(function (a, b) { return primRank(a) - primRank(b) || anyChroma(b) - anyChroma(a) || (used[b.figma] || 0) - (used[a.figma] || 0) || (a.figma < b.figma ? -1 : 1); });
-      var colourOf = function (t) { return t && bkChroma(bkHex(t)) > 0.15; };
-      var named = own.find(function (t) { return /(^|\/)(brand|primary)/i.test(t.figma); });
-      // One that says so at its end (surface/tile-brand), when none is named so from its start.
-      if (!colourOf(named)) named = own.find(function (t) { return solid(t) && colourOf(t) && /[_-]brand$/i.test(t.figma); }) || named;
-      var hero = own.find(function (t) { return /primary-?hue/i.test(t.figma); }) || (colourOf(named) ? named : null) || compHues[0] || hues[0] || named;
+      var bkM = bkMain(prim), own = bkM.own, hues = bkM.hues, differs = bkM.differs, hero = bkM.hero, ofComponent = bkM.ofComponent, solid = bkM.solid, STATUS_HUE = bkM.STATUS_HUE, colourOf = bkM.colourOf;
       var second = own.find(function (t) { return differs(t, [hero]) && /secondary-?hue/i.test(t.figma); }) || own.find(function (t) { return differs(t, [hero]) && /(^|\/)secondary/i.test(t.figma); }) || hues.filter(function (t) { return differs(t, [hero]); })[0];
       if (hero) { var h1 = bkHex(hero), h2 = second ? bkHex(second) : h1; bkOut.style.setProperty('--bk-1', bkCss(hero)); bkOut.style.setProperty('--bk-1-on', onOf(h1, 3)); bkOut.style.setProperty('--bk-2', second ? bkCss(second) : bkCss(hero)); bkOut.style.setProperty('--bk-2-on', second ? onOf(h2) : onOf(h1)); }
       // The family: the system's text style family (the brand's own), else a family token.
@@ -1446,7 +1451,7 @@
             dpCs[l.role] = { name: l.name, shadowed: !!l.shadow, lifted: !!l.shadow, rad: l.radius && String(l.radius).replace(/^var\([^,]+,\s*(.+)\)$/, '$1'), fx: l.shadow, said: l.shadow || '', line: '',
               css: 'background:' + l.background + ';' + (l.radius ? 'border-radius:' + dpK1(l.radius) + ';' : '') + (l.border ? 'border:' + dpK1(l.border) + ';' : '') + 'box-shadow:' + (l.shadow ? dpK1(l.shadow) : 'none') + ';' };
           });
-          dpP = { card: dpCs.card, card2: dpCs.card, card3: dpCs.card, card4: dpCs.card, header: dpCs.header, drop: dpCs.drop, toast: dpCs.toast, panel: dpCs.panel, fab: dpCs.fab, modal: dpCs.modal };
+          dpP = { card: dpCs.card, card2: dpCs.card, card3: dpCs.card, card4: dpCs.card, card5: dpCs.card, card6: dpCs.card, card7: dpCs.card, card8: dpCs.card, header: dpCs.header, drop: dpCs.drop, toast: dpCs.toast, panel: dpCs.panel, fab: dpCs.fab, modal: dpCs.modal };
           dpList = Object.keys(dpCs).map(function (k) { return dpCs[k]; }); dpCard = dpCs.card;
         }
         // Each in proportion to the header as Figma draws them (header 80, button 40, floating button 64), the toast a little lower.
@@ -1468,6 +1473,19 @@
           side: 'left:' + dpOut + ';top:9%;bottom:9%;width:' + dpPast('24%'), drop: 'left:8%;top:4%;width:30%;height:20%', panel: 'left:' + dpOut + ';right:' + dpOut + ';bottom:' + dpOut + ';height:' + dpPast('9%'), fab: 'right:' + dpIn + ';bottom:' + dpLow + ';height:7.2%;aspect-ratio:1',
           toast: 'left:50%;bottom:calc(' + dpM + ' + var(--cc-space-s));width:50%;height:7.2%;transform:translateX(-50%)',
           modal: 'left:50%;top:50%;width:52%;height:34%;transform:translate(-50%,-50%)' };
+        // Where the system's products usually put them (depth-scene.mjs), the drawing takes their arrangement: two rows of
+        // cards in as many columns as they usually have, and the bar as deep, along the top or down the side. What no page
+        // shows keeps the place above.
+        var dpSc = dpCode && dpCode.scene, dpPc = function (n) { return Math.round(n * 1000) / 10 + '%'; };
+        if (dpSc && dpSc.bar) dpPlace.header = dpSc.bar.at === 'side' ? 'left:' + dpOut + ';top:' + dpOut + ';bottom:' + dpOut + ';width:' + dpPast(dpPc(dpSc.bar.size))
+          : 'left:' + dpOut + ';top:' + dpOut + ';right:' + dpOut + ';height:' + dpPast(dpPc(dpSc.bar.size));
+        if (dpSc && dpSc.bar && dpSc.bar.at === 'top') dpPlace.side = 'left:' + dpOut + ';top:' + dpPc(dpSc.bar.size) + ';bottom:9%;width:' + dpPast('24%');
+        if (dpSc && dpSc.cards) {
+          var dpG = dpSc.cards, dpW = (1 - dpG.left - dpG.right - dpG.gap * (dpG.columns - 1)) / dpG.columns;
+          ['card', 'card2', 'card3', 'card4'].forEach(function (k) { delete dpPlace[k]; });
+          var dpCards = {}; for (var dpI = 0; dpI < dpG.columns * 2; dpI++) dpCards['card' + (dpI ? dpI + 1 : '')] = 'left:' + dpPc(dpG.left + (dpI % dpG.columns) * (dpW + dpG.gap)) + ';width:' + dpPc(dpW) + ';top:calc(' + dpPc(dpG.top + (dpI < dpG.columns ? 0 : dpG.height)) + (dpI < dpG.columns ? '' : ' + ' + dpPc(dpG.gap).replace('%', 'cqw')) + ');height:' + dpPc(dpG.height);
+          dpPlace = Object.assign(dpCards, dpPlace);   // the cards first: the other surfaces are drawn over them
+        }
         // A toast holds its buttons at its end: the system's quietest button (its fourth level, else its third), in that
         // button's own tokens.
         var dpQuiet = ['quaternary', 'tertiary'].map(function (lvl) { var t = BK_ALL.find(function (x) { return new RegExp('(^|/)button' + lvl + '/background/default/color$', 'i').test(x.figma); }); return t ? t.figma.replace(/\/background\/default\/color$/i, '') : null; }).filter(Boolean)[0];
@@ -1491,7 +1509,8 @@
         if (dpCode) dpP.side = dpCs.side;
         // The bars run along the page's edges: their corners on the edge are square.
         var dpEdge = { side: 'border-top-left-radius:0;border-bottom-left-radius:0;', header: 'border-top-left-radius:0;border-top-right-radius:0;', panel: 'border-bottom-left-radius:0;border-bottom-right-radius:0;' };
-        var dpZ = { card: 1, card2: 1, card3: 1, card4: 1, header: 2, side: 2, panel: 2, fab: 3, drop: 4, toast: 5, modal: 6 };   /* the floating button, then the drop-down panel over it */
+        if (dpSc && dpSc.bar && dpSc.bar.at === 'side') dpEdge.header = 'border-top-left-radius:0;border-bottom-left-radius:0;';
+        var dpZ = { card: 1, card2: 1, card3: 1, card4: 1, card5: 1, card6: 1, card7: 1, card8: 1, header: 2, side: 2, panel: 2, fab: 3, drop: 4, toast: 5, modal: 6 };   /* the floating button, then the drop-down panel over it */
         // Its own order, where its CSS gives one (a menu over a dialog, or under the header).
         var dpNames = ['Page', 'Cards', 'Bars', 'Floating', 'Panel', 'Toast', 'Modal'];
         if (dpCode) {
@@ -1557,7 +1576,10 @@
           var rows = '';
           if (!z || !main) rows = row('shadow', '<b style="' + strong + '">no shadow</b>');
           else if (!main.lifted) rows = row('shadow', '<b style="' + strong + '">' + (main.shadowed ? 'switched off' : 'no shadow') + '</b>');
-          else if (main.said) rows = row('shadow', '<b style="' + strong + '">' + esc(main.said) + '</b>');
+          else if (main.said) {   // a shadow that is one token: its value, and the token as the link it is everywhere
+            var dpVar = (/^var\(\s*(--[\w-]+)\s*(?:,[^]*)?\)$/.exec(main.said) || [])[1], dpVal = dpVar && getComputedStyle(bkOut).getPropertyValue(dpVar).trim();
+            rows = row('shadow', '<b style="' + strong + '">' + esc(dpVal || main.said) + '</b>') + (dpVal ? row('token', window.CC_TK && window.CC_TK.has(dpVar) ? namePills([dpVar], 'data-tk-var') : '<code class="cc-name">' + esc(dpVar) + '</code>') : '');
+          }
           else {
             var b = main.name, part = { x: dpTk(b, ['shadow/X']), y: dpTk(b, ['shadow/Y']), blur: dpTk(b, ['shadow/blur']), spread: dpTk(b, ['shadow/spread']) }, col = dpTk(b, ['shadow/color']);
             var vals = ['x', 'y', 'blur', 'spread'].map(function (k) { return k + ' <b style="' + strong + '">' + dpNum(part[k]) + '</b>'; }).join(' ');
@@ -2239,7 +2261,7 @@
     };
     var tkOfVar = function (v) { tkAll(); return Object.prototype.hasOwnProperty.call(tkByVar, v) ? tkByVar[v] : null; };
     // A token the Playground names by its code's variable, found here: its exported name, and its panel (CC_TK).
-    window.CC_TK = { go: function () { return TK_GO; }, has: function (v) { return !!tkOfVar(v); }, name: function (v) { var r = tkOfVar(v); return r && typeof tkExportName === 'function' ? tkExportName(r) : v; }, open: function (v, from) { var r = tkOfVar(v); if (!r) return false; openTokenPanel(r.t.figma, from); return true; } };
+    window.CC_TK = { main: function () { var h = bkMain(bkEvery.filter(isPrim)).hero; return h && h.var || null; }, go: function () { return TK_GO; }, has: function (v) { return !!tkOfVar(v); }, name: function (v) { var r = tkOfVar(v); return r && typeof tkExportName === 'function' ? tkExportName(r) : v; }, open: function (v, from) { var r = tkOfVar(v); if (!r) return false; openTokenPanel(r.t.figma, from); return true; } };
     var TK_COLLS = []; tkRows.forEach(function (r) { if (r.coll && TK_COLLS.indexOf(r.coll) < 0) TK_COLLS.push(r.coll); });
     // A collection's columns: the modes its tokens have (one with a single value shows it under each).
     // A collection's columns: its modes by name, one mode named too (fr-FR); "Value" only for tokens with no mode at all.

@@ -28,7 +28,7 @@ test('in the browser: with Figma\'s data a component only the code has has its p
     const errors = []; on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
     const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out/control-center/index.html')}#status`);
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
-    const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
+    const run = async (expression, awaitPromise = false) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise }, sessionId)).result.value;
     await waitForTrue(send, sessionId, `!!document.querySelector('#status .cc-matrix')`);
     // A component only the code has is built, so it is in the menu: the menu lists what the Code card counts as built,
     // one number on both (the owner's, 11 November 2026). Its Status row still says what to do about it.
@@ -65,10 +65,12 @@ test('in the browser: built from the code alone, nothing is shown empty', { time
     const errors = []; on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
     const { sessionId } = await openPage(send, `file://${join(dir, '.design-system-engine-out/control-center/index.html')}#status`);
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
-    const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
+    const run = async (expression, awaitPromise = false) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise }, sessionId)).result.value;
     await waitForTrue(send, sessionId, `!!document.querySelector('#status .cc-matrix') && !!document.querySelector('#status .cc-health-tile')`);
     // The cards: Code and Accessibility, never a dash over 0 of everything for Parity or Documentation.
     assert.deepEqual(await run(`[...document.querySelectorAll('#status .cc-health-label')].map((p) => p.textContent)`), ['Code', 'Accessibility'], 'these are only classes in the CSS, which the Code card says');
+    // Nothing asked of a file the system does not have, in the accessibility rows either.
+    assert.deepEqual(await run(`location.hash = '#accessibility', new Promise((r) => setTimeout(() => { const said = [...document.querySelectorAll('#accessibility tr')].map((x) => x.textContent); location.hash = '#status'; r(said.length > 1 ? said.filter((x) => /In Figma/.test(x)) : ['no rows']); }, 1500))`, true), []);
     // The table: no Figma, Parity or Documentation column, and no filter for them; sorted by a column that shows.
     const shown = await run(`[...document.querySelectorAll('#status .cc-matrix thead th[data-sort]')].filter((th) => getComputedStyle(th).display !== 'none').map((th) => th.textContent.trim()).filter(Boolean)`);
     assert.deepEqual(shown, ['Component', 'Code', 'Accessibility', 'Last checked']);

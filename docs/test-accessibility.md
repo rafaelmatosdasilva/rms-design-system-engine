@@ -170,7 +170,7 @@ Each kind of finding the browser check and the check of the code alone can raise
 - A page with no language set, so a screen reader cannot pick the voice.
 - A single-key shortcut on the whole page, which fires by mistake for voice control.
 - Something that closes by itself too soon for people who read slowly.
-- An action that needs two fingers or more, with no one-finger way to do it. A script that only notices a second finger, to leave the gesture alone, is not one.
+- An action that needs two fingers or more, with no one-finger way to do it.
 - An action on shaking or tilting the device, with no other way to do it.
 
 ### What you get

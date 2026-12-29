@@ -1598,7 +1598,24 @@ var pgSelN = 0;
     }
     // Its own width read at 100%, again whenever it is drawn anew (a breakpoint, a prop): what it holds and the mode it is
     // in set that width, never the zoom.
-    function zoomWidth() {
+    // A web component draws itself a moment after it is put here, and so do the ones inside it: read before that, a field
+    // whose buttons were still empty kept the width of its label at every zoom. Read again once each has drawn, and only
+    // while what is on the stage is the one it was read from.
+    var zoomSettle = 0;
+    function zoomLater() {
+      var kid = preview.children.length === 1 && preview.firstElementChild, turn = ++zoomSettle; if (!kid) return;
+      var made = [kid].concat(Array.prototype.slice.call(kid.querySelectorAll('*'))).filter(function (n) { return n.localName.indexOf('-') > 0; }); if (!made.length) return;
+      var left = 6, again = function () {
+        if (turn !== zoomSettle || anatZoom === 1 || preview.firstElementChild !== kid || !kid.isConnected || inspecting) return;
+        var w = preview.style.getPropertyValue('--pg-zoom-w'), h = preview.style.getPropertyValue('--pg-zoom-h'), x = preview.scrollLeft, y = preview.scrollTop; zoomWidth(true);
+        preview.scrollLeft = x; preview.scrollTop = y;   // measured in place: the part in view stays in view
+        if (w !== preview.style.getPropertyValue('--pg-zoom-w') || h !== preview.style.getPropertyValue('--pg-zoom-h')) placeW();
+        if (--left) setTimeout(again, left > 3 ? 32 : 160);
+      };
+      requestAnimationFrame(again);
+    }
+    function zoomWidth(settling) {
+      if (!settling) zoomLater();
       var kid = preview.children.length === 1 && preview.firstElementChild;
       preview.classList.remove('pg-preview--zoomed'); preview.style.removeProperty('--pg-zoom-w'); preview.style.removeProperty('--pg-zoom-h'); preview.style.removeProperty('--pg-pan-x'); preview.style.removeProperty('--pg-pan-y');
       if (!kid || anatZoom === 1) { preview.style.removeProperty('--pg-zoom'); if (restNow) restNow(); return; }

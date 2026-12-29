@@ -283,7 +283,9 @@
       if (ax.attr) document.querySelectorAll('.pg-preview[' + ax.attr + '], .cc-scope[' + ax.attr + ']').forEach(function (p) { p.removeAttribute(ax.attr); p.style.colorScheme = ''; });
       SGModes.choose(ax, to.value); redrawAll(); SGModes.syncAll();
     });
-    return { select: tSel, own: ax.label, name: /^themes?$/i.test(ax.label) ? 'Mode' : ax.label, sync: function () { tSel.value = String(ax.values.indexOf(SGModes.current(ax))); } };
+    return { select: tSel, own: ax.label, name: /^themes?$/i.test(ax.label) ? 'Mode' : ax.label, many: ax.kind === 'themes', axis: ax,
+      // Each as a theme of the one list: the one the page starts from is the system's own ('').
+      keyOf: function (i) { var v = ax.values[+i]; return !v || (v.value || '') === (ax.restValue || '') ? '' : 'mode:' + v.value; }, root: String(Math.max(0, ax.values.map(function (v) { return v.value; }).indexOf(ax.restValue || ''))), sync: function () { tSel.value = String(ax.values.indexOf(SGModes.current(ax))); } };
   })();
   var BRANDS = DATA.brands && DATA.brands.list && DATA.brands.list.length ? DATA.brands : null, BRAND_CTL = null, setBrand = null, fontNote = null, brandColour = function (v) { return window.CC && CC.themeColour ? CC.themeColour(v) : null; };
   if (BRANDS) {
@@ -376,8 +378,8 @@
         return bRow(g.pick ? g.key : 'group:' + g.key, g.name, g.pick ? themeName(g.key) : g.name, '', !g.pick) + g.themes.map(function (t) { return bRow(t.key, t.name, themeName(t.key), upOf(bOf(t.key))); }).join('');
       }).join('') + (BRANDS ? BRANDS.list.filter(function (b) { return !brandGroupOf(b.key); }).map(function (b) { return bRow(b.key, b.name, b.name, upOf(b)); }).join('') : '');
     bSel.addEventListener('change', function () { if (setBrand) setBrand(bSel.value); else redrawAll(); });
-    var MENU = themeMenu({ themes: bSel, says: function () { return BG.length ? 'Brand' : 'Theme'; }, modes: MODES_CTL, colour: brandColour });
-    BRAND_CTL = { fonts: BRANDS ? function (k) { brandFonts(); checkFonts(k, true); } : null, select: bSel, set: setBrand || function () {}, refresh: MENU.refresh, sync: MENU.sync, open: MENU.open, said: MENU.said, tree: MENU.tree };
+    var MENU = themeMenu({ themes: bSel, says: function () { return BG.length ? 'Brand' : 'Theme'; }, modes: MODES_CTL, one: !BG.length && !!MODES_CTL && MODES_CTL.many, colour: brandColour });
+    BRAND_CTL = { fonts: BRANDS ? function (k) { brandFonts(); checkFonts(k, true); } : null, select: bSel, set: setBrand || function () {}, refresh: MENU.refresh, sync: MENU.sync, open: MENU.open, said: MENU.said, tree: MENU.tree, pick: MENU.pick, one: !BG.length && !!MODES_CTL && MODES_CTL.many ? { axis: MODES_CTL.axis, list: MODES_CTL.axis.values.map(function (v, i) { return { k: MODES_CTL.keyOf(i), name: v.label, value: v.value || '', off: !!v.notInCode }; }) } : null };
     MENU.wrap._sync = function () { if (MODES_CTL) MODES_CTL.sync(); MENU.sync(); };
     if (fontNote) MENU.wrap.appendChild(fontNote);
     mount.appendChild(MENU.wrap); SGModes.register(MENU.wrap);

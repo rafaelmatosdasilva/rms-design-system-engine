@@ -7,6 +7,9 @@
   var esc = CC.esc, TK = window.CC_TK || {}, VARS = (CC.allVars || []).filter(function (v) { return v.var; });
   var LIST = (CC.brands && CC.brands.list) || [];
   var saved = function () { return CC.themes ? CC.themes.saved() : []; };
+  var ONE = CC.brandChoice && CC.brandChoice.one || null;
+  // Which of the system's own a theme is drawn over: itself, or the one a theme made here starts from.
+  var modeOf = function (t) { var l = saved(), k = t.mode || t.made && t.made.fromKey || '', n = 0; while (/^ts:/.test(k) && n++ < 20) { var u = l.filter(function (x) { return 'ts:' + x.id === k; })[0]; k = u && u.fromKey || ''; } var v = ONE && (ONE.list.filter(function (x) { return x.k === k; })[0] || ONE.list.filter(function (x) { return !x.k; })[0]); return v ? v.value : ''; };
   // key: '' the system's own, a brand's key, 'ts:<id>' one made here.
   var all = function () {
     var nameOf = LIST.length ? CC.brands.nameOf : function () { return 'Standard'; }, order = [];
@@ -15,7 +18,8 @@
     LIST.forEach(function (b) { if (order.indexOf(b.key) < 0) order.push(b.key); });
     // A theme of the system changed here stands in its own place, drawn with its changes (src: the theme as the system has it).
     var here = function (x) { var m = saved().filter(function (t) { return t.of === x.k; })[0]; return m ? Object.assign({}, x, { k: 'ts:' + m.id, made: m, src: x }) : x; };
-    return [here({ k: '', name: nameOf(''), own: true })].concat(order.map(function (k) { return here({ k: k, name: nameOf(k), brand: k }); }),
+    // Colour modes that are themes themselves are listed as the menu lists them, the one the page starts from first.
+    return (ONE ? ONE.list.filter(function (v) { return !v.off; }).map(function (v) { return v.k ? { k: v.k, name: v.name, brand: '', mode: v.k } : here({ k: '', name: v.name, own: true }); }).sort(function (a, b) { return (b.own ? 1 : 0) - (a.own ? 1 : 0); }) : [here({ k: '', name: nameOf(''), own: true })]).concat(order.map(function (k) { return here({ k: k, name: nameOf(k), brand: k }); }),
       saved().filter(function (t) { return t.of == null; }).map(function (t) { return { k: 'ts:' + t.id, name: t.name, brand: t.base || '', made: t, from: t.from || nameOf(t.base || '') }; }));
   };
 
@@ -27,8 +31,10 @@
   var VAL = {}, FACE = CC.tokens && CC.tokens.typeFamily && CC.tokens.typeFamily.var;
   var as = function (t, fn) {
     var b = html.getAttribute('data-brand'), m = html.getAttribute('data-ts-theme'), put = function (a, v) { if (v) html.setAttribute(a, v); else html.removeAttribute(a); };
-    put('data-brand', t.brand); put('data-ts-theme', t.made && t.made.id);
-    try { return fn(); } finally { put('data-brand', b); put('data-ts-theme', m); }
+    var ax = ONE && ONE.axis, all = ax ? ax.values.map(function (v) { return v.value; }).filter(Boolean) : [], had = !ax ? null : ax.classes ? all.filter(function (v) { return html.classList.contains(v); }) : html.getAttribute(ax.attr);
+    var wear = function (v) { if (!ax) return; if (!ax.classes) return put(ax.attr, v); all.forEach(function (c) { html.classList.remove(c); }); [].concat(v || []).forEach(function (c) { html.classList.add(c); }); };
+    put('data-brand', t.brand); put('data-ts-theme', t.made && t.made.id); wear(modeOf(t));
+    try { return fn(); } finally { put('data-brand', b); put('data-ts-theme', m); wear(had); }
   };
   var read = function (t) {
     if (VAL[t.k]) return VAL[t.k];
@@ -68,7 +74,7 @@
     var rad = function (re) { var l = VARS.filter(function (v) { return /radi(us|i)|corner/i.test(v.figma) && re.test(v.figma); }).sort(function (a, b) { return a.figma.length - b.figma.length; })[0]; return l ? l.var : null; };
     var sh = find(/(modal|dialog|card|popover)[^/]*\/shadow\/blur$/i, /shadow(\/|-)blur$/i), at = sh && VARS.filter(function (v) { return v.var === sh; })[0].figma.replace(/blur$/i, ''), part = function (re) { var v = at && VARS.filter(function (x) { return x.figma.indexOf(at) === 0 && re.test(x.figma.slice(at.length)); })[0]; return v ? v.var : null; };
     return (ROLE = {
-      main: find(/button-?primary\/(background|bg|fill)(\/default)?(\/colou?r)?$/i, /primary\/(background|bg|fill)/i, /^(?!.*(text|ink|icon|label|border|line|content|foreground|surface)).*(^|\/)primary(-?hue)?(\/default)?(\/colou?r)?$/i,
+      main: (window.CC_TK && window.CC_TK.main && window.CC_TK.main()) || find(/button-?primary\/(background|bg|fill)(\/default)?(\/colou?r)?$/i, /primary\/(background|bg|fill)/i, /^(?!.*(text|ink|icon|label|border|line|content|foreground|surface)).*(^|\/)primary(-?hue)?(\/default)?(\/colou?r)?$/i,
         // A system with one button and no primary one: its button's fill, then its accent. A text called primary comes last.
         /(^|\/)button\/(background|bg|fill)(\/default)?(\/colou?r)?$/i, /(^|\/)(accent|brand)(-?hue)?(\/default)?(\/colou?r)?$/i, /primary/i),
       on: find(/button-?primary\/(icon-?text|text|label|content|foreground)(\/default)?(\/colou?r)?$/i, /on-?primary/i),
@@ -101,6 +107,8 @@
   var pill = function (words, attrs) { return '<button type="button" class="cc-btn cc-btn--s cc-btn--table"' + attrs + '><span class="cc-link-words">' + esc(words) + '</span>' + CC.linkGo + '</button>'; };
   var changed = function (t, i) { var n = changes(t).length; return t.own ? '<span class="pg-dim">Every theme starts here</span>' : !n ? '<span class="pg-dim">None</span>' : pill(n + ' of ' + VARS.length, ' data-th-changes="' + i + '" aria-haspopup="dialog" aria-label="' + esc('See the ' + n + ' tokens ' + t.name + ' changes') + '"'); };
   var home = function (t) { return t.made && !t.src ? 'Control center' : t.own ? (CC.noFigma ? 'Code' : 'Figma · Code') : CC.brands && CC.brands.file ? 'Figma' : 'Code'; };
+  // One of the system's own that is a mode of its colours (the theme menu's one list): the same colour, as the token says it there.
+  CC.modeColour = function (label) { var v = VARS.filter(function (x) { return x.var === roles().main; })[0], at = v ? (v.modes || []).indexOf(label) : -1, c = at < 0 ? null : (v.values || [])[at]; return c && rgba(c) ? c : null; };
   CC.themeColour = function (k) { var t = all().filter(function (x) { return x.k === k; })[0], c = t && read(t)[modeNow()][roles().main]; return c || null; };
   if (CC.brandChoice) CC.brandChoice.sync();   // the choice beside the title shows the colour of the theme it is on
   var swatch = function (t) { var c = read(t)[modeNow()][roles().main]; return c ? '<span class="cc-token-swatch" style="background:' + esc(c) + '"></span> ' : ''; };
@@ -201,6 +209,8 @@
   // The theme as the system's own files know it: one of the system's by its key, or what one made here sets.
   var fileAsk = function (t) { return t.made ? CC.themes.asks(t.made) : { key: t.k }; };
   var items = function (t) {
+    // One of the system's modes starts others. Its tokens are in the system's own files, every mode of them.
+    if (t.mode) return CC.themes ? [{ key: '-like', label: 'New theme from this', icon: ICONS.like }] : [];
     var files = TK.exports ? TK.exports.items(t.own ? null : t.name, fileAsk(t)) : []; if (!CC.themes) return files;
     return (t.src ? [{ key: '-edit', label: 'Edit', icon: ICONS.edit }, { key: '-changes', label: 'See changes', icon: ICONS.changes }] : t.made ? [{ key: '-edit', label: 'Edit', icon: ICONS.edit }, { key: '-rename', label: 'Rename', icon: ICONS.rename }] : [{ key: '-edit', label: 'Edit', icon: ICONS.edit }]).concat([{ key: '-like', label: 'New theme from this', icon: ICONS.like }],
       files.map(function (x) { return Object.assign({}, x, { fold: { name: 'Download tokens', icon: ICONS.files } }); }), t.src ? [{ key: '-discard', label: 'Discard changes', icon: ICONS.remove, tone: 'danger' }] : t.made ? [{ key: '-remove', label: 'Delete', icon: ICONS.remove, tone: 'danger' }] : []);
@@ -281,7 +291,7 @@
 
   // Opened: the theme is the one the page shows, on Visuals.
   var show = function (t) {
-    var c = CC.brandChoice; if (c) { c.select.value = t.k; c.select.dispatchEvent(new Event('change')); c.sync(); }
+    var c = CC.brandChoice; if (c && c.one) c.pick(t.k); else if (c) { c.select.value = t.k; c.select.dispatchEvent(new Event('change')); c.sync(); }
     location.hash = '#identity';
   };
   // A token changed, with what it was and what it is, in the modes given: the same change in every mode is said once, with no
