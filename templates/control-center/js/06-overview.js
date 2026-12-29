@@ -74,9 +74,21 @@
   // library's were most of the page's elements, there before anyone looked and slowing every other page.
   var THUMB_DUE = {};
   function thumbNow(id) { var c = THUMB_DUE[id]; if (!c) return; delete THUMB_DUE[id]; try { thumbOf(c, baseElement(c)); } catch (e) { /* no drawing of it */ } }
+  // Every one still due, from the top of the page down, a few at a time: drawn and measured all at once, a large library's
+  // page answered nothing for half a minute as it opened. What is due waits when the page is left, for when it opens again.
+  var THUMB_SLICE = 60, thumbsGoing = 0;
+  function thumbsDue(sec) {
+    var go = ++thumbsGoing, on = function () {
+      if (go !== thumbsGoing || sec.hidden) return;
+      for (var ids = Object.keys(THUMB_DUE), i = 0, end = performance.now() + THUMB_SLICE; i < ids.length && performance.now() < end; i++) thumbNow(ids[i]);
+      var left = Object.keys(THUMB_DUE).length; sec.toggleAttribute('data-thumbs-due', !!left);   // the build's check of the grid never calls one still due empty (grid-pictures.mjs)
+      if (left) setTimeout(on, 0);
+    };
+    on();
+  }
   // A thumbnail is fitted again whenever its box changes size (a grid's card, a list's row, a narrower window), so its
   // component always shows whole, never cut at an edge (the owner's, 3 December 2026)
-  var THUMB_RO = typeof ResizeObserver === 'function' ? new ResizeObserver(function (es) { es.forEach(function (e) { if (e.contentRect.width) fitThumb(e.target); }); }) : null;
+  var THUMB_RO = typeof ResizeObserver === 'function' ? new ResizeObserver(function (es) { es.forEach(function (e) { var at = e.target, k = at.__cgridK; if (e.contentRect.width && !(k && k.parentNode === at && at.__cgridSize && at.__cgridSize === cgridSize(at, k))) fitThumb(at); }); }) : null;
   function card(grid, id, label, title, sub, thumb, status, facts, cells) {
     // On the Components page a card is a tile of the component grid (cgridItemHTML), as a token's Edit value shows them.
     if (grid.classList.contains('cc-cgrid')) {

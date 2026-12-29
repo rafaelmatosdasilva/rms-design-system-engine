@@ -605,7 +605,7 @@
     if (!ALL) Array.prototype.forEach.call(main.children, function (k) { if (k.matches('section, .cc-hr') && !(k !== target && beingTried(k))) k.hidden = k !== target; });
     pageTop();
     links.forEach(function (a) { var on = a.getAttribute('href').slice(1) === target.id; a.classList.toggle('active', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    if (target.id === 'index' || target.id === 'components') { Object.keys(THUMB_DUE).forEach(thumbNow); Object.keys(THUMBS).forEach(function (k) { fitThumb(THUMBS[k]); }); }
+    if (target.id === 'index' || target.id === 'components') { if (!THUMB_RO) Object.keys(THUMBS).forEach(function (k) { fitThumb(THUMBS[k]); }); thumbsDue(target); }
     if (target._dirty) { var drawNow = target._dirty; target._dirty = null; drawNow(); }   // drawn now it shows
     // Its tag says the menu group it sits under (System, Foundations, Components), whatever that label says.
     var tLink = nav.querySelector('a[href="#' + target.id + '"]'), tGroup = tLink && tLink.previousElementSibling;
