@@ -71,7 +71,7 @@
     var at0 = m.getBoundingClientRect(); m.style.top = (top - (at0.top - top)) + 'px'; m.style.left = (left - (at0.left - left)) + 'px';   // where a box around it moves what fixed means
     tab.setAttribute('aria-expanded', 'true');
     var items = Array.prototype.slice.call(m.querySelectorAll('[data-pick]')), at = 0;
-    var mark = function (i) { at = (i + items.length) % items.length; items.forEach(function (x, k) { x.classList.toggle('is-active', k === at); }); };
+    var mark = function (i) { at = (i + items.length) % items.length; items.forEach(function (x, k) { x.classList.toggle('is-active', k === at); }); if (byKeys()) keepInView(m, items[at]); };
     var outside = function (e) { if (!m.contains(e.target) && !tab.contains(e.target)) shut(false); };
     // The page tells its own scripts of a resize when nothing changed size (nudge): only a tab that moved, or a window
     // of another size, leaves the list where its tab is not.
@@ -115,11 +115,24 @@
   });
   function segItems(box) { return Array.prototype.slice.call(box.querySelectorAll('[data-v]')); }
 
-  // The page's address carries the brand it shows the system in (?brand=retail, before the page's own #anchor), so a link
-  // opens the guide as it was shared; changing it writes it back, without a new entry in the history. The mode is never
+  // The page's address says the theme on screen (before the page's own #anchor), so a link opens the guide as it was
+  // shared: ?brand=retail for one of the system's own, ?theme=ocean for one made here (with its brand beside it when it is
+  // made over one), and neither for the system itself. Choosing writes it back, without a new entry in the history. The mode is never
   // kept there: the page opens in this device's mode on every load (a link's ?mode=dark opens it once, then is dropped).
   var URLQ = (function () { try { return new URLSearchParams(location.search); } catch (e) { return { get: function () { return null; } }; } })();
   function setQuery(k, v) { try { var u = new URL(location.href); if (v) u.searchParams.set(k, v); else u.searchParams.delete(k); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) { /* a page opened as a file in a browser that refuses it */ } }
+  // One place writes the theme in the address: both names at once, from what is on screen, so an older one never stays
+  // beside the choice that replaced it. Going back or forward keeps the theme shown, and the address found there says it.
+  var THEME_SHOWN = { brand: '', theme: '' };
+  function sayTheme(o) {
+    Object.assign(THEME_SHOWN, o || {});
+    try {
+      var u = new URL(location.href), was = u.search; u.searchParams.delete('brand'); u.searchParams.delete('theme');
+      if (THEME_SHOWN.brand) u.searchParams.set('brand', THEME_SHOWN.brand); if (THEME_SHOWN.theme) u.searchParams.set('theme', THEME_SHOWN.theme);
+      if (u.search !== was) history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+    } catch (e) { /* a page opened as a file in a browser that refuses it */ }
+  }
+  window.addEventListener('popstate', function () { sayTheme(); });
   var SGModes = (function () {
     // The mode the page starts in: the one the code's own media query draws on this device or window, else the first.
     function base(axis) { return axis.media && window.matchMedia && window.matchMedia(axis.media).matches ? axis.mediaValue : (axis.restValue != null ? axis.restValue : axis.values[0].value); }

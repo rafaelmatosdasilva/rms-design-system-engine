@@ -1,7 +1,7 @@
 /* The one menu for the system's themes and its modes (js/34-b-the-theme-menu.js): two columns under one button, each theme
    a step in from the one it extends with a dim line between them, Manage themes at its foot. */
 .cc-theme-ctl[hidden] { display: none; }
-.cc-theme-ctl { --tm-step: 20px; --tm-line: color-mix(in srgb, var(--cc-text) 16%, var(--cc-surface)); --tm-move: 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }   /* folding moves as the menu's areas do */
+:is(.cc-theme-ctl, .cc-th-table) { --tm-step: 20px; --tm-line: color-mix(in srgb, var(--cc-text) 16%, var(--cc-surface)); --tm-move: 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }   /* folding moves as the menu's areas do */
 .cc-theme-ctl :is(.cc-dd, .cc-select-trigger):not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { max-width: 320px; }
 .cc-tm-now { display: flex; min-width: 0; white-space: pre; }
 .cc-tm-mode { flex: none; }
@@ -23,16 +23,18 @@
 
 .cc-tm .cc-dd-option:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { position: relative; box-sizing: border-box; display: flex; align-items: center; justify-content: flex-start; gap: 0; min-height: var(--cc-control-h); margin: 0; padding: var(--cc-space-xs) var(--cc-space-m); border-radius: var(--cc-control-radius); text-align: left; }
 .cc-tm .cc-tm-row:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { padding-left: calc(var(--tm-d) * var(--tm-step) + var(--cc-space-xs)); }
-.cc-tm .cc-dd-option:not([aria-selected="true"]):hover:not(#cc-none) { background: var(--cc-hover-fill); }
-.cc-tm .cc-dd-option:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: -2px; }
+:root:not([data-cc-keys]) .cc-tm .cc-dd-option:not([aria-selected="true"]):hover:not(#cc-none) { background: var(--cc-hover-fill); }
+.cc-tm :is(.cc-dd-option, .cc-tm-manage):focus { outline: 0; }   /* outlined while the keys are used, below */
+:root[data-cc-keys] .cc-tm .cc-dd-option:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: -2px; }
 .cc-tm .cc-dd-name { min-width: 0; overflow-wrap: anywhere; }
 .cc-tm .cc-dd-swatch.cc-dd-swatch { position: relative; z-index: 1; margin: 0 var(--cc-space-s) 0 var(--cc-space-xs); }
 .cc-tm .is-found:not(#cc-none):not(#cc-none-2) { color: var(--cc-text); }
 .cc-tm .is-way:not([aria-selected="true"]) > .cc-dd-swatch { opacity: 0.4; }   /* only there to say what a result extends: its name in the resting colour, its own colour quieter */
 
 /* Its arrow: 32px drawn, 40px and more to press, which only folds */
-.cc-tm-tog { position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: var(--cc-control-h-s); height: var(--cc-control-h-s); border-radius: var(--cc-control-radius); color: var(--cc-muted); transition: background-color var(--cc-fast), color var(--cc-fast); }
-.cc-tm-tog[data-tog]::before { content: ""; position: absolute; inset: calc(-1 * var(--cc-space-xs)); }
+.cc-tm-tog { position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: var(--cc-control-h-s); height: var(--cc-control-h-s); color: var(--cc-muted); transition: background-color var(--cc-fast), color var(--cc-fast); }
+.cc-tm-tog:not(.cc-btn--icon) { border-radius: var(--cc-control-radius); }   /* in the Themes table it is the page's own icon button, as every action there */
+.cc-tm-tog:is([data-tog], [data-tog-mark])::before { content: ""; position: absolute; inset: calc(-1 * var(--cc-space-xs)); }
 .cc-tm-tog > svg { width: 12px; height: 12px; pointer-events: none; transition: transform var(--cc-fast); }
 .cc-tm-node.is-shut > .cc-tm-row > .cc-tm-tog > svg { transform: rotate(-90deg); }
 .cc-tm-row:hover > .cc-tm-tog { color: var(--cc-text); }
@@ -53,7 +55,7 @@
 .cc-tm-foot { border-top: var(--cc-line); }
 .cc-tm-foot:hover { background: var(--cc-hover-fill); }
 .cc-tm-manage { box-sizing: border-box; display: flex; align-items: center; gap: var(--cc-space-s); min-height: var(--cc-control-h-l); padding: 0 var(--cc-space-s) 0 var(--cc-space-l); color: var(--cc-text); font-size: var(--cc-s); text-decoration: none; white-space: nowrap; }
-.cc-tm-manage:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: -2px; }
+:root[data-cc-keys] .cc-tm-manage:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: -2px; }
 .cc-tm-manage > .cc-nav-mark { flex: none; width: var(--cc-mark); height: var(--cc-mark); color: var(--cc-muted); transition: color var(--cc-fast); }
 .cc-tm-manage > .cc-btn--icon:not(#cc-none):not(#cc-none-2) { margin-left: auto; border-radius: var(--cc-control-radius); background: none; color: var(--cc-muted); transition: background-color var(--cc-fast), color var(--cc-fast); }
 .cc-tm-manage:is(:hover, :focus-visible) > .cc-nav-mark { color: var(--cc-text); }

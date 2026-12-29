@@ -61,23 +61,44 @@ test('the Themes page lists every theme, says what each changes, and renames, de
     const pick = (name, key) => run(`(() => { const card = [...document.querySelectorAll('#themes [data-th-card]')].find((x) => x.querySelector('.cc-cgrid-name a').textContent.trim() === ${asCode(name)}); card.querySelector('[data-menu-open]').click(); const m = [...document.querySelectorAll('[role="menu"]')].find((x) => !x.hidden && x.querySelector('[data-key="-like"]')); const all = [...m.querySelectorAll('[data-key]')].map((x) => x.dataset.key); const k = ${asCode(key)}; if (k) m.querySelector('[data-key="' + k + '"]').click(); else document.querySelector('[data-menu-open][aria-expanded="true"]').click(); return { all, head: m.querySelector('.cc-menu-head').textContent }; })()`);
     const own = await pick(first.split('|')[0], null);
     assert.ok(own.all.includes('-edit') && !own.all.includes('-rename') && !own.all.includes('-remove') && !own.all.includes('-changes'), 'the system\'s own theme is edited, never renamed nor deleted here: ' + own.all);
+    // Download tokens is a panel of the menu's own: it takes the list's place, says where it is and how to go back, and
+    // the menu is as wide as it was. Back, by its arrow or by the keys, is on the row it came from.
+    const menuNow = () => run(`(() => { const m = [...document.querySelectorAll('[role="menu"]')].find((x) => !x.hidden); if (!m) return null; const r = [...m.querySelectorAll('[role="menuitem"]')].filter((x) => x.getClientRects().length); return { wide: Math.round(m.getBoundingClientRect().width), rows: r.map((x) => x.dataset.key || (x.dataset.back != null ? 'back' : 'group')), on: (m.querySelector('.is-active') || { textContent: '' }).textContent, says: m.getAttribute('aria-label') }; })()`);
+    const press = (key) => run(`[...document.querySelectorAll('[role="menu"]')].find((x) => !x.hidden).dispatchEvent(new KeyboardEvent('keydown', { key: ${asCode(key)}, bubbles: true, cancelable: true }))`);
+    await run(`[...document.querySelectorAll('#themes [data-th-card]')].at(-1).querySelector('[data-menu-open]').click()`);
+    const list = await menuNow();
+    assert.ok(list.rows.includes('-edit') && list.rows.includes('group') && !list.rows.includes('back'), JSON.stringify(list));
+    await run(`[...document.querySelectorAll('[role="menu"]')].find((x) => !x.hidden).querySelector('[data-fold]').click()`);
+    const tokens = await menuNow();
+    assert.equal(tokens.rows[0], 'back');
+    assert.ok(tokens.rows.length > 1 && !tokens.rows.includes('-edit') && !tokens.rows.includes('group'), 'the files alone: ' + tokens.rows);
+    assert.deepEqual([tokens.says, tokens.wide], ['Download tokens', list.wide]);
+    await press('ArrowLeft');
+    assert.deepEqual(await menuNow(), { ...list, on: 'Download tokens' }, 'back where it was, on the row it came from');
+    await press('ArrowRight'); assert.deepEqual(await menuNow(), tokens);
+    await press('Escape'); assert.deepEqual((await menuNow()).rows, list.rows, 'Escape goes back first');
+    await press('Escape'); assert.equal(await menuNow(), null, 'and then closes');
     // Renamed: an empty name is refused, a good one kept.
     const menu = await pick('Harbour', '-rename');
     assert.equal(menu.head, 'ThemeHarbour', 'the menu says what it acts on');
     assert.ok(['-edit', '-rename', '-like', '-remove'].every((k) => menu.all.includes(k)) && menu.all.length > 4, 'and its tokens to download: ' + menu.all);
     const type = (v) => run(`(() => { const i = document.querySelector('dialog.cc-dialog[open] input'); i.value = ${asCode(v)}; document.querySelector('dialog.cc-dialog[open] [data-yes]').click(); })()`);
     await until(`!!document.querySelector('dialog.cc-dialog[open] input')`);
+    const drawn = () => run(`(() => { const s = document.querySelector('dialog.cc-dialog[open] [data-yes] svg'); return s ? s.getBoundingClientRect().width : 0; })()`);
+    assert.ok(await drawn() >= 16, 'what the dialog does, drawn before its words');
     await type(' ');
     assert.equal(await run(`document.querySelector('dialog.cc-dialog[open] .cc-add-say').textContent`), 'Give the theme a name.');
     await type('Quay');
     await until(`${names}.includes('Quay')`);
     // Where its file goes is asked, as for every theme saved: closed here, so no file is written.
     await until(`(document.querySelector('dialog.cc-dialog[open] h2') || {}).textContent === 'Where are themes kept?'`);   // it opens as the other closes, so nothing waits for a moment with none
+    assert.ok(await drawn() >= 16);
     await run(`document.querySelector('dialog.cc-dialog[open]').dispatchEvent(new Event('cancel', { cancelable: true }))`);
     await until(`!document.querySelector('dialog.cc-dialog')`);
     // Deleted at once, and put back where it was.
     await pick('Quay', '-remove');
     assert.equal(await until(`(document.querySelector('dialog.cc-dialog[open] h2') || {}).textContent`), 'Delete Quay?');
+    assert.ok(await drawn() >= 16);
     await run(`document.querySelector('dialog.cc-dialog[open] [data-yes]').click()`);
     await until(`!${names}.includes('Quay') && !!document.querySelector('.cc-undo [data-undo]')`);
     await run(`document.querySelector('.cc-undo [data-undo]').click()`);

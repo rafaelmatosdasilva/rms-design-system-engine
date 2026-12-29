@@ -52,7 +52,7 @@
    no box of its own until the pointer is on it, then the segmented control's hover. Sized by --cc-icon-btn, which a field
    sets to what its inset leaves, so it sits in its field as an option sits in its switch. */
 .cc-btn--icon { flex: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: var(--cc-icon-btn); height: var(--cc-icon-btn); min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: calc(var(--cc-control-radius) - var(--cc-space-xxs) - var(--cc-line-width, 1px)); background: transparent; color: var(--cc-text-2); cursor: pointer; }   /* its corners follow its field's outline, inset by the field's padding and line */
-.cc-btn--icon:not(:disabled):hover { background: var(--cc-switch-hover); color: var(--cc-text); }
+.cc-btn--icon:is(:not(:disabled):hover, [aria-haspopup="menu"][aria-expanded="true"]) { background: var(--cc-switch-hover); color: var(--cc-text); }
 /* The page's one text button (the owner's, 8 December 2026): its words underlined, in the page's face at the small
    size, a step quieter than the text until the pointer is on it. Copy code, Clear filters, Reset changes, a count that
    filters, a trail's steps: every underlined action is this one. */
@@ -182,7 +182,7 @@ tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-cell-acts > .cc-btn--icon
    2026); it takes no height of its own, the name's bar as tall as before. */
 .cc-cgrid > .cc-cgrid-item > .cc-cgrid-name > .cc-cell-acts:not(#cc-none) { align-self: center; margin: calc(-1 * var(--cc-space-s)) calc(-1 * var(--cc-space-xs)) calc(-1 * var(--cc-space-s)) auto; flex: none; }
 /* The arrow quiet, full with the tile's hover, at once as a table row's (the owner's, 9 December 2026). */
-.cc-cgrid > .cc-cgrid-item > .cc-cgrid-name > .cc-cell-acts > .cc-btn--icon:not(#cc-none) { color: var(--cc-muted); transition: none; }
+.cc-cgrid > .cc-cgrid-item > .cc-cgrid-name > .cc-cell-acts .cc-btn--icon:not(:hover, [aria-expanded="true"]):not(#cc-none) { color: var(--cc-muted); transition: none; }
 .cc-cgrid > .cc-cgrid-item > .cc-cgrid-name:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { transition: none; }
 .cc-btn.cc-btn--fill:disabled, .cc-btn.cc-btn--fill:disabled:hover { --cc-btn-fill: var(--cc-a1); background: var(--cc-a1); border-color: var(--cc-line-solid); color: var(--cc-muted); opacity: 0.6; cursor: not-allowed; }   /* not ready: barely there, so it never reads as the next step (the owner's, 10 December 2026) */
 .cc-btn .cc-link-mark.cc-add-plus:not(#cc-none):not(#cc-none-2) { width: calc(var(--cc-mark) + 3px); height: calc(var(--cc-mark) + 3px); }   /* Add a product's plus, 3px bigger (the owner's, 10 December 2026) */

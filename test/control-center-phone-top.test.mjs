@@ -58,9 +58,11 @@ test('on a smaller screen the title stands beside the menu button and stays, and
     const shut = await seen();
     assert.ok(shut.includes('About') && !shut.some((x) => /DTCG/.test(x)), `its lists are shut as it opens: ${shut}`);
     await run(`document.querySelector('.cc-more-ctl [data-fold^="Export"]').click()`);
-    assert.ok((await seen()).some((x) => /DTCG/.test(x)), 'pressed, a row opens its list and the menu stays');
-    await run(`document.querySelector('.cc-more-ctl [data-fold^="Export"]').click()`);
-    assert.deepEqual(await seen(), shut, 'and shuts it again');
+    const inside = await seen();
+    assert.ok(inside.some((x) => /DTCG/.test(x)) && !inside.includes('About'), `pressed, a row gives its list in place of the menu's: ${inside}`);
+    assert.equal(await run(`document.querySelectorAll('.cc-more-ctl [data-back]:not([hidden])').length`), 1, 'with one way back');
+    await run(`document.querySelector('.cc-more-ctl [data-back]:not([hidden])').click()`);
+    assert.deepEqual(await seen(), shut, 'and back it is as it opened');
     assert.ok(!items.some((x) => /release|copy class/i.test(x)), 'and nothing else');
     await run(`[...document.querySelectorAll('.cc-more-ctl [role="menuitem"]')].find((x) => x.textContent.trim() === 'About').click()`);
     await until(`[...document.querySelectorAll('.cc-comp-panel.is-open, .cc-about-dock.is-open')].length === 1`, 'About opens the page\'s own panel');

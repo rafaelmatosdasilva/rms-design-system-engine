@@ -118,3 +118,9 @@ test('every row of tabs is the one tabs, moving the same wherever it is', () => 
   assert.ok(TABS_OWN.test(`'<div class="cc-tabs" role="tablist">'`));
   assert.deepEqual(pageTabMove('.pg-areas .cc-tab.is-on::after { animation: x 1s; } .cc-tab { transition: none; }'), ['.pg-areas .cc-tab.is-on::after']);
 });
+
+test('every dialog shows what its main action does: a mark before its words', () => {
+  // The page's own question (askDialog) and any dialog drawn by hand: the button that goes on is the one with data-yes.
+  const bare = lines().filter((l) => (/\bCC\.ask\(\{/.test(l.text) && !/\bicon:/.test(l.text)) || (/sysButton\([^\n]*data-yes data-tone="primary"'\)/.test(l.text)));
+  assert.deepEqual(bare.map((l) => `${l.f}:${l.n}`), [], 'give the dialog an icon: CC.ask({ icon, … })');
+});

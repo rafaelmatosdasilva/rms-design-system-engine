@@ -162,7 +162,7 @@
   // switch beside the title, as Prototypes has, kept in the address and on this device.
   function cardsView(sec, grid, key, cols) {
     var what0 = function () { return key === 'templates' ? 'template' : 'component'; };
-    var h2 = sec.querySelector(':scope > h2'), bar = document.createElement('div'); bar.className = 'cc-proto-view cc-cards-view';
+    var h2 = sec.querySelector(':scope > h2'), bar = document.createElement('div'); bar.className = 'cc-cards-view';
     // Grid or list as two icon buttons in the page's own look, the menu's chosen fill on the one shown (the owner's,
     // 3 December 2026: icons alone, not the system's switch)
     var VIEW_IC = { grid: '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/></svg>', list: '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 4h7.5M6 8h7.5M6 12h7.5"/><path d="M2.75 4h.01M2.75 8h.01M2.75 12h.01" stroke-width="2"/></svg>' };
@@ -793,7 +793,7 @@
     return String(w || '').toLowerCase().split(/[\s\-_\/.]+/).filter(Boolean).every(function (p) { return t.indexOf(p) >= 0 || joined.indexOf(p) >= 0; });
   }
   function columnFind(th, say, o) {
-    th.insertAdjacentHTML('beforeend', '<button type="button" class="cc-col-find-btn" aria-label="' + esc(say) + '" title="' + esc(say) + '"><span class="cc-col-find-in">' + SEARCH_MARK.replace('cc-search-mark', 'cc-col-find-mark') + '</span></button>'
+    th.insertAdjacentHTML('beforeend', '<button type="button" class="cc-btn cc-btn--icon cc-col-find-btn" aria-label="' + esc(say) + '" title="' + esc(say) + '">' + SEARCH_MARK.replace('cc-search-mark', 'cc-col-find-mark') + '</button>'
       + searchField({ say: say, cls: 'cc-col-find', hidden: true }));
     var open = th.querySelector('.cc-col-find-btn'), field = th.querySelector('.cc-col-find'), q = field.querySelector('input'), clr = field.querySelector('.cc-search-clear');
     var hold = o.hold || function () {}, input = function () { clr.hidden = !q.value.trim(); o.input(q.value.trim().toLowerCase()); };

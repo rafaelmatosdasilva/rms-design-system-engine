@@ -1974,20 +1974,16 @@
    "delete theme"
   ]
  },
- "docs/creation.md#the-four-starts": {
+ "docs/creation.md#the-two-starts": {
   "q": [
    "What are the ways to start a new theme?",
-   "Can I make a theme from a Figma file?",
-   "Can I upload a JSON or CSS token file to make a theme?",
-   "Can I make a theme from reference images?"
+   "Can I start a theme from another theme?",
+   "How do I start a theme from scratch?"
   ],
   "syn": [
    "start",
    "from scratch",
-   "import",
-   "upload tokens",
-   "references",
-   "moodboard"
+   "from another theme"
   ]
  },
  "docs/creation.md#what-the-form-sets": {
@@ -4174,7 +4170,7 @@
    "Can I create a new brand theme without code?",
    "Does it generate dark mode from light?",
    "Does a new theme keep text readable?",
-   "Can I start a theme from a Figma file?",
+   "Can I start a theme from one I have?",
    "Where is a new theme saved?"
   ],
   "syn": [

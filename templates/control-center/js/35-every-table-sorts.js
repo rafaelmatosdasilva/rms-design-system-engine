@@ -45,6 +45,7 @@
         var keyed = group.map(function (tr, i) { var sv = tr._sv || (tr._sv = {}); if (!(col in sv)) sv[col] = sortValueOf(sortCellAt(tr, col)); return { tr: tr, v: sv[col], i: i }; });
         keyed.sort(function (x, y) { if (!x.v !== !y.v) return x.v ? -1 : 1; return dir * sortCompare(x.v, y.v) || x.i - y.i; });
         keyed.forEach(function (k, i) { group[i] = k.tr; });
+        if (t._tree) t._tree(group);   // rows under rows (the Themes page): each stays under its own, sorted among its siblings
       });
       // A long table's rows kept aside are put in the new order with the rest, and only those in the page move in it;
       // the table draws itself again on cc-sorted.
@@ -387,7 +388,7 @@
       var open = btn.getAttribute('aria-expanded') === 'true' && !list.hidden;
       if (again === true && list.classList.contains('cc-list-placed')) { list.classList.remove('cc-list-placed'); list.style.top = list.style.left = ''; }
       if (open && scrolls(row)) {
-        var r = btn.getBoundingClientRect(); list.classList.add('cc-list-placed');
+        var r = btn.getBoundingClientRect(); list.classList.add('cc-list-placed'); list.style.left = '8px';   // measured with the whole screen to grow in, or one that starts by the edge is taken for a narrow one
         list.style.setProperty('--cc-list-wide', document.documentElement.clientWidth + 'px');   // the page's width, a scroll bar that takes room left out
         list.style.top = (r.bottom + 4) + 'px'; list.style.left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - list.offsetWidth - 8)) + 'px';
         var note = document.querySelector('.cc-running:not([hidden])'), foot = window.innerHeight - (note && note.getClientRects().length ? note.offsetHeight + (parseFloat(getComputedStyle(note).bottom) || 0) : 0);   // where it stands, also while it still slides in

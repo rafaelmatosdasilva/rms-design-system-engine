@@ -336,7 +336,7 @@
     // on, and the keys move through the options the search leaves.
     var find = list.querySelector('[data-dd-find]'), clr = find && find.parentElement.querySelector('.cc-search-clear');
     var shown = function (o) { return !!o && !o.hidden && !o.hasAttribute('data-find-out') && !o.classList.contains('tl-not'); };
-    var setActive = function (i) { list._i = Math.max(0, Math.min(opts.length - 1, i)); opts.forEach(function (o, k) { o.classList.toggle('is-active', k === list._i); }); if (opts[list._i]) { (find || list).setAttribute('aria-activedescendant', opts[list._i].id); if (find) opts[list._i].scrollIntoView({ block: 'nearest' }); } };
+    var setActive = function (i, pointed) { list._i = Math.max(0, Math.min(opts.length - 1, i)); opts.forEach(function (o, k) { o.classList.toggle('is-active', k === list._i); }); if (opts[list._i]) { (find || list).setAttribute('aria-activedescendant', opts[list._i].id); if (!pointed) keepInView(list, opts[list._i]); } };
     var move = function (from, step) { var i = from + step; while (opts[i] && !shown(opts[i])) i += step; if (opts[i]) setActive(i); };
     if (!list._wired) {
       list._wired = true;
@@ -350,7 +350,7 @@
         else if (e.key === 'Escape') { e.preventDefault(); mxMenu(btn, false, true); }
         else if (e.key === 'Tab') mxMenu(btn, false);
       });
-      list.addEventListener('mousemove', function (e) { var o = e.target.closest('[role="option"]'); if (o) setActive(opts.indexOf(o)); });
+      list.addEventListener('mousemove', function (e) { var o = e.target.closest('[role="option"]'); if (o) setActive(opts.indexOf(o), true); });
       btn.addEventListener('keydown', function (e) { if (/^(ArrowDown|ArrowUp)$/.test(e.key)) { e.preventDefault(); mxMenu(btn, true); } });
       // The search: a value stays when its words hold what was typed (findsIn, as every column's search), and the keys
       // start on the first value found. All is no result of a search, so it goes while something is typed (the
@@ -370,12 +370,13 @@
       if (find) { find.value = ''; if (clr) clr.hidden = true; opts.forEach(function (o) { o.removeAttribute('data-find-out'); });
         // As wide as its longest value for as long as it is open: a search or a kind chosen in it leaves fewer values, never a narrower list.
         list.style.width = ''; list.classList.add('is-measured'); list.style.width = Math.ceil(list.getBoundingClientRect().width) + 'px'; list.classList.remove('is-measured'); }
-      var sel = opts.map(function (o) { return o.getAttribute('aria-selected'); }).indexOf('true'); setActive(sel < 0 ? 0 : sel); (find || list).focus({ preventScroll: true });
+      chipListsPlace();   // where it stays, before it is first drawn (35)
+      var sel = opts.map(function (o) { return o.getAttribute('aria-selected'); }).indexOf('true'); if (sel >= 0 || byKeys()) setActive(Math.max(0, sel)); else { list._i = -1; opts.forEach(function (o) { o.classList.remove('is-active'); }); } (find || list).focus({ preventScroll: true });
       btn._outside = function (e) { if (!btn.parentElement.contains(e.target)) mxMenu(btn, false); }; document.addEventListener('mousedown', btn._outside, true);
     } else {
       list.hidden = true; btn.setAttribute('aria-expanded', 'false');
       if (btn._outside) document.removeEventListener('mousedown', btn._outside, true);
-      if (back) btn.focus();
+      chipListsPlace(); if (back) btn.focus();
     }
   }
   // A row's arrow opens the component's own page in a panel over the Status page, the same view as its page (loaded
