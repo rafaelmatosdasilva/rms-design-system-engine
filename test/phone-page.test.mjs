@@ -38,6 +38,22 @@ test('a page is read once it stands still', { skip: CHROME && typeof WebSocket !
   } finally { close(); browser.kill(); }
 });
 
+// Linux and Windows draw a scroll bar that takes 15px of the page. A page that grows shorter while it is read loses it.
+test('a list is held to the page\'s width as it is when the list opens', { skip: CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome available', timeout: budget(60000) }, async () => {
+  const browser = await launchChrome(CHROME, { tmpPrefix: 'phone-width-' }), { send, close } = await connectCDP(browser.wsUrl);
+  try {
+    const { sessionId } = await openPage(send, 'about:blank');
+    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 780, deviceScaleFactor: 1, mobile: false }, sessionId);
+    const read = async (right) => (await send('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: `(async () => {
+      document.body.innerHTML = '<section id="p" style="width:340px"><h2>P</h2><button class="cc-chip--menu" aria-controls="l" aria-expanded="false">Area</button><div id="l" hidden style="position:absolute;top:80px;left:200px;height:60px;background:#fff;width:${right - 200}px"><div role="option">One</div></div></section>';
+      let wide = 375; Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, get: () => wide });
+      document.querySelector('.cc-chip--menu').onclick = (e) => { wide = 390; const l = document.getElementById('l'); l.hidden = !l.hidden; e.target.setAttribute('aria-expanded', String(!l.hidden)); };
+      return ${phoneExpression('p')}; })()` }, sessionId)).result.value.map((f) => f.says ?? f.kind);
+    assert.deepEqual(await read(382), [], 'whole on the page once its bar is gone');
+    assert.deepEqual(await read(396), ['edge'], 'past the edge all the same');
+  } finally { close(); browser.kill(); }
+});
+
 // What a page at rest or scrolled must keep, whatever is on it. Each fault in words, none when all is right.
 const KEEPS = (id) => `(() => {
   const s = document.getElementById(${JSON.stringify(id)}), wide = document.documentElement.clientWidth, out = [], near = (a, b, by) => Math.abs(a - b) <= by;
