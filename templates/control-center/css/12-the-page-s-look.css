@@ -993,7 +993,8 @@ a.cc-card::after { transition: transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1), 
 .cc-select-list .cc-dd-option.cc-menu-item:not(#cc-none):not(#cc-none-2) { justify-content: flex-start; text-align: left; }
 .cc-menu-item .cc-menu-text:not(#cc-none) { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
 .cc-menu-item .cc-menu-text > .pg-par-val:not(#cc-none) { font-family: var(--cc-font-mono); font-size: var(--cc-xs); }
-.cc-menu-off { max-width: 28ch; margin-top: var(--cc-space-xxs); color: var(--cc-text-2); font-size: var(--cc-xs); white-space: normal; }
+.cc-menu-item[aria-disabled="true"] .pg-par-status:not(#cc-none), .cc-menu-item[aria-disabled="true"] > svg:not(#cc-none) { color: var(--cc-muted); }
+.cc-menu-off { max-width: 28ch; margin-top: var(--cc-space-xxs); color: var(--cc-muted); font-size: var(--cc-xs); white-space: normal; }
 
 /* The lines between collections run the column's whole width, from the screen's edge to the line between the columns */
 

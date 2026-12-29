@@ -256,5 +256,5 @@ test('the menu says each theme\'s own file by name, how many it has, or why ther
   const data = { list: [{ key: '', name: '' }, { key: 'reef', name: 'Reef' }, { key: 'dune', name: 'Dune' }], themes: { '': { files: [{ path: 'src/a.css' }, { path: 'src/b.css' }] }, reef: { files: [{ path: 'src/reef.css' }] }, dune: { why: 'built' } } };
   const said = menuOf(data, [{ key: 'Reef' }, { key: 'dune' }, { key: 'gone' }]);
   assert.deepEqual([said[''], said.Reef], [{ many: 2, fresh: '' }, { path: 'src/reef.css', fresh: '{slug}.css' }]);
-  assert.match(said.dune.why, /^A build writes its files/); assert.match(said.gone.why, /^No token file/);
+  assert.match(said.dune.why, /^A build makes it/); assert.match(said.gone.why, /^The project has no token file/);
 });
