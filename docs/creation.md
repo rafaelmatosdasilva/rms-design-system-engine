@@ -28,7 +28,7 @@ The theme editor is on in every control center the engine builds, and needs no e
 - **A picture of each.** Drawn from the theme's own tokens: its main colour, secondary and neutrals, letters, corners, shadow, selected state, and the colours for yes and no. It turns with the page's light and dark. A line, a shadow or a corner shows only where your system has a token for it.
 - **What it changes.** The number of tokens that differ from the system's own. Click it for the list, each value before and after.
 - **Its products.** The products that use it, when they say their theme.
-- **Its tokens as files.** Any theme's, without choosing it first, in the formats the Tokens page gives.
+- **Its tokens as files.** Any theme's, without choosing it first, in the formats the Tokens page gives. The first is [your own file](documentation.md#a-theme-in-your-own-token-files), with what you changed in it, ready to take the old one's place.
 
 The page also makes and keeps themes:
 

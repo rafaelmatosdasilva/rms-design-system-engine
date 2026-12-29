@@ -198,8 +198,10 @@
   // gives its tokens as files, in the formats the Tokens page gives. With the editor off, the files alone.
   var IC = function (d) { return '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; };
   var ICONS = { changes: IC('<path d="M8 2.5v6M5 5.5h6M5 12.5h6"/>'), edit: IC('<path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5Z"/><path d="M9 4l3 3"/>'), rename: IC('<path d="M5.5 3h5M8 3v10M5.5 13h5"/><path d="M3.5 5.5h-1v5h1M12.5 5.5h1v5h-1"/>'), like: IC('<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/>'), remove: IC('<path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 8.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L12 4.5"/>'), files: IC('<path d="M8 2.5v7.5m0 0L5 7m3 3 3-3M2.5 13.5h11"/>') };
+  // The theme as the system's own files know it: one of the system's by its key, or what one made here sets.
+  var fileAsk = function (t) { return t.made ? CC.themes.asks(t.made) : { key: t.k }; };
   var items = function (t) {
-    var files = TK.exports ? TK.exports.items(t.own ? null : t.name) : []; if (!CC.themes) return files;
+    var files = TK.exports ? TK.exports.items(t.own ? null : t.name, fileAsk(t)) : []; if (!CC.themes) return files;
     return (t.src ? [{ key: '-edit', label: 'Edit', icon: ICONS.edit }, { key: '-changes', label: 'See changes', icon: ICONS.changes }] : t.made ? [{ key: '-edit', label: 'Edit', icon: ICONS.edit }, { key: '-rename', label: 'Rename', icon: ICONS.rename }] : [{ key: '-edit', label: 'Edit', icon: ICONS.edit }]).concat([{ key: '-like', label: 'New theme from this', icon: ICONS.like }],
       files.map(function (x) { return Object.assign({}, x, { fold: { name: 'Download tokens', icon: ICONS.files } }); }), t.src ? [{ key: '-discard', label: 'Discard changes', icon: ICONS.remove, tone: 'danger' }] : t.made ? [{ key: '-remove', label: 'Delete', icon: ICONS.remove, tone: 'danger' }] : []);
   };
@@ -210,7 +212,7 @@
     if (k === '-like') return like(t, from);
     if (k === '-rename') return rename(t, from);
     if (k === '-remove') return remove(t, from);
-    TK.exports.save(k, t.own ? null : t.name, function (fn) { return as(t, fn); });
+    TK.exports.save(k, t.own ? null : t.name, function (fn) { return as(t, fn); }, fileAsk(t));
   };
   var like = function (t, from) { CC.themes.like({ name: t.name, key: t.k, base: t.brand, brief: t.made && t.made.brief, css: t.made && t.made.css }, from); };
   var focusOn = function (k) { setTimeout(function () { focusNow(k); }, 60); };   // once the list has been put in order

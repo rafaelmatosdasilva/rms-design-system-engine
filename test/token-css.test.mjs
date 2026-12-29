@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { missingThemeCss, hostedSources, modeNames, retakeHosted, themeCssOnRun, HOSTED_FILE } from '../lib/token-css.mjs';
+import { missingThemeCss, hostedSources, modeNames, checkHosted, retakeHosted, themeCssOnRun, HOSTED_FILE } from '../lib/token-css.mjs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname } from 'node:path';
@@ -136,4 +136,65 @@ test('the control center is never built without the tokens it bakes into the pag
   assert.match(r.stderr, /❌ The design tokens are read from/);
   assert.match(r.stderr, /NEXT: tell the person which file is missing/);
   assert.ok(typeof cc.generateControlCenter === 'function');
+});
+
+// Every scan asks for the published stylesheets again: what a system changes after setup is never read from an old copy.
+const KIT = { paths: { themeCSS: [HOSTED_FILE], themeCSSFrom: [HOSTED] } }, read = (d, f = HOSTED_FILE) => readFileSync(join(d, f), 'utf8'), KEPT = HOSTED_FILE.replace('.css', '.snapshot.json');
+const THREE = { light_desktop: '#0037fa', dark_desktop: '#99b0ff', light_phone: '#0037fa' };
+const taken = async () => { const d = project(KIT); await retakeHosted(d, KIT, { fetchImpl: fakeHost(THREE).fetchImpl }); return d; };
+
+test('a scan finds nothing new: nothing is said and nothing is written', async () => {
+  const d = await taken(), was = [read(d), read(d, KEPT)];
+  assert.deepEqual((await themeCssOnRun(d, KIT, { fetchImpl: fakeHost(THREE).fetchImpl })).lines, []); assert.deepEqual([read(d), read(d, KEPT)], was);
+  assert.equal(await checkHosted(d, KIT, { fetchImpl: async () => { throw new Error('no network'); } }), null);
+  assert.equal(await checkHosted(d, KIT, { fetchImpl: async () => ({ ok: true, status: 200, text: async () => '<html style="--a: 1">Sign in</html>' }) }), null, 'a login page is no stylesheet'); assert.deepEqual([read(d), read(d, KEPT)], was);
+});
+test('a token changed where it is published is taken at the next scan, and named; so is a mode added', async () => {
+  const d = await taken(), t = await themeCssOnRun(d, KIT, { fetchImpl: fakeHost({ ...THREE, dark_desktop: '#112233' }).fetchImpl });
+  assert.match(t.lines[0], /changed, and .* has them now: 1 token \(--acme-accent-color\)\.$/); assert.match(read(d), /#112233/); assert.match(read(d, KEPT), /#112233/);
+  const m = await checkHosted(d, KIT, { fetchImpl: fakeHost({ ...THREE, dark_desktop: '#112233', dark_phone: '#445566' }).fetchImpl });
+  assert.match(m.line, /1 token .* and a new stylesheet \(dark_phone\.css\)/); assert.match(read(d), /#445566/);
+});
+// A system that changes how it publishes is followed by itself: the files published now are found, read and taken.
+const EIGHT = Object.fromEntries(['light', 'dark'].flatMap((c) => ['desktop', 'laptop', 'tablet', 'phone'].map((z) => [`${c}_${z}`, [c, z]])));
+const PAD = { desktop: 16, laptop: 14, tablet: 12, phone: 8 }, sheetOf = (c, z) => `:root {\n  --bg: ${c === 'dark' ? '#000' : '#fff'};\n  --pad: ${PAD[z]}px;\n  --gap: ${PAD[z] / 2}px;\n}\n`;
+const host = (files) => async (url) => { const n = /\/([\w-]+)\.css$/.exec(String(url))?.[1]; return Object.hasOwn(files, n) ? { ok: true, status: 200, text: async () => files[n] } : { ok: false, status: 404, text: async () => 'not found' }; };
+const eight = async (files = {}) => { const d = project(KIT, files); await retakeHosted(d, KIT, { fetchImpl: host(Object.fromEntries(Object.entries(EIGHT).map(([n, [c, z]]) => [n, sheetOf(c, z)]))) }); assert.equal(JSON.parse(read(d, KEPT)).files.length, 8); return d; };
+const cfgOf = (d) => JSON.parse(read(d, 'ds-config.json')), blocks = (d) => read(d).replace(/^\/\*[\s\S]*?\*\/\n/, ''), quiet = async (d, files) => assert.equal(await checkHosted(d, cfgOf(d), { fetchImpl: host(files) }), null, 'the next scan has nothing to say');
+
+test('eight stylesheets that are now two: the two are found and taken, and the modes no file has are said', async () => {
+  const d = await eight(), two = { light: sheetOf('light', 'desktop'), dark: sheetOf('dark', 'desktop') }, r = await checkHosted(d, KIT_OF(), { fetchImpl: host(two) });
+  assert.match(r.line, /published another way now.*2 stylesheets \(light\.css, dark\.css\) where there were 8.*No file has these modes any more: laptop, tablet, phone\./);
+  assert.deepEqual(cfgOf(d).paths.themeCSSFrom.map((u) => u.split('/').pop()), ['light.css', 'dark.css'], 'the addresses are kept in the setup'); assert.doesNotMatch(blocks(d), /data-size/); await quiet(d, two);
+  // The other six come back (a publish halfway through): every mode is there again.
+  const e = await eight(), some = Object.fromEntries(Object.entries(EIGHT).map(([n, [c, z]]) => [n, sheetOf(c, z)])), was = blocks(e);
+  await checkHosted(e, KIT_OF(), { fetchImpl: host({ light_desktop: some.light_desktop, dark_desktop: some.dark_desktop }) }); assert.notEqual(blocks(e), was); await checkHosted(e, KIT_OF(), { fetchImpl: host(some) }); assert.equal(blocks(e), was);
+});
+const KIT_OF = () => structuredClone(KIT);
+const inside = (c, order) => `:root {\n  --bg: ${c === 'dark' ? '#000' : '#fff'};\n  --pad: ${PAD[order[0]]}px;\n  --gap: ${PAD[order[0]] / 2}px;\n}\n${order.slice(1).map((z) => `@media (${order[0] === 'phone' ? 'min' : 'max'}-width: ${{ phone: 480, tablet: 768, laptop: 1024, desktop: 1440 }[z]}px) {\n  :root {\n    --pad: ${PAD[z]}px;\n    --gap: ${PAD[z] / 2}px;\n  }\n}\n`).join('')}`;
+test('two with every size inside them: each width is told by the values it had, from the largest down or the smallest up', async () => {
+  for (const order of [['desktop', 'laptop', 'tablet', 'phone'], ['phone', 'tablet', 'laptop', 'desktop']]) {
+    const d = await eight(), was = blocks(d), two = { light: inside('light', order), dark: inside('dark', order) }, r = await checkHosted(d, KIT_OF(), { fetchImpl: host(two) });
+    assert.match(r.line, /Every value is the same\./, r.line); assert.doesNotMatch(r.line, /No file has/); assert.deepEqual(new Set(blocks(d).split('\n}\n')), new Set(was.split('\n}\n'))); await quiet(d, two);
+    // A value changed inside one of them later is named, and the widths keep their sizes.
+    const s = await checkHosted(d, cfgOf(d), { fetchImpl: host({ ...two, light: two.light.replace('pad: 8px', 'pad: 9px'), dark: two.dark.replace('pad: 8px', 'pad: 9px') }) }); assert.match(s.line, /has them now: 1 token \(--pad\)/); assert.match(blocks(d), /data-size="phone"\] \{\n {2}--pad: 9px;/);
+  }
+});
+test('a width whose values changed on the way is the one size nobody else is', async () => {
+  const d = await eight(), order = ['desktop', 'laptop', 'tablet', 'phone'], now = (c) => inside(c, order).replace('pad: 8px', 'pad: 7px').replace('gap: 4px', 'gap: 3px'), r = await checkHosted(d, KIT_OF(), { fetchImpl: host({ light: now('light'), dark: now('dark') }) });
+  assert.match(r.line, /Changed: 2 tokens \(--gap, --pad\)/); assert.match(blocks(d), /data-size="phone"\] \{\n {2}--pad: 7px;\n {2}--gap: 3px;/);
+});
+test('one file for everything, and names only the code knows: found and taken all the same', async () => {
+  const d = await eight({ 'src/theme.js': 'const all = ["acme-day", "acme-night"];\nlink.href = `https://files.acme.test/v2/${name}.css`;\nconst other = "https://files.acme.test/v2/print.css";\n' }), two = { 'acme-day': sheetOf('light', 'desktop'), 'acme-night': sheetOf('dark', 'desktop'), print: ':root { --page: 1; }' };
+  const r = await checkHosted(d, KIT_OF(), { fetchImpl: host(two) }); assert.match(r.line, /2 stylesheets \(acme-day\.css, acme-night\.css\)/, 'a sheet with none of its tokens is left out');
+  const e = await eight({ 'src/theme.js': 'link.href = "https://files.acme.test/kit/tokens.css"' }), one = { tokens: `${sheetOf('light', 'desktop')}[data-theme="dark"] {\n  --bg: #000;\n}\n` };
+  const o = await checkHosted(e, KIT_OF(), { fetchImpl: host(one) }); assert.match(o.line, /1 stylesheet \(tokens\.css\) where there were 8/); assert.match(blocks(e), /:root\[data-theme="dark"\] \{\n {2}--bg: #000;/); await quiet(e, one);
+});
+test('nothing answers anywhere: the last copy stays, and that is said', async () => {
+  const d = await eight(), was = [read(d), read(d, KEPT)], r = await checkHosted(d, KIT_OF(), { fetchImpl: host({}) }); assert.match(r.line, /nothing answers in their place/); assert.deepEqual([read(d), read(d, KEPT)], was);
+});
+test('a copy from before the stylesheets were kept gets them at the next scan, and a width nothing tells is said', async () => {
+  const d = await taken(); const { rmSync } = await import('node:fs'); rmSync(join(d, KEPT));
+  assert.equal(await checkHosted(d, KIT, { fetchImpl: fakeHost(THREE).fetchImpl }), null); assert.equal(JSON.parse(read(d, KEPT)).files.length, 3);
+  const r = await retakeHosted(d, KIT, { fetchImpl: host({ light_desktop: ':root { --a: 1px; }\n@media (max-width: 600px) { :root { --a: 2px; } }' }) }); assert.match(r.line, /Nothing says which size these are.*@media \(max-width: 600px\)/);
 });

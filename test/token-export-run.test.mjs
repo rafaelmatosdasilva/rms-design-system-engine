@@ -92,7 +92,7 @@ test('what the command needs is said, with the formats there are', () => {
   const dir = tempDir('export-asks-');
   let r = cli(dir, '--export-tokens', LINK, '--as', 'pdf');
   assert.equal(r.status, 2);
-  assert.match(r.stdout, /pdf: not a format the engine writes\. It writes css, scss, json, style-dictionary, tokens-studio, wordpress or all/);
+  assert.match(r.stdout, /pdf: not a format the engine writes\. It writes own, css, scss, json, style-dictionary, tokens-studio, wordpress or all/);
   r = cli(dir, '--export-tokens', LINK);
   assert.equal(r.status, 2);
   assert.match(r.stdout, /say which format/);
@@ -197,4 +197,20 @@ test('each file says which Figma it is from, and an export of the same tokens is
   const first = ['tokens.css', '_tokens.scss', 'tokens.json', 'style-dictionary.json', 'tokens-studio.json'].map(read);
   assert.ok((await run()).ok);
   assert.deepEqual(['tokens.css', '_tokens.scss', 'tokens.json', 'style-dictionary.json', 'tokens-studio.json'].map(read), first, 'the same tokens, the same files');
+});
+
+test('own, in the project of that file: its own token files with Figma\'s values, and why not anywhere else', async () => {
+  const dir = tempDir('export-own-'), fx = join(HERE, 'fixtures', 'demo-ds');
+  mkdirSync(join(dir, 'src')); for (const f of ['ds-config.json', 'src/theme.css']) writeFileSync(join(dir, f), readFileSync(join(fx, f)));
+  const was = readFileSync(join(dir, 'src', 'theme.css'), 'utf8'), as = (...a) => exportTokens({ link: LINK, as: a.join(','), from: DEMO, cwd: dir });
+  const r = await as('own', 'css'); assert.equal(r.ok, true, r.error);
+  assert.deepEqual(r.files.map((f) => f.slice(dir.length + 1).split('\\').join('/')), ['tokens/own/src/theme.css', 'tokens/tokens.css']);
+  const now = readFileSync(join(dir, 'tokens', 'own', 'src', 'theme.css'), 'utf8');
+  const { linesChanged } = await import('./own-format-proof.mjs'), d = linesChanged(was, now);
+  assert.equal(d.out.length, d.put.length, 'each value stands where it stood'); assert.match(r.lines.join('\n'), /own\/: the project's own token files/);
+  // Copies: no check of the project reads them as its tokens.
+  const { madeIn } = await import('../lib/made-pages.mjs'); assert.ok(madeIn(join(dir, 'tokens'), readdirSync(join(dir, 'tokens'))).has('own'));
+  const none = tempDir('export-own-none-'), no = await exportTokens({ link: LINK, as: 'own', from: DEMO, cwd: none });
+  assert.equal(no.ok, false); assert.match(no.error, /no ds-config\.json/); assert.deepEqual(readdirSync(none), []);
+  assert.deepEqual(formatsAsked('own format').formats, ['own']);
 });
