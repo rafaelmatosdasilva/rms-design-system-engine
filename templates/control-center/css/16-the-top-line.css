@@ -173,10 +173,15 @@ tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-menu-dd:hover, .cc-btn--i
 .cc-select-trigger > .cc-dd-swatch.cc-dd-swatch { margin: 0; }
 .cc-dd-label:has(+ .cc-dd-swatch) { margin-right: var(--cc-space-xs); }   /* the colour nearer to the name it goes with than to the word before it (the owner's, 27 December 2026) */
 
-/* On a phone: a filter row's first divider stands after nothing, so it goes; between the view switch and the filters it stays */
+/* On a phone: a filter row's first divider stands after nothing, so it goes; between the view switch and the filters it
+   stays. The first filter's words start on the page's margin, as the rows under them do: its button starts 6px before,
+   room for its focus ring inside the row, which clips (the owner's, 28 December 2026) */
 @media (max-width: 720px) {
+  .cc-main { --cc-chip-out: calc(var(--cc-space-xs) + var(--cc-space-xxs)); }
   .cc-chips:not(.cc-view-switch ~ .cc-chips) > .cc-sep:first-child:not(#cc-none) { display: none; }
-  .cc-chips:not(.cc-view-switch ~ .cc-chips) > .cc-sep:first-child + *:not(#cc-none), .cc-chips:not(.cc-view-switch ~ .cc-chips) > .cc-sep:first-child + .cc-chip-dd > .cc-chip:not(#cc-none) { padding-left: 0; }
+  .cc-main .cc-chips:not(.cc-view-switch ~ .cc-chips) > :nth-child(1 of :not([hidden], .cc-sep)):not(#cc-none) { margin-left: calc(-1 * var(--cc-chip-out)); }
+  .cc-main .cc-chips:not(.cc-view-switch ~ .cc-chips) > .cc-chip:nth-child(1 of :not([hidden], .cc-sep)):not(#cc-none):not(#cc-none-2):not(#cc-none-3),
+  .cc-main .cc-chips:not(.cc-view-switch ~ .cc-chips) > .cc-chip-dd:nth-child(1 of :not([hidden], .cc-sep)) > .cc-chip:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { padding-left: var(--cc-chip-out); }
 }
 /* A component's page in a side panel has no menu button: its name starts at the margin, its i beside it */
 @media (max-width: 1100px) {

@@ -1026,7 +1026,7 @@
       cmp.addEventListener('click', function () { cmp.setAttribute('aria-checked', cmp.getAttribute('aria-checked') === 'true' ? 'false' : 'true'); show(); });
       show(); zoomSay(); prefill();
       requestAnimationFrame(zoomSay);   // Fit's scale is known once the views are laid out
-      (boxes[0].pk || boxes[0].num || boxes[0].txt).focus({ preventScroll: true });
+      if (boxes[0].pk) boxes[0].pk.focus({ preventScroll: true }); else focusIn(boxes[0].num || boxes[0].txt, root.closest('.cc-comp-panel-box'));
       return true;
     };
     tkMapHost.whatIf = function (name, from) { return whatIf(BY['t:' + name] || BY_VAR[name], from); };

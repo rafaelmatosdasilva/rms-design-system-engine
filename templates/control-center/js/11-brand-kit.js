@@ -2523,9 +2523,9 @@
     };
     tkBar.addEventListener('click', function (e) {
       var vb = e.target.closest('[data-tk-view]'); if (vb) { var v = vb.getAttribute('data-tk-view'); if (v !== state.view) { state.view = v; if (v === 'map' && tkMapHost.pick) tkMapHost.pick(null); draw(); } return; }   // the map always opens on its start, nothing chosen (the owner's, 6 December 2026)
-      var m = e.target.closest('.cc-chip--menu'); if (m) { mxMenu(m, m.getAttribute('aria-expanded') !== 'true'); if (m.getAttribute('data-tkf') === 'group') { var f = tkBar.querySelector('[data-tk-find]'); if (f) setTimeout(function () { f.focus(); }, 0); } return; }
+      var m = e.target.closest('.cc-chip--menu'); if (m) { mxMenu(m, m.getAttribute('aria-expanded') !== 'true'); if (m.getAttribute('data-tkf') === 'group') { var f = tkBar.querySelector('[data-tk-find]'); if (f) setTimeout(function () { focusIn(f, f.closest('[role="listbox"], .cc-select-list')); }, 0); } return; }
       if (e.target.closest('[data-tkf-all], [data-tkf-clear]')) { state.kind = ''; state.group = ''; state.mod = 'all'; tkLevel = ''; draw(); return; }   // every filter back to where it starts, the modifier too (the owner's, 3 December 2026)
-      if (e.target.closest('[data-tk-find-clear]')) { tkPaintFilters(); var gc = tkBar.querySelector('[data-tkf="group"]'); if (gc) { mxMenu(gc, true); var fc = tkBar.querySelector('[data-tk-find]'); if (fc) fc.focus(); } return; }
+      if (e.target.closest('[data-tk-find-clear]')) { tkPaintFilters(); var gc = tkBar.querySelector('[data-tkf="group"]'); if (gc) { mxMenu(gc, true); var fc = tkBar.querySelector('[data-tk-find]'); if (fc) focusIn(fc, fc.closest('[role="listbox"], .cc-select-list')); } return; }
       var o = e.target.closest('[data-tko]'); if (!o) return;
       var k = o.getAttribute('data-tko'), v = o.getAttribute('data-v');
       if (k === 'up') { tkLevel = tkLevel.split('/').slice(0, -1).join('/'); draw(); var gb = tkBar.querySelector('[data-tkf="group"]'); if (gb) mxMenu(gb, true); return; }
@@ -2550,7 +2550,7 @@
       if (!e.target.matches('[data-tk-find]')) return;
       var q = e.target.value.trim().toLowerCase(), list = e.target.closest('.cc-select-list'), seen = {}, hits = [];
       var clr = list.querySelector('[data-tk-find-clear]'); if (clr) clr.hidden = !q;
-      if (!q) { tkPaintFilters(); var gb = tkBar.querySelector('[data-tkf="group"]'); if (gb) { mxMenu(gb, true); var f = tkBar.querySelector('[data-tk-find]'); if (f) f.focus(); } return; }
+      if (!q) { tkPaintFilters(); var gb = tkBar.querySelector('[data-tkf="group"]'); if (gb) { mxMenu(gb, true); var f = tkBar.querySelector('[data-tk-find]'); if (f) focusIn(f, f.closest('[role="listbox"], .cc-select-list')); } return; }
       tkRows.forEach(function (r) { for (var d = 1; d < r.path.length; d++) { var g = tkGroupOf(r, d); if (!seen[g] && g.toLowerCase().indexOf(q) >= 0) { seen[g] = 0; hits.push(g); } if (g in seen) seen[g]++; } });
       Array.prototype.forEach.call(list.querySelectorAll('[data-tko]'), function (x) { x.remove(); });
       list.insertAdjacentHTML('beforeend', q ? hits.slice(0, 40).map(function (g) { return tkOpt('group', g, g.split('/').join(' \u203a '), seen[g], state.group === g); }).join('') : '');
