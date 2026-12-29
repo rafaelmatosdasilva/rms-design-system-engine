@@ -2319,7 +2319,7 @@
   function historyStarts(sec) {
     var h = DATA.historyStart; if (!h || !h.at) return;
     var p = document.createElement('p'); p.className = 'cc-template-note'; p.setAttribute('data-history-start', '');
-    p.textContent = 'Activity starts on ' + new Date(h.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + ', where this copy of the repository begins. The system is older than that. ' + (h.why === 'shallow' ? 'Fetch the rest with git fetch --unshallow, then build again.' : 'Build from the system\u2019s own repository to have the rest.');
+    p.textContent = 'Activity starts on ' + dayShort(h.at) + ', where this copy of the repository begins. The system is older than that. ' + (h.why === 'shallow' ? 'Fetch the rest with git fetch --unshallow, then build again.' : 'Build from the system\u2019s own repository to have the rest.');
     sec.appendChild(p);
   }
   function historyTable(wn, only, before) {
