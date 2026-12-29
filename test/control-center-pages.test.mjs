@@ -127,10 +127,11 @@ test('out of time or with an answer lost, the control center\'s pages left are n
   let sized = 0;
   await checkPages(page, { tabs: 1, themes: [], pages: several, sends: (send) => (method, ...rest) => { if (method === 'Emulation.setDeviceMetricsOverride') sized++; return send(method, ...rest); } });
   let looks = 0;
-  const [begun, back, gone] = await Promise.all([   // the first size is the planted page's, the second the first page's
-    checkPages(page, { tabs: 1, sends: lose(2, 1), ended: () => ++looks > 1 }),
-    checkPages(page, { tabs: 1, themes: [], pages: several, sends: lose(sized - 1, 1) }),
-    checkPages(page, { tabs: 1, sends: lose(2, 1e9) })]);
+  // One after the other: three browsers at once on a busy runner lost an answer of their own, and another page was left
+  // than the one whose answer is lost here.
+  const begun = await checkPages(page, { tabs: 1, sends: lose(2, 1), ended: () => ++looks > 1 });   // the first size is the planted page's, the second the first page's
+  const back = await checkPages(page, { tabs: 1, themes: [], pages: several, sends: lose(sized - 1, 1) });
+  const gone = await checkPages(page, { tabs: 1, sends: lose(2, 1e9) });
   assert.deepEqual(begun.pages, [{ page: r.pages[0].page, findings: r.pages[0].findings }], 'the first page, begun again');
   assert.ok(!back.why, back.why);
   assert.equal(back.unread.length, 1, `one page left: ${back.unread.join(', ')}`);
