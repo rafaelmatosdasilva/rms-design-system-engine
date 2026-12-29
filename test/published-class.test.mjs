@@ -266,3 +266,15 @@ test('its slots, events and CSS properties keep the words of its declarations, a
   assert.match(page, /- end: What closes it\./);
   assert.match(page, /- --acme-pier-edge \(2px\): Its edge/);
 });
+
+test('its class is its own, not one of its parts\' the file happens to write first', () => {
+  const element = (tag, render) => `import { LitElement as L, html as i, nothing as d } from "lit";\nclass t extends L {\n  render() {\n${render}\n  }\n}\ncustomElements.define("${tag}", t);\nexport { t as AcmeElement };\n`;
+  const root = (tag, render) => classRootClass(`${tag}.js`, element(tag, render));
+  // A part drawn into a name of its own before the template that holds it.
+  assert.equal(root('acme-entry', '    const a = this.join("acme-c-entry", { "acme-c-entry--big": this.big }), e = i`<time class="acme-c-entry__date">${this.date}</time>`;\n    return i`<div class="${a}">${e}<slot></slot></div>`;'), 'acme-c-entry');
+  // Modifiers that say nothing of the class, and a link before the element.
+  assert.equal(root('acme-sheet', '    const a = this.join("acme-c-sheet", { "acme-is-open": this.open });\n    return i`<a class="acme-c-sheet__skip" href="#main">Skip</a><div class="${a}"><slot></slot></div>`;'), 'acme-c-sheet');
+  // One that is a part by name keeps the part's class, and one whose file names no class of its own keeps the first.
+  assert.equal(root('acme-grid-cell', '    return i`<div class="acme-c-grid__cell"><slot></slot></div>`;'), 'acme-c-grid__cell');
+  assert.equal(root('acme-plot', '    return i`<div class="acme-c-plot__error"></div>`;'), 'acme-c-plot__error');
+});
