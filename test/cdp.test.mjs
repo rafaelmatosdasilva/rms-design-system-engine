@@ -77,6 +77,23 @@ test('launch, open a file:// page, wait for load and evaluate', { skip: !CHROME 
 // Watched by the one process this test started, never by counting the machine's browsers: the suite runs many files
 // at once, each with browsers of its own, and a global count would read theirs as this one's leak. A test that
 // asserts on what it does not control is the very fault this one exists to catch.
+// Each call on a page that closed waited out its own thirty seconds: a check stopped by its time limit lost its report.
+test('a call still running on a page that closes ends then, and one on another page goes on', { skip: !CHROME || typeof WebSocket === 'undefined' ? 'no Chrome available' : false, timeout: budget(120000) }, async () => {
+  const browser = await launchChrome(CHROME);
+  try {
+    // A timeout longer than the test's own: only the page closing can end the call.
+    const { send, close } = await connectCDP(browser.wsUrl, { timeoutMs: budget(600000) });
+    const [a, b] = [await openPage(send, 'about:blank'), await openPage(send, 'about:blank')];
+    const never = send('Runtime.evaluate', { expression: 'new Promise(() => {})', awaitPromise: true }, a.sessionId).then(() => 'answered', (e) => e.message);
+    const later = send('Runtime.evaluate', { expression: 'new Promise((r) => { window.go = r; })', awaitPromise: true, returnByValue: true }, b.sessionId);
+    await send('Target.closeTarget', { targetId: a.targetId });
+    assert.match(await never, /^Runtime\.evaluate: (Session with given id not found|Inspected target navigated or closed)/);
+    await send('Runtime.evaluate', { expression: 'window.go(7)' }, b.sessionId);
+    assert.equal((await later).result.value, 7);
+    close();
+  } finally { browser.kill(); }
+});
+
 test('a browser never outlives the run that opened it, and never holds it open', { skip: CHROME ? false : 'no Chrome available', timeout: budget(120000) }, async () => {
   const { execFileSync } = await import('node:child_process');
   const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
