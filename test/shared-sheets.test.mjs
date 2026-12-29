@@ -1,6 +1,5 @@
 // A stylesheet a component holds in its shadow root is read once, by a name every drawing of it gives, and the page puts
 // it back in each: written whole in every drawing, a system of three hundred components ran the build out of memory.
-import { packSheets, sheetText } from '../lib/shared-rules.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -34,8 +33,8 @@ test('each drawing names the stylesheet it shares, and the page draws it with it
 
   // The page's own code, over the drawings as it puts them in.
   const start = readFileSync(join(ENGINE, 'templates', 'control-center', 'js', '00-start.js'), 'utf8');
-  const code = start.slice(start.indexOf('  var SHEET_TEXT = {}'), start.indexOf('  // The page\'s data: set by its data file'));
-  const page = `<!doctype html><body><div id="at"></div><script>self.CC_DATA = ${JSON.stringify({ sheets: packSheets(r.sheets) }).replace(/</g, '\\u003c')}; var DATA; ${code}\ndocument.getElementById('at').innerHTML = ${JSON.stringify(r.markup.shelf).replace(/</g, '\\u003c')};</script></body>`;
+  const code = start.slice(start.indexOf('  function fillSheets(sr)'), start.indexOf('  // The page\'s data: set by its data file'));
+  const page = `<!doctype html><body><div id="at"></div><script>self.CC_DATA = ${JSON.stringify({ sheets: r.sheets }).replace(/</g, '\\u003c')}; var DATA; ${code}\ndocument.getElementById('at').innerHTML = ${JSON.stringify(r.markup.shelf).replace(/</g, '\\u003c')};</script></body>`;
   const { wsUrl, kill } = await launchChrome(CHROME);
   try {
     const { send, close } = await connectCDP(wsUrl);
@@ -53,13 +52,4 @@ test('each drawing names the stylesheet it shares, and the page draws it with it
     assert.ok(stage.indexOf('attachShadows(preview)') > 0 && stage.indexOf('attachShadows(preview)') < stage.indexOf("ecs.position === 'fixed'"), 'before it is asked');
     close();
   } finally { kill(); }
-});
-
-test('a rule many sheets share is written once, and each sheet is what it was', () => {
-  const reset = '*{margin:0}.tile{color:red}', sheets = { a: `${reset}@media (min-width: 40em){.a{top:0}}`, b: `${reset}.b::after{content:"}"}/* end */`, c: reset, none: '' };
-  const packed = packSheets(sheets);
-  for (const n of Object.keys(sheets)) assert.equal(sheetText(packed, n), sheets[n], n);
-  assert.equal(new Set(packed.rules).size, packed.rules.length, 'no rule twice');
-  assert.deepEqual(packed.of.c, [0, 2], 'the two they all have, as one run');
-  assert.equal(sheetText(packed, 'not there'), '');
 });

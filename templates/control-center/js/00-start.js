@@ -17,17 +17,10 @@
   // which a browser attaches only while it parses a page: markup put in later (a case, a thumbnail, a drawing in a
   // panel) keeps it inert, and the component shows its bare text. Each is attached as it arrives, wherever the page
   // puts it, so every place a component is shown draws it as it ships.
-  // A stylesheet many drawings share is in the page once (DATA.sheets), and each drawing names it. A rule many sheets
-  // share is there once too: a sheet is runs of them, joined the first time it is drawn (shared-rules.mjs).
-  var SHEET_TEXT = {};
-  function sheetOf(sheets, name) {
-    var runs = sheets.of && sheets.rules ? sheets.of[name] : null; if (!runs) return sheets.of && sheets.rules ? '' : sheets[name];
-    if (SHEET_TEXT[name] == null) { var out = ''; for (var k = 0; k < runs.length; k += 2) out += sheets.rules.slice(runs[k], runs[k] + runs[k + 1]).join(''); SHEET_TEXT[name] = out; }
-    return SHEET_TEXT[name];
-  }
+  // A stylesheet many drawings share is in the page once (DATA.sheets), and each drawing names it.
   function fillSheets(sr) {
     var sheets = (self.CC_DATA || DATA || {}).sheets, st = sheets ? sr.querySelectorAll('style[data-dse-adopted]') : [];
-    for (var i = 0; i < st.length; i++) { var css = sheetOf(sheets, st[i].getAttribute('data-dse-adopted')); if (css && !st[i].textContent) st[i].textContent = css; }
+    for (var i = 0; i < st.length; i++) { var css = sheets[st[i].getAttribute('data-dse-adopted')]; if (css && !st[i].textContent) st[i].textContent = css; }
   }
   function attachShadows(root) {
     var ts = root && root.querySelectorAll ? root.querySelectorAll('template[shadowrootmode]') : [];
