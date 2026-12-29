@@ -287,9 +287,11 @@ export class AcmeShelf extends LitElement {
   @property({ type: Boolean, reflect: true, attribute: 'hide-label' }) hideLabel = false;
   @property({ attribute: false }) books = [];
   @property({ type: String }) tone = 'quiet';
+  @property() lit = false;
+  @property({ converter: yes }) wide = false;
 }
 customElements.define('acme-shelf', AcmeShelf);
 `;
   const attr = (n) => apiView({ file: 'x', props: mergeApiReadings([{ source: 'text', ...textComponentApi('acme-shelf.ts', t) }], {}).props }).props.find((p) => p.name === n).attr;
-  assert.deepEqual([attr('hideLabel'), attr('books'), attr('tone')], ['hide-label', false, undefined]);
+  assert.deepEqual([attr('hideLabel'), attr('books'), attr('tone'), attr('lit'), attr('wide')], ['hide-label', false, undefined, false, undefined], 'a switch read as words is off when written bare, so only a property sets it');
 });

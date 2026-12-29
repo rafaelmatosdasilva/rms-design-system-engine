@@ -49,6 +49,9 @@
   if (DATA.sheets) Array.prototype.forEach.call(document.querySelectorAll('*'), function (e) { if (e.shadowRoot) fillSheets(e.shadowRoot); });
   var TOKENS = DATA.tokens || { colors: [], spacing: [], radii: [], sizing: [], typography: [] };
   var COMPONENTS = DATA.components || [];
+  // A system Figma holds nothing of whose code says how its components are used (@useWhen, @dontUse, @a11y): its
+  // documentation is the code's, and shows. With nothing said anywhere there is none to show.
+  var CODE_DOCS = !!DATA.noFigma && COMPONENTS.some(function (c) { return Object.keys(c.written || {}).length > 0; });
   // A component's part (control-center-files.mjs): what only its own page reads, in a file of its own (DATA.ccParts names
   // it), loaded when that page opens. One the page loaded with it (the component the address names, every one with
   // ?all) is put in its component before anything is drawn; a page written whole has none, and every part is here.
@@ -868,6 +871,15 @@
   // item under the pointer while the pointer moves, the one the keys are on while the keys are used, never both, and none
   // in a list just opened with the pointer. data-cc-keys on the page says it is the keys, and the lists' look goes by it.
   function byKeys() { return document.documentElement.hasAttribute('data-cc-keys'); }
+  // A list, a panel or a picker that opens with a field in it: the field takes the focus, ready to type in, except under a
+  // finger, where that brings the keyboard up over what was just opened. There the box takes it, so a screen reader is
+  // still inside, and the keyboard comes when the field is tapped (the owner's, 28 December 2026). A question whose one
+  // answer is typed (Rename), the search and Ask keep the field: typing is what they are opened for.
+  function focusIn(field, box) {
+    var finger = !byKeys() && !!window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches, to = finger && box || field;
+    if (to === box && !box.hasAttribute('tabindex')) box.setAttribute('tabindex', '-1');
+    to.focus({ preventScroll: true });
+  }
   (function () {
     var x = null, y = null, off = function () { if (byKeys()) document.documentElement.removeAttribute('data-cc-keys'); };
     document.addEventListener('keydown', function (e) { if (!/^(Shift|Control|Alt|Meta)$/.test(e.key) && !byKeys()) document.documentElement.setAttribute('data-cc-keys', ''); }, true);

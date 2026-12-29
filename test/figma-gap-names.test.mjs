@@ -39,7 +39,8 @@ test('in Chrome: the Accessibility table shows each under its name and status, a
   const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   const assets = join(dirname(page), 'assets'), dataFile = join(assets, readdirSync(assets).find((f) => /^index\.data\..*\.js$/.test(f)));
   const rows = [systemGapTodo({ kind: 'states', advice: true }, { say: 'shelfButton has no pressed state in Figma.', todo: 'In Figma, add the pressed state.' }),
-    systemGapTodo({ kind: 'nofocus' }, { say: 'shelfButton has no focus state in Figma.', todo: 'In Figma, add a focus state.' })];
+    systemGapTodo({ kind: 'nofocus' }, { say: 'shelfButton has no focus state in Figma.', todo: 'In Figma, add a focus state.' }),
+    { kind: 'Broken alias', who: 'code', say: '1 token in the code points at a token declared nowhere (--shelf-edge).', todo: 'Point each one at the token that replaced it.' }];
   writeFileSync(dataFile, readFileSync(dataFile, 'utf8') + `;(self.CC_DATA.systemTodo = self.CC_DATA.systemTodo || []).push(...${JSON.stringify(rows)});`);
   const { pathToFileURL } = await import('node:url');
   const chrome = await launchChrome(findChrome());
@@ -55,6 +56,10 @@ test('in Chrome: the Accessibility table shows each under its name and status, a
     assert.equal(await waitForTrue(send, sessionId, `!!(${find('Figma, states not drawn')}) && !!(${find('2.4.7 Focus Visible (AA), in Figma')})`, { attempts: 600 }), true, 'both rows are in the table');
     assert.equal(await run(`${find('Figma, states not drawn')}.dataset.status`), 'check');
     assert.equal(await run(`${find('2.4.7 Focus Visible (AA), in Figma')}.dataset.status`), 'todo');
+    // A token's fault has a section of its own on Status, under the components, never on Rules nor on the Tokens page.
+    await run(`location.hash = 'status'`);
+    assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#status .cc-mx-sys-head')?.offsetParent`, { attempts: 600 }), true, 'the Tokens section is on Status');
+    assert.deepEqual(await run(`(() => { const s = document.querySelector('#status .cc-sys-moved'), m = document.querySelector('#status .cc-matrix'); return { head: s.querySelector('h3').textContent, says: s.textContent.includes('--shelf-edge') || s.textContent.includes('Tokens, broken alias'), under: !!(m.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING), elsewhere: document.querySelectorAll(':is(#rules, #tokens) .cc-sys-moved[data-kind="System"]').length }; })()`), { head: 'Tokens', says: true, under: true, elsewhere: 0 });
     // A component's title longer than its line, beside a theme choice as wide as four themes' names.
     await run(`location.hash = 'c-badge'`);
     const head = `document.querySelector('#c-badge .pg-head h2')`;

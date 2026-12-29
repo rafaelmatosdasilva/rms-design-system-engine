@@ -125,7 +125,7 @@ test('with no intent layer, a component\'s Do and don\'t and its properties in t
     assert.equal(badge.done.Role, 'Code', 'its root a plain span: no role, read from the code');
   } finally { close(); c.kill(); }
   const tpl = templateText();
-  assert.match(tpl, /'Do and don\\'t': 'Write it in any one place the engine reads, each line starting with Do: or Don\\'t:[^']*' \+ \(DATA\.intentLayer \? [^)]*\) \+ 'its description in Figma, the comment above its rule in the code, or contract\.authored\.json under guidance\.doDont\./);
+  assert.match(tpl, /'Do and don\\'t': 'Write it in any one place the engine reads, each line starting with Do: or Don\\'t:[^']*' \+ \(DATA\.intentLayer \? [^)]*\) \+ \(DATA\.noFigma \? 'the comment above it in the code, or contract\.authored\.json under guidance\.doDont\. Agents read it there\.' : 'its description in Figma, the comment above its rule in the code, or contract\.authored\.json under guidance\.doDont\./);
 });
 
 // A component's markup is whatever its file holds, so markup written to be slow must not be. Before a comment's body
@@ -142,4 +142,13 @@ test('an example still to write is the intent layer\'s, never held against a Fig
   const rowsOf = (intentLayer) => new Function('DATA', 'WHO', 'esc', 'WHERE_TO_WRITE', 'notesHTML', 'docNotes', src + 'return rows; }; return agentRows;')({ intentLayer }, {}, String, () => '', () => '', () => [])({ name: 'Tile', agentRating: { from: ['Figma', 'the intent layer'], pieces: {} } });
   assert.deepEqual(rowsOf({}).map((r) => [r.kind, r.st, r.src]), [['Example', 'todo', ['the intent layer']]]);
   assert.deepEqual(rowsOf(null)[0].src, ['Figma', 'the intent layer'], 'with no intent layer, wherever it was read');
+});
+
+test('a web component is read by what it draws: its own tag only holds it, a tag inside it too', async () => {
+  const { drawnInside } = await import('../lib/control-center-data.mjs');
+  const shadow = (tag, inside) => `<${tag} text="a"><template shadowrootmode="open">${inside}</template></${tag}>`;
+  assert.deepEqual(staticRole(shadow('hb-badge', '\n <style>.a > b{}</style>' + shadow('hb-tag', '<div class="t">x</div>'))), { tag: 'div' });
+  assert.equal(staticRole(shadow('hb-note', '<div role="alert">x</div>')), null, 'it says a role');
+  assert.match(drawnInside(shadow('hb-button', '<button>x</button>')), /^<button>/);
+  assert.equal(drawnInside('<button>x</button>'), '<button>x</button>', 'any other markup is as given');
 });

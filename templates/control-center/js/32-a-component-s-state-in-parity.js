@@ -225,14 +225,14 @@
       var s = componentStates(c);
       s.all.forEach(function (r) {
         if (r.area === 'Accessibility') a11yAll.push(r);
-        if (r.area === 'Documentation' && !c.codeOnly && r.kind !== 'Intent layer' && r.kind !== 'Properties') docOwn.push(r);
+        if (r.area === 'Documentation' && (!c.codeOnly || CODE_DOCS) && r.kind !== 'Intent layer' && r.kind !== 'Properties') docOwn.push(r);
       });
     });
     var bySc = a11yCriteria(a11yAll), scSplit = rowsSplit(Object.keys(bySc).map(function (k) { return { st: bySc[k].st }; }));
     var pT = card('Parity', checksSplit(builtRows, 'par'), ['Match', 'Unsure', 'Differs']);
     // Code's checks are the rows themselves: built, the rest unsure (or only its CSS class) or missing.
     var unsureN = countOf(codeP, 'Unsure'), cssN = countOf(codeP, 'CSS only'), missingN = countOf(codeP, 'Missing');
-    var iT = card('Code', { all: mx.length, fix: missingN, dec: unsureN + cssN }, ['Built', cssN && unsureN ? 'Unsure or CSS only' : cssN ? 'CSS only' : 'Unsure', 'Missing']);
+    var iT = card('Code', { all: MX_HIDE.Code ? 0 : mx.length, fix: missingN, dec: unsureN + cssN }, ['Built', cssN && unsureN ? 'Unsure or CSS only' : cssN ? 'CSS only' : 'Unsure', 'Missing']);
     var aT = card('Accessibility', scSplit, ['Met', 'Review', 'Issues']);
     aT.untested = countOf(accP, 'Untested');
     var dT = card('Documentation', rowsSplit(docOwn), ['Done', 'Review', 'Missing']);
@@ -262,7 +262,7 @@
     iT.howParts = [['Counted from', 'The code, against every component Figma has'], ['Code last read', buildRead]];
     // Documentation has four sources and no other (Figma, the code, the contract, the intent layer); what the engine
     // writes itself is not counted, because it is not what a team wrote.
-    dT.howParts = [['Counted from', 'Figma, the code, the contract and the intent layer'], ['Last read', buildRead],
+    dT.howParts = [['Counted from', DATA.noFigma ? 'The code, the contract and the intent layer' : 'Figma, the code, the contract and the intent layer'], ['Last read', buildRead],
       ['Not counted', 'What the engine writes itself: that a page exists, and its properties']];
     aT.howParts = [['Counted from', 'Each component tried in this browser, against WCAG 2.2 AA'], ['Last tried', buildRead],
       ['Not counted', aT.untested ? plural(aT.untested, 'component') + ' this browser has not tried yet' : '']];
@@ -371,7 +371,7 @@
         // As wide as its longest value for as long as it is open: a search or a kind chosen in it leaves fewer values, never a narrower list.
         list.style.width = ''; list.classList.add('is-measured'); list.style.width = Math.ceil(list.getBoundingClientRect().width) + 'px'; list.classList.remove('is-measured'); }
       chipListsPlace();   // where it stays, before it is first drawn (35)
-      var sel = opts.map(function (o) { return o.getAttribute('aria-selected'); }).indexOf('true'); if (sel >= 0 || byKeys()) setActive(Math.max(0, sel)); else { list._i = -1; opts.forEach(function (o) { o.classList.remove('is-active'); }); } (find || list).focus({ preventScroll: true });
+      var sel = opts.map(function (o) { return o.getAttribute('aria-selected'); }).indexOf('true'); if (sel >= 0 || byKeys()) setActive(Math.max(0, sel)); else { list._i = -1; opts.forEach(function (o) { o.classList.remove('is-active'); }); } focusIn(find || list, list);
       btn._outside = function (e) { if (!btn.parentElement.contains(e.target)) mxMenu(btn, false); }; document.addEventListener('mousedown', btn._outside, true);
     } else {
       list.hidden = true; btn.setAttribute('aria-expanded', 'false');

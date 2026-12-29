@@ -182,7 +182,7 @@
       if ('popover' in pop) { try { pop.showPopover(); } catch (e) {} } else pop.style.display = 'flex';
       place(); send(false, true);
       var on = pop.querySelector('.cc-cp-tok[aria-pressed="true"]');
-      if (lastTab === 'system') { if (on) on.scrollIntoView({ block: 'center' }); (on || find).focus({ preventScroll: true }); }
+      if (lastTab === 'system') { if (on) on.scrollIntoView({ block: 'center' }); focusIn(on || find, on || pop); }
       else pop.querySelector('.cc-cp-sv').focus({ preventScroll: true });
     };
     // Shut: kept (change sent) or, with Esc, back to the colour it opened on.

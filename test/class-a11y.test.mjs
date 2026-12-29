@@ -51,9 +51,9 @@ const system = (fixture, tools, file, text, prefix) => {
 };
 const env = { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME };
 // The control center built first, as a team has it, then the check: it reads the control center and draws the
-// components beside it.
+// components beside it. The build's own page check, which nothing here reads, is left at one second.
 const checked = (dir) => {
-  const cc = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env, timeout: budget(400000) });
+  const cc = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...env, DESIGN_SYSTEM_ENGINE_PAGES_MS: '1000' }, timeout: budget(400000) });
   assert.ok(existsSync(join(dir, '.design-system-engine-out', 'control-center', 'index.html')), `${cc.stdout}\n${cc.stderr}`.slice(-1500));
   const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--json-out', join(dir, 'a11y.json')], { cwd: dir, encoding: 'utf8', env, timeout: budget(500000) });
   const out = JSON.parse(readFileSync(join(dir, 'a11y.json'), 'utf8'));
@@ -78,6 +78,6 @@ test('an Angular system is checked in every variant beside the control center, d
   const { r, out } = checked(system('acme-angular', '.angular-tools', 'acme-close.component.ts', CLOSE_NG, 'ng-a11y-'));
   const said = r.stdout + r.stderr;
   assert.match(said, /target: \d+ Angular component\(s\) rendered with the project's own Angular in each variant \(.*acme-close: 1 /, said.slice(-2000));
-  assert.deepEqual(out.target, ['.design-system-engine-out/control-center/index.html', "the Angular components, rendered with the project's own Angular"]);
+  assert.deepEqual(out.target, ['.design-system-engine-out/control-center/index.html', "the Angular components, rendered with the project's own Angular"], `${out.notChecked ?? ''}\n${said.slice(-2000)}`);
   assert.ok(out.issues.some((i) => i.issue === 'name' && i.role === 'button'), 'the icon button with no name is found');
 });

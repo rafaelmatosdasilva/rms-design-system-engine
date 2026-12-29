@@ -64,11 +64,11 @@ The top says where the theme comes from and its name, as you type it. From scrat
 
 Inside a component or a group, **Undo changes** and **Done** are about that one alone. **Reset**, **Cancel** and **Create theme** (or **Save changes**) are about the theme.
 
-- **Name** and **font family**: the families your system uses, common web fonts, or any other by name. A font your computer lacks is loaded from Google Fonts, so what you pick is what you see. Point at a font or a colour to try it in the preview, and click to choose it.
+- **Name** and **font family**: the families your system uses, common web fonts, or any other by name. A font your computer lacks is loaded from Google Fonts, so what you pick is what you see. Point at a font or a colour to try it in the preview, and click to choose it. When each text style has a family of its own, the setting is your body text's, and every style that follows it changes too.
 - **Primary and secondary colours**, the **app background**, the **header background** (every header's own background token, one setting for them all), and each **gradient** your system gives in stops (a part's `background/start` and `background/end` tokens).
 - **Button and card roundness** (the card's also reaches the other surfaces with corners of their own: a bar, a panel, a sheet, a modal), **spacing** (every gap, padding and margin, scaled together), **border thickness**, **shadows** on or off and their **blur**.
 
-Each setting reaches the tokens named for it and every token that follows them, so the whole chain changes and nothing else does.
+With no token called primary or app background, they are your brand or accent background and your default one. Each setting reaches the tokens named for it and every token that follows them, so the whole chain changes and nothing else does.
 
 - **Only what the screens use.** A setting is listed only when the screens on show draw with its token, so every setting changes something you see. When the font, the roundness, the spacing or the shadows are left out, a line under the settings says they are fixed in the system's CSS and are changed in its code.
 - **Spacing says what it changes.** Under its percentage, a list of each spacing token the screens use, its size now and at the percentage chosen (`spacing/gap/l 16px → 20px`), in whole pixels. Hovering one outlines what draws with it.
