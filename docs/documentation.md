@@ -21,7 +21,7 @@ A contract's `description` comes from the first source that says what the compon
 3. Its code: the comment on the component in its own file. That is a Vue file's opening `<!-- … -->` or the doc comment above its `export default`, Svelte's `<!-- @component … -->`, or the doc comment right above a React or TypeScript component.
 4. Its description in Figma.
 
-That comment also says how to use the component when the team writes it in tags: `@useWhen` (or `@use`, `@when`), `@dontUse` (or `@notWhen`, `@avoid`), `@mistake`, `@limitation` and `@a11y`. The contract keeps them in `codeGuidance`, and the control center shows them as When to use and When not to use, from the code.
+That comment also says how to use the component when the team writes it in tags: `@useWhen` (or `@use`, `@when`), `@dontUse` (or `@notWhen`, `@avoid`), `@mistake`, `@limitation` and `@a11y`. The contract keeps them in `codeGuidance`, and the control center shows them as When to use and When not to use, from the code. In a system with no Figma file, these tags are its documentation: the Documentation page has a row for each component, read from its comment, its contract and the first element it draws. With no such tag anywhere, the page has nothing to show and is left out.
 
 `descriptionFrom` says which one it was: `authored`, `intent`, `code` or `figma`.
 
@@ -128,7 +128,7 @@ For every text and icon colour, the engine works out the one surface it was made
 
 ### What a screen reader is given
 
-Each contract's `accessibility` says what a screen reader gets from the component, so an agent builds it right the first time.
+Each contract's `accessibility` says what a screen reader gets from the component, so an agent builds it right the first time. A web component is measured by what its shadow root draws, never by its own tag, and what holds other things (a dialog, a table, a navigation) is said as itself, never as the first button in it.
 
 - **Its role.** What it is announced as: `button`, `link`, `textbox`.
 - **Its name.** How it is given: `content` (what it holds), `prop:label` (the words of that prop), `aria-label`, `labelledby`, `label`, `alt` or `title`.

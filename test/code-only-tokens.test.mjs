@@ -82,3 +82,12 @@ test('its control center has the Tokens page and its Export menu of every format
     assert.ok(!seen.text.includes('#10161b'), 'the other mode\'s value is not in the table');
   } finally { c.kill(); }
 });
+
+test('a comment above :root hides none of the tokens under it, and the line numbers stay the file\'s own', async () => {
+  const { codeVariables } = await import('../lib/control-center-data.mjs');
+  const { rootTokens, walkCss } = await import('../lib/css-source.mjs');
+  const text = '/* Our tokens, with a comma. */\n:root { --tide-ink: #102030; /* the text\'s colour */ --tide-gap: 8px; }\n';
+  assert.deepEqual(codeVariables([{ file: 'tokens.css', text }], [], rootTokens).map((v) => [v.var, v.values[0]]), [['--tide-ink', '#102030'], ['--tide-gap', '8px']]);
+  const [rule] = walkCss(text, 'tokens.css');
+  assert.deepEqual([rule.selectors, rule.line], [[':root'], 2]);
+});

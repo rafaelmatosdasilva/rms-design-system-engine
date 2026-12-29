@@ -7,6 +7,9 @@
   var paras = function (list) { return list.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join(''); };
   var figmaWhat = function (c) { return (c.description || '').replace(/@\w+/g, '').trim(); };
   var ilWhat = function (c) { return ((c.intentLayer || {}).purpose || '').trim(); };
+  // Where a component's description is written: Figma, or the code in a system Figma holds nothing of (DATA.noFigma), whose
+  // description is the comment above the component. Every place to write names only what the system has.
+  var SAYS_WHAT = DATA.noFigma ? 'The code' : 'Figma', IN_FIGMA = DATA.noFigma ? '' : 'its description in Figma, ';
   var guideKind = function (key, title) {
     return [title, function (c) { var s = guideOf(c, key); return s && s.text ? KNOW_FROM(s.from) : ''; },
       // What its first source says, then each other source that says it too, under its name: where each line came from.
@@ -20,7 +23,7 @@
   var figmaUrlOf = function (c) { return ((c.links || []).filter(function (l) { return l.label === 'Figma'; })[0] || {}).url || null; };
   var whatParts = function (c) {
     var out = [], note = (c.note || '').trim();
-    if (figmaWhat(c)) out.push({ where: 'Its Figma description', url: figmaUrlOf(c), html: paras([figmaWhat(c)]) });
+    if (figmaWhat(c)) out.push({ where: DATA.noFigma ? 'The code' : 'Its Figma description', url: figmaUrlOf(c), html: paras([figmaWhat(c)]) });
     else if (note) out.push({ where: 'The code', url: null, html: paras([note]) });
     if (ilWhat(c)) out.push({ where: 'Its page in the intent layer (' + c.intentLayer.file + ')', url: c.intentLayer.url || null, html: paras([ilWhat(c)]) });
     return out;
@@ -45,11 +48,13 @@
   };
   // Figma's annotation and the intent layer naming two different roles: one of them is wrong, a person checks which.
   var roleClash = function (c) { var a = (c.a11y || {}).role, i = ilRole(c); return !!(a && i && (c.a11y || {}).roleFrom === 'figma' && String(a).toLowerCase() !== i) ? { figma: String(a), il: i } : null; };
+  // The role its first element has as it is drawn, in a system Figma holds nothing of (a11y.codeRole).
+  var codeRole = function (c) { var a = c.a11y || {}; return DATA.noFigma && !ilRole(c) && !a.role && a.codeRole || null; };
   var KNOW = [
     // What Figma or the code says it is, then what its intent-layer page says it is for, each under its source.
-    ['What it is', function (c) { return figmaWhat(c) ? 'Figma' : (c.note || '').trim() ? 'The code' : ilWhat(c) ? capital(c.intentLayer.source || 'the intent layer') : ''; },
+    ['What it is', function (c) { return figmaWhat(c) ? SAYS_WHAT : (c.note || '').trim() ? 'The code' : ilWhat(c) ? capital(c.intentLayer.source || 'the intent layer') : ''; },
       function (c) { var own = figmaWhat(c) || (c.note || '').trim(); return paras([own || ilWhat(c)]) + (own && ilWhat(c) ? '<p class="pg-par-val">Also in ' + esc(c.intentLayer.source || 'the intent layer') + ' (' + esc(c.intentLayer.file) + '):</p>' + paras([ilWhat(c)]) : ''); },
-      function (c) { var own = figmaWhat(c) ? 'From its Figma description' : (c.note || '').trim() ? 'From the code' : ''; var il = ilWhat(c) ? capital(c.intentLayer.source || 'the intent layer') + ' (' + c.intentLayer.file + ')' : ''; return [own, il].filter(Boolean).join(' · '); }, 'Not written yet.', whatParts],
+      function (c) { var own = figmaWhat(c) && !DATA.noFigma ? 'From its Figma description' : figmaWhat(c) || (c.note || '').trim() ? 'From the code' : ''; var il = ilWhat(c) ? capital(c.intentLayer.source || 'the intent layer') + ' (' + c.intentLayer.file + ')' : ''; return [own, il].filter(Boolean).join(' · '); }, 'Not written yet.', whatParts],
     guideKind('whenToUse', 'When to use'),
     guideKind('whenNotToUse', 'When not to use'),
     guideKind('mistakes', 'Common mistakes'),
@@ -62,19 +67,19 @@
     // Its role: its intent-layer page first, else Figma's annotation, the contract or the code; Figma and the page
     // naming two roles is said, to check.
     // A plain element at its root with no role said anywhere: none, read from the code (a11y.staticRole).
-    ['Role', function (c) { var a = c.a11y || {}; return ilRole(c) ? capital(c.intentLayer.source || 'the intent layer') : a.role ? roleFrom(a) : a.staticRole ? 'The code' : ''; },
-      function (c) { var x = roleClash(c), st = !ilRole(c) && !(c.a11y || {}).role && (c.a11y || {}).staticRole; if (st) return paras(['None: its root is a <' + st.tag + '>, nothing to press, type in or go to, so a screen reader reads what it holds as it is.']); return paras([ilRole(c) || c.a11y.role]) + (x ? '<p class="pg-missing">Figma\'s annotation says ' + esc(x.figma) + ', its page in the intent layer says ' + esc(x.il) + ': one of them is wrong.</p>' : ''); },
-      function (c) { if (!ilRole(c) && !(c.a11y || {}).role && (c.a11y || {}).staticRole) return 'From the code (its root element)'; return [ilRole(c) ? capital(c.intentLayer.source || 'the intent layer') + ' (' + c.intentLayer.file + ')' : '', (c.a11y || {}).role ? ((c.a11y || {}).roleFrom === 'figma' ? 'From its annotation in Figma' : roleFrom(c.a11y)) : ''].filter(Boolean).join(' · '); }, 'Not written yet.']
+    ['Role', function (c) { var a = c.a11y || {}; return ilRole(c) ? capital(c.intentLayer.source || 'the intent layer') : a.role ? roleFrom(a) : a.staticRole || codeRole(c) ? 'The code' : ''; },
+      function (c) { var x = roleClash(c), st = !ilRole(c) && !(c.a11y || {}).role && (c.a11y || {}).staticRole; if (st) return paras(['None: its root is a <' + st.tag + '>, nothing to press, type in or go to, so a screen reader reads what it holds as it is.']); if (codeRole(c)) return paras([capital(codeRole(c).role) + ': its root is a <' + codeRole(c).tag + '>.']); return paras([ilRole(c) || c.a11y.role]) + (x ? '<p class="pg-missing">Figma\'s annotation says ' + esc(x.figma) + ', its page in the intent layer says ' + esc(x.il) + ': one of them is wrong.</p>' : ''); },
+      function (c) { if (!ilRole(c) && !(c.a11y || {}).role && ((c.a11y || {}).staticRole || codeRole(c))) return 'From the code (its root element)'; return [ilRole(c) ? capital(c.intentLayer.source || 'the intent layer') + ' (' + c.intentLayer.file + ')' : '', (c.a11y || {}).role ? ((c.a11y || {}).roleFrom === 'figma' ? 'From its annotation in Figma' : roleFrom(c.a11y)) : ''].filter(Boolean).join(' · '); }, 'Not written yet.']
   ];
   // Its Documentation, one row for each kind in the table every task shares: what was written (or that it is missing),
   // what to do and who writes it, and its status with where it was written. A component's own Documentation area lists
   // every kind, written or not; the Status page only the ones still to write, under the same numbers.
   // Every place the engine reads it from, any one of them: the page shows each under its source.
   var GUIDE_HINT = 'Write it in any one place the engine reads: ' + (DATA.intentLayer ? 'its page in the intent layer, under a section with that title (When to use, When not to use…), ' : '') +
-    'its description in Figma, as a line that starts with that title (When to use: …), the comment above its rule in the code, the same way, or contract.authored.json under guidance.';
+    (DATA.noFigma ? 'the comment above it in the code, as a line that starts with that title (When to use: …) or under a tag of its own (@useWhen, @dontUse), ' : 'its description in Figma, as a line that starts with that title (When to use: …), the comment above its rule in the code, the same way, ') + 'or contract.authored.json under guidance.';
   var WRITE_HOW = {
-    'What it is': 'Write it in any one place the engine reads: ' + (DATA.intentLayer ? 'its page in the intent layer (an Intent or Overview section), ' : '') + 'its description in Figma, or its note in the code.',
-    'Do and don\'t': 'Write it in any one place the engine reads, each line starting with Do: or Don\'t:, with the markup when it helps: ' + (DATA.intentLayer ? 'its page in the intent layer, under a section titled Do and don\'t, ' : '') + 'its description in Figma, the comment above its rule in the code, or contract.authored.json under guidance.doDont. Agents read it there, and pictures in Figma (frames named under examples in contract.authored.json) are for people, beside it.',
+    'What it is': 'Write it in any one place the engine reads: ' + (DATA.intentLayer ? 'its page in the intent layer (an Intent or Overview section), ' : '') + (DATA.noFigma ? 'the comment above it in the code.' : 'its description in Figma, or its note in the code.'),
+    'Do and don\'t': 'Write it in any one place the engine reads, each line starting with Do: or Don\'t:, with the markup when it helps: ' + (DATA.intentLayer ? 'its page in the intent layer, under a section titled Do and don\'t, ' : '') + (DATA.noFigma ? 'the comment above it in the code, or contract.authored.json under guidance.doDont. Agents read it there.' : 'its description in Figma, the comment above its rule in the code, or contract.authored.json under guidance.doDont. Agents read it there, and pictures in Figma (frames named under examples in contract.authored.json) are for people, beside it.'),
     Role: 'Write it in its page in the intent layer, as a rule that starts with Role: (Role: button). Agents read it there, and an annotation in Figma says the same to people and is checked against it.'
   };
   // Its tokens: how many say what they are for (Figma's variable descriptions, what an agent reads to pick the right
@@ -91,7 +96,7 @@
   // From the guidance rating (everything written about it, wherever it is written), only what no other row says: an
   // example, and the names it gives that the system does not have. What it is, when to use it, when not to and its role
   // are their own rows; its properties are in its contract, from Figma and the code, never asked for again here.
-  var WHERE_TO_WRITE = function () { return 'in any one place the engine reads: ' + (DATA.intentLayer ? 'its page in the intent layer, ' : '') + 'its description in Figma, or a section of your guidelines headed with its exact name. Each is read the same way.'; };
+  var WHERE_TO_WRITE = function () { return 'in any one place the engine reads: ' + (DATA.intentLayer ? 'its page in the intent layer, ' : '') + IN_FIGMA + 'or a section of your guidelines headed with its exact name. Each is read the same way.'; };
   var agentRows = function (c) {
     var a = c.agentRating || {};
     var base = { area: 'Documentation', rel: '', at: DATA.builtAt || null, src: (a.from || []).slice(0, 3) };
@@ -118,7 +123,7 @@
       var listed = namePills(k.props);
       var publish = 'Publish the contracts again from the code project (rms-design-system-engine --contracts-out <intent layer>/specs/contracts) and open a merge request.';
       var row = !k.shared && !DATA.intentLayer
-        ? mk('props', 'Properties', '<p>Its ' + k.props.length + (k.props.length === 1 ? ' property is' : ' properties are') + ' in its contract, ' + where + ', which the engine generates from Figma and the code on every run: ' + listed + '. Agents read them there, so there is nothing to write.</p>', 'done', '')
+        ? mk('props', 'Properties', '<p>Its ' + k.props.length + (k.props.length === 1 ? ' property is' : ' properties are') + ' in its contract, ' + where + ', which the engine generates from ' + (DATA.noFigma ? '' : 'Figma and ') + 'the code on every run: ' + listed + '. Agents read them there, so there is nothing to write.</p>', 'done', '')
         : !k.shared
         ? mk('props', 'Properties', '<p class="pg-missing">Its properties are only in the engine\'s local contract, ' + where + ', which nobody else reads.</p>', 'todo', 'Publish the contracts to the intent layer (rms-design-system-engine --contracts-out <intent layer>/specs/contracts) and open a merge request, so everybody reads the same one.')
         : (k.drift || []).length
@@ -267,12 +272,17 @@
       todo: esc((figma ? 'Decide which side is right, then change ' : 'Change ') + (d.length === 1 ? 'the story or the component, so the two say the same.' : 'the stories or the component, so each says the same.')),
       who: figma ? WHO.both : WHO.code, st: 'todo', rel: '', at: DATA.builtAt || null, src: ['Code'] };
   };
+  // What the comment above it asks of whoever uses it, for accessibility (@a11y): shown where it is written, never asked for.
+  var a11yNotesRow = function (c) {
+    var l = (c.written || {}).accessibility || []; if (!l.length) return null;
+    return { key: c.name + '\u0000doc:a11y', area: 'Documentation', kind: 'Accessibility', written: paras(l), todo: '', who: '', st: 'done', rel: '', at: DATA.builtAt || null, src: ['The code'] };
+  };
   // Written, but too thin to say anything: under four words, or a line that only names its section ("Overview
   // section."). Such a row is never Ready: it is to check, with why.
   var WEAK = function (html) { var t = plainText(html || '').replace(/\s+/g, ' ').trim(); return !!t && (t.split(' ').filter(function (w) { return /[a-z]{2}/i.test(w); }).length < 4 || /^[\w\s\/'’&-]{1,40}\bsection\.?$/i.test(t)); };
   // Where each kind belongs, for a row still to write: its Source is that place (one, the team's own), never where the
   // engine happened to look. A written row's Source stays where it was read.
-  var DOC_HOME = function () { return DATA.intentLayer ? 'Its page in the intent layer' : 'Its description in Figma'; };
+  var DOC_HOME = function () { return DATA.intentLayer ? 'Its page in the intent layer' : DATA.noFigma ? 'Its comment in the code' : 'Its description in Figma'; };
   var WRITE_TO = { 'What it is': DOC_HOME, 'When to use': DOC_HOME, 'When not to use': DOC_HOME, 'Common mistakes': DOC_HOME, Limitations: DOC_HOME, Example: DOC_HOME, 'Intent layer': function () { return 'Its page in the intent layer'; },
     'Do and don\'t': DOC_HOME, Role: DOC_HOME, 'Its tokens': function () { return 'Its variables\' descriptions in Figma'; }, Properties: function () { return 'Its shared contract'; } };
   var writeTo = function (r) { return r.st === 'todo' && WRITE_TO[r.kind] ? Object.assign({}, r, { src: [WRITE_TO[r.kind]()], writeTo: true }) : r; };
@@ -285,13 +295,15 @@
     try { return rows.concat(stageRows(c).map(function (r) { r.area = 'Documentation'; r.extra = true; return r; })); } finally { docIssueRows.busy = false; }
   }
   function docIssueRowsOwn(c) {
-    if (c.codeOnly) return [];
+    // Only the code has it, beside components Figma has too: its one task is to be in both. In a system Figma holds
+    // nothing of, every component is the code's, and its documentation is what the code says.
+    if (c.codeOnly && !CODE_DOCS) return [];
     // A part is documented in its root's page, under Parts: that section is all it asks for.
     if (c.partOf && c.partOf.root) return [partDocRow(c)].map(writeTo);
     var asked = partQuestionRow(c);
-    if (asked) return [asked].concat(docRowsOf(c, tokenDocRow(c), agentRows(c), intentRow(c), leftRow(c)), storybookRow(c) || []).map(writeTo);
+    if (asked) return [asked].concat(a11yNotesRow(c) || [], docRowsOf(c, tokenDocRow(c), agentRows(c), intentRow(c), leftRow(c)), storybookRow(c) || []).map(writeTo);
     var tok = tokenDocRow(c), ag = agentRows(c), ir = intentRow(c), lr = leftRow(c), sr = storybookRow(c);
-    return docRowsOf(c, tok, ag, ir, lr).concat(sr ? [sr] : []).map(writeTo);
+    return docRowsOf(c, tok, ag, ir, lr).concat(a11yNotesRow(c) || [], sr ? [sr] : []).map(writeTo);
   }
   // What to write, for this component: the points the system already knows that belong under that kind, each from what was
   // read (its controls, its code API, its Figma description, its own guidance), so the person writes from facts, not from
@@ -318,7 +330,7 @@
       g('whenNotToUse').concat(g('mistakes')).slice(0, 3).forEach(function (t) { out.push('A don\'t, with the right use beside it: ' + t); });
     } else if (kind === 'When to use' || kind === 'When not to use') {
       var re = kind === 'When to use' ? /^use\b/i : /^(do not|don't|avoid|never)\b/i;
-      sentencesOf(c.description).filter(function (t) { return re.test(t); }).slice(0, 3).forEach(function (t) { out.push('From its Figma description: ' + t); });
+      sentencesOf(c.description).filter(function (t) { return re.test(t); }).slice(0, 3).forEach(function (t) { out.push((DATA.noFigma ? 'From its comment in the code: ' : 'From its Figma description: ') + t); });
     }
     return out.slice(0, 5);
   }
@@ -328,7 +340,7 @@
     return (ir ? [ir] : []).concat(lr ? [lr] : []).concat(KNOW.map(function (k) {
       var has = !!k[1](c), body = has ? k[2](c) : '', parts = has && k[5] ? k[5](c).filter(function (p) { return p.html; }) : null, weak = has && (k[0] === 'Role' ? !!roleClash(c) : k[0] !== 'Do and don\'t' && WEAK(body));   // a role is one word by nature: it is to check only when two sources name two roles
       return { key: c.name + '\u0000doc:' + k[0], area: 'Documentation', kind: k[0], written: has ? body + (weak ? '<p class="pg-missing">Too thin to say anything: write a full sentence.</p>' : '') : '<p class="pg-missing">' + esc(k[4]) + '</p>',
-        todo: has && !weak ? '' : notesHTML(docNotes(k[0], c), (WRITE_HOW[k[0]] || GUIDE_HINT)), notes: has && !weak ? [] : docNotes(k[0], c), how: has && !weak ? '' : (WRITE_HOW[k[0]] || GUIDE_HINT), who: has && !weak ? '' : !DATA.intentLayer && !weak ? WHO.figma : WHO.person, st: !has ? 'todo' : weak ? 'check' : 'done', rel: weak ? 'Too thin' : '', at: DATA.builtAt || null, src: has ? (parts && parts.length ? parts.map(function (p) { return p.where; }) : [k[3](c)]) : [], srcLinks: parts ? parts.map(function (p) { return p.url; }) : null, writtenParts: parts && parts.length > 1 ? parts : null };
+        todo: has && !weak ? '' : notesHTML(docNotes(k[0], c), (WRITE_HOW[k[0]] || GUIDE_HINT)), notes: has && !weak ? [] : docNotes(k[0], c), how: has && !weak ? '' : (WRITE_HOW[k[0]] || GUIDE_HINT), who: has && !weak ? '' : !DATA.intentLayer && !weak ? (DATA.noFigma ? WHO.code : WHO.figma) : WHO.person, st: !has ? 'todo' : weak ? 'check' : 'done', rel: weak ? 'Too thin' : '', at: DATA.builtAt || null, src: has ? (parts && parts.length ? parts.map(function (p) { return p.where; }) : [k[3](c)]) : [], srcLinks: parts ? parts.map(function (p) { return p.url; }) : null, writtenParts: parts && parts.length > 1 ? parts : null };
     })).concat(ag).concat(tok ? [tok] : []);
   }
   function docOpen(c) { var n = docIssueRows(c).filter(isOpen).length; return { todo: n > 0, say: n ? n + ' to fix' : '' }; }

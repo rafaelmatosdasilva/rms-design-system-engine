@@ -220,3 +220,27 @@ customElements.define('acme-hint', AcmeHint);`;
   assert.equal(markupFacts('<template><button role="switch"></button></template>', { props: [] })?.role, 'switch');
   assert.equal(markupFacts('export function X() { return (<button role="switch" />); }', { props: [] })?.role, 'switch');
 });
+
+// A web component's tag holds it and says nothing: read from outside, every one of them had no role, no keys and no Tab.
+test('page: a web component is measured by what it draws, and what holds other things is met as itself', { skip: HAS_CHROME ? false : 'no Chrome available', timeout: budget(120000) }, async () => {
+  await inPage(async (ev) => {
+    const got = await ev(`(() => {
+      const box = document.createElement('div'); document.body.appendChild(box);
+      const make = (tag, inside, light) => { const el = document.createElement(tag); el.attachShadow({ mode: 'open' }).innerHTML = inside; el.innerHTML = light || ''; box.appendChild(el); return el; };
+      const f = (el) => window.__wcag21.facts(el), out = {};
+      out.button = f(make('hb-button', '<style>button{color:red}</style><button type="button" aria-pressed="false"><slot></slot></button>', 'Save'));
+      out.inner = f((() => { const el = make('hb-badge', '<hb-tag></hb-tag>'); el.shadowRoot.firstChild.attachShadow({ mode: 'open' }).innerHTML = '<div role="status">3</div>'; return el; })());
+      out.dialog = f(make('hb-panel', '<div role="dialog" aria-label="Filters"><button type="button">Close</button></div>'));
+      out.plain = f(make('hb-note', '<div><slot></slot></div>', 'A note'));
+      box.remove(); return out;
+    })()`);
+    assert.deepEqual(got.button, { role: 'button', name: 'content', states: ['aria-pressed'], focusable: true, keys: ['Enter', 'Space'], own: true });
+    assert.equal(got.inner.role, 'status', 'a component made of another is read through both');
+    assert.deepEqual(got.dialog, { role: 'dialog', name: 'aria-label', states: [], focusable: false, keys: [], own: false }, 'never the button that closes it');
+    assert.deepEqual(got.plain, { role: null, name: null, states: [], focusable: false, keys: [], own: false });
+  });
+});
+
+test('markupFacts: a dialog is a dialog, never its first button', () => {
+  assert.deepEqual(markupFacts('<template><dialog aria-label="Filters"><button type="button">Close</button></dialog></template>'), { role: 'dialog' });
+});

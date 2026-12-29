@@ -1087,11 +1087,21 @@ var pgSelN = 0;
     }
     // Inspecting, the handles sit on the anatomy, drawn at the width they set (the owner's, 8 December 2026: Resize and
     // Inspect work together).
-    function wTarget() { if (inspecting) return (anatBox && !anatBox.hidden && anatBox.querySelector('.pg-anat-stage')) || null; var fb = !frame.hidden && frame.querySelector('.pg-frame-box'); return fb || (!preview.hidden && preview.firstElementChild) || null; }
+    function wTarget() { if (inspecting) return (anatBox && !anatBox.hidden && anatBox.querySelector('.pg-anat-stage')) || null; if (STORY) return storyIfr;   /* its story's own frame, which the width sizes */ var fb = !frame.hidden && frame.querySelector('.pg-frame-box'); return fb || (!preview.hidden && preview.firstElementChild) || null; }
     // What an element draws: its own box when it paints one (a fill, a border, a shadow, a control, a picture) or holds
     // words over several lines, else the room what is inside it takes. A component whose parts have a width of their own
     // (two date fields side by side) stands in a box as wide as the stage and paints none of it: the handles stood at
     // the stage's sides, far from it, and a drag did nothing until it reached the component.
+    // What an element draws in its place: a web component its shadow root, a slot what is put in it (its own content when
+    // nothing is), and what has no box of its own (display: contents, as a slot) what it holds.
+    function drawnNodes(el) {
+      var win = el.ownerDocument.defaultView, out = [];
+      var put = el.tagName === 'SLOT' && el.assignedNodes ? el.assignedNodes() : [];
+      Array.prototype.forEach.call(put.length ? put : el.shadowRoot ? el.shadowRoot.childNodes : el.childNodes, function (n) {
+        if (n.nodeType === 1 && win.getComputedStyle(n).display === 'contents') out = out.concat(drawnNodes(n)); else out.push(n);
+      });
+      return out;
+    }
     function drawnRect(el) {
       var box = el.getBoundingClientRect(), win = el.ownerDocument.defaultView, cs = win && win.getComputedStyle(el);
       if (!cs || !box.width || !box.height) return box;
@@ -1099,12 +1109,12 @@ var pgSelN = 0;
       var edge = ['Top', 'Right', 'Bottom', 'Left'].some(function (s) { return parseFloat(cs['border' + s + 'Width']) > 0 && cs['border' + s + 'Style'] !== 'none' && !clear(cs['border' + s + 'Color']); });
       if (edge || !clear(cs.backgroundColor) || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none' || /^(input|select|textarea|button|img|svg|canvas|video|iframe|hr|table)$/i.test(el.tagName)) return box;
       var rs = [], out = [], lines = false;
-      Array.prototype.forEach.call(el.childNodes, function (n) {
+      drawnNodes(el).forEach(function (n) {
         if (n.nodeType === 3 && n.nodeValue.trim()) { var g = el.ownerDocument.createRange(); g.selectNodeContents(n); var ls = g.getClientRects(); if (ls.length > 1) lines = true; if (ls.length) rs.push(g.getBoundingClientRect()); return; }
         if (n.nodeType !== 1) return;
-        var ncs = win.getComputedStyle(n), r = ncs.display === 'contents' ? null : n.getBoundingClientRect();
-        if (r && (r.width <= 1 || r.height <= 1 && !n.children.length) || ncs.visibility === 'hidden' || ncs.display === 'none') return;
-        (/absolute|fixed/.test(ncs.position) ? out : rs).push(r ? drawnRect(n) : r);
+        var ncs = win.getComputedStyle(n), r = n.getBoundingClientRect();
+        if ((r.width <= 1 || r.height <= 1 && !n.children.length) || ncs.visibility === 'hidden' || ncs.display === 'none') return;
+        (/absolute|fixed/.test(ncs.position) ? out : rs).push(drawnRect(n));
       });
       rs = (rs.filter(Boolean).length ? rs : out).filter(Boolean);
       if (lines || !rs.length) return box;
@@ -1115,6 +1125,7 @@ var pgSelN = 0;
     // so a grab never moves them (the owner's, 8 December 2026).
     function wRect(t) {
       if (!t) return null;
+      if (t === storyIfr) return t.getBoundingClientRect();
       var ifr = t.classList && t.classList.contains('pg-frame-box') && t.querySelector('iframe'), d = ifr && ifr.contentDocument;
       var kids = d ? Array.prototype.slice.call(d.querySelectorAll('.pg-frame-stage > *')).map(drawnRect).filter(function (q) { return q.width || q.height; }) : [];
       if (!kids.length) return inspecting ? t.getBoundingClientRect() : drawnRect(t);
@@ -1127,7 +1138,7 @@ var pgSelN = 0;
       if (!wBox || !wCol) return;
       var t = wTarget();
       var r = wRect(t);
-      wBox.hidden = !t || !r.width || compareOn || !!STORY || (!resizing && (WIDTH === 'fit' || WIDTH === SIZE_W));
+      wBox.hidden = !t || !r.width || compareOn || (!resizing && (WIDTH === 'fit' || WIDTH === SIZE_W));
       if (wBox.hidden) return;
       var cr = wCol.getBoundingClientRect();
       wBox.style.left = (r.left - cr.left) + 'px'; wBox.style.top = (r.top - cr.top) + 'px'; wBox.style.width = r.width + 'px'; wBox.style.height = r.height + 'px';
@@ -1135,7 +1146,7 @@ var pgSelN = 0;
       var edge = parseFloat(getComputedStyle(wBox.querySelector('.pg-wgrip')).width) || 24;
       wBox.classList.toggle('pg-wsize--tight', r.left - cr.left < edge || cr.right - r.right < edge);
     }
-    function wRoom() { var cs = getComputedStyle(frame); return Math.max(120, ((frame.hidden ? wCol.clientWidth : frame.clientWidth) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) / anatZoom); }   // in the component's own pixels: zoomed, it may be wider than the stage
+    function wRoom() { if (STORY) return Math.max(120, storyBox.clientWidth / anatZoom); var cs = getComputedStyle(frame); return Math.max(120, ((frame.hidden ? wCol.clientWidth : frame.clientWidth) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) / anatZoom); }   // in the component's own pixels: zoomed, it may be wider than the stage
     function wStart() {
       var t = wTarget(), now = widthNow();
       var w0 = now ? now[2] : Math.round(t ? wRect(t).width / anatZoom : 320);   // its own width, not as zoomed (the live component is zoomed too)
@@ -1163,7 +1174,7 @@ var pgSelN = 0;
       px = Math.round(Math.max(120, Math.min(wRoom(), px)));
       var named = WIDTHS.find(function (x) { return x[2] && Math.abs(x[2] - px) <= 8; });
       CUSTOM_W[2] = named ? named[2] : px;
-      var ifr = frame.querySelector('iframe'); if (ifr) ifr.style.width = CUSTOM_W[2] + 'px';
+      var ifr = STORY ? storyIfr : frame.querySelector('iframe'); if (ifr) ifr.style.width = CUSTOM_W[2] + 'px';
       if (frameFit) frameFit();
       if (done && named) { showWidth(named[0]); return; }
       if (inspecting) requestAnimationFrame(function () { drawAnatomy(); placeW(); });

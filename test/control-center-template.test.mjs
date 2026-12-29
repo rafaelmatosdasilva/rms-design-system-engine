@@ -822,8 +822,9 @@ test('in the browser: no script error, a control changes the real component, the
     }
     assert.equal(await run(`document.querySelector('#status [data-mx-clear-all]').hidden`), !docChip, 'Clear filters once one is chosen');
     if (docChip) await run(`document.querySelector('#status [data-mx-clear-all]').click()`);
-    // What belongs to no one component is not drawn on Status (the owner's, 14 December 2026): only the components' table.
-    assert.equal(await run(`document.querySelectorAll('#status .cc-mx-sys, #status .cc-mx-sys-head').length`), 0, 'nothing under the components\' table');
+    // What belongs to no one component is not drawn on Status (the owner's, 14 December 2026), but for the tokens' own
+    // faults, in a section named for them (the owner's, 28 December 2026).
+    assert.equal(await run(`[...document.querySelectorAll('#status .cc-mx-sys-head')].every((h) => h.textContent === 'Tokens')`), true, 'only Tokens under the components\' table');
     assert.equal(await run(`document.querySelector('nav a[href="#status"]').textContent.trim()`), 'Status', 'no number in the menu: the page counts');
     // Every table's head stays in view as its rows scroll by: the card's head under what sticks at the top of the page,
     // the table's own head row under the card's head (or under the page's bars, for a card with no head of its own).
@@ -2440,6 +2441,9 @@ test('a component whose styles are in its own file uses every token its rules na
   const u = tokenUses(css, comps, styles);
   assert.deepEqual([u['--display'].direct, u['--ink'].direct], [['flag'], ['flag']]);
   assert.deepEqual([u['--serif'].via, u['--space'].via], [[{ name: 'flag', through: '--display' }], [{ name: 'flag', through: '--_pad' }]]);
+  // Past a variable of its own, what the token it names points at came through that token, never as if bound to it.
+  const past = tokenUses(':root { --quiet: var(--stone) }', [{ name: 'flag', cls: null }], { flag: '.flag { --flag-slot: var(--quiet) }' });
+  assert.deepEqual([past['--quiet'].via, past['--stone'].via], [[{ name: 'flag', through: '--flag-slot' }], [{ name: 'flag', through: '--quiet' }]]);
   assert.deepEqual(u['--line'].via, [{ name: 'flag', through: '--flag-slot' }], 'a variable it sets for its slot is a use');
   assert.deepEqual(allComponentTokens('.flag { gap: var(--gap) }', 'flag', []).map((t) => t.var), ['--gap']);
   assert.deepEqual(allComponentTokens(css, null), []);
@@ -2458,4 +2462,8 @@ test('what the code says of a prop is drawn, not printed: its marks, its list, a
   const long = apiSays(`What stands beside the words, e.g. a mark of the pier, or \`tile. small\` where there is none. ${'It keeps its own room and never moves the words. '.repeat(4)}`);
   assert.match(long, /<code>tile\. small<\/code> where there is none\.<span hidden>/);
   assert.doesNotMatch(apiSays('Short and whole.'), /More/);
+});
+
+test('picking findings into one plan is gone from every page (the owner\'s, 28 December 2026)', () => {
+  assert.doesNotMatch(templateText(), /Pick rows|Pick all like these|Send one plan|cc-pick-(?:start|bar|n)\b|data-pick-(?:start|done|send|like)\b/);
 });
