@@ -1263,6 +1263,17 @@
       var MORPH = '';
       var tv = function (o) { return o && o.var ? 'var(' + o.var + (o.said ? ', ' + o.said : '') + ')' : ''; };   // `said`: what the CSS gives it, for a variable set only inside a component
       // A line height said as a number of times the size (1.25) is that many of its own size's pixels.
+      // What a size that follows its box says: the ends of its clamp(), a share of the box as a percentage and the rest in px.
+      var fluidSay = function (v) {
+        var end = function (s) { var m = /^\s*(-?[\d.]+)(cq\w+|rem|px)\s*$/.exec(s || ''); return !m ? null : /^cq/.test(m[2]) ? { n: +m[1], u: '%' } : { n: Math.round(m[1] * (m[2] === 'rem' ? 16 : 1)), u: 'px' }; };
+        var one = end(v); if (one) return one.n + one.u + ' of its container';
+        var m = /^\s*clamp\(([\s\S]*)\)\s*$/.exec(v), at = [], d = 0, from = 0, body = m ? m[1] : '';
+        for (var i = 0; i <= body.length; i++) { var c = body[i]; if (c === '(') d++; else if (c === ')') d--; else if ((c === ',' && !d) || i === body.length) { at.push(body.slice(from, i)); from = i + 1; } }
+        var a = end(at[0]), b = at.length === 3 ? end(at[2]) : null, mid = at.length === 3 ? end(at[1]) : null;
+        if (!a || !b) return 'set by its container';
+        var range = a.u === b.u ? a.n + '–' + b.n + b.u : a.n + a.u + '–' + b.n + b.u;
+        return a.u === '%' && b.u === '%' ? range + ' of its container' : range + (mid && mid.u === '%' ? ', ' + mid.n + '% of its container' : ', set by its container');
+      };
       var lhIn = function (n, px) { return n > 0 && n < 4 ? Math.round(n * px * 10) / 10 : n; };
       var stySized = (TOKENS.typography || []).filter(function (st) { return st.size && st.size.var; });
       // None in Figma: the styles its CSS variables name, the shortest name first, so it is the one kept for a size several share.
@@ -1279,6 +1290,10 @@
         var lsPx = st.ls ? parseFloat(bkRead('letterSpacing', tv(st.ls))) || 0 : 0;
         return { st: st, name: st.scale || st.size.figma, px: px, w: w, lh: lh, ls: px ? lsPx / px : 0 };
       }).filter(function (x) { return x.px; });
+      // A size that follows the box it is in (10cqi) has none of its own: measured here it said this page's width. It leaves
+      // the scale for a line of its own under it, which says its range, unless too few sizes would be left to draw one.
+      var FLUID = [], fluidOf = function (x) { return [x.st.size.value, x.st.size.var ? bkVarNow(x.st.size.var) : ''].map(String).find(function (v) { return /\dcq(?:[wihb]|min|max)\b/.test(v); }); };
+      (function () { var fixed = STY.filter(function (x) { return !fluidOf(x); }); if (fixed.length < 2 || fixed.length === STY.length) return; FLUID = STY.filter(fluidOf).map(function (x) { return { name: x.name, say: fluidSay(fluidOf(x)) }; }); STY = fixed; })();
       var near16 = function (list) { return list.slice().sort(function (a, b) { return Math.abs(a.px - 16) - Math.abs(b.px - 16) || a.w - b.w; })[0]; };
       var reg = near16(STY.filter(function (x) { return /regular|body|book|normal/i.test(x.name); })) || near16(STY);
       var disp = STY.slice().sort(function (a, b) { return b.px - a.px || b.w - a.w; })[0];
@@ -1300,7 +1315,9 @@
         var lhPx = disp.lh || Math.round(disp.px * 1.2);
         // The scale: one line for each size the brand has (its regular style where there is one), largest first.
         var bySize = {}; STY.forEach(function (x) { var k = Math.round(x.px); if (!bySize[k] || (x === reg) || (/regular/i.test(x.name) && bySize[k] !== reg)) bySize[k] = x; });
-        var scale = Object.keys(bySize).map(Number).sort(function (a, b) { return b - a; }).map(function (k) { return bySize[k]; }).slice(0, 8);
+        var scale = Object.keys(bySize).map(Number).sort(function (a, b) { return b - a; }).map(function (k) { return bySize[k]; });
+        // Eight at most, the body size always one of them: what every other is compared with.
+        scale = scale.indexOf(reg) >= 8 ? scale.slice(0, 7).concat([reg]) : scale.slice(0, 8);
         // Every breakpoint's sizes in the theme chosen, read from its own variables (a probe in each mode): the tile steps
         // through them, each in each weight, the letters, the scale and the bars together. Starts at the page's own.
         var bpMode = (DATA.modes || []).find(function (m) { return m.attr === 'data-size'; }), bpEl = bkOut.closest('[data-size]'), bpVal = bpEl ? bpEl.getAttribute('data-size') : '';
@@ -1354,10 +1371,11 @@
         // breakpoint shown (its size in px), in the weight shown (--tm-w), its other values its own tokens.
         var rows = scale.map(function (x, i) {
           var css = 'font-size:' + now.px[i] + 'px;font-weight:var(--tm-w, ' + (x.st.weight ? tv(x.st.weight) : x.w) + ');' + (x.st.lh ? 'line-height:' + tv(x.st.lh) + ';' : '') + (x.st.ls ? 'letter-spacing:' + tv(x.st.ls) + ';' : '') + (famCss ? 'font-family:' + famCss + ';' : '') + (i === 0 ? 'color:var(--bk-1);' : '');   /* the largest in the tile's accent, which reads on its ground */
-          return '<div class="cc-bk-tm-row' + (x === reg ? ' is-reg' : '') + '"><span class="cc-bk-tm-size">' + esc(String(x.name).split('/')[0]) + '  ·  <span class="cc-tm-px">' + now.px[i] + '</span></span><span class="cc-bk-tm-say" style="' + esc(css) + '">' + esc(SAYS[i] || SAYS[SAYS.length - 1]) + '</span></div>';
+          return '<div class="cc-bk-tm-row' + (x === reg ? ' is-reg' : '') + '"><span class="cc-bk-tm-size">' + esc(String(x.name).split('/')[0]) + '  ·  <span class="cc-tm-px">' + now.px[i] + '</span><small class="cc-tm-shown" hidden></small></span><span class="cc-bk-tm-say" style="' + esc(css + (tv(x.st.family) ? ';font-family:' + tv(x.st.family) + ', system-ui, sans-serif' : '')) + '">' + esc(SAYS[i] || SAYS[SAYS.length - 1]) + '</span></div>';
         }).join('');
         var howOf = function (b) { var r = b.px[regAt] || reg.px; return '<b>' + Math.round(b.px[0] / r * 10) / 10 + '×</b> the size' + (disp.w !== reg.w ? ', <b>' + (disp.w > reg.w ? '+' : '') + (disp.w - reg.w) + '</b> weight' : ''); };
         var mid = '<div class="cc-bk-tm-mid"><span class="cc-bk-tm-kicker">The scale  ·  ' + plural(scale.length, 'size', 'sizes') + '</span><div class="cc-bk-tm-rows' + (styCode ? ' is-named' : '') + '">' + rows + '</div>' +
+          FLUID.map(function (x) { return '<p class="cc-bk-tm-fluid"><span class="cc-bk-tm-size">' + esc(String(x.name).split('/')[0]) + (/fluid/i.test(x.name) ? '' : '  ·  fluid') + '</span><span>' + esc(x.say) + '</span></p>'; }).join('') +
           '<p class="cc-bk-tm-note" style="' + fam + '">' + esc(String(reg.name).split('/')[0]) + ' → ' + esc(String(disp.name).split('/')[0]) + ': <span class="cc-tm-how">' + howOf(now) + '</span></p></div>';
         // The sizes as bars, smallest to largest, none singled out; a dotted mark on each at that size in every other
         // breakpoint, so a change shows at a glance.
@@ -1810,6 +1828,52 @@
       if (tmT) {
         var TD = JSON.parse(tmT.getAttribute('data-tm')), nW = Math.max(1, TD.w.length), nB = TD.bp.length, tmHold = false;
         var tmQ = function (sel) { return tmT.querySelectorAll(sel); }, tmSet = function (sel, txt) { var e = tmT.querySelector(sel); if (e) e.textContent = txt; };
+        // Each sample whole. The sizes too tall together for the tile are drawn smaller from the largest down, so a larger
+        // one never reads smaller than the next, and a row drawn smaller says so. Words too long for a size give way to
+        // shorter ones (the family's name, then two letters) before the size does.
+        var tmCv = document.createElement('canvas').getContext('2d'), tmRowsEl = tmT.querySelector('.cc-bk-tm-rows'), tmPx = TD.bp[TD.at].px;
+        var tmFit = function (list) {
+          tmPx = list;
+          // A scale whose words all fit at their own sizes stands as it always has. Only one that does not makes its room.
+          tmT.classList.remove('is-tall'); tmRowsEl.style.minHeight = '';
+          var side = getComputedStyle(tmT).gridTemplateColumns.split(' ').length > 1;
+          var read = function () { return Array.prototype.map.call(tmQ('.cc-bk-tm-say'), function (e, k) {
+            if (e._say === undefined) { e._say = e.textContent; e._lh = e.style.lineHeight; }
+            e.style.lineHeight = e._lh;
+            var cs = getComputedStyle(e), now = parseFloat(cs.fontSize) || 1, ls = (parseFloat(cs.letterSpacing) || 0) / now;
+            // How wide the words are at 1px, in the widest weight the tile steps through.
+            var wide = function (s) { return Math.max.apply(null, (TD.w.length ? TD.w : [cs.fontWeight]).map(function (w) { tmCv.font = w + ' 100px ' + cs.fontFamily; return tmCv.measureText(s).width / 100 + ls * s.length; })); };
+            return { e: e, k: k, wide: wide, fam: cs.fontFamily.split(',')[0].replace(/["']/g, '').trim(), room: e.clientWidth, lh: Math.max(1, (parseFloat(cs.lineHeight) || now * 1.2) / now) };
+          }); };
+          var says = read();
+          if (!says.length || !says[0].room) return;
+          var gap = (parseFloat(getComputedStyle(tmRowsEl).rowGap) || 0) * (says.length - 1);
+          // What each row is drawn at for a breakpoint's sizes, and how tall they stand together.
+          var plan = function (px) {
+            var cap = Math.max.apply(null, px);
+            var tall = function () { return gap + says.reduce(function (n, x) { var p = px[x.k]; return n + Math.max(Math.min(p, cap) * x.lh, p > cap ? 40 : 20); }, 0); };   // never under its label, two lines where it is drawn smaller
+            // Beside the drawing the rows stand no taller than this. Under it, on a phone, they take what they need.
+            if (side) while (cap > 24 && tall() > 720) cap--;
+            var rows = says.map(function (x) {
+              var at = Math.min(px[x.k], cap), can = [x.e._say, /^(system-ui|(ui-)?(sans-serif|serif|monospace|rounded)|cursive|fantasy)$/.test(x.fam) ? '' : x.fam, 'Aa'].filter(Boolean), fits = can.find(function (s) { return x.wide(s) * at <= x.room; });
+              if (!fits) { fits = 'Aa'; at = Math.floor(x.room / x.wide(fits)); cap = Math.min(cap, at); }
+              return { x: x, px: px[x.k], at: at, words: fits };
+            });
+            return { rows: rows, tall: Math.ceil(tall()) };
+          };
+          var most = TD.bp.map(function (b) { return plan(b.px); });
+          var fitsAll = most.every(function (m) { return m.rows.every(function (r) { return r.words === r.x.e._say && r.at >= r.px - 0.5; }) && (!side || m.tall <= tmRowsEl.clientHeight + 1); });
+          if (!fitsAll) { tmT.classList.add('is-tall'); says = read(); }
+          // The room of the tallest breakpoint, whichever is shown: the page under it stays still as they step.
+          if (!fitsAll) tmRowsEl.style.minHeight = Math.max.apply(null, TD.bp.map(function (b) { return plan(b.px).tall; })) + 'px';
+          plan(list).rows.forEach(function (r) {
+            var e = r.x.e, small = r.at < r.px - 0.5, note = e.parentNode.querySelector('.cc-tm-shown');
+            if (e.textContent !== r.words) e.textContent = r.words;
+            e.style.fontSize = r.at + 'px'; e.style.lineHeight = String(Math.round(r.x.lh * 100) / 100);
+            if (note) { note.hidden = !small; note.textContent = small ? 'shown at ' + Math.round(r.at / r.px * 100) + '%' : ''; }
+          });
+        };
+        if (typeof ResizeObserver === 'function' && tmRowsEl) { var tmWide = 0; if (bkOut._tmRO) bkOut._tmRO.disconnect(); bkOut._tmRO = new ResizeObserver(function () { var w = tmRowsEl.clientWidth; if (w && w !== tmWide) { tmWide = w; tmFit(tmPx); } }); bkOut._tmRO.observe(tmRowsEl); }
         var tmShow = function (s) {
           var bi = Math.floor(s / nW) % nB, wi = s % nW, b = TD.bp[bi], xxl = b.px[0], f = TD.F * xxl / TD.max;
           if (TD.w.length > 1) tmT.style.setProperty('--tm-w', TD.w[wi]);
@@ -1823,13 +1887,15 @@
           put('cc-tm-lh', TD.base + (b.lh / xxl - 1) * f + f * 0.22, 'line height  ·  ' + b.lh + 'px');
           var sz = tmT.querySelector('.cc-tm-size'); if (sz) sz.textContent = sz.textContent.replace(/\d+px$/, xxl + 'px');
           // The scale at this breakpoint, a size that differs from the page's own in the hue.
-          tmQ('.cc-bk-tm-row').forEach(function (r, k) { var say = r.querySelector('.cc-bk-tm-say'), px = r.querySelector('.cc-tm-px'); if (say) say.style.fontSize = b.px[k] + 'px'; if (px) { px.textContent = b.px[k]; px.classList.toggle('is-diff', b.px[k] !== TD.bp[TD.at].px[k]); } });
-          var r = b.px[TD.reg] || 1, how = tmT.querySelector('.cc-tm-how'); if (how) how.innerHTML = '<b>' + Math.round(xxl / r * 10) / 10 + '×</b> the size' + (TD.dw ? ', <b>' + (TD.dw > 0 ? '+' : '') + TD.dw + '</b> weight' : '');
+          tmQ('.cc-bk-tm-row').forEach(function (r, k) { var px = r.querySelector('.cc-tm-px'); if (px) { px.textContent = b.px[k]; px.classList.toggle('is-diff', b.px[k] !== TD.bp[TD.at].px[k]); } });
+          tmFit(b.px);
+          var r = b.px[TD.reg], how = tmT.querySelector('.cc-tm-how'); if (how && r) how.innerHTML = '<b>' + Math.round(xxl / r * 10) / 10 + '×</b> the size' + (TD.dw ? ', <b>' + (TD.dw > 0 ? '+' : '') + TD.dw + '</b> weight' : '');
           // The bars grow to it; the marks show the same size in the other breakpoints.
           tmQ('.cc-bk-tm-cols > span').forEach(function (col) { var k = +col.getAttribute('data-k'), i = col.querySelector('i'); if (i) i.style.height = Math.round(b.px[k] / TD.max * 100) + '%'; col.querySelectorAll('s').forEach(function (m) { m.hidden = +m.getAttribute('data-bp') === bi; }); });
           tmSet('.cc-tm-min', b.px[b.px.length - 1]); tmSet('.cc-tm-max', xxl);
         };
         var tmStep = TD.at * nW;
+        tmFit(TD.bp[TD.at].px);
         tmQ('.cc-bk-tm-bps i').forEach(function (c) { var go = function () { tmHold = true; tmStep = +c.getAttribute('data-bp') * nW + tmStep % nW; tmShow(tmStep); }; c.addEventListener('click', go); c.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
         tmQ('.cc-bk-tm-wts i').forEach(function (c, k) { var go = function () { tmHold = true; tmStep = Math.floor(tmStep / nW) * nW + k; tmShow(tmStep); }; c.addEventListener('click', go); c.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { tmShow(tmStep); if (nB * nW > 1) bkOut._tmTimer = setInterval(function () { if (tmHold || ccQuiet()) return; tmStep = (tmStep + 1) % (nB * nW); tmShow(tmStep); }, 1800); }
