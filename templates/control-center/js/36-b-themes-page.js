@@ -10,10 +10,9 @@
   var READS = CC.readVars || [], LISTED = VARS.concat(READS), FALL = {}; READS.forEach(function (v) { if (v.fallback) FALL[v.var] = v.values[0]; });
   var LIST = (CC.brands && CC.brands.list) || [];
   var saved = function () { return CC.themes ? CC.themes.saved() : []; };
-  // A system whose colour modes are a set of themes (mode-kinds.mjs), with no brand beside them: each mode is a theme here
-  // too, by the system's own name for it and in its order, as the theme menu has them. The first is the system's own.
-  var TAX = LIST.length ? null : (CC.axes || []).filter(function (a) { return a.colour && a.kind === 'themes' && (a.values || []).length > 1; })[0] || null;
-  var MODE_THEMES = TAX ? TAX.values.map(function (v, i) { return { k: i ? 'mode:' + (v.key || v.value) : '', name: v.label, own: !i, mode: v, at: i }; }).filter(function (t) { return !t.mode.notInCode; }) : [];
+  var ONE = CC.brandChoice && CC.brandChoice.one || null;
+  // Which of the system's own a theme is drawn over: itself, or the one a theme made here starts from.
+  var modeOf = function (t) { var l = saved(), k = t.mode || t.made && t.made.fromKey || '', n = 0; while (/^ts:/.test(k) && n++ < 20) { var u = l.filter(function (x) { return 'ts:' + x.id === k; })[0]; k = u && u.fromKey || ''; } var v = ONE && (ONE.list.filter(function (x) { return x.k === k; })[0] || ONE.list.filter(function (x) { return !x.k; })[0]); return v ? v.value : ''; };
   // key: '' the system's own, a brand's key, 'ts:<id>' one made here.
   var all = function () {
     var nameOf = LIST.length ? CC.brands.nameOf : function () { return 'Standard'; }, order = [];
@@ -22,8 +21,8 @@
     LIST.forEach(function (b) { if (order.indexOf(b.key) < 0) order.push(b.key); });
     // A theme of the system changed here stands in its own place, drawn with its changes (src: the theme as the system has it).
     var here = function (x) { var m = saved().filter(function (t) { return t.of === x.k; })[0]; return m ? Object.assign({}, x, { k: 'ts:' + m.id, made: m, src: x }) : x; };
-    if (MODE_THEMES.length) nameOf = function () { return MODE_THEMES[0].name; };
-    return (MODE_THEMES.length ? MODE_THEMES.map(here) : [here({ k: '', name: nameOf(''), own: true })]).concat(order.map(function (k) { return here({ k: k, name: nameOf(k), brand: k }); }),
+    // Colour modes that are themes themselves are listed as the menu lists them, the one the page starts from first.
+    return (ONE ? ONE.list.filter(function (v) { return !v.off; }).map(function (v) { return v.k ? { k: v.k, name: v.name, brand: '', mode: v.k } : here({ k: '', name: v.name, own: true }); }).sort(function (a, b) { return (b.own ? 1 : 0) - (a.own ? 1 : 0); }) : [here({ k: '', name: nameOf(''), own: true })]).concat(order.map(function (k) { return here({ k: k, name: nameOf(k), brand: k }); }),
       saved().filter(function (t) { return t.of == null; }).map(function (t) { return { k: 'ts:' + t.id, name: t.name, brand: t.base || '', made: t, from: t.from || nameOf(t.base || '') }; }));
   };
 
@@ -35,8 +34,10 @@
   var VAL = {}, FACE = CC.tokens && CC.tokens.typeFamily && CC.tokens.typeFamily.var;
   var as = function (t, fn) {
     var b = html.getAttribute('data-brand'), m = html.getAttribute('data-ts-theme'), put = function (a, v) { if (v) html.setAttribute(a, v); else html.removeAttribute(a); };
-    put('data-brand', t.brand); put('data-ts-theme', t.made && t.made.id);
-    try { return fn(); } finally { put('data-brand', b); put('data-ts-theme', m); }
+    var ax = ONE && ONE.axis, all = ax ? ax.values.map(function (v) { return v.value; }).filter(Boolean) : [], had = !ax ? null : ax.classes ? all.filter(function (v) { return html.classList.contains(v); }) : html.getAttribute(ax.attr);
+    var wear = function (v) { if (!ax) return; if (!ax.classes) return put(ax.attr, v); all.forEach(function (c) { html.classList.remove(c); }); [].concat(v || []).forEach(function (c) { html.classList.add(c); }); };
+    put('data-brand', t.brand); put('data-ts-theme', t.made && t.made.id); wear(modeOf(t));
+    try { return fn(); } finally { put('data-brand', b); put('data-ts-theme', m); wear(had); }
   };
   var read = function (t) {
     if (VAL[t.k]) return VAL[t.k];
@@ -44,7 +45,6 @@
     as(t, function () {
       MODES.forEach(function (m) {
         var el = document.createElement('span'); el.hidden = true; if (AXIS && m.value) el.setAttribute(AXIS.attr, m.value);
-        if (t.mode && t.mode.value) { if (TAX.classes) el.className = t.mode.value; else if (TAX.attr) el.setAttribute(TAX.attr, t.mode.value); }
         sec.appendChild(el); var cs = getComputedStyle(el), o = out[m.key] = {};
         names.forEach(function (n) { o[n] = cs.getPropertyValue(n).trim() || FALL[n] || ''; }); el.remove();
       });
@@ -69,6 +69,9 @@
   var rgba = function (c) { if (!c || !CSS.supports('color', c)) return null; ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); return Array.prototype.slice.call(ctx.getImageData(0, 0, 1, 1).data); };
   var lum = function (c) { var l = c.slice(0, 3).map(function (x) { x /= 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; };
   var ratio = function (a, b) { a = lum(a); b = lum(b); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+  // The colour Visuals shows large, where the themes tell themselves apart by it. One they all share says nothing of any of
+  // them, so a theme is then known by the button's fill or the accent, as below.
+  var shownMain = function () { var v = window.CC_TK && window.CC_TK.main && window.CC_TK.main(), k = MODES[0].key, l = v ? all() : [], own = v && read({ k: '', brand: '' })[k][v]; return v && (l.length < 2 || l.some(function (t) { return read(t)[k][v] !== own; })) ? v : null; };
   var ROLE = null, roles = function () {
     if (ROLE) return ROLE;
     var steps = {}; VARS.forEach(function (v) { var m = /^(.*?)[-_/ ]?(\d+)$/.exec(v.figma); if (m && rgba((v.values || [])[0])) (steps[m[1]] = steps[m[1]] || []).push(v.var); });
@@ -77,7 +80,7 @@
     var rad = function (re) { var l = VARS.filter(function (v) { return /radi(us|i)|corner/i.test(v.figma) && re.test(v.figma); }).sort(function (a, b) { return a.figma.length - b.figma.length; })[0]; return l ? l.var : null; };
     var sh = find(/(modal|dialog|card|popover)[^/]*\/shadow\/blur$/i, /shadow(\/|-)blur$/i), at = sh && VARS.filter(function (v) { return v.var === sh; })[0].figma.replace(/blur$/i, ''), part = function (re) { var v = at && VARS.filter(function (x) { return x.figma.indexOf(at) === 0 && re.test(x.figma.slice(at.length)); })[0]; return v ? v.var : null; };
     return (ROLE = {
-      main: find(/button-?primary\/(background|bg|fill)(\/default)?(\/colou?r)?$/i, /primary\/(background|bg|fill)/i, /^(?!.*(text|ink|icon|label|border|line|content|foreground|surface)).*(^|\/)primary(-?hue)?(\/default)?(\/colou?r)?$/i,
+      main: shownMain() || find(/button-?primary\/(background|bg|fill)(\/default)?(\/colou?r)?$/i, /primary\/(background|bg|fill)/i, /^(?!.*(text|ink|icon|label|border|line|content|foreground|surface)).*(^|\/)primary(-?hue)?(\/default)?(\/colou?r)?$/i,
         // A button's own colour named for it whole (button-primary), with no part of it said.
         /(^|\/)(button|btn)-primary(\/default)?(\/colou?r)?$/i,
         // A system with one button and no primary one: its button's fill, then its accent. A text called primary comes last.
@@ -112,6 +115,8 @@
   var pill = function (words, attrs) { return '<button type="button" class="cc-btn cc-btn--s cc-btn--table"' + attrs + '><span class="cc-link-words">' + esc(words) + '</span>' + CC.linkGo + '</button>'; };
   var changed = function (t, i) { var n = changes(t).length; return t.own ? '<span class="pg-dim">Every theme starts here</span>' : !n ? '<span class="pg-dim">None</span>' : pill(n + ' of ' + LISTED.length, ' data-th-changes="' + i + '" aria-haspopup="dialog" aria-label="' + esc('See the ' + n + ' tokens ' + t.name + ' changes') + '"'); };
   var home = function (t) { return t.made && !t.src ? 'Control center' : t.own ? (CC.noFigma ? 'Code' : 'Figma · Code') : CC.brands && CC.brands.file ? 'Figma' : 'Code'; };
+  // One of the system's own that is a mode of its colours (the theme menu's one list): the same colour, as the token says it there.
+  CC.modeColour = function (label) { var v = VARS.filter(function (x) { return x.var === roles().main; })[0], at = v ? (v.modes || []).indexOf(label) : -1, c = at < 0 ? null : (v.values || [])[at]; return c && rgba(c) ? c : null; };
   CC.themeColour = function (k) { var t = all().filter(function (x) { return x.k === k; })[0], c = t && read(t)[modeNow()][roles().main]; return c || null; };
   if (CC.brandChoice) CC.brandChoice.sync();   // the choice beside the title shows the colour of the theme it is on
   var swatch = function (t) { var c = read(t)[modeNow()][roles().main]; return c ? '<span class="cc-token-swatch" style="background:' + esc(c) + '"></span> ' : ''; };
@@ -215,7 +220,8 @@
   // The theme as the system's own files know it: one of the system's by its key, or what one made here sets.
   var fileAsk = function (t) { return t.made ? CC.themes.asks(t.made) : { key: isMode(t) ? '' : t.k }; };
   var items = function (t) {
-    if (isMode(t)) return TK.exports ? TK.exports.items(null, fileAsk(t)) : [];
+    // One of the system's modes starts others, and gives the system's own files, which hold every mode of them.
+    if (isMode(t)) return (CC.themes ? [{ key: '-like', label: 'New theme from this', icon: ICONS.like }] : []).concat((TK.exports ? TK.exports.items(null, fileAsk(t)) : []).map(function (x) { return CC.themes ? Object.assign({}, x, { fold: { name: 'Download tokens', icon: ICONS.files } }) : x; }));
     var files = TK.exports ? TK.exports.items(t.own ? null : t.name, fileAsk(t)) : []; if (!CC.themes) return files;
     return (t.src ? [{ key: '-edit', label: 'Edit', icon: ICONS.edit }, { key: '-changes', label: 'See changes', icon: ICONS.changes }] : t.made ? [{ key: '-edit', label: 'Edit', icon: ICONS.edit }, { key: '-rename', label: 'Rename', icon: ICONS.rename }] : [{ key: '-edit', label: 'Edit', icon: ICONS.edit }]).concat([{ key: '-like', label: 'New theme from this', icon: ICONS.like }],
       files.map(function (x) { return Object.assign({}, x, { fold: { name: 'Download tokens', icon: ICONS.files } }); }), t.src ? [{ key: '-discard', label: 'Discard changes', icon: ICONS.remove, tone: 'danger' }] : t.made ? [{ key: '-remove', label: 'Delete', icon: ICONS.remove, tone: 'danger' }] : []);
@@ -290,14 +296,13 @@
     if (!CC.themes || sec.querySelector('.cc-th-new')) return;
     var h = sec.querySelector(':scope > h2'), at = h.querySelector('.cc-section-actions'); if (!at) { at = document.createElement('div'); at.className = 'cc-section-actions'; h.appendChild(at); }
     at.appendChild(CC.menuButton({ id: 'cc-th-start', over: true, aria: 'New theme', head: ['New theme'], lead: '<svg class="cc-link-mark cc-add-plus" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>', cls: 'cc-th-new', btnCls: 'cc-btn--fill cc-icon-only', menuCls: 'cc-th-menu',
-      items: function () { return THEMES.map(function (t, i) { return isMode(t) ? null : { key: 'like:' + i, label: t.name, icon: '<span class="cc-th-mark">' + swatch(t) + '</span>', fold: { name: 'From another theme', icon: ICONS.like } }; }).filter(Boolean).concat(CC.themes.starts); },
+      items: function () { return THEMES.map(function (t, i) { return { key: 'like:' + i, label: t.name, icon: '<span class="cc-th-mark">' + swatch(t) + '</span>', fold: { name: 'From another theme', icon: ICONS.like } }; }).concat(CC.themes.starts); },
       onChoose: function (k, btn) { if (/^like:/.test(k)) like(THEMES[+k.slice(5)], btn); else CC.themes.make(k, btn); } }));
   };
 
   // Opened: the theme is the one the page shows, on Visuals.
   var show = function (t) {
-    var ms = t.mode && document.getElementById('cc-theme-select'); if (ms) { ms.value = String(t.at); ms.dispatchEvent(new Event('change')); }
-    var c = CC.brandChoice; if (c) { c.select.value = t.k; c.select.dispatchEvent(new Event('change')); c.sync(); }
+    var c = CC.brandChoice; if (c && c.one) c.pick(t.k); else if (c) { c.select.value = t.k; c.select.dispatchEvent(new Event('change')); c.sync(); }
     location.hash = '#identity';
   };
   // A token changed, with what it was and what it is, in the modes given: the same change in every mode is said once, with no

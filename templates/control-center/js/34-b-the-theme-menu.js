@@ -9,12 +9,15 @@
   //           (its name standing alone), data-up (the value of the one it extends), data-group (a brand with no values of
   //           its own: it opens onto its themes and cannot be chosen)
   // o.says(): what a theme is called here, Theme or Brand · o.modes: { select, name } or null · o.colour(value): its colour
+  // o.one: the system's modes are themes themselves (more than a light and a dark), so they are not a second choice beside
+  //        the themes: one list, the system's own first, each theme made from the system under the one it starts from (the
+  //        owner's, 29 December 2026: a column of themes beside a column of themes read as two things)
   // → { wrap, refresh (the list changed), sync (the choice did), open(from), close, said() }
   function themeMenu(o) {
     var MANY = 10, sel = o.themes, modes = o.modes, wrap = document.createElement('div'); wrap.className = 'cc-brand-ctl cc-theme-ctl';
     wrap.innerHTML = '<span class="cc-mode-label cc-dd-named" id="cc-theme-menu-label"></span><span class="cc-dd"><button type="button" class="cc-select-trigger" id="cc-theme-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="cc-theme-menu" aria-labelledby="cc-theme-menu-label cc-theme-trigger">' +
       '<span class="cc-dd-label" aria-hidden="true"></span><span class="cc-tm-now"><span class="cc-dd-value"></span><span class="cc-tm-mode"></span></span>' + listMark() + '</button><div class="cc-select-list cc-tm" id="cc-theme-menu" role="dialog" aria-labelledby="cc-theme-menu-label" hidden></div></span>';
-    var btn = wrap.querySelector('button'), panel = wrap.querySelector('.cc-tm'), back = null, folds = {}, finding = false, stale = true;
+    var one_ = !!(o.one && modes), btn = wrap.querySelector('button'), panel = wrap.querySelector('.cc-tm'), back = null, folds = {}, finding = false, stale = true;
     [sel].concat(modes ? [modes.select] : []).forEach(function (s) {
       s.style.display = 'none'; wrap.appendChild(s);   // kept for the choice they hold, the panel is what a person sees
     });
@@ -27,37 +30,44 @@
     var LIST = [], AT = {}, ROOT = '';
     var read = function () {
       LIST = Array.prototype.map.call(sel.options, function (x) { return { k: x.value, name: x.textContent, full: x.dataset.full || x.textContent, up: x.dataset.up || '', group: 'group' in x.dataset }; });
-      AT = {}; LIST.forEach(function (t) { AT[t.k] = t; }); ROOT = LIST[0].k;
+      if (one_) LIST = Array.prototype.map.call(modes.select.options, function (x) { return { k: modes.keyOf(x.value), name: x.textContent, full: x.textContent, up: null, mode: x.value, off: x.disabled ? x.title : '' }; }).concat(LIST.slice(1));
+      AT = {}; LIST.forEach(function (t) { AT[t.k] = t; }); ROOT = one_ ? sel.options[0].value : LIST[0].k;
       LIST.forEach(function (t) {
+        if (t.mode != null) return;
         if (t.k === ROOT) { t.up = null; return; }
         if (!AT[t.up] || t.up === t.k) t.up = ROOT;
         for (var u = t, seen = {}; u && u.up != null; u = AT[u.up]) { if (seen[u.k]) { t.up = ROOT; break; } seen[u.k] = true; }   // two that say they extend each other
       });
-      LIST.forEach(function (t) { var names = [], u = t; for (; u && (u.k !== ROOT || u === t); u = AT[u.up]) names.unshift(u.full, u.name); t.words = plain(names.join(' ')); });
+      LIST.forEach(function (t) { var names = [], u = t; for (; u && (u.k !== ROOT || u === t || one_); u = AT[u.up]) names.unshift(u.full, u.name); t.words = plain(names.join(' ')); });
     };
+    var colourOf = function (t) { return one_ && t.mode != null ? (window.CC && CC.modeColour ? CC.modeColour(t.name) : null) : o.colour(t.k); };
+    var tops = function () { return LIST.filter(function (t) { return t.up == null; }); };
+    // The one in use: the theme chosen, else the mode it is drawn in, which is a theme of the list.
+    var now = function () { return one_ && sel.value === ROOT && modes.select.value !== modes.root && AT[modes.keyOf(modes.select.value)] ? modes.keyOf(modes.select.value) : sel.value; };
     var under = function (k) { return LIST.filter(function (t) { return t.up === k; }); };
     var above = function (k) { var out = []; for (var u = AT[k] && AT[AT[k].up]; u; u = AT[u.up]) out.push(u.k); return out; };
     var many = function () { return LIST.filter(function (t) { return !t.group; }).length; };
-    var shutFirst = function (k) { return many() > MANY && k !== ROOT && above(sel.value).indexOf(k) < 0; };   // folded before a person folds or opens anything
+    var shutFirst = function (k) { return many() > MANY && k !== ROOT && above(now()).indexOf(k) < 0; };   // folded before a person folds or opens anything
     var isShut = function (k) { return !finding && (k in folds ? folds[k] : shutFirst(k)); };
-    var says = function () { return many() > 1 ? o.says() : modes ? modes.own : o.says(); };
+    // One list by the team's own word for it, unless that word is only what the collection holds (Color): these are themes.
+    var says = function () { return one_ ? (/^(colou?rs?|modes?)$/i.test(modes.own) ? 'Theme' : modes.own) : many() > 1 ? o.says() : modes ? modes.own : o.says(); };
     // The modes' column by the team's own word, unless the column beside it has that very word for the themes.
     var modesSay = function () { return many() > 1 && o.says() === 'Theme' ? modes.name : modes.own; };
 
     var n = 0, node = function (t, depth) {
       var in_ = under(t.k);
       return '<div class="cc-tm-node' + (in_.length ? '' : ' is-leaf') + '" data-k="' + esc(t.k) + '" style="--tm-d:' + depth + '" role="none">' +
-        '<div class="cc-dd-option cc-tm-row" role="treeitem" id="cc-tm-' + (n++) + '" tabindex="-1" aria-level="' + (depth + 1) + '"' + (t.group ? ' data-group="' : ' data-v="') + esc(t.k) + '"' + (t.full !== t.name ? ' aria-label="' + esc(t.full) + '"' : '') + '>' +
+        '<div class="cc-dd-option cc-tm-row" role="treeitem" id="cc-tm-' + (n++) + '" tabindex="-1" aria-level="' + (depth + 1) + '"' + (t.group ? ' data-group="' : ' data-v="') + esc(t.k) + '"' + (t.off ? ' aria-disabled="true" title="' + esc(t.off) + '"' : '') + (t.full !== t.name ? ' aria-label="' + esc(t.full) + '"' : '') + '>' +
         '<span class="cc-tm-tog"' + (in_.length ? ' data-tog title="Themes that extend ' + esc(t.name) + '">' + FOLD_MARK : '>') + '</span><span class="cc-token-swatch cc-dd-swatch" aria-hidden="true"></span><span class="cc-dd-name">' + esc(t.name) + '</span></div>' +
         (in_.length ? '<div class="cc-tm-kids" role="group"><div class="cc-tm-in" role="none">' + in_.map(function (x) { return node(x, depth + 1); }).join('') + '</div></div>' : '') + '</div>';
     };
     var draw = function () {
       stale = false; n = 0; finding = false;
       var one = many() < 2, page = document.getElementById('themes');
-      panel.innerHTML = '<div class="cc-tm-cols">' + (one ? '' : '<div class="cc-tm-col cc-tm-themes"><div class="cc-tm-head" aria-hidden="true">' + esc(o.says()) + '</div>' +
-        (many() > MANY ? searchField({ say: 'Find in ' + o.says(), cls: 'cc-tm-find', input: 'aria-controls="cc-tm-tree" data-tm-find', clear: 'data-tm-clear' }) : '') +
-        '<div class="cc-tm-list" id="cc-tm-tree" role="tree" aria-label="' + esc(o.says()) + '">' + node(AT[ROOT], 0) + '</div><p class="cc-tm-none" role="status" hidden></p></div>') +
-        (modes ? '<div class="cc-tm-col cc-tm-modes"><div class="cc-tm-head" aria-hidden="true">' + esc(modesSay()) + '</div><div class="cc-tm-list" role="listbox" aria-label="' + esc(modesSay()) + '">' +
+      panel.innerHTML = '<div class="cc-tm-cols">' + (one ? '' : '<div class="cc-tm-col cc-tm-themes"><div class="cc-tm-head" aria-hidden="true">' + esc(says()) + '</div>' +
+        (many() > MANY ? searchField({ say: 'Find in ' + says(), cls: 'cc-tm-find', input: 'aria-controls="cc-tm-tree" data-tm-find', clear: 'data-tm-clear' }) : '') +
+        '<div class="cc-tm-list" id="cc-tm-tree" role="tree" aria-label="' + esc(says()) + '">' + tops().map(function (t) { return node(t, 0); }).join('') + '</div><p class="cc-tm-none" role="status" hidden></p></div>') +
+        (modes && !one_ ? '<div class="cc-tm-col cc-tm-modes"><div class="cc-tm-head" aria-hidden="true">' + esc(modesSay()) + '</div><div class="cc-tm-list" role="listbox" aria-label="' + esc(modesSay()) + '">' +
           Array.prototype.map.call(modes.select.options, function (x) { return '<div class="cc-dd-option" role="option" tabindex="-1" data-m="' + esc(x.value) + '"' + (x.disabled ? ' aria-disabled="true" title="' + esc(x.title) + '"' : '') + '>' + esc(x.textContent) + '</div>'; }).join('') + '</div></div>' : '') + '</div>' +
         (page && !page.hasAttribute('data-none') ? '<div class="cc-tm-foot"><a class="cc-tm-manage" href="#themes">' + navMark('themes') + '<span>Manage themes</span><span class="cc-btn cc-btn--icon" aria-hidden="true">' + USERS_ARROW + '</span></a></div>' : '');
       var list = $('#cc-tm-tree'), find = $('.cc-tm-find');
@@ -78,11 +88,11 @@
     var reachable = function () { $$('.cc-tm-list').forEach(function (l) { var r = rows().filter(function (x) { return l.contains(x); }); reach(r.filter(function (x) { return x.getAttribute('aria-selected') === 'true'; })[0] || r[0]); }); };
     var sync = function () {
       if (!LIST.length) read();
-      var on = AT[sel.value] || AT[ROOT], one = many() < 2, mode = modes && modes.select.options[modes.select.selectedIndex], c = one ? null : o.colour(on.k), dot = btn.querySelector('.cc-dd-swatch');
+      var on = AT[now()] || AT[ROOT], one = many() < 2, mode = modes && modes.select.options[modes.select.selectedIndex], c = one ? null : colourOf(on), dot = btn.querySelector('.cc-dd-swatch');
       wrap.hidden = one && !modes;
       wrap.querySelector('.cc-mode-label').textContent = btn.querySelector('.cc-dd-label').textContent = says();
       btn.querySelector('.cc-dd-value').textContent = one ? (mode ? mode.textContent : '') : on.full;
-      btn.querySelector('.cc-tm-mode').textContent = one || !mode ? '' : ' \u00b7 ' + mode.textContent;
+      btn.querySelector('.cc-tm-mode').textContent = one || !mode || (one_ && (on.mode != null || mode.value === modes.root)) ? '' : ' \u00b7 ' + mode.textContent;
       if (dot) dot.remove(); if (c) btn.querySelector('.cc-tm-now').insertAdjacentHTML('beforebegin', '<span class="cc-token-swatch cc-dd-swatch" style="background:' + esc(c) + '" aria-hidden="true"></span>');
       if (stale) return;
       $$('[data-v]').forEach(function (x) { x.setAttribute('aria-selected', x.dataset.v === on.k ? 'true' : 'false'); });
@@ -90,7 +100,7 @@
       if (!panel.hidden) { colours(); if (!panel.contains(document.activeElement) || !document.activeElement.matches('.cc-dd-option')) reachable(); }
     };
     // Each theme's own main colour before its name; a brand with no values of its own takes its first theme's.
-    var colours = function () { $$('.cc-tm-node').forEach(function (x) { var k = x.dataset.k, t = AT[k]; while (t && t.group) t = under(t.k)[0]; var c = t && o.colour(t.k), d = x.firstElementChild.querySelector('.cc-dd-swatch'); d.hidden = !c; if (c) d.style.background = c; }); };
+    var colours = function () { $$('.cc-tm-node').forEach(function (x) { var k = x.dataset.k, t = AT[k]; while (t && t.group) t = under(t.k)[0]; var c = t && colourOf(t), d = x.firstElementChild.querySelector('.cc-dd-swatch'); d.hidden = !c; if (c) d.style.background = c; }); };
 
     // What is typed, in any order and with or without its accents, against a theme's name and the names of what it extends.
     // What a result extends stays over it, quieter, so it is seen where it belongs.
@@ -104,8 +114,8 @@
         x.hidden = finding && !hit && !in_; x.firstElementChild.classList.toggle('is-found', finding && hit); x.firstElementChild.classList.toggle('is-way', finding && !hit);
         return hit || in_;
       };
-      see(AT[ROOT]); if (!finding) col.style.minWidth = '';
-      $('[data-tm-clear]').hidden = !q; $('.cc-tm-none').hidden = !finding || hits > 0; $('.cc-tm-none').textContent = finding && !hits ? 'No ' + o.says().toLowerCase() + ' found' : '';
+      tops().forEach(see); if (!finding) col.style.minWidth = '';
+      $('[data-tm-clear]').hidden = !q; $('.cc-tm-none').hidden = !finding || hits > 0; $('.cc-tm-none').textContent = finding && !hits ? 'No ' + says().toLowerCase() + ' found' : '';
       $('#cc-tm-tree').hidden = finding && !hits;
       fold(); reachable();
     };
@@ -115,8 +125,14 @@
     var act = function (x) {
       if (!x || x.getAttribute('aria-disabled') === 'true') return;
       if (x.dataset.group != null) return toggle(x.dataset.group, x.getAttribute('aria-expanded') === 'true');
-      var s = x.dataset.m != null ? modes.select : sel, v = x.dataset.m != null ? x.dataset.m : x.dataset.v;
+      choose(x.dataset.m != null ? modes.select : sel, x.dataset.m != null ? x.dataset.m : x.dataset.v);
+    };
+    var choose = function (s, v) {
       if (s === sel) above(v).forEach(function (k) { folds[k] = false; });
+      if (one_) {   // a theme of the system's is its mode with nothing over it, one made from it stands on the mode it starts from
+        var t = AT[v], up = [v].concat(above(v)).map(function (k) { return AT[k]; }).filter(function (y) { return y.mode != null; })[0], m = up ? up.mode : modes.root; v = t.mode != null ? ROOT : v;
+        if (modes.select.value !== m) { modes.select.value = m; modes.select.dispatchEvent(new Event('change', { bubbles: true })); }
+      }
       if (s.value !== v) { s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }
       sync();
     };
@@ -160,6 +176,8 @@
     window.addEventListener('hashchange', function () { close(false); });
     sel.addEventListener('change', sync); if (modes) modes.select.addEventListener('change', sync);
     return { wrap: wrap, sync: sync, open: open, close: close, refresh: function () { read(); stale = true; if (!panel.hidden) { draw(); fold(); } sync(); },
+      // One of the list chosen from elsewhere, as pressing it here does.
+      pick: function (k) { read(); if (AT[k]) choose(sel, k); },
       // The same tree for the Themes page's table: which theme each extends, and which branches start folded.
       tree: function () { read(); return { above: above, shutFirst: shutFirst }; },
       said: function () { return { name: says(), now: btn.querySelector('.cc-tm-now').textContent, shown: !wrap.hidden }; } };

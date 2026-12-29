@@ -1,7 +1,7 @@
 // accessibility checks that need no browser. What they find, and the look-alikes they leave alone.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { markupFindings, cssFindings, styleOnly, staticA11y, focusIndex, classTags } from '../lib/a11y-static.mjs';
+import { markupFindings, scriptFindings, cssFindings, styleOnly, staticA11y, focusIndex, classTags } from '../lib/a11y-static.mjs';
 import { makeFixture, budget } from './helpers.mjs';
 
 const kinds = (xs) => xs.map((x) => [x.line, x.kind]);
@@ -173,4 +173,15 @@ test('a scoped run lists only the findings about the component: its own file, or
 test('the outline taken off for the pointer alone is left alone, and puts nothing back for the keyboard', () => {
   assert.deepEqual(kinds(cssFindings('.btn:focus { outline: 2px solid blue; }\n.btn:focus:not(:focus-visible) { outline: none; }')), []);
   assert.deepEqual(kinds(cssFindings('.btn { outline: none; }\n.btn:focus:not(:focus-visible) { box-shadow: 0 0 0 2px blue; }')), [[1, 'focus']]);
+});
+
+test('a module that holds all its code and never reads the second finger does nothing with two', () => {
+  const hands = (s) => scriptFindings(s).filter((f) => f.kind === 'gesture').length;
+  // A library built into the file: it asks for a second finger, and when a pinch starts, only to leave it alone.
+  const leaves = "var held = (e) => e.touches && e.touches.length > 1 && (off = !0);\non(el, 'gesturestart', held);\nexport {\n  a as draw\n};\n";
+  assert.equal(hands(leaves), 0);
+  assert.equal(hands(leaves.replace('off = !0', 'pinch(e.touches[0], e.touches[1])')), 1, 'it reads where the second finger is');
+  assert.equal(hands(leaves.replace('gesturestart', 'gesturechange')), 1, 'it follows the pinch');
+  assert.equal(hands("import { zoom } from './zoom.js';\n" + leaves), 1, 'what it hands the touch to is in another file');
+  assert.equal(hands(leaves.replace('length > 1', 'length === 2')), 1, 'a tap with two fingers');
 });

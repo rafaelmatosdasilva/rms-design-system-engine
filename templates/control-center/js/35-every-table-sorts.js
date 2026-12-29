@@ -209,12 +209,12 @@
     }
     return false;
   }
-  // A sample too large to say its first two words in the room the values leave it (320px letters): the values beside it
+  // A sample too large to say its first words in the room the values leave it (176px letters): the values beside it
   // that matter least give theirs, all of them at once, and stay in the row's panel (the owner's, 28 December 2026).
   function fitSampleCut(t) {
     return !!t._fitSample && Array.prototype.some.call(t.querySelectorAll(t._fitSample), function (s) {
-      var n = s.firstChild, end = n && n.nodeType === 3 ? n.nodeValue.split(' ').slice(0, 2).join(' ').length : 0; if (!end || !s.clientWidth) return false;
-      var r = document.createRange(); r.setStart(n, 0); r.setEnd(n, end); return r.getBoundingClientRect().width > s.clientWidth;
+      var n = s.firstChild, end = n && n.nodeType === 3 ? n.nodeValue.split(' ').slice(0, 4).join(' ').length : 0; if (!end || !s.clientWidth) return false;
+      var r = document.createRange(); r.setStart(n, 0); r.setEnd(n, end); return r.getBoundingClientRect().width > s.clientWidth - (s.scrollWidth > s.clientWidth ? parseFloat(getComputedStyle(s).fontSize) * 0.6 : 0);   // what is cut ends in three dots, which take room too
     });
   }
   function fitBox(t) { return t.closest('.pg-par-scroll, .cc-token-scroll') || t.parentElement; }

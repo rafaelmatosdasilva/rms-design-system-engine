@@ -170,7 +170,7 @@ test('a theme\'s picture takes the colour of a button named whole (button-primar
   const find = new Function('VARS', /var find = (function \(\) \{[^\n]*\});/.exec(page)[1].replace(/^/, 'return '))([
     { figma: 'Text/text-primary', var: '--text' }, { figma: 'Icon/icon-primary', var: '--icon' }, { figma: 'Button/button-primary-hover', var: '--hover' },
     { figma: 'Button/button-primary', var: '--button' }, { figma: 'Button/button-secondary', var: '--second' }, { figma: 'Text/text-on-color', var: '--on' }]);
-  const asks = (role) => new Function('find', `return find(${new RegExp(`${role}: find\\(([\\s\\S]*?)\\),(?: +//[^\\n]*)?\\n`).exec(page)[1]}\n)`)(find);
+  const asks = (role) => new Function('find', `return find(${new RegExp(`${role}: (?:shownMain\\(\\) \\|\\| )?find\\(([\\s\\S]*?)\\),(?: +//[^\\n]*)?\\n`).exec(page)[1]}\n)`)(find);
   assert.equal(asks('main'), '--button');
   assert.equal(asks('second'), '--second');
   assert.equal(asks('on'), '--on', 'never an icon, whose name ends in "on"');

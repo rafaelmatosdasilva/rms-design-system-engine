@@ -37,9 +37,9 @@ async function withPage(url, scheme, fn) {
     await send('Page.navigate', { url: url + '#status' }, sessionId);
     const until = async (e) => assert.ok(await waitForTrue(send, sessionId, e, { attempts: 400, intervalMs: 50, tolerateErrors: true }), e);
     const run = async (expression) => { const a = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId); assert.ok(!a.exceptionDetails, JSON.stringify(a.exceptionDetails)); return a.result.value; };
-    await until('document.readyState === "complete" && !!document.querySelector(".cc-theme-ctl") && !!document.querySelector("#status thead th")');
+    await until('document.readyState === "complete" && !!document.querySelector(".cc-theme-ctl") && !!document.querySelector("#status thead th") && !!document.querySelector(".cc-rail-mode")');
     await fn({ run, until, go: async (h) => { await run(`location.hash = ${inPage(h)}`); await until(`document.documentElement.classList.contains('cc-top-theme') === ${h !== 'status'}`); },
-      pick: async (name) => { await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click()`); await run(`[...document.querySelectorAll('.cc-theme-ctl [role="option"]')].find((o) => o.textContent === ${inPage(name)}).click()`); await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click()`); } });
+      pick: async (name) => { await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click()`); await run(`[...document.querySelectorAll('.cc-theme-ctl :is([role="option"], [role="treeitem"])')].find((o) => o.textContent === ${inPage(name)}).click()`); await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click()`); } });
   } finally { close(); browser.kill(); }
 }
 const SHOWN = `!!document.querySelector('.cc-theme-ctl').getClientRects().length`;
@@ -82,6 +82,23 @@ test('a system\'s themes change what is drawn from it and nothing of the control
     const table = `(() => { const r = document.querySelector('.cc-tk-table tr[data-token="app-background"]'); return [[...r.closest('table').querySelectorAll('thead th')].slice(1, 3).map((e) => e.textContent), [...r.cells].slice(1, 3).map((e) => e.textContent.trim())]; })()`;
     assert.deepEqual(await run(table), [['Ink', 'Other themes'], ['#111111', 'Differs in 3']]);
     await pick('Sand'); assert.deepEqual(await run(table), [['Sand', 'Other themes'], ['#eeeeee', 'Differs in 3']], 'and follows the choice');
+    // Modes that are themes are no second choice beside the themes: one list, here and on the Themes page, and a theme made
+    // here stands under the one it starts from and is drawn over it.
+    const list = `[...document.querySelectorAll('.cc-tm-row')].map((r) => [r.textContent, Number(r.getAttribute('aria-level'))])`, open = `document.querySelector('.cc-theme-ctl .cc-select-trigger').click()`;
+    await run(open);
+    assert.deepEqual([await run(list), await run(`document.querySelectorAll('.cc-tm-col').length`)], [[['Paper', 1], ['Sand', 1], ['Slate', 1], ['Ink', 1]], 1]);
+    await run(open);
+    await run(`location.hash = 'themes'`); await until(`document.querySelectorAll('[data-th-row]').length === 4`);
+    assert.deepEqual(await run(`CC.brandChoice.one.list.map((v) => v.name)`), ['Paper', 'Sand', 'Slate', 'Ink']);
+    await run(`CC.themes.like({ name: 'Ink', key: 'mode:t-ink', base: '' })`); await until(`!!document.querySelector('#ts-name')`);
+    await run(`(() => { const i = document.querySelector('#ts-name'); i.value = 'Night ink'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    await run(`[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Create theme').click()`);
+    await until(`CC.themes.saved().length === 1`);
+    assert.equal(await run(`CC.themes.saved()[0].fromKey`), 'mode:t-ink');
+    await go('tokens?view=table'); await pick('Night ink');
+    assert.deepEqual(await run(list), [['Paper', 1], ['Sand', 1], ['Slate', 1], ['Ink', 1], ['Night ink', 2]], 'under the theme it starts from');
+    assert.deepEqual([await run(SYSTEM), await run(`document.documentElement.classList.contains('t-ink')`)], [['Night ink', 'dark'], true], 'and drawn over it');
+    await pick('Sand'); assert.deepEqual([await run(SYSTEM), await run(`document.documentElement.hasAttribute('data-ts-theme')`)], [['Sand', 'light'], false], 'another takes it off');
   });
   await withPage(url, 'dark', async ({ run }) => assert.deepEqual([await run(SYSTEM), (await run(CHROME_LOOK))[0]], [['Slate', 'dark'], 'dark'], 'each opens as this device asks'));
 });
@@ -90,7 +107,7 @@ test('a system with a light and a dark has them in a menu of its own, apart from
   const url = themed([['Light', 'root', '#ffffff', ':root'], ['Dark', 'data:theme=dark', '#111111', ':root[data-theme="dark"]']]);
   await withPage(url, 'light', async ({ run, until, go, pick }) => {
     await go('c-chip'); await until(`!!document.querySelector('#c-chip .pg-preview > *')`);
-    assert.deepEqual(await run(`[document.querySelector('.cc-theme-ctl .cc-dd-label').textContent, ...(document.querySelector('.cc-theme-ctl .cc-select-trigger').click(), [...document.querySelectorAll('.cc-theme-ctl [role="option"]')]).map((o) => o.textContent), document.querySelector('.cc-tm-themes')]`), ['Mode', 'Light', 'Dark', null], 'one theme: its modes alone');
+    assert.deepEqual(await run(`[document.querySelector('.cc-theme-ctl .cc-dd-label').textContent, ...(document.querySelector('.cc-theme-ctl .cc-select-trigger').click(), [...document.querySelectorAll('.cc-theme-ctl :is([role="option"], [role="treeitem"])')]).map((o) => o.textContent), document.querySelector('.cc-tm-themes')]`), ['Mode', 'Light', 'Dark', null], 'one theme: its modes alone');
     await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click()`);
     const light = await run(CHROME_LOOK);
     await pick('Dark');
