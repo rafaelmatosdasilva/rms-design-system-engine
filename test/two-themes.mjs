@@ -11,7 +11,7 @@ const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 // The demo system's control center with two themes beside its own, Reef and Dune. → the project's folder
 export function twoThemes(prefix) {
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'demo-ds'), prefix);
-  const run = (...args) => spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), ...args], { cwd: dir, encoding: 'utf8', timeout: budget(250000), env: { ...process.env, NO_COLOR: '1' } });
+  const run = (...args) => spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), ...args], { cwd: dir, encoding: 'utf8', timeout: budget(250000), env: { ...process.env, NO_COLOR: '1', DESIGN_SYSTEM_ENGINE_PAGES_MS: '1000' } });   // the tests read the pages themselves: read here too, a slow machine spent up to ten minutes on it
   // Two themes, each a stylesheet on the system's own variables.
   const name = readFileSync(join(dir, 'src', 'theme.css'), 'utf8').match(/(--[\w-]+)\s*:\s*#[0-9a-f]{6}/i)[1];
   writeFileSync(join(dir, 'Reef.css'), `:root { ${name}: #0f766e; }\n`);
