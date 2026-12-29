@@ -73,11 +73,13 @@ test('two drawings alike but for a size a script measured, a made-up address or 
       ['<div style="--shelf-tone: red">One</div>', '<div style="--shelf-tone: blue">One</div>'],
       ['<div data-dse-handed="--shelf-room" style="--shelf-room: 4rem">One</div>', '<div>One</div>'],
       ['<div data-dse-handed="--shelf-room" style="--shelf-room: 4rem; --shelf-tone: red">One</div>', '<div>One</div>'],
+      ['<div style="height: auto">One</div>', '<div>One</div>'],
+      ['<div style="height: 40px">One</div>', '<div>One</div>'],
     ];
     const expression = `(() => {${READERS}
       return JSON.stringify(${JSON.stringify(pairs)}.map((two) => new Set(two.map((h) => words(parsed(h)).join(''))).size === 1)); })()`;
     const r = await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId);
-    assert.deepEqual(JSON.parse(r.result?.value ?? 'null'), [true, true, true, true, true, true, true, true, true, true, false, true, false, false, false, true, false], r.exceptionDetails?.exception?.description ?? r.result?.value);
+    assert.deepEqual(JSON.parse(r.result?.value ?? 'null'), [true, true, true, true, true, true, true, true, true, true, false, true, false, false, false, true, false, true, false], r.exceptionDetails?.exception?.description ?? r.result?.value);
   } finally { browser.kill(); }
 });
 
