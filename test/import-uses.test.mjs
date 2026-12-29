@@ -183,7 +183,7 @@ const FETCHED = {
 };
 
 test('a name handed on whole (export * from) is followed to the file that exports it, in Vue, React, Angular and Web Components', () => {
-  const dir = project({ ...WHOLE, ...FETCHED });
+  const dir = project({ ...WHOLE, ...FETCHED }), WHO = 'Switch';
   const files = productFiles(dir, {}, { systemFiles: Object.values(HELD), definedIn: HELD }).filter((f) => f.productName);
   const u = usageMap(Object.keys(HELD), { files, definedIn: HELD });
   assert.deepEqual(Object.fromEntries(Object.entries(u).map(([n, x]) => [n, x.products.reduce((t, p) => t + p.uses, 0)])),
@@ -202,6 +202,13 @@ test('a product known by its repository is counted on the Products page and in e
   assert.deepEqual(Object.fromEntries(view.components.map((c) => [c.name, (c.usage ?? []).map((x) => `${x.key} ${x.name} ${x.places}`)])),
     { Fold: ['shop The Shop 1'], 'Fold item': ['shop The Shop 2'], 'Notice - Inline': ['shop The Shop 1'], 'Notice - Toast': [], Tile: ['shop The Shop 1'], Tag: ['shop The Shop 1'], Menu: ['shop The Shop 1'], Switch: ['shop The Shop 1'] }, 'once, however often it is counted');
   assert.equal(productsOf(dir, {})[0].uses, '1.9.0');
+});
+
+test('a component whose file shares its name with another\'s is still counted, by the file its props were read from', async () => {
+  const { countProducts } = await import('../lib/products-page.mjs'), dir = project({ ...WHOLE, ...FETCHED }), WHO = 'Switch';
+  const count = async (api) => { const view = { components: Object.keys(HELD).map((name) => ({ name, ...(name === WHO && api ? { api: { file: api } } : {}) })) }; await countProducts(dir, {}, view, { pairing: { pairOf: (n) => ({ file: n === WHO ? null : HELD[n] }) } }); return view.components.find((c) => c.name === WHO).usage?.map((x) => x.places) ?? []; };
+  assert.deepEqual(await count(HELD[WHO]), [1]);
+  assert.deepEqual(await count(null), [], 'and one with no file at all is not guessed at');
 });
 
 test('each product has the whole limit of files, so a large one never leaves the next unread', () => {
