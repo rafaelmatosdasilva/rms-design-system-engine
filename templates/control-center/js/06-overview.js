@@ -74,17 +74,19 @@
   // library's were most of the page's elements, there before anyone looked and slowing every other page.
   var THUMB_DUE = {};
   function thumbNow(id) { var c = THUMB_DUE[id]; if (!c) return; delete THUMB_DUE[id]; try { thumbOf(c, baseElement(c)); } catch (e) { /* no drawing of it */ } }
-  // Every one still due, from the top of the page down, a few at a time, each few drawn together (thumbsTogether): all at
-  // once, a large library's page answered nothing for many seconds as it opened. What is due waits when the page is left, for when it opens again.
-  var THUMB_SLICE = 24, thumbsGoing = 0;
-  function thumbsDue(sec) {
-    var go = ++thumbsGoing, on = function () {
-      if (go !== thumbsGoing || sec.hidden) return;
-      thumbsTogether(function () { Object.keys(THUMB_DUE).slice(0, THUMB_SLICE).forEach(thumbNow); });
-      var left = Object.keys(THUMB_DUE).length; sec.toggleAttribute('data-thumbs-due', !!left);   // the build's check of the grid never calls one still due empty (grid-pictures.mjs)
-      if (left) setTimeout(on, 0);
-    };
-    on();
+  // Every card's picture, as its page opens: drawn if it was still due, else fitted again. Some at a time, each lot drawn
+  // together and then measured (thumbsTogether), with the page free to answer between two lots: a large library's in one
+  // go kept it silent for half a minute on a slow computer. Opened again meanwhile, it starts over, and it stops once the
+  // cards are hidden.
+  var thumbsTurn = 0;
+  function thumbsAll() {
+    var turn = ++thumbsTurn, ids = Object.keys(THUMBS), LOT = 24;
+    (function some(from) {
+      if (turn !== thumbsTurn || !thumbsShown()) return;
+      thumbsTogether(function () { ids.slice(from, from + LOT).forEach(function (id) { if (THUMB_DUE[id]) thumbNow(id); else fitThumb(THUMBS[id]); }); });
+      var more = from + LOT < ids.length, sec = document.getElementById('components'); if (sec) sec.toggleAttribute('data-thumbs-due', more);   // the build's check of the grid never calls one still due empty (grid-pictures.mjs)
+      if (more) setTimeout(function () { some(from + LOT); }, 0);
+    })(0);
   }
   // A thumbnail is fitted again whenever its box changes size (a grid's card, a list's row, a narrower window), so its
   // component always shows whole, never cut at an edge (the owner's, 3 December 2026)

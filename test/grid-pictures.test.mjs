@@ -115,10 +115,8 @@ test('one with nothing to see tries its other cases, then says so, whichever of 
   assert.deepEqual(casesOf({}), []);
 });
 
-test('the thumbnails of the Components page are drawn a few at a time, so a large library\'s page answers as it opens', () => {
-  const at = (f) => readFileSync(new URL(`../templates/control-center/js/${f}`, import.meta.url), 'utf8');
-  const overview = at('06-overview.js'), route = at('34-a-component-the-system-defines-by-its-id.js');
-  assert.match(overview, /function thumbsDue\(sec\)[\s\S]{0,300}thumbsTogether\([\s\S]{0,80}slice\(0, THUMB_SLICE\)[\s\S]{0,500}setTimeout\(on, 0\)/, 'a few drawn together, then the page has its turn');
-  assert.match(route, /thumbsDue\(target\)/);
-  assert.doesNotMatch(route, /Object\.keys\(THUMB_DUE\)\.forEach\(thumbNow\)/, 'never every one at once');
+test('a picture the page has still to draw is waited for, never read as an empty one', () => {
+  const overview = readFileSync(new URL('../templates/control-center/js/06-overview.js', import.meta.url), 'utf8'), check = readFileSync(new URL('../lib/grid-pictures.mjs', import.meta.url), 'utf8');
+  assert.match(overview, /function thumbsAll\(\)[\s\S]{0,700}toggleAttribute\('data-thumbs-due', more\)/, 'the page says while some are still due');
+  assert.match(check, /#components\[data-thumbs-due\]/, 'and the check of the grid reads it');
 });

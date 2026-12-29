@@ -1853,7 +1853,17 @@ var pgSelN = 0;
     if (vBtn) vBtn.addEventListener('click', function () { vOpen(vList.hidden); });
     // Worked out once, while the page is idle (every combination is drawn to find the ones the code allows): its choice
     // said from the start, and the list opens at once (the owner's, 8 December 2026).
-    if (vBtn) (window.requestIdleCallback || setTimeout)(function () { if (!vGroups && preview.offsetParent) drawVList(); });   // only while the Playground shows: drawn hidden, what it measures (its layers) came out empty
+    // Only while the Playground shows (drawn hidden, what it measures, its layers, came out empty), and never while the
+    // component is being tried: each combination drawn puts a new element in the stage, so on a busy computer this came
+    // between a press and its reading, the button pressed was gone, and it read as one that acts when pressed. Asked again
+    // when a try ends and when the page is laid out.
+    var vAsked = false;
+    function vListSoon() {
+      if (!vBtn || vGroups || vAsked) return;
+      vAsked = true;
+      (window.requestIdleCallback || setTimeout)(function vListIdle() { vAsked = false; if (!vGroups && !checking && preview.offsetParent && !preview.closest('.pg-offstage')) drawVList(); });
+    }
+    vListSoon();
     if (vList) vList.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); vOpen(false); vBtn.focus({ preventScroll: true }); } else if (e.key === 'Tab') vOpen(false); });
     refresh = (function (draw) { return function () { var r = draw.apply(this, arguments); if (!drawingVariants && !probing && !checking) markVariants(); return r; }; })(refresh);
     var anatPicked = null, anatPath = [];   // no hint line (the owner's, 8 December 2026): what is picked is said in the column
@@ -2158,7 +2168,7 @@ var pgSelN = 0;
       return says.join();
     };
     // Whether this component's page is being tried, counted on the page (pageTrying).
-    var setChecking = function (on) { if (checking === on) return; checking = on; pageTrying(on); };
+    var setChecking = function (on) { if (checking === on) return; checking = on; pageTrying(on); if (!on) vListSoon(); };
     // Every variant, as Parity lists everything the component has: each one tried on the live component whenever the
     // Accessibility area shows (the Playground laid out out of sight for it, one task, nothing painted), the text
     // contrast measured in each colour mode too, and what each check found said once, with the variants it holds in.
@@ -2823,7 +2833,7 @@ var pgSelN = 0;
       if (preview.scrollWidth - end >= 12 || end > preview.scrollWidth + 1) return;
       preview.style.setProperty('--pg-end', Math.ceil(end) + 'px'); preview.classList.add('pg-preview--past');
     }
-    if (window.ResizeObserver) new ResizeObserver(function () { sayBare(); roomPast(); }).observe(preview);   // once its page is opened, the first time it is laid out
+    if (window.ResizeObserver) new ResizeObserver(function () { sayBare(); roomPast(); vListSoon(); }).observe(preview);   // once its page is opened, the first time it is laid out
     // A component that draws in its shadow root wears its look on the element inside it, never on its own tag, which is
     // drawn with nothing of its own: that element is the one read, unless the tag has a look of its own.
     function drawnIn(e) {
