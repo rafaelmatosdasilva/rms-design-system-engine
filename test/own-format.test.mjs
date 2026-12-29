@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ownEdit, ownNew, readFiles, systemOf } from '../lib/own-format.mjs';
-import { ownData, ownFormat } from '../lib/own-format-files.mjs';
+import { menuOf, ownData, ownFormat } from '../lib/own-format-files.mjs';
 import { makerSource } from '../lib/token-maker.mjs';
 import { brandsFromCss, brandList, valueFaults } from '../lib/figma-brands.mjs';
 import { tokenFileFindings } from '../lib/token-file-check.mjs';
@@ -221,4 +221,40 @@ test('a mode that is a media query is written in that query, and made where the 
   const [f] = clean(ownEdit(files, { More: { '--line': '#000000' } }, { sys: q }));
   assert.match(f.text, /@media \(prefers-contrast: more\) \{\n {2}:root \{\n {4}--line: #000;\n {2}\}\n\}/);
   const [g] = changed(ownEdit([{ path: 'a.css', theme: '', text: f.text }], { More: { '--line': '#111111' } }, { sys: q })); assert.deepEqual(g.put, ['    --line: #111;']);
+});
+
+test('a new theme takes no comment that says another theme\'s values, and starts at the margin', () => {
+  const q = systemOf({ axes: [[L, D]] }), mould = `  /* All of it */
+  :root {
+    /* The brand */
+    --brand: #111111;  /* brand, 7:1 on #fff */
+    --edge: #222222;  /* every outline */
+    --gap: 4px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      /* --gap: one size in both */
+      --brand: #eeeeee;  /* D=N100 */
+    }
+  }
+`;
+  const [f] = clean(ownNew([{ path: 'a.css', theme: '', text: mould }], { Light: { '--brand': '#0000ff', '--edge': '#00ff00' }, Dark: { '--brand': '#aaaaff', '--edge': '#00ff00' } }, { sys: q, theme: 'sea', name: 'Sea' }));
+  assert.equal(f.text, `:root {
+  /* The brand */
+  --brand: #0000ff;
+  --edge: #00ff00;  /* every outline */
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --brand: #aaaaff;
+  }
+}
+`);
+});
+
+test('the menu says each theme\'s own file by name, how many it has, or why there is none', () => {
+  const data = { list: [{ key: '', name: '' }, { key: 'reef', name: 'Reef' }, { key: 'dune', name: 'Dune' }], themes: { '': { files: [{ path: 'src/a.css' }, { path: 'src/b.css' }] }, reef: { files: [{ path: 'src/reef.css' }] }, dune: { why: 'built' } } };
+  const said = menuOf(data, [{ key: 'Reef' }, { key: 'dune' }, { key: 'gone' }]);
+  assert.deepEqual([said[''], said.Reef], [{ many: 2, fresh: '' }, { path: 'src/reef.css', fresh: '{slug}.css' }]);
+  assert.match(said.dune.why, /^A build writes its files/); assert.match(said.gone.why, /^No token file/);
 });
