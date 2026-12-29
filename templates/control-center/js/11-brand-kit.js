@@ -2796,7 +2796,7 @@
         var t = now && ask.changes ? (as ? as(function () { return tkThemeFiles(now); }) : tkThemeFiles(now)) : null, bad = ((t || {}).faults || []).filter(function (x) { return x.every; });
         if (bad.length) return notSaved(tkOwnItem(now, ask)[0].sub, 'own', bad);
         tkMake = tkMake || new Function(M.code)();
-        var r = tkMake.own(Object.assign({ names: named, slug: now ? now.slug : '' }, ask), held), list = function (l) { return namePills(l.map(function (n) { return named[n] || n; })); }; };
+        var r = tkMake.own(Object.assign({ names: named, slug: now ? now.slug : '' }, ask), held), list = function (l) { return namePills(l.map(function (n) { return named[n] || n; })); };
         var name = esc(now ? now.name : 'The theme');
         if (!r.files) return fileNote(r.why === 'same' ? ['<b>' + name + '</b> has no file yet: it changes nothing.'] : ['Your own file of <b>' + name + '</b> was not saved.', r.why === 'mode' ? 'Your files have no ' + esc(r.names[0]) + ' mode to hold its values.' : r.why === 'value' ? 'No file says these values, a script works them out: ' + list(r.names) : r.why === 'place' ? 'Your files have no place for: ' + list(r.names) : r.why === 'read' ? 'Read back, the value was not the one set: ' + list(r.names) : 'It could not be made from your files.']);
         var css = function (p) { return /\.json$/i.test(p) ? 'application/json' : 'text/css'; }, one = r.files.length === 1 && r.files[0];

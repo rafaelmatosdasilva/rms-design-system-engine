@@ -96,6 +96,15 @@ test('Export saves the theme chosen, in every format, each file named for it: a 
     assert.equal(name, 'theme.css'); assert.equal(now.length, was.length);
     const moved = now.filter((l, i) => l !== was[i]); assert.ok(moved.length >= 1 && moved.every((l) => l.trim().startsWith(`${changed}: #123456;`)), moved.join('\n'));
 
+    // A token the project's files do not have is left out, and the page names it. A mode they do not have saves nothing.
+    const asked = (ask) => evalv(`CC_TK.exports.save("own", "Edited", null, ${JSON.stringify(ask)}), true`), note = 'document.querySelector(".cc-save-note")?.textContent ?? ""';
+    await asked({ key: '', changes: { light: { [changed]: '#123456', '--not-there': '1px' } } });
+    await until(`/^Saved without what your files do not have: --not-there/.test(${note})`, 'the one left out is named');
+    assert.equal(await evalv('window.saved.length'), 2);
+    await asked({ key: '', changes: { Sepia: { [changed]: '#123456' } } });
+    await until(`/was not saved.*no Sepia mode/.test(${note})`, 'the mode is named');
+    assert.equal(await evalv('window.saved.length'), 2, 'nothing more was saved');
+
     // A file with a value wrong in it is never saved: the page says which token, and what it holds.
     await send('Page.navigate', { url: `${server.url}/?theme=broken&at=own#tokens` }, sessionId);
     await until(`document.readyState === "complete" && ${names}.includes("tokens-broken.css")`, 'the menu names the broken theme\'s files');
