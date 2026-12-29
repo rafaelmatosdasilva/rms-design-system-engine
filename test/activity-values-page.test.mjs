@@ -15,7 +15,9 @@ test('in Chrome: a token and a theme are rows of Activity, with the value before
   cpSync(join(ENGINE, 'test', 'fixtures', 'harbor-ds'), dir, { recursive: true });
   const out = join(dir, '.design-system-engine-out'), varsPath = join(dir, 'figma', 'vars.snapshot.json'), brandsPath = join(dir, 'figma', 'figma-brands.snapshot.json'), cssPath = join(dir, 'styles', 'tokens.css');
   const theme = (v) => writeFileSync(brandsPath, JSON.stringify({ collections: [{ name: 'Coast Theme', parent: 'Theme', root: 'Theme', modes: ['Light', 'Dark'], overrides: { 'text/default/color': { Dark: v } } }] }));
-  const build = () => { const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake', '--no-publish'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } }); assert.equal(r.status, 0, r.stdout + r.stderr); };
+  // A quick build writes the same page and history. A full one also reads the page's 22 pages in Chrome, which nothing here
+  // looks at: three times over, that was nearly all of this test's time, and passed its fifteen minutes on a busy runner.
+  const build = () => { const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--quick', '--no-publish'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } }); assert.equal(r.status, 0, r.stdout + r.stderr); };
   const audited = (at, items) => writeFileSync(join(out, 'differences.json'), JSON.stringify({ at, engine: 'one', total: items.length, groups: [{ component: 'badge', items }] }));
   theme('#cccccc'); build();
   audited('2026-02-01T10:00:00.000Z', [{ check: 'Token values', what: 'badge radius 4px, Figma 6px' }]); build();

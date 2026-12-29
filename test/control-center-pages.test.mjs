@@ -94,7 +94,7 @@ test('out of time or with an answer lost, the control center\'s pages left are n
   assert.ok(late.unread.length >= r.pages.length, late.unread.join(', '));
   assert.ok(!late.unread[0].startsWith('c-') && late.unread.at(-1).startsWith('c-'), 'the page\'s own pages come before the components\'');
   assert.deepEqual(await pageFaultLines(late), [`⚠️  None of the control center's ${late.unread.length} pages read: the 0 minutes this step has ran out first. The next build starts with them.`], 'never a tick for pages not read');
-  // Out of time part-way through a page: the page begun first is read whole, the one cut is not said as read, and
+  // Out of time part-way through a page: the page begun first is read on past it, the one cut is not said as read, and
   // nothing of it is reported. The step ends there, however long the rest of that page would have taken.
   let asked = 0;
   const cutAt = await checkPages(page, { tabs: 1, ended: () => ++asked > 2 });
@@ -109,6 +109,12 @@ test('out of time or with an answer lost, the control center\'s pages left are n
   assert.equal(cutAt.unread.find((id) => r.pages.some((p) => p.page === id)), r.pages[1].page, 'the page cut comes first');
   assert.deepEqual(cutAt.unread, late.unread.filter((id) => cutAt.unread.includes(id)), 'in the order they are read');
   assert.ok(asked <= 3 + cutAt.unread.length, `no width or scheme read once out of time (${asked} looks at the time)`);
+  // The first page has a limit of its own past the step's time: over it, nothing more of it is read, and it is left and said.
+  let more = 0;
+  const over = await checkPages(page, { tabs: 1, themes: [], ended: () => more > 0, spent: () => ++more > 2 });
+  assert.deepEqual([over.pages.length, over.unread], [0, late.unread], 'the first page is left with the others, in their order');
+  assert.ok(more <= 4, `no width or scheme read once over its limit (${more} looks at the time)`);
+  assert.match((await pageFaultLines(over)).join('\n'), /^⚠️  None of the control center's \d+ pages read/);
   // An answer a busy machine never gave loses no page already read. The first page is begun again, and read whole even
   // when the time ran out meanwhile. A later one is left for the next build, and the pages after it are read.
   const lose = (from, times) => (send) => { let n = 0; return (method, ...rest) => method === 'Emulation.setDeviceMetricsOverride' && ++n >= from && n < from + times ? Promise.reject(new Error(`${method}: no answer within 30s`)) : send(method, ...rest); };
