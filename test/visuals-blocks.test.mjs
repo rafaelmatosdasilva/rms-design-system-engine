@@ -15,7 +15,7 @@ const skip = CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome ava
 const ORDER = ['colours', 'greys', 'status', 'values', 'corners', 'type', 'motion', 'depth', 'icon'];
 
 // The demo system, its colour package beside it holding the ramps given.
-async function visuals(ramps, css = '', { typeInFigma = true, tag = 0, type = null, wide = 0 } = {}) {
+async function visuals(ramps, css = '', { typeInFigma = true, tag = 0, type = null, wide = 0, night = null } = {}) {
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'demo-ds'), 'cc-visuals-'), pkg = join(dir, 'node_modules', '@acme', 'colors');
   mkdirSync(pkg, { recursive: true });
   writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: '@acme/react' }));
@@ -29,6 +29,10 @@ async function visuals(ramps, css = '', { typeInFigma = true, tag = 0, type = nu
   const structure = join(dir, 'src', 'figma-structure.snapshot.json'), held = JSON.parse(readFileSync(structure, 'utf8')), inIt = held.components ?? held;
   inIt['Tag - Quiet'] = { h: 32, radiusPx: [tag], strokeOnDefault: false };
   writeFileSync(structure, JSON.stringify(held));
+  if (night) {
+    const vars = join(dir, 'src', 'figma-vars.snapshot.json'), all = JSON.parse(readFileSync(vars, 'utf8'));
+    Object.assign(all.color.dark, night); writeFileSync(vars, JSON.stringify(all));
+  }
   if (!typeInFigma) {
     const snapshot = join(dir, 'src', 'figma-vars.snapshot.json');
     writeFileSync(snapshot, JSON.stringify({ ...JSON.parse(readFileSync(snapshot, 'utf8')), typography: {} }));
@@ -89,6 +93,12 @@ test('a system with more than the page shows gets the page’s own share of it, 
   assert.deepEqual(v.sizes, [54, 14], 'text styles Figma does not hold, at the sizes the CSS gives them, even set inside one component');
   assert.ok(v.blocks.length > 0 && !v.blocks.includes('greys'), v.blocks.join());
   assert.deepEqual(v.blocks, ORDER.filter((b) => v.blocks.includes(b)));
+});
+
+test('a ramp only another theme sets is never taken for this one’s greys', { skip, timeout: budget(300000) }, async () => {
+  const v = await visuals({ blue: BLUE }, '', { night: { 'base/dusk/100': '#aabbee', 'base/dusk/200': '#7788cc', 'base/dusk/300': '#334499' } });
+  assert.deepEqual([v.greys, v.blocks.includes('greys')], [[], false]);
+  assert.ok(v.blocks.includes('colours'));
 });
 
 test('every typeface of the system is named and drawn as its own, side by side, and no letter of a sample is cut', { skip, timeout: budget(300000) }, async () => {

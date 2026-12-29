@@ -13,7 +13,7 @@
     var BK_ALL = ALL_TOKENS.filter(function (t) { return t.modes && t.values; });
     // A colour is any token whose value is one, whatever Figma scopes it to (a ramp scoped to strokes too is still colour).
     var bkIsCol = function (t) { return (t.values || []).some(function (v) { return /^(#[0-9a-f]{3,8}|rgba?\()/i.test(String(v || '')); }); };
-    var bkCols = BK_ALL.filter(bkIsCol);
+    var bkEvery = BK_ALL.filter(bkIsCol), bkCols = bkEvery;   // every theme's, and those the theme shown has a value for (bkDraw)
     var bkLeaf = function (n) { return String(n).split('/').pop(); };
     // A token's own name: the last part of its path that says what it is, never the kind it ends on (color, value).
     // A short name that still says whose it is: its last two telling parts (button/radius, card/all).
@@ -66,7 +66,7 @@
       if (m) c = 'rgba(' + [m[1], m[2], m[3]].map(function (x) { return Math.round(+x * 255); }).join(', ') + ', ' + (m[4] == null ? 1 : m[4]) + ')';
       return hexOf(c);
     };
-    var bkPx = function (t) { var css = bkCss(t, 'px'), v = bkPlain(css), n = /^-?[\d.]+(px)?$/.test(v) ? parseFloat(v) : parseFloat(bkRead('width', css)); return isFinite(n) ? Math.round(n * 10) / 10 : null; };   // a plain px value read straight, the probe only for what the browser works out
+    var bkPx = function (t) { var css = bkCss(t, 'px'), v = bkPlain(css); if (!v) return null; var n = /^-?[\d.]+(px)?$/.test(v) ? parseFloat(v) : parseFloat(bkRead('width', css)); return isFinite(n) ? Math.round(n * 10) / 10 : null; };   // a plain px value read straight, the probe only for what the browser works out
     var bkRgb = function (c) { var h = String(c).replace(/^#/, ''); if (!/^[0-9a-f]{6}/i.test(h)) return null; return [0, 2, 4].map(function (i) { return parseInt(h.slice(i, i + 2), 16) / 255; }); };
     var bkLum = function (c) { var r = bkRgb(c); if (!r) return null; r = r.map(function (x) { return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * r[0] + 0.7152 * r[1] + 0.0722 * r[2]; };
     var bkRatio = function (a, b) { var x = bkLum(a), y = bkLum(b); return x == null || y == null ? null : (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
@@ -694,6 +694,9 @@
       ['xxs', 'xs', 's', 'm', 'l', 'xl', 'xxl'].forEach(function (k) { var v = rootCs.getPropertyValue('--cc-space-' + k).trim(); if (v) bkOut.style.setProperty('--cc-space-' + k, v); });
       ['--cc-card-gap', '--cc-radius'].forEach(function (n) { var v = rootCs.getPropertyValue(n).trim(); if (v) bkOut.style.setProperty(n, v); });
       var html = '';
+      // One only another theme sets has nothing to draw here: asked of the browser, it answered with the page's own text colour,
+      // and a ramp of such answers stood as the system's greys.
+      bkCols = bkEvery.filter(function (t) { return !!bkPlain(bkCss(t)); });
       var prim = bkCols.filter(isPrim), sem = bkCols.filter(function (t) { return !isPrim(t); });
       // The lightest and darkest from the system's own ramp (its primitives and base colours, the ones a theme restyles),
       // never a component's own colour (a map's water) that keeps one value in every theme; words that need black or
