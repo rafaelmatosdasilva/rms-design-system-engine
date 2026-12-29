@@ -2547,6 +2547,13 @@ var pgSelN = 0;
         var ends = Array.prototype.filter.call(e.querySelectorAll('*'), function (n) { return !n.children.length; }), wide = function () { return ends.map(function (n) { return Math.round(n.getBoundingClientRect().width); }).join(); }, wideAt = wide();
         e.style.flexGrow = '0'; if (wide() !== wideAt) e.style.flexGrow = '';
       }
+      // One as tall as the place it is put in (a card that fills its cell: height 100%) stands at the top of an empty
+      // stage: as tall as what it draws, so that is centred. One whose parts take the height too (a page's shell), or that
+      // paints its own ground, keeps it.
+      if (!e.style.height && /^rgba\(.*, 0\)$|^transparent$/.test(gcs.backgroundColor) && gcs.backgroundImage === 'none' && gcs.borderTopWidth === '0px') {
+        var inner = Array.prototype.filter.call((e.shadowRoot || e).querySelectorAll('*'), function (n) { return n.getClientRects().length; }), tall = function () { return inner.map(function (n) { return Math.round(n.getBoundingClientRect().height); }).join(); }, tallAt = tall(), was = e.getBoundingClientRect().height;
+        if (inner.length && was > 1) { e.style.height = 'auto'; if (tall() !== tallAt || e.getBoundingClientRect().height > was - 2) e.style.height = ''; }
+      }
       // One the code lets grow to fill its place, up to a width (a dialog's max-width), shrinks in a centred stage: drawn
       // as wide as Figma fixes it, never wider than the code allows or the stage has room for.
       if (c.figmaWidth && e.getBoundingClientRect().width < c.figmaWidth - 1) {

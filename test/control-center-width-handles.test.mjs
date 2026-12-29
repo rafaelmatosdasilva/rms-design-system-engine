@@ -16,9 +16,9 @@ const CHROME = findChrome({ playwright: true });
 function datesProject() {
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'demo-ds'), 'cc-width-');
   const edit = (p, fn) => writeFileSync(join(dir, p), fn(readFileSync(join(dir, p), 'utf8')));
-  edit('src/figma-component-props.snapshot.json', (s) => JSON.stringify({ ...JSON.parse(s), dateRange: { nodeId: '41:1', properties: {}, annotations: [] }, noteBox: { nodeId: '41:2', properties: {}, annotations: [] }, sideRail: { nodeId: '41:3', properties: {}, annotations: [] }, dayPick: { nodeId: '41:4', properties: {}, annotations: [] } }));
-  edit('ds-config.json', (s) => { const c = JSON.parse(s); c.componentFiles.dateRange = 'src/components/DateRange.jsx'; c.componentFiles.noteBox = 'src/components/NoteBox.jsx'; c.componentFiles.sideRail = 'src/components/SideRail.jsx'; c.componentFiles.dayPick = 'src/components/DayPick.jsx'; return JSON.stringify(c); });
-  edit('structure-contract.mjs', (s) => s.replace("  field: { main: '.tp-field' },\n", "  field: { main: '.tp-field' },\n  dateRange: { main: '.tp-date-range' },\n  noteBox: { main: '.tp-note-box' },\n  sideRail: { main: '.tp-side-rail' },\n  dayPick: { main: '.tp-day-pick' },\n"));
+  edit('src/figma-component-props.snapshot.json', (s) => JSON.stringify({ ...JSON.parse(s), dateRange: { nodeId: '41:1', properties: {}, annotations: [] }, noteBox: { nodeId: '41:2', properties: {}, annotations: [] }, sideRail: { nodeId: '41:3', properties: {}, annotations: [] }, dayPick: { nodeId: '41:4', properties: {}, annotations: [] }, cellCard: { nodeId: '41:5', properties: {}, annotations: [] } }));
+  edit('ds-config.json', (s) => { const c = JSON.parse(s); c.componentFiles.dateRange = 'src/components/DateRange.jsx'; c.componentFiles.noteBox = 'src/components/NoteBox.jsx'; c.componentFiles.sideRail = 'src/components/SideRail.jsx'; c.componentFiles.dayPick = 'src/components/DayPick.jsx'; c.componentFiles.cellCard = 'src/components/CellCard.jsx'; return JSON.stringify(c); });
+  edit('structure-contract.mjs', (s) => s.replace("  field: { main: '.tp-field' },\n", "  field: { main: '.tp-field' },\n  dateRange: { main: '.tp-date-range' },\n  noteBox: { main: '.tp-note-box' },\n  sideRail: { main: '.tp-side-rail' },\n  dayPick: { main: '.tp-day-pick' },\n  cellCard: { main: '.tp-cell-card' },\n"));
   const row = '<div class="tp-date-range"><div class="tp-date-range__day">Start</div><div class="tp-date-range__day">End</div></div>';
   writeFileSync(join(dir, 'src', 'components', 'DateRange.jsx'), `export function DateRange() {\n  return ${row.replace(/class=/g, 'className=')};\n}\n`);
   // A box over the window: on a phone, what is in it is fixed to the window too.
@@ -30,8 +30,11 @@ function datesProject() {
   // A field that keeps its closed calendar in a wrapper fixed to the window.
   const field = '<div class="tp-day-pick"><div class="tp-day-pick__float"><div class="tp-day-pick__days">1 2 3</div></div><b>Day</b><i>mm/dd</i></div>';
   writeFileSync(join(dir, 'src', 'components', 'DayPick.jsx'), `export function DayPick() {\n  return ${field.replace(/class=/g, 'className=')};\n}\n`);
-  edit('apps/gallery/ui.html', (s) => s.replace('</main>', `  ${row}\n  ${note}\n  ${rail}\n  ${field}\n</main>`));
-  appendFileSync(join(dir, 'src', 'theme.css'), '\n.tp-day-pick { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; flex: 1 1 auto; }\n.tp-day-pick__float { position: fixed; top: 0; left: 0; }\n.tp-day-pick__days { visibility: hidden; }\n.tp-side-rail__menu { position: fixed; top: 0; bottom: 0; left: 0; width: 120px; background: #dddddd; color: #111111; }\n' + '\n:root { --breakpoint-small: 400px; --breakpoint-wide: 900px; }\n.tp-date-range { display: flex; width: 100%; min-width: 0; }\n.tp-date-range__day { width: 120px; flex: 0 1 auto; height: 40px; background: #dddddd; color: #111111; }\n@media (min-width: 900px) { .tp-date-range__day { width: 200px; } }\n.tp-note-box { position: fixed; inset: 0; width: 200px; height: 120px; color: #111111; }\n.tp-note-box__words { width: 180px; height: 40px; background: #dddddd; }\n@media (max-width: 600px) { .tp-note-box__words { position: fixed; top: 0; left: 0; } }\n');
+  // A card as tall as the cell it is put in, whose own box is drawn inside it.
+  const card = '<div class="tp-cell-card"><div class="tp-cell-card__box">Template</div></div>';
+  writeFileSync(join(dir, 'src', 'components', 'CellCard.jsx'), `export function CellCard() {\n  return ${card.replace(/class=/g, 'className=')};\n}\n`);
+  edit('apps/gallery/ui.html', (s) => s.replace('</main>', `  ${row}\n  ${note}\n  ${rail}\n  ${field}\n  ${card}\n</main>`));
+  appendFileSync(join(dir, 'src', 'theme.css'), '\n.tp-cell-card { height: 100%; }\n.tp-cell-card__box { height: 60px; background: #dddddd; color: #111111; }\n.tp-day-pick { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; flex: 1 1 auto; }\n.tp-day-pick__float { position: fixed; top: 0; left: 0; }\n.tp-day-pick__days { visibility: hidden; }\n.tp-side-rail__menu { position: fixed; top: 0; bottom: 0; left: 0; width: 120px; background: #dddddd; color: #111111; }\n' + '\n:root { --breakpoint-small: 400px; --breakpoint-wide: 900px; }\n.tp-date-range { display: flex; width: 100%; min-width: 0; }\n.tp-date-range__day { width: 120px; flex: 0 1 auto; height: 40px; background: #dddddd; color: #111111; }\n@media (min-width: 900px) { .tp-date-range__day { width: 200px; } }\n.tp-note-box { position: fixed; inset: 0; width: 200px; height: 120px; color: #111111; }\n.tp-note-box__words { width: 180px; height: 40px; background: #dddddd; }\n@media (max-width: 600px) { .tp-note-box__words { position: fixed; top: 0; left: 0; } }\n');
   return dir;
 }
 
@@ -71,6 +74,14 @@ test('the handles stand on what is drawn, a drag changes it at once, and the bre
     await until(`(${frame} || { days: [] }).days[0] === 120`);
     await run(`${menu}.querySelector('[data-v="fit"]').click()`);
     await until(`document.querySelector('${at} .pg-frame').hidden`);
+    // A card as tall as the place it is put in stands in the middle of the stage, never at the top of an empty one. One
+    // whose parts take that height too (a page's shell) keeps it.
+    await run(`location.hash = '#c-cellCard'`);
+    await until(`!!document.querySelector('#c-cellCard .pg-preview .tp-cell-card__box') && document.querySelector('#c-cellCard .pg-preview').getBoundingClientRect().height > 200`);
+    const stands = await run(`(() => { const p = document.querySelector('#c-cellCard .pg-preview').getBoundingClientRect(), k = document.querySelector('#c-cellCard .tp-cell-card__box').getBoundingClientRect(); return { above: k.top - p.top, below: p.bottom - k.bottom, tall: k.height }; })()`);
+    assert.ok(Math.abs(stands.above - stands.below) < 4 && stands.tall === 60, `in the middle: ${JSON.stringify(stands)}`);
+    await run(`location.hash = '${at}'`);
+    await until(`document.querySelector('${at} .pg-preview').getBoundingClientRect().height > 0`);
     // On a phone, a part fixed to the window stays in the stage, never over the page's own heading.
     await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 800, deviceScaleFactor: 1, mobile: true }, sessionId);
     await run(`location.hash = '#c-noteBox'`);
