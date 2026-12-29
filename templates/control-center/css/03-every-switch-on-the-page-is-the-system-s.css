@@ -121,10 +121,9 @@ tr:hover:not(:has(.cc-btn--s:hover, .cc-tip:hover, .cc-cell-acts > .cc-btn--icon
 :is(.cc-tk-filter, .cc-cards-filter, .cc-todo-sum) > .cc-view-switch { flex: none; }
 .cc-tk-filter > .cc-chips:not(#cc-none) { flex: 1 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding-block: calc(var(--cc-space-xxs) + var(--cc-focus-offset) * 2); box-sizing: border-box; }   /* room above and below so the scroll edge never clips a chip's outline or corners */
 .cc-tk-filter > .cc-chips::-webkit-scrollbar { display: none; }
-/* A chip's menu is drawn from inside the scrolling row: while one is open the row neither fades nor clips, as either
-   would cut the menu to the row's height. */
-.cc-chips:has(.cc-chip--menu[aria-expanded="true"]):not(#cc-none) { mask-image: none; }
-.cc-tk-filter > .cc-chips:has(.cc-chip--menu[aria-expanded="true"]):not(#cc-none):not(#cc-none-2) { overflow: visible; }
+/* A chip's list hangs in its row where the row has room for all of it. Where more of the row is to the side it scrolls and
+   fades, a list open or not: the list is then drawn over the whole page (chipListsPlace, 35), where the row cuts none of it. */
+.cc-tk-filter > .cc-chips:not(.cc-more-start, .cc-more-end):has(.cc-chip--menu[aria-expanded="true"]):not(#cc-none):not(#cc-none-2) { overflow: visible; }
 
 /* A switch clips what is inside its border, so the ring of its focused half is drawn inside that half, never cut. */
 .cc-switch--default:not(#cc-none) > :focus-visible:not(#cc-none-2) { outline-offset: calc(-2px - var(--cc-focus-offset)); }
