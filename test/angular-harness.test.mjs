@@ -130,6 +130,16 @@ test('the control center gets each case as Angular drew it, with the styles Angu
   assert.equal(r.build, 'Angular compiler');
 });
 
+test('an Angular component whose places all have names is drawn with what its story puts in each', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = acme('ng-places-'), at = join(dir, 'src', 'components'), file = (n, t) => writeFileSync(join(at, n), t);
+  file('acme-dock.component.ts', "import { Component, input } from '@angular/core';\n@Component({ selector: 'acme-dock', template: '<div class=\"dock\" [class.wide]=\"wide()\"><ng-content select=\"[early]\" /><ng-content select=\"[late]\" /></div>' })\nexport class AcmeDockComponent { wide = input(false); }\n");
+  file('acme-dock.stories.ts', "import { AcmeDockComponent } from './acme-dock.component';\nexport default { component: AcmeDockComponent };\nexport const Default = { render: (args: any) => ({ props: args, template: '<acme-dock [wide]=\"wide\"><b early>Ferry</b><b late>Barge</b></acme-dock>' }) };\n");
+  const r = await renderedAngular(dir, CFG, ['acme-dock'], { locate: (n) => join(at, `${n}.component.ts`), max: 4 });
+  assert.equal(r.why, undefined, r.why); assert.deepEqual(r.failed, []);
+  assert.match(r.markup['acme-dock'], /class="dock"[\s\S]*Ferry[\s\S]*Barge/);
+  assert.match(r.cases['acme-dock'].find((c) => c.label === 'wide=true').markup, /class="dock wide"[\s\S]*Ferry/, 'with each option too');
+});
+
 test('an Angular component that draws nothing by itself is drawn as its own story shows it, its parts inside', { skip: READY, timeout: budget(300000) }, async () => {
   const dir = acme('ng-stories-'), at = join(dir, 'src', 'components'), file = (n, t) => writeFileSync(join(at, n), t);
   file('acme-book.component.ts', "import { Component, input } from '@angular/core';\n@Component({ selector: 'acme-book', template: '<b class=\"book\">{{ title() }}</b>' })\nexport class AcmeBookComponent { title = input(''); }\n");

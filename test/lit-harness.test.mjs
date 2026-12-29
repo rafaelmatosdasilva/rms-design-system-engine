@@ -384,6 +384,22 @@ customElements.define('acme-pick', AcmePick);`);
   assert.doesNotMatch(JSON.stringify(r.failed), /second/);
 });
 
+test("one that only has places of its own names is drawn with what its story puts in each, closed or open", { skip: READY, timeout: budget(120000) }, async () => {
+  const dir = acme('lit-places-'), at = (f) => join(dir, 'src', 'components', f);
+  writeFileSync(at('acme-dock.js'), `import { LitElement, html, css } from 'lit';
+export class AcmeDock extends LitElement {
+  static properties = { open: { type: Boolean, reflect: true }, heading: {} };
+  static styles = css\`:host(:not([open])) div { opacity: 0; } div { padding: 8px; background: #eee; }\`;
+  render() { return html\`<div><h2>\${this.heading}</h2><slot name="early"></slot><slot name="late"></slot></div>\`; }
+}
+customElements.define('acme-dock', AcmeDock);`);
+  writeFileSync(at('acme-dock.stories.js'), "import { html } from 'lit';\nimport './acme-dock.js';\nexport default { title: 'Dock', args: { heading: 'Arrivals', open: true } };\nexport const Default = { render: (args) => html`<acme-dock ?open=${args.open} heading=\"${args.heading}\"><acme-dock-item slot=\"early\">Ferry</acme-dock-item><acme-dock-item slot=\"late\">Barge</acme-dock-item></acme-dock>` };\n");
+  const r = await renderedLit(dir, CFG, ['acme-dock'], { propsSnap: {}, locate: () => at('acme-dock.js'), cases: { 'acme-dock': [{ label: 'default', props: { open: false } }, { label: 'open=true', props: { open: true } }] } });
+  const by = Object.fromEntries(r.cases['acme-dock'].map((c) => [c.label, c.markup]));
+  for (const k of ['default', 'open=true']) { assert.match(by[k], /slot="early"[^>]*>Ferry[\s\S]*slot="late"[^>]*>Barge/, `${k} ${JSON.stringify(r.failed)}`); assert.match(by[k], /Arrivals/, k); }
+  assert.doesNotMatch(by.default, /^<acme-dock[^>]* open/, 'whether it is open stays the case\'s to say');
+  assert.match(by['open=true'], /^<acme-dock[^>]* open/);
+});
 test("a list of choices is drawn with its story's, though its component names no slot for them", { skip: READY, timeout: budget(120000) }, async () => {
   const dir = acme('lit-choices-'), at = (f) => join(dir, 'src', 'components', f);
   writeFileSync(at('acme-choice.js'), `import { LitElement, html } from 'lit';
