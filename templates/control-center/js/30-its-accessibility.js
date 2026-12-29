@@ -414,9 +414,14 @@
     var html = '<div class="cc-todo-head"><p class="pg-par-sum cc-todo-sum">' + chipsRow + '</p></div>' +
       table;
     if (box._drawn === html) return;
+    // Never under a list a person opened in it: drawing it again would close the list. It waits until they close it.
+    if (box.querySelector('.cc-chip--menu[aria-expanded="true"]')) { clearTimeout(box._later); box._later = setTimeout(fillTodo, 250); return; }
+    // The filter the keys were on is under them still once it is drawn again.
+    var on = box.contains(document.activeElement) && document.activeElement.getAttribute('aria-controls');
     var moved = box.querySelector(':scope > .cc-sys-moved');
     box.innerHTML = html; box._drawn = html;
     if (moved) box.appendChild(moved);
+    if (on && (on = box.querySelector('[aria-controls="' + on + '"]'))) on.focus({ preventScroll: true });
     if (!box._mx) { box._mx = true; box.addEventListener('click', function (e) {
       if (e.target.closest('.cc-sys-moved')) return;   // the tokens' rows answer for themselves
       var m = e.target.closest('.cc-chip--menu'); if (m) { mxMenu(m, m.getAttribute('aria-expanded') !== 'true'); return; }

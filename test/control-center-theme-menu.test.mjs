@@ -121,9 +121,9 @@ test('a page written long after it was asked for has its i beside its title, nev
 
 test('the theme editor draws the theme the system starts from on that theme\'s own ground, whatever the control center is in', { skip, timeout: budget(600000) }, async () => {
   const url = themed([['Paper', 'class:t-paper', '#ffffff', '.t-paper'], ['Ink', 'class:t-ink', '#111111', '.t-ink']], 'Paper stock');
-  // The chip placed in the preview, as the plan of a whole system places its components.
-  const page = fileURLToPath(url), html = readFileSync(page, 'utf8'), plan = '"specimen":{"sections":[]'; assert.ok(html.includes(plan));
-  writeFileSync(page, html.replace(plan, '"specimen":{"sections":[{"components":["chip"]}]'));
+  // The build places the system's own chip in the preview by itself, with no audit run before it.
+  const plan = JSON.parse(/<script type="application\/json" id="cc-theme-editor-data">([\s\S]*?)<\/script>/.exec(readFileSync(fileURLToPath(url), 'utf8'))[1]).specimen;
+  assert.ok(plan.sections.some((x) => x.components.includes('chip')), 'the chip is in the preview: ' + JSON.stringify(plan.sections));
   await withPage(url, 'dark', async ({ run, until }) => {
     await run(`location.hash = 'themes'`);
     const click = (sel, words) => `(() => { const e = [...document.querySelectorAll('${sel}')].find((x) => x.getClientRects().length && ${words}.test(x.getAttribute('aria-label') || x.textContent.trim())); if (e) e.click(); return !!e; })()`;

@@ -81,13 +81,16 @@
 // once. Open, it opens when nobody is in the middle of something: while the window is hidden, or once nothing was
 // touched for five minutes, no field is being typed in and no side panel is open. The address keeps the page shown,
 // and a theme being made is kept by the editor. Only the page itself checks after it opened, never the component panel
-// in its frame. Nothing happens on a file opened from disk or when the host does not say.
+// in its frame. Nothing happens on a file opened from disk or when the host does not say. The copy asked for (?v=) is
+// taken out of the address as soon as it is read, so no one sees it and no copied link carries it.
 (function () {
+  var asked = null;
+  try { var at = new URL(location.href); asked = at.searchParams.get('v'); if (asked !== null) { at.searchParams.delete('v'); history.replaceState(history.state, '', at.pathname + at.search + at.hash); } } catch (e) { /* a browser that refuses it: the address stays */ }
   if (!/^https?:$/.test(location.protocol) || !window.fetch) return;
   var mine = Date.parse(document.lastModified), newer = 0, asking = false, touched = Date.now();
   var open = function () {
     var u = new URL(location.href);
-    if (u.searchParams.get('v') === String(newer)) return;   // already asked for that copy
+    if (asked === String(newer)) return;   // already asked for that copy
     u.searchParams.set('v', String(newer));
     location.replace(u.href);
   };

@@ -162,7 +162,7 @@
     };
     place();
     var items = Array.prototype.slice.call(m.querySelectorAll('[data-way]')), at = 0;
-    var mark = function (i) { at = (i + items.length) % items.length; items.forEach(function (x, k) { x.classList.toggle('is-active', k === at); }); };
+    var mark = function (i) { at = (i + items.length) % items.length; items.forEach(function (x, k) { x.classList.toggle('is-active', k === at); }); if (byKeys()) keepInView(m, items[at]); };
     var outside = function (e) { if (!m.contains(e.target) && !btn.contains(e.target)) shut(false); };
     var scrolled = function () { shut(false); };
     var shut = function (back) { m.remove(); AGENT_MENU = null; document.removeEventListener('mousedown', outside, true); window.removeEventListener('scroll', scrolled, true); window.removeEventListener('resize', scrolled); if (back) btn.focus(); };
@@ -171,15 +171,15 @@
     m.addEventListener('mousemove', function (e) { var x = e.target.closest('[data-way]'); if (x) mark(items.indexOf(x)); });
     m.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowDown') { e.preventDefault(); mark(at + 1); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); mark(at - 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); mark(at < 0 ? -1 : at - 1); }
       else if (e.key === 'Home') { e.preventDefault(); mark(0); }
       else if (e.key === 'End') { e.preventDefault(); mark(items.length - 1); }
-      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(at); }
+      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (at >= 0) pick(at); }
       else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(true); }   // the menu only, never the panel it is in
       else if (e.key === 'Tab') shut(false);
     });
     AGENT_MENU = { btn: btn, shut: shut };
-    mark(Math.max(0, now ? ways.indexOf(now) : 0)); m.focus({ preventScroll: true }); document.addEventListener('mousedown', outside, true);
+    if (now || byKeys()) mark(Math.max(0, now ? ways.indexOf(now) : 0)); else at = -1; m.focus({ preventScroll: true }); document.addEventListener('mousedown', outside, true);
     window.addEventListener('scroll', scrolled, true); window.addEventListener('resize', scrolled);
   }
   // The line under a request's buttons (the owner's, 8 December 2026): once an agent is chosen, what a click does, as the

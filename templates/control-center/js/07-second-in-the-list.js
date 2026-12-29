@@ -650,7 +650,7 @@
     var h2 = sec.querySelector(':scope > h2'), line = sec.querySelector(':scope > .cc-todo-head .pg-par-sum');
     var sw = viewSwitchHTML([{ v: 'grid', label: 'Grid', mark: 'bento' }, { v: 'table', label: 'Table', mark: 'table' }], 'View'), bar;
     if (line) { line.insertAdjacentHTML('afterbegin', sw); bar = line.firstElementChild; }
-    else { bar = document.createElement('div'); bar.className = 'cc-proto-view'; bar.innerHTML = sw; if (h2) h2.insertAdjacentElement('afterend', bar); else sec.prepend(bar); }
+    else { bar = document.createElement('div'); bar.className = 'cc-todo-head'; bar.innerHTML = '<p class="pg-par-sum cc-todo-sum">' + sw + '</p>'; if (h2)   /* the row a page's filters stand on, with none here: the switch starts it on every page (the owner's, 28 December 2026) */ h2.insertAdjacentElement('afterend', bar); else sec.prepend(bar); }
     var follow = function () { Array.prototype.forEach.call(o.table.tBodies[0].rows, function (tr) { var card = o.grid.querySelector('[' + o.card + '="' + tr.getAttribute(o.row) + '"]'); if (card) { o.grid.appendChild(card); card.hidden = tr.hidden; } }); };
     if (typeof MutationObserver !== 'undefined') new MutationObserver(follow).observe(o.table.tBodies[0], { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
     var setView = function (v, kept) {
