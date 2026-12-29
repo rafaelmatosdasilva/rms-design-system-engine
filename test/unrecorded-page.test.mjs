@@ -73,7 +73,7 @@ test('in Chrome: own versions of a component are said on the product and on the 
     await send('Runtime.enable', {}, tab);
     for (const again of [false, true]) {
       if (again) await send('Page.reload', {}, tab);
-      assert.equal(await waitForTrue(send, tab, `/\\?product=/.test(location.search) && opener === null && document.title !== '' && /The shop itself/.test(document.querySelector('iframe.cc-product-frame[sandbox]')?.srcdoc ?? '')`, { attempts: 100 }), true, again ? 'and still, reloaded' : 'the product, in its own tab');
+      assert.equal(await waitForTrue(send, tab, `/\\?product=/.test(location.search) && opener === null && document.title !== '' && /The shop itself/.test(document.querySelector('iframe.cc-product-frame[sandbox]')?.srcdoc ?? '')`, { attempts: 100, tolerateErrors: true }), true, again ? 'and still, reloaded' : 'the product, in its own tab');
     }
     assert.equal(await off.run(`document.querySelectorAll('dialog[open]').length`), 0, 'nothing over this page');
     // Its panel opens on the picture its card shows, right under its name, then Open (the owner's, 26 December 2026).
