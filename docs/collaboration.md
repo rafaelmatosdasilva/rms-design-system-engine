@@ -202,7 +202,7 @@ Each of the page's own pages is also held to one structure, the same for every s
 
 - **Its parts are all there, in one order.** A part is left out only when your system has nothing to show in it. If your system has motion tokens and Visuals shows no motion, the build says so.
 - **A token never says two things at once.** The token map says a token leads nowhere only when Figma gives no value for it. A token of a library, in a Figma file of its own, is drawn as one and marked From a library.
-- **Every page holds together on a phone.** Each one is opened at a phone's size: nothing runs past the screen's edge, the menu button stands level with the title and clear of it, a filter's list shows all its items, and a table's rows say what they are and that they open.
+- **Every page holds together on a phone.** Each one is opened at a phone's size: nothing runs past the screen's edge, the menu button stands level with the title and clear of it, a filter's list shows all its items, a row that goes on to the side fades there, a component's picture is whole in its card, and a table's rows say what they are and that they open.
 - **Every picture on the Components page can be seen.** Each one is measured by what it draws: something to see, nothing cut, room all round, in the middle of its tile, and no button left empty. A component that shows nothing on its own says so in its tile, and the build names it apart, as no fault. A Web Component whose stories are not beside its code (a published package) is filled with what your built Storybook (`storybook-static`) puts in it: a table's rows, a card's title, a menu's items.
 - **The icons and text samples can be seen.** On the Iconography page, each icon is in the colour of the words unless its file names its own, at the size of an icon and inside its cell. On the Typography page, a sample too large for its first two words shares its row with no more than its size. On the Visuals page, the icon drawn large has a line to see.
 - **Inspect draws what the preview draws.** The copy it lays out to pick parts in holds the same elements and words, those in a Web Component's shadow root too.
@@ -484,6 +484,7 @@ A table with no room for a column that tells its rows apart says it under the ro
   - The search reads a theme's name and the names of what it extends, with or without accents and with its words in any order. Enter picks the first one found.
   - With one theme, the menu holds only the modes. **Manage themes**, at its foot, opens the Themes page.
 - **The system's name.** With no `name` in `ds-config.json`, the page takes the full name from the package's description, the README's title or the Figma file's name (Acme Design System), and only one that shares a word with the package's own name. Else it is the package's name, without its scope's signs. A `name` you set always wins.
+- **The keyboard covers nothing you need.** With a phone's keyboard open, a question, a side panel and the search end over it, so their buttons stay in sight. Enter answers a question. The page's own fields tell the browser and password managers that they hold nothing of yours to fill in.
 - **The top bar.** At 1100 pixels or narrower it is one line: a menu button with three lines and, where the theme changes the page, a More button that holds the theme menu. The menu slides in over the page, so the page keeps the whole width. The search, the control center's light and dark and the system's name are in the menu.
 - **One type scale.** Four text sizes, the same on every screen: 12, 14, 16 and 20 pixels, and a page's title beside a phone's menu button is 22. Three display sizes for the largest words (a page's title, a card's number): 30, 48 and 60 pixels on a laptop or a desktop, a step smaller on a tablet (721 to 1100 pixels) and two on a phone, with tighter padding.
 - **Tables.** On any screen, a table keeps its first column and the arrow that opens a row, and drops its other columns, least important first, only while they do not fit, so nothing in a cell ever runs into the next one. A smaller screen shows fewer columns, and a table that fits looks as it was drawn. Nothing scrolls sideways. Every column, shown or not, is in the side panel a row opens, and the arrow that opens it is always the row's last item.
@@ -617,10 +618,12 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - A token the map says leads nowhere though Figma gives its value, or one nothing uses sorted before those in use.
 - Something on one of the control center's own pages drawn past a phone's edge, with no way to scroll to it.
 - The menu button on a phone over a page's title, or not level with it, at the top or once scrolled.
-- A filter's list on a phone with its search over its first item, or running under the foot of the screen or past its edge.
+- A filter's list on a phone with its search over its first item, cut by the row it opens from, or running under the foot of the screen or past its edge.
 - Rows of a table that read the same on a phone, because the column that tells them apart is left out.
 - A table's rows that open on a phone with no arrow to say so.
 - A column of a table on a phone with most of its values cut short.
+- A row of a page cut at its side on a phone with no fade to say there is more, or that loses its fade while one of its lists is open.
+- A component's picture cut by its own edge on a phone, when drawn smaller it shows whole.
 - A component's picture on the Components page that shows nothing.
 - A component's picture on the Components page cut by the edge of its tile.
 - A component's picture on the Components page with too little room round it.

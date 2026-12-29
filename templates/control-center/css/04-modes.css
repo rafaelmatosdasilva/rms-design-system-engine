@@ -51,6 +51,7 @@
 .cc-dd-mark { flex: none; width: var(--cc-mark); height: var(--cc-mark); color: var(--cc-muted); }
 .cc-select-list { position: absolute; top: calc(100% + var(--cc-space-xs)); left: 0; right: 0; z-index: 30; box-sizing: border-box; max-height: 60vh; max-height: 60dvh; overflow: auto; background: var(--cc-surface); border: var(--cc-line); border-radius: var(--cc-radius); box-shadow: var(--cc-shadow-lift); outline: none; }
 .cc-select-list[hidden] { display: none; }
+:where(.cc-select-list[popover]) { bottom: auto; margin: 0; padding: 0; width: auto; height: auto; color: inherit; }   /* over the page, none of what the browser gives one */
 /* A button's tone, on the system's own button (its shape, size and padding kept): primary inverts it, danger is the
    page's own red, whatever the system or a theme makes of its colours. */
 [data-tone="primary"] { background: var(--cc-text) !important; border-color: var(--cc-text) !important; color: var(--cc-bg) !important; }
@@ -84,7 +85,10 @@
 @keyframes cc-fade-in { from { opacity: 0; } }
 @keyframes cc-fade-out { to { opacity: 0; } }
 @media (max-width: 1100px) {
-  .cc-dialog { inset: auto 0 0; width: 100%; margin: 0; border-width: var(--cc-line-width, 1px) 0 0; }
+  /* Over the keyboard when one is open (--cc-keys and --cc-seen, 03-a-tip.js), its buttons always in sight */
+  .cc-dialog { inset: auto 0 var(--cc-keys, 0px); width: 100%; max-height: min(80vh, var(--cc-seen, 80vh)); max-height: min(80dvh, var(--cc-seen, 80dvh)); margin: 0; border-width: var(--cc-line-width, 1px) 0 0; }
+  .cc-dialog > .cc-dialog-body > .cc-dialog-acts, .cc-dialog > .cc-dialog-acts { position: sticky; bottom: 0; z-index: 1; background: inherit; }
+  .cc-dialog > .cc-dialog-body { background: inherit; }
   .cc-dialog[open]:has(> .cc-dialog-top) { display: block; }
   .cc-dialog-top { display: none; }
   .cc-dialog[open] { animation: cc-dialog-up var(--cc-overlay-in); }
@@ -241,3 +245,6 @@
 /* What was just done, and its way back. */
 .cc-undo { position: fixed; z-index: 60; left: 50%; bottom: var(--cc-space-xl); transform: translateX(-50%); display: flex; align-items: center; gap: var(--cc-space-xl); padding: var(--cc-space-s) var(--cc-space-s) var(--cc-space-s) var(--cc-space-l); border: var(--cc-line); border-radius: var(--cc-radius); background: var(--cc-surface); color: var(--cc-text); font-size: var(--cc-s); box-shadow: var(--cc-shadow-lift); }
 .cc-menu.cc-menu--over:not(#cc-none) { position: fixed; right: auto; bottom: auto; width: max-content; min-width: 14rem; max-width: calc(100vw - 2 * var(--cc-space-s)); margin: 0; color: var(--cc-text); text-align: left; white-space: normal; }   /* over everything, placed by its button (18-component-playground.js, menuButton) */
+/* What is selected in a field on a phone: the page's own two colours the other way round, never what the phone gives it
+   (dark words on a dark blue) */
+@media (max-width: 720px) { :is(.cc-input, .cc-ts-hex, .cc-wi-val)::selection { background: var(--cc-text); color: var(--cc-bg); } }
