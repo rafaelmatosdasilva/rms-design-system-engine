@@ -166,8 +166,11 @@ Everything the engine measures is compared against those values, so that one fil
   |---|---|
   | The same files and values | Nothing, and says nothing. |
   | A value changed, or a mode added | Takes them and names the tokens that changed. |
-  | Fewer files, or other names (eight that are now two) | Takes nothing. It names the ones gone and the ones that answer, and asks whether the change is meant. Until then the last values stay and your own files are not offered for download. |
+  | Published another way (eight files that are now two, one file for everything, other names or another address) | Finds the files published now, reads how they are laid out, takes them and keeps their addresses in `ds-config.json`. It says what changed, and names any mode no file has any more. |
+  | The files are gone and nothing answers in their place | Keeps the last values and says so, for you to give the new address. |
   | No answer (no network, a login page) | Nothing. The copy stays as it is. |
+- **How the new files are found.** By the same name in other modes, by shorter names (`light_desktop.css` → `light.css`), and at the addresses your product's code loads. A stylesheet counts only when at least half of its tokens are yours.
+- **Modes inside a file are read.** A dark mode by its selector or the computer's own setting, a size by its name. A width in a media query is told by its values: the block that says what your phone file said is the phone's. One nothing can tell is named, and its values are not read.
 - **A system built from Figma is exempt.** When your tokens are written from Figma (`build: true`), the file they go into is not there until they are written, and the gate for it already lists what to write.
 - **Ask for it any time** ([ask in Claude Code](features.md#set-up)), for instance when the hosted values changed and you want them now.
 

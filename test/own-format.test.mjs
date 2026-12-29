@@ -284,7 +284,21 @@ test('published as one file a mode: a new theme is a whole set in its own folder
 test('published files: Figma\'s values go into them, and a copy that is not theirs any more is never handed back', () => {
   const r = ownOfFigma(hostedProject(), CELLS, [{ figma: 'brand', var: '--brand', modes: ['Light', 'Dark'], values: ['#ff0000', '#88aaff'] }]); assert.deepEqual(diffOf(r.files), { 'light_desktop.css': ['--brand: #FF0000; /* main */'], 'light_phone.css': ['--brand: #FF0000; /* main */'] });
   const why = (root) => ownFormat(root, CELLS).themes[''].why;
-  assert.equal(why(hostedProject(published, { gone: ['x'] })), 'moved'); assert.equal(why(project({ 'src/tokens.hosted.css': mergeHosted(published).css.replace('#0A5FFF', '#0A5FFE'), 'src/tokens.hosted.snapshot.json': keptOf(published) })), 'hosted');
+  assert.equal(why(project({ 'src/tokens.hosted.css': mergeHosted(published).css.replace('#0A5FFF', '#0A5FFE'), 'src/tokens.hosted.snapshot.json': keptOf(published) })), 'hosted');
   // One stylesheet, or two, is handed back as one, or as two.
   assert.deepEqual(ownFormat(hostedProject(published.slice(0, 1)), CELLS).themes[''].files.map((f) => f.path), ['light_desktop.css']); assert.deepEqual(ownFormat(hostedProject(published.slice(0, 2)), CELLS).themes[''].files.map((f) => f.path), ['light_desktop.css', 'dark_desktop.css']);
+});
+
+test('published with modes inside the files: a change goes into the block of its mode, and a split by content stays split', () => {
+  const inner = [{ on: 'media:(max-width: 600px)', size: 'phone' }], at = (bg, brand) => `:root {\n  --bg: ${bg};\n  --brand: ${brand};\n  --pad: 16px;\n}\n@media (max-width: 600px) {\n  :root {\n    --pad: 8px;\n  }\n}\n`;
+  const two = [['light', at('#ffffff', '#0a5fff')], ['dark', at('#000000', '#88aaff')]].map(([n, css]) => ({ url: `https://files.acme.test/kit/${n}.css`, css }));
+  const inProject = (files, o) => ownData(project({ 'src/tokens.hosted.css': mergeHosted(files, o).css, 'src/tokens.hosted.snapshot.json': keptOf(files, o) }), CELLS, []), data = inProject(two, { inner }), get = (d, changes) => { const r = ownFiles(d, { key: '', names: {}, changes }); assert.ok(r.files, JSON.stringify(r)); return r.files; };
+  assert.deepEqual(get(data).map((f) => [f.path, f.text]), two.map((f) => [f.url.split('/').pop(), f.css]));
+  const put = (files, was) => Object.fromEntries(files.map((f, i) => [f.path, linesChanged(was[i].css, f.text).put.map((l) => l.trim())]));
+  assert.deepEqual(put(get(data, { Phone: { '--pad': '4px' } }), two), { 'light.css': ['--pad: 4px;'], 'dark.css': ['--pad: 4px;'] }); assert.match(get(data, { Phone: { '--pad': '4px' } })[0].text, /--pad: 16px;[\s\S]*@media[\s\S]*--pad: 4px;/);
+  assert.deepEqual(put(get(data, { light: { '--brand': '#ff0000' } }), two), { 'light.css': ['--brand: #ff0000;'], 'dark.css': [] });
+  assert.deepEqual(put(get(data, { Phone: { '--brand': '#ff0000' }, light: { '--brand': '#ff0000' } }), two), { 'light.css': ['--brand: #ff0000;'], 'dark.css': [] }, 'dark had its own, and the phone follows');
+  const parts = [['colours_light', ':root { --bg: #fff; --brand: #00f; }'], ['colours_dark', ':root { --bg: #000; --brand: #88f; }'], ['spacing', ':root { --pad: 16px; }']].map(([n, css]) => ({ url: `https://files.acme.test/kit/${n}.css`, css: css.replace(/([{;]) /g, '$1\n  ') })), split = inProject(parts);
+  assert.match(mergeHosted(parts).css, /:root \{\n {2}--bg: #fff;\n {2}--brand: #00f;\n {2}--pad: 16px;\n\}\n:root\[data-theme="dark"\] \{\n {2}--bg: #000;\n {2}--brand: #88f;\n\}/);
+  assert.deepEqual(put(get(split, { dark: { '--bg': '#111' } }), parts), { 'colours_light.css': [], 'colours_dark.css': ['--bg: #111;'], 'spacing.css': [] }); assert.deepEqual(put(get(split, { light: { '--pad': '20px' } }), parts)['spacing.css'], ['--pad: 20px;']);
 });
