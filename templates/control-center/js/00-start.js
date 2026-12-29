@@ -240,7 +240,24 @@
     var fluid = !sized && (!auto || auto >= view.clientWidth - 1);
     if (given) k.style.width = own(given) + 'px';
     // Words that would all stand on one line (a page of text beside a header) wrap at the row's width, never drawn tiny.
-    var row = tile && !canvas ? tile.parentNode.clientWidth - 2 * PAD : 0; if (row > 0 && need > row) need = row;
+    var row = tile && !canvas ? tile.parentNode.clientWidth - 2 * PAD : 0;
+    // But never narrower than what cannot wrap (a field of a set width), which its own edge would cut: drawn smaller
+    // instead. Nor so narrow that a label runs into the field beside it, which the width a browser gives a component as its
+    // own can be: as much wider as the label is short, and a little more to stand clear of it (twice, as another part may
+    // take as much again across the field). A part that runs past its box at any width is meant to: left as wide as it was.
+    if (row > 0 && need > 0) {
+      var least = need, clears = false; if (need > row) { k.style.width = 'min-content'; least = Math.max(row, k.offsetWidth); }
+      var wide = least;
+      for (var go = 0; go < 4 && !clears && wide <= 2 * need; go++) {
+        k.style.width = wide + 'px'; var tight = 0; Array.prototype.forEach.call(k.querySelectorAll('*'), function (e) {
+          var past = e.scrollWidth - e.clientWidth, n = e.nextElementSibling; if (past <= tight || !n || !e.offsetWidth || getComputedStyle(e).overflowX !== 'visible') return;
+          var r = e.getBoundingClientRect(), b = n.getBoundingClientRect(), z = r.width / e.offsetWidth;   // z: the picture may be drawn smaller already
+          if (b.width && b.left > r.left && b.top < r.bottom && b.bottom > r.top && r.left + e.scrollWidth * z > b.left) tight = past;
+        });
+        if (tight <= 1) clears = true; else wide += 2 * tight + (go ? 0 : 16);
+      }
+      need = clears ? wide : least;
+    }
     if (given) { /* set above */ } else if (!fixed) k.style.width = fluid ? own(Math.max(need, 20 * rem)) + 'px' : need > auto + 1 ? own(need) + 'px' : '';
     // A part whose words still run past its own box (a label beside a field) widens it the rest.
     for (var tries = 0; tries < 3 && !sized; tries++) {

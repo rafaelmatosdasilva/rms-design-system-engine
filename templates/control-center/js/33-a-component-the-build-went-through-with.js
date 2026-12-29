@@ -28,6 +28,7 @@ function pinList(wrap) {
 var pgSelN = 0;
   function useKept(c, k, baked) {
     if (!k || k.sig !== compSig(c) || !(k.live || baked)) return;
+    if (k.live && !k.live.whole) return;   // a try that never finished, or one kept before that was told apart: tried again
     c.__a11y = { items: (c.a11y ? a11yStaticItems(c, k.live) : []).concat(k.items || []), live: k.live || null, liveItems: k.items || [], baked: !!baked };
     if (k.parts) c.__textParts = k.parts;   // its text parts, as drawn when it was tried, named in what a person checks
   }
@@ -56,12 +57,12 @@ var pgSelN = 0;
     if (BAKING) return;
     try {
       var o = JSON.parse(localStorage.getItem(A11Y_KEY) || 'null') || {};
-      COMPONENTS.forEach(function (c) { if (c.__a11y && c.__a11y.live && !c.__a11y.baked) o[c.name] = { sig: compSig(c), live: c.__a11y.live, items: c.__a11y.liveItems || [], parts: c.__textParts || [] }; });
+      COMPONENTS.forEach(function (c) { if (c.__a11y && c.__a11y.live && c.__a11y.live.whole && !c.__a11y.baked) o[c.name] = { sig: compSig(c), live: c.__a11y.live, items: c.__a11y.liveItems || [], parts: c.__textParts || [] }; });
       localStorage.setItem(A11Y_KEY, JSON.stringify(o));
     } catch (e) { /* not kept: tried again next time */ }
   }
   // What this page tried, for the build to keep in the page: { name: { sig, live, items } }.
-  window.__ccA11yResults = function () { var o = {}; COMPONENTS.forEach(function (c) { if (c.__a11y) o[c.name] = { sig: compSig(c), live: c.__a11y.live || null, items: c.__a11y.liveItems || [], parts: c.__textParts || [] }; }); return o; };
+  window.__ccA11yResults = function () { var o = {}; COMPONENTS.forEach(function (c) { if (c.__a11y && !c.__a11y.cut && !(c.__a11y.live && !c.__a11y.live.whole)) o[c.name] = { sig: compSig(c), live: c.__a11y.live || null, items: c.__a11y.liveItems || [], parts: c.__textParts || [] }; }); return o; };
   fillTodo();
   // The Documentation page drawn with the rest (drawn later, in a quiet moment, two loads of one page could differ, and
   // the page's own check that compares them said it moved).
@@ -77,6 +78,18 @@ var pgSelN = 0;
   // How many tries are running on the page (data-cc-trying): a component's page being tried, and the sweep of every
   // component the Status and Accessibility pages wait on. The build's pictures of the guide wait for none, so neither a
   // hover a try leaves showing nor a count the sweep has not finished is taken for a change in the layout.
+  // The page can be tried: loaded, and shown (cc-ready). Until then all of it is held out of sight, and a component
+  // measured there reads as one no key reaches, with no name and no role. fn runs once it is, and never before.
+  function pageShown(fn) {
+    var up = function () { return document.readyState === 'complete' && document.documentElement.classList.contains('cc-ready'); };
+    if (up()) return true;
+    var go = function () { if (!up()) return; window.removeEventListener('load', go); window.removeEventListener('cc:ready', go); setTimeout(fn, 60); };
+    window.addEventListener('load', go); window.addEventListener('cc:ready', go);
+    return false;
+  }
+  // A component's page laid out of sight while it is tried: whatever page is opened meanwhile, it stays laid out, or the
+  // rest of its try would measure something with no box.
+  function beingTried(k) { return sweeping && k.classList.contains('pg-offstage'); }
   function pageTrying(on) {
     var root = document.documentElement, n = Math.max(0, (Number(root.getAttribute('data-cc-trying')) || 0) + (on ? 1 : -1));
     if (n) root.setAttribute('data-cc-trying', String(n)); else root.removeAttribute('data-cc-trying');
@@ -113,7 +126,7 @@ var pgSelN = 0;
     if (ALL || sweeping || html.classList.contains('cc-embed')) return;
     // Only once the page has loaded (its fonts, its images): before then a component's check waits for the load, and the
     // sweep would pass it untried, its facts never measured.
-    if (document.readyState !== 'complete') { if (!a11ySweep.waiting) { a11ySweep.waiting = true; window.addEventListener('load', function () { setTimeout(function () { a11ySweep.waiting = false; a11ySweep(); }, 60); }, { once: true }); } return; }
+    if (a11ySweep.waiting || !pageShown(function () { a11ySweep.waiting = false; a11ySweep(); })) { a11ySweep.waiting = true; return; }
     var list = COMPONENTS.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
     var share = /(?:^|[?&])bake=(\d+)\/(\d+)/.exec(location.hash);
     if (BAKING && share) list = list.filter(function (c, i) { return i % +share[2] === +share[1]; });
@@ -143,7 +156,8 @@ var pgSelN = 0;
         // A page built only to be tried is let go once tried (dropBuilt), unless the person has opened it meanwhile.
         if (builtHere && sec !== here && !(ONLY && ONLY.indexOf(c.name) >= 0)) { try { dropBuilt(sec); } catch (e) { /* kept */ } }
         // The next one is tried whatever happens here: one component's error never stops the rest.
-        try { if (!c.__a11y) c.__a11y = { items: c.a11y ? a11yStaticItems(c) : [], live: null }; if (!c.__a11y.live && sec.querySelector('.pg-a11y-rows') && sweepMissed.indexOf(c.name) < 0) sweepMissed.push(c.name); if (Date.now() - sweepPainted > 1500) { sweepPainted = Date.now(); keepA11y(); fillTodo(); } } finally { idleNext(next); }
+        // One the person opened while it was tried was let go for them, not measured: it goes back to the end of the list.
+        try { if (!c.__a11y) c.__a11y = { items: c.a11y ? a11yStaticItems(c) : [], live: null }; if (c.__a11y.left) { delete c.__a11y.left; list.push(c); } else if (!(c.__a11y.live && c.__a11y.live.whole) && sec.querySelector('.pg-a11y-rows') && sweepMissed.indexOf(c.name) < 0) sweepMissed.push(c.name); if (Date.now() - sweepPainted > 1500) { sweepPainted = Date.now(); keepA11y(); fillTodo(); } } finally { idleNext(next); }
       };
       try { sec._a11yRun(finish); } catch (e) { finish(); }
     })();
@@ -177,6 +191,9 @@ var pgSelN = 0;
       var bb = WCAG && WCAG.byBrowser && WCAG.byBrowser.components[c.name] ? WCAG.byBrowser.components[c.name][k.sc] : null;
       if (bb && bb.only.length) its = its.concat(bb.only.map(function (line) { var b = /^Fails in (.+?) only/.exec(line); return { st: 'todo', html: esc(line), todo: 'Change the code so it holds in ' + (b ? b[1].replace(/ [\d.]+(?= and |$)/g, '') : 'that browser') + ' as it does in Chrome.', from: 'Tested in ' + (b ? b[1] : 'another browser') }; }));
       var fig = (a.notes || []).filter(function (n) { return n.sc.indexOf(k.sc) >= 0; }).map(function (n) { return n.text; });
+      // A try that did not reach every variant never says a criterion is met, or leaves it out: it says what was not tried.
+      var useOnly = /^(1\.4\.13|2\.5\.2|3\.2\.1|3\.2\.2)$/.test(k.sc), cut = !live && c.__a11y && c.__a11y.cut;
+      var short = live ? Math.max((live.untried || []).length, useOnly ? (live.unused || []).length : 0) : 0, tryN = live ? useOnly && !live.untried ? live.usedN + short : live.tried : 0;
       var how = (WCAG_HOW[k.how] || '') + (fig.length ? ', with the Figma annotation' + (fig.length > 1 ? 's ' : ' ') + fig.join(', ') : '');
       var texts = /^(1\.3\.3|1\.4\.5|3\.1\.2|1\.4\.12|2\.4\.6)$/.test(k.sc) && (c.__textParts || []).length ? ', its ' + c.__textParts.join(', ') : '';
       var person = k.person ? 'On ' + c.name + texts + ', a person checks that ' + k.person.replace(/^\w/, function (x) { return x.toLowerCase(); }) : '';
@@ -192,11 +209,13 @@ var pgSelN = 0;
         // tried by running it again.
         var why = ch && ch.notRead ? ch.why || '' : null;
         note = did ? 'Passes, tried by the last audit in a browser. ' + k.says : why != null ? (/no markup/.test(why) ? 'Build ' + c.name + ' in the code: the audit tries this once the page draws it from the code.' : 'The last audit could not try ' + c.name + ': ' + plainWhy(why) + '. Run it again once that is fixed.') : !audited ? 'Run the audit, it tries this on ' + c.name + ' in a browser.' : WCAG_AUDIT[k.sc] === 'reflow' ? 'The last audit did not try ' + c.name + ' 320 pixels wide. Run it again.' : 'The last audit did not get to ' + c.name + '. Run it again.';
-      } else if (k.ran && live && !k.ran.some(function (r) { return live.ran[r]; }) && !its.length) st = null;   // nothing in it that this asks about
+      } else if (short && !its.some(function (it) { return it.st === 'todo' || it.st === 'check'; })) { st = 'check'; note = 'Could not be tried in this browser in ' + (short === tryN ? 'any variant' : short + ' of its ' + tryN + ' variants') + ', so whether it passes is not known.'; }
+      else if (cut && !its.some(function (it) { return it.st === 'todo' || it.st === 'check'; })) { st = 'check'; note = 'The try in this browser could not finish, so whether it passes is not known. Open the page again to try it.'; }
+      else if (k.ran && live && !k.ran.some(function (r) { return live.ran[r]; }) && !its.length) st = null;   // nothing in it that this asks about
       else if (!tried && !(ch && !ch.notRead)) { st = 'check'; note = 'Tried on ' + c.name + ' when its Accessibility area is open.'; }
       else {
         st = k.person ? 'check' : 'done';
-        var used = /^(1\.4\.13|2\.5\.2|3\.2\.1|3\.2\.2)$/.test(k.sc) && live && live.usedN != null, n = used ? live.usedN : live && live.tried;
+        var used = useOnly && live && live.usedN != null, n = used ? live.usedN : live && live.tried;
         // Done says what passed and where it was tried, in the words of the criterion; one a person still checks says
         // that no problem was found, then what the person looks at.
         var where = live ? (n === 1 ? 'the variant tried' : 'all ' + n + ' variants' + (used ? ' that can be used' : '')) : 'the last audit in a browser';
@@ -204,8 +223,8 @@ var pgSelN = 0;
       }
       // What asks of a control or a field, on a component with none in any variant: not asked of it (unless a finding says
       // otherwise).
-      if (live && !live.ran.control && /^(2\.1\.1|2\.1\.2|2\.4\.3|2\.4\.7|2\.5\.2|2\.5\.3|3\.2\.1|3\.2\.2|4\.1\.2|1\.4\.13)$/.test(k.sc)) { st = null; its = its.filter(function (it) { return it.st === 'todo'; }); }
-      if (live && !live.ran.field && /^(3\.3\.1|3\.3\.2|3\.3\.3|1\.3\.5)$/.test(k.sc)) { st = null; its = its.filter(function (it) { return it.st === 'todo'; }); }
+      if (live && !short && !live.ran.control && /^(2\.1\.1|2\.1\.2|2\.4\.3|2\.4\.7|2\.5\.2|2\.5\.3|3\.2\.1|3\.2\.2|4\.1\.2|1\.4\.13)$/.test(k.sc)) { st = null; its = its.filter(function (it) { return it.st === 'todo'; }); }
+      if (live && !short && !live.ran.field && /^(3\.3\.1|3\.3\.2|3\.3\.3|1\.3\.5)$/.test(k.sc)) { st = null; its = its.filter(function (it) { return it.st === 'todo'; }); }
       // Beyond A and AA (a AAA criterion) a finding is advice: something to check and decide, never a must-fix.
       if (its.some(function (it) { return it.st === 'todo'; })) st = k.extra ? 'check' : 'todo';
       else if (its.some(function (it) { return it.st === 'check'; }) && st) st = 'check';
@@ -1270,7 +1289,7 @@ var pgSelN = 0;
       if (v === 'play') { nudge(); codeHeight(); if (inspecting) requestAnimationFrame(drawAnatomy); else drawLayers(); }   // its layers read again now it is laid out: drawn while hidden, they had no parts
       if (v === 'variants') requestAnimationFrame(drawVariants);
       if (wantAll) setTimeout(function () { vOpen(true); });   // the old address opens Select variant's list
-      if (v !== 'a11y' && wcagStop) wcagStop();
+      if (v !== 'a11y' && wcagStop) wcagStop('left');
       if (v === 'a11y') checkLive();
       if (v === 'parts') requestAnimationFrame(function () { builtThumbs(sec); });
       if (v === 'used') { var ua = sec.querySelector('.pg-area[data-area="used"]'); if (ua && !ua._filled && usedProducts(c).length) { ua._filled = true; productsView(ua, usedProducts(c), c.name); } }
@@ -2117,10 +2136,15 @@ var pgSelN = 0;
     a11yRender(liveNow);
     // Every variant tried in the browser (checkLive, below), its rows in the Accessibility table.
     var liveSig = null, checking = false, areaNow = null;
-    // The page's modes and settings, as the attributes of its root say them. Not its style, which holds sizes measured as
-    // the page lays out (its gutter, its bars): a size measured again mid-try (in Chrome with reduced motion, as on
-    // Windows) was taken for a new mode, ended the try and started another on a page the sweep had put away.
-    var modesSig = function () { return Array.prototype.filter.call(document.documentElement.attributes, function (x) { return x.name !== 'style'; }).map(function (x) { return x.name + x.value; }).join(); };
+    // The page's modes and settings, each read by its own name on the root (the system's modes, its theme, the control
+    // center's light or dark) and nothing else there. The root also carries what the page is doing: the count this very
+    // check raises as it starts (data-cc-trying), the page scrolled, a size measured again. Any of them read as a new mode
+    // ended the try at its first redraw, so what a component does when used was never tried, and half a try was kept.
+    var modesSig = function () {
+      var root = document.documentElement, says = ['data-cc-scheme', 'data-cc-content', 'data-brand', 'data-ts-theme'].map(function (n) { return n + '=' + root.getAttribute(n); });
+      AXES.forEach(function (a) { says.push(a.classes ? a.values.filter(function (v) { return v.value && root.classList.contains(v.value); }).map(function (v) { return v.value; }).join('+') : a.attr + '=' + root.getAttribute(a.attr)); });
+      return says.join();
+    };
     // Whether this component's page is being tried, counted on the page (pageTrying).
     var setChecking = function (on) { if (checking === on) return; checking = on; pageTrying(on); };
     // Every variant, as Parity lists everything the component has: each one tried on the live component whenever the
@@ -2146,7 +2170,7 @@ var pgSelN = 0;
     sec._a11yRun = function (cb) {
       if (ALL || !a11yEl || !cur) { cb(); return; }
       // Before the page has loaded the check waits for the load: so does cb, never told it is done with nothing tried.
-      if (document.readyState !== 'complete') { window.addEventListener('load', function () { setTimeout(function () { sec._a11yRun(cb); }, 60); }, { once: true }); return; }
+      if (!pageShown(function () { sec._a11yRun(cb); })) return;
       // A check already under way (the area was just opened) ends first; then every variant is tried again for this one.
       if (checking) { var before = bgRun; bgRun = function () { if (before) before(); sec._a11yRun(cb); }; return; }
       bgRun = cb; liveSig = null; checkLive();
@@ -2165,10 +2189,10 @@ var pgSelN = 0;
       if (!bgRun && c.__a11y && c.__a11y.live) return;   // tried already, by the build or in this browser: its results stand
       // Tried once the page has started: the system's scripts, which run after this one, add their own elements, and one
       // added during a hover would be taken for what the hover shows.
-      if (document.readyState !== 'complete') { if (!checkLive.waiting) { checkLive.waiting = true; window.addEventListener('load', function () { setTimeout(function () { checkLive.waiting = false; checkLive(); }, 50); }); } return; }
+      if (checkLive.waiting || !pageShown(function () { checkLive.waiting = false; checkLive(); })) { checkLive.waiting = true; return; }
       // A mode or a setting changed while what it does was being tried: that try ends, and every variant is tried again.
       var sig0 = modesSig();
-      if (wcagStop && sig0 !== liveSig) wcagStop();
+      if (wcagStop && sig0 !== liveSig) wcagStop('again');
       // A page not shown is tried only by the sweep (bgRun). Ending that try handed the page back to the sweep, which put
       // it away, and a new try started here on a page with no box: every control in it read as not focusable, with no
       // role (in Chrome with reduced motion, as on Windows).
@@ -2178,7 +2202,7 @@ var pgSelN = 0;
       if (sig === liveSig) return;
       // What stands for a component is never measured as the component: said instead, with why.
       var apart = standInWhy(c, cur);
-      if (apart) { liveSig = sig; liveItems = []; a11yRender({ ran: {}, tried: 0, standIn: apart }); return; }
+      if (apart) { liveSig = sig; liveItems = []; a11yRender({ ran: {}, tried: 0, standIn: apart, whole: true }); return; }
       setChecking(true); liveSig = sig; ranIn = A11Y_THEME;
       var play = sec.querySelector('[data-area="play"]'), keep = {}, wasPreview = preview.hidden, wasPlay = play.hidden;
       Object.keys(state).forEach(function (k) { keep[k] = state[k]; });
@@ -2188,7 +2212,7 @@ var pgSelN = 0;
       colours.forEach(function (a) { var next = []; modeSets.forEach(function (ms) { a.values.forEach(function (v) { if (v.value) next.push(ms.concat([[a, v]])); }); }); if (next.length) modeSets = next; });
       // Colours read as they settle in each mode, never halfway through a component's own transition.
       play.hidden = false; play.classList.add('pg-offstage'); preview.hidden = false; preview.classList.add('pg-still');
-      var plan = a11yCombos(), groups = [], byKey = {}, lowest = null, failing = 0, measured = 0, wran = {}, wkinds = {}, spoken = {}, spokenOrder = [], facts = [], factsBy = {};
+      var plan = a11yCombos(), groups = [], byKey = {}, lowest = null, failing = 0, measured = 0, wran = {}, wkinds = {}, spoken = {}, spokenOrder = [], facts = [], factsBy = {}, untried = [];
       // Each variant is drawn, then measured once the system's own scripts have answered the change: their observers add
       // roles, Tab stops, names and wiring a moment after it is drawn, as in a product, so it is never measured in the
       // same step it is drawn in. A message to the page itself is the next task without a timer's wait.
@@ -2226,6 +2250,8 @@ var pgSelN = 0;
           (function stillOn() { if (left) return; if (document.activeElement !== busy || !busy.isConnected || !busy.getClientRects().length || !personHolds(busy)) leave(); else setTimeout(stillOn, 500); })();
           return false;
         }
+        // Not laid out or not visible: nothing measured here would be about the component, so the variant is left untried.
+        if (!canSee()) { untried.push(cb.name); return; }
         var root = preview.firstElementChild || cur, tb = document.createElement('tbody');
         // Whether it holds anything a person acts on, or a field, in any variant: what asks of controls and fields only
         // applies then.
@@ -2254,7 +2280,7 @@ var pgSelN = 0;
             wkinds[k] = Math.max(wkinds[k] || 0, byKind[k].length);
             tb.insertAdjacentHTML('beforeend', a11yRow('todo', 'In the browser', esc(wcagTitle(k, byKind[k].length) + '. ' + wcagFix(k)) + placesTag(byKind[k].map(placeOf)), wcagLabelOf(wcagScOf(k)), FROM_PAGE));
           });
-        } catch (e) { /* the rest of the table stands */ }
+        } catch (e) { untried.push(cb.name); }   // the rest of the table stands
         // The same check with only the words of its control differing (Tab reaches "Text", Tab reaches "Description")
         // is one row: what it found, in the variants it holds in.
         Array.prototype.forEach.call(tb.rows, function (tr) {
@@ -2279,9 +2305,9 @@ var pgSelN = 0;
           props.forEach(function (p) { state[p.label] = byDefault(p); });
           Object.keys(cb.set).forEach(function (k) { state[k] = cb.set[k]; });
           refresh();
-        } catch (e) { restore(); return finish(); }   // drawn no further: what was tried stands
+        } catch (e) { plan.combos.slice(i).forEach(function (x) { untried.push(x.name); }); restore(); return finish(); }   // drawn no further: what was tried stands, and the rest is said
         // The next variant waits while this one waits for the person to leave a control, so none is left untried.
-        var tryIt = function () { var waits = false; try { waits = measure(cb, tryIt) === false; } catch (e) { /* this variant could not be tried; the rest are */ } if (!waits) step(i + 1); };
+        var tryIt = function () { var waits = false; try { waits = measure(cb, tryIt) === false; } catch (e) { if (untried.indexOf(cb.name) < 0) untried.push(cb.name); }   /* the rest are tried */ if (!waits) step(i + 1); };
         settle(tryIt);
       })(0);
       function finish() {
@@ -2300,10 +2326,13 @@ var pgSelN = 0;
           ? esc((Math.floor(lowest.ratio * 10) / 10).toFixed(1)) + ':1 on "' + esc(lowest.words) + '" in ' + esc(lowest.where) + ', needs ' + lowest.need + ':1. Too low in ' + failing + ' of ' + measured + ' variants and colour modes.'
           : 'Text at least ' + esc((Math.floor(lowest.ratio * 10) / 10).toFixed(1)) + ':1 in all ' + measured + ' variants and colour modes (the lowest on "' + esc(lowest.words) + '" in ' + esc(lowest.where) + '), needs ' + lowest.need + ':1.' });
         var live = { ran: wran, tried: n };
+        if (untried.length) live.untried = untried;
         if (facts.length) live.facts = facts;
         if (themeLeft()) return;
-        a11yRender(live);
-        wcagUse(plan, live);
+        // Not one variant could be measured: there is no result, and the page says that rather than what it lacks.
+        if (untried.length >= n) { liveItems = []; notFinished('cut'); if (bgRun) { var g = bgRun; bgRun = null; g(); } return; }
+        // Shown once what it does when used is tried too, never half way.
+        if (window.__wcag21 && a11yEl) wcagUse(plan, live); else { live.whole = !untried.length; a11yRender(live); }
         if (!checking && bgRun) { var f = bgRun; bgRun = null; f(); }   // nothing left to try after it (no in-page checks)
       }
     }
@@ -2311,6 +2340,16 @@ var pgSelN = 0;
     // changing a value does, whether a press acts before the release. Tried on the first six variants, one at a time,
     // out of sight as the rest; its rows join the table and the criteria above are counted again.
     var wcagStop = null;
+    // Whether what is being tried is laid out and visible. Asked of the stage, never of the component, which may be
+    // hidden by its own right (a closed dialog).
+    function canSee() { return !!(preview.isConnected && preview.getClientRects().length && getComputedStyle(preview).visibility !== 'hidden'); }
+    // A try that ended with no result: nothing of it is shown or kept. how: 'cut' when it could not be measured, which its
+    // rows say, or 'left' when the person moved on, which leaves it still to try.
+    function notFinished(how) {
+      c.__a11y = { items: c.a11y ? a11yStaticItems(c) : [], live: null };
+      c.__a11y[how] = true; if (how === 'left') liveSig = null;
+      a11yRender(null);
+    }
     function wcagUse(plan, live) {
       if (!window.__wcag21 || !a11yEl) return;
       setChecking(true);
@@ -2322,7 +2361,10 @@ var pgSelN = 0;
       // over while others remain.
       var all = plan.combos, combos = [], found = {}, order = [];
       var usable = function (root) { return [root].concat(Array.prototype.slice.call(root.querySelectorAll('*'))).some(function (el) { return el.matches && el.matches('a[href],button,input,select,textarea,summary,[tabindex],[role=button],[role=link],[role=checkbox],[role=radio],[role=switch],[role=tab],[role=option],[role=menuitem],[role=slider],[role=spinbutton],[data-tip],[aria-describedby]') && !el.disabled && el.getAttribute('aria-disabled') !== 'true' && !el.closest('[disabled],[aria-disabled="true"]'); }); };
-      var done = function () {
+      var unused = [];   // the variants that can be used and could not be tried
+      // how: none when every variant was reached, 'left' when the person moved on, 'again' when a mode changed and the
+      // try starts over at once (checkLive), for whoever waits on it.
+      var done = function (how) {
         if (stopped) return;
         stopped = true; wcagStop = null;
         live.usedN = combos.length;
@@ -2331,7 +2373,11 @@ var pgSelN = 0;
         Object.keys(syncs).forEach(function (k) { syncs[k](); });
         refresh();
         setChecking(false);
+        if (how === 'again') { liveItems = []; return; }
         if (themeLeft()) return;
+        if (how === 'left') { liveItems = []; notFinished('left'); if (bgRun) { var g = bgRun; bgRun = null; g(); } return; }
+        if (unused.length) live.unused = unused;
+        live.whole = !live.untried && !unused.length;
         order.forEach(function (key) {
           var f = found[key];
           liveItems.push({ sc: f.sc, label: wcagLabelOf(f.sc), st: 'todo', from: FROM_PAGE, html: esc(wcagTitle(f.kind, 1) + '. ' + wcagFix(f.kind) + (f.where.length === combos.length ? (combos.length > 1 ? ' In all ' + combos.length + ' variants tried.' : '') : ' In ')) + (f.where.length === combos.length ? '' : namePills(f.where)) + placesTag([placeOf(f.desc)]) });
@@ -2340,11 +2386,12 @@ var pgSelN = 0;
         if (bgRun) { var f = bgRun; bgRun = null; f(); }
       };
       // Leaving the area, or a new mode, ends it at once: the Playground is drawn again as set.
-      wcagStop = function () { done(); };
+      wcagStop = done;
       var retried = {};   // how many times each variant was started again after a person stopped it
       (function next(i) {
         if (stopped) return;
         if (i >= all.length || combos.length >= 6) { if (!combos.length && all.length) combos.push(all[0]); return done(); }
+        if (!canSee()) { all.slice(i).forEach(function (x) { unused.push(x.name); }); return done(); }   // put away meanwhile: nothing more to measure
         props.forEach(function (p) { state[p.label] = byDefault(p); });
         Object.keys(all[i].set).forEach(function (k) { state[k] = all[i].set[k]; });
         refresh();
@@ -2359,7 +2406,7 @@ var pgSelN = 0;
         // A variant stopped by a person is tried again once they leave, three times at most: then it is left untried and
         // the rest go on, so a component whose own script keeps moving the focus never holds the others up.
         retried[i] = (retried[i] || 0);
-        var later = function () { if (++retried[i] > 3) { setTimeout(function () { if (!stopped) next(i + 1); }, 0); return; } setTimeout(function () { if (stopped) return; if (personOn()) later(); else next(i); }, 400); };
+        var later = function () { if (++retried[i] > 3) { unused.push(cb.name); setTimeout(function () { if (!stopped) next(i + 1); }, 0); return; } setTimeout(function () { if (stopped) return; if (personOn()) later(); else next(i); }, 400); };
         if (personOn()) { combos.pop(); later(); return; }
         // Its keys (arrows, Home and End, Escape, Tab in a modal) only where the system's own script is on the page.
         window.__wcag21.interact(root, { wait: 200, triggers: 6, keys: !!document.querySelector('script[data-system-script]'), person: !BAKING, host: document.querySelector('.cc-layout'), stage: preview }).then(function (r) {
@@ -2369,7 +2416,7 @@ var pgSelN = 0;
             if (!found[key]) { found[key] = { kind: f.kind, sc: f.sc, desc: f.desc, where: [] }; order.push(key); }
             found[key].where.push(cb.name);
           });
-        }, function (e) { if (e && e.interrupted) { combos.pop(); later(); throw e; } /* this variant could not be tried */ }).then(function () { if (!stopped) next(i + 1); }, function () {});
+        }, function (e) { if (e && e.interrupted) { combos.pop(); later(); throw e; } combos.pop(); unused.push(cb.name); }).then(function () { if (!stopped) next(i + 1); }, function () {});
       })(0);
     }
     // Per-component mode controls, inside the playground: only the axes that nest, so this preview can differ from the
