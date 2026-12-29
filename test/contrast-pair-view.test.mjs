@@ -1,7 +1,7 @@
 // Each line of a contrast task's What to do is one failing pair's change, with that pair's pictures shown under it
 // (pairFolds, 30-its-accessibility.js): the text on its background in each mode, now and with the colour proposed at its
 // opacity, the contrast under each. A pair no colour passes shows only how it is now. Each token is named as the person
-// who acts names it. The Accessibility table keeps one row per criterion, so its counts are unchanged.
+// where it is fixed names it. The Accessibility table keeps one row per criterion, so its counts are unchanged.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -72,7 +72,7 @@ test('in Chrome: each line of a contrast task\'s What to do shows its pair, befo
     assert.deepEqual(seen.heads.slice(0, 2), ['What to do', 'Task nr']);
     assert.ok(!seen.heads.some((h) => /pair/i.test(h)));
     // A colour pair Figma found is the designer's, named as Figma names it.
-    assert.equal(seen.who, 'A designer, in Figma');
+    assert.equal(seen.who, 'In Figma');
     assert.ok(seen.sideways <= 1, `the panel never scrolls sideways (${seen.sideways}px over)`);
     assert.deepEqual(seen.pills, ['text/default/color', 'text/strong/color'], 'Now names the colour in use, After the one to use');
     // Its fix goes to the person's agent, in Figma for a designer's task, never written by the page itself.
@@ -108,7 +108,7 @@ test('in Chrome: each line of a contrast task\'s What to do shows its pair, befo
     await again();
     assert.equal(await waitForTrue(send, sessionId, `!!(${row})`, { attempts: 600 }), true);
     const dev = await run(open);
-    assert.equal(dev.who, 'A developer, in the code');
+    assert.equal(dev.who, 'In the code');
     assert.deepEqual(dev.fix.map((b) => b[0]), ['Fix in code', 'Don\'t fix']);
     assert.match(dev.fix[0][1], /^In the code, fix the colour contrast of badge .*--hb-text-strong.*Hand each change back as a patch for a person to apply, and change no code yourself\. Once I approve the change, record it: run \S+ --decision badge /);
     assert.deepEqual(dev.pills.slice(0, 2), ['--hb-text-default', '--hb-text-strong'], 'a developer\'s task names the code\'s variables');
@@ -130,7 +130,7 @@ test('in Chrome: each line of a contrast task\'s What to do shows its pair, befo
     await again();
     assert.equal(await waitForTrue(send, sessionId, `!!(${row})`, { attempts: 600 }), true);
     assert.deepEqual(await run(`[...document.querySelectorAll('#accessibility tr[data-row-detail]')].filter((tr) => /1\\.4\\.3/.test(tr.textContent) && /badge/.test(tr.textContent)).map((tr) => tr.cells[3].textContent.trim())`),
-      ['A designer, in Figma', 'A developer, in the code'], 'one task each, Figma\'s first');
+      ['In Figma', 'In the code'], 'one task each, Figma\'s first');
     const two = await run(`(async () => {
       const out = [];
       for (const tr of [...document.querySelectorAll('#accessibility tr[data-row-detail]')].filter((x) => /1\\.4\\.3/.test(x.textContent) && /badge/.test(x.textContent))) {
@@ -148,6 +148,19 @@ test('in Chrome: each line of a contrast task\'s What to do shows its pair, befo
     assert.match(two[0].fix[0][1], /^In Figma, fix the colour contrast of badge \(WCAG 1\.4\.3\): Change 2 colours to ones the system already has\. One has none that passes: Use text\/strong\/color at 65% instead of text\/default\/color/);
     assert.ok(!/ ,/.test(two[0].fix[0][1]), 'names read as words, with no space before a comma');
     assert.ok(two.every((x) => x.folds === 3), 'each side\'s lines show their pairs');
+    // A finding the audit's browser made owes the steps of its own kind (wcag21.mjs), a row a place: the size in Figma,
+    // then in the code, each with only its own side's words.
+    writeFileSync(dataFile, readFileSync(dataFile, 'utf8') + `;(function (D) {
+      const c = D.components.find((x) => x.name === 'badge');
+      c.a11y.checked = Object.assign({}, c.a11y.checked, { at: '2026-12-01T10:00:00Z', notRead: false, issues: [{ kind: 'target', title: 'One control is too small to press', fix: 'Make it bigger.', wcag: 'WCAG 2.5.8 Target Size (Minimum) (AA)', details: ['a'], items: [{ part: 'a' }] }] });
+    })(self.CC_DATA);`);
+    await again();
+    const sized = `[...document.querySelectorAll('#accessibility tr[data-row-detail]')].filter((tr) => /2\\.5\\.8/.test(tr.textContent) && /badge/.test(tr.textContent) && tr.dataset.status === 'todo')`;
+    assert.equal(await waitForTrue(send, sessionId, `${sized}.length > 0`, { attempts: 600 }), true, 'the finding shows');
+    const size = await run(`${sized}.map((tr) => { const r = tr._x.r, d = document.createElement('div'); d.innerHTML = r.todo; return [r.who, r.step + ' of ' + r.steps, d.textContent]; })`);
+    assert.deepEqual(size.map((x) => x.slice(0, 2)), [['In Figma', '1 of 2'], ['In the code', '2 of 2']]);
+    assert.match(size[0][2], /24 by 24 pixels in Figma/);
+    assert.doesNotMatch(size[1][2], /Figma/);
     assert.deepEqual(errors, []);
     close();
   } finally { c.kill(); }

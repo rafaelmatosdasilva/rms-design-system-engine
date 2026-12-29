@@ -1,5 +1,5 @@
 // A task's panel names the team that owns what it is about, and where that was read: the component's owner (ds-config.json
-// owners, else CODEOWNERS), else the owners key that fits. The Who acts label in the tables never carries it.
+// owners, else CODEOWNERS), else the owners key that fits. The Where label in the tables never carries it.
 import { test } from 'node:test';
 import { templateText } from '../lib/control-center-template.mjs';
 import { componentOwner } from '../lib/decided-by.mjs';
@@ -34,7 +34,7 @@ test('a component says the owner the build read for it, CODEOWNERS included', ()
   assert.equal(team(owner('badgeNote')), 'Product teams');
 });
 
-test('the owner is said in the panel, never after who acts in a table', () => {
+test('the owner is said in the panel, never after where it is fixed in a table', () => {
   assert.doesNotMatch(page, /teamNote\(/, 'no who-acts label carries a team');
   assert.match(page, /\+ ownerCard\(\)\s*\+ card\('Why'/, 'the Owner line sits right above Why');
   assert.match(page, /card\('Owner', /);

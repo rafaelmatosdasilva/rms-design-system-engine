@@ -124,13 +124,13 @@ test('the guard holds an addition with why it is shared and who decides it, and 
   assert.equal(judge({ tool_name: 'Write', cwd: root, tool_input: { file_path: join(root, '.design-system-engine-out/held-for-sign-off.json'), content: '{}' } }, { cfg, userText: 'yes' }).decision, 'deny');
 });
 
-test('What to do says only what to do: who acts and local or shared are not repeated in it, and a change in Figma says it', () => {
+test('What to do says only what to do: where it is fixed and local or shared are not repeated in it, and a change in Figma says it', () => {
   // The owner's (12 November 2026): "Figma names it iconContent, the code icon. Use one name in both" is the whole cell.
   const tpl = templateText();
   assert.doesNotMatch(tpl, /scopeHTML|rowScope|cc-todo-scope/, 'no local or shared line in a task\'s What to do, in the table or its panel');
   assert.match(tpl, /todo: function \(r\) \{ return '<td>' \+ \(r\.steps > 1/, 'the cell starts with what to do');
   assert.match(tpl, /if \(k === 'todo'\) return card\(col\[0\], \(r\.todo \?/, 'and so does its panel');
-  // Who acts keeps its own column where a table has one.
+  // Where it is fixed keeps its own column where a table has one.
   assert.match(tpl, /whoCell: function \(r\) \{ return '<td class="cc-todo-whocell">'/);
   assert.doesNotMatch(tpl, /cc-todo-scope-line|' shared' \+ \(onList/, 'no line on the Tasks page counting them');
   assert.match(tpl, /card\('Local or shared', x\.scope \? lines\(\[x\.scope\.reason\]\) : ''\)/, 'a change in Figma says it');

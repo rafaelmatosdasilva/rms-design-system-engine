@@ -1,6 +1,6 @@
 // The Accessibility page: every criterion of every component in one table, as Rules and Documentation gather theirs.
 // Each row is the row the component's own Accessibility area shows, under the same task number, opening the same panel,
-// filtered by status, component, level, principle, who acts and what the criterion depends on. It is drawn at once with
+// filtered by status, component, level, principle, where it is fixed and what the criterion depends on. It is drawn at once with
 // every result already known, a component still being tried saying so on its rows, each drawn again in place when its
 // try ends, never a row moved under the reader. A component's Accessibility area is this table, limited to it.
 import { test } from 'node:test';
@@ -54,7 +54,9 @@ test('in Chrome: one table for every component, filtered as Rules is, each row o
     const order0 = await run(`[...document.querySelectorAll('#accessibility .cc-a11y-table tbody tr')].map((tr) => tr.dataset.rowDetail ? tr.cells[2].textContent + tr.cells[1].textContent.split(' ')[0] : '').join('|')`);
     assert.equal(await waitForTrue(send, sessionId, `(() => { const t = [...document.querySelectorAll('#accessibility .cc-a11y-table tbody tr')]; return t.length > 0 && !t.some((tr) => tr.dataset.status === 'pending'); })()`, { attempts: 600 }), true, 'every row ends with its result');
     const order1 = await run(`[...document.querySelectorAll('#accessibility .cc-a11y-table tbody tr')].map((tr) => tr.cells[2].textContent + tr.cells[1].textContent.split(' ')[0]).join('|')`);
-    assert.ok(order0.split('|').filter((x) => order1.split('|').includes(x)).join('|') === order1.split('|').filter((x) => order0.split('|').includes(x)).join('|'), 'no row moved while the tries ended');
+    // A criterion fixed in two places is a row a place, side by side: they count as the one place in the order.
+    const inOrder = (a, b) => a.split('|').filter((x) => b.split('|').includes(x)).filter((x, i, l) => x !== l[i - 1]).join('|');
+    assert.equal(inOrder(order1, order0), inOrder(order0, order1), 'no row moved while the tries ended');
     const seen = await run(`(() => {
       const sec = document.getElementById('accessibility'), trs = [...sec.querySelectorAll('.cc-a11y-table tbody tr')];
       return { rows: trs.length, comps: [...new Set(trs.map((tr) => tr.cells[2].textContent.trim()))].length,
@@ -67,8 +69,8 @@ test('in Chrome: one table for every component, filtered as Rules is, each row o
     })()`);
     assert.ok(seen.rows > 10 && seen.comps > 1, JSON.stringify(seen));
     // What a row affects (a component, or the whole system), no Level column: the level is a filter (the owner's, 1 December 2026).
-    assert.deepEqual(seen.heads, ['Task nr', 'WCAG', 'Affects', 'Who acts', 'Status', 'Last checked']);
-    assert.deepEqual(seen.filters, ['Level', 'Who acts'], 'the level and who acts, nothing else: the component, the principle and what it depends on are in each row and its panel');
+    assert.deepEqual(seen.heads, ['Task nr', 'WCAG', 'Affects', 'Where', 'Status', 'Last checked']);
+    assert.deepEqual(seen.filters, ['Level', 'Where'], 'the level and where it is fixed, nothing else: the component, the principle and what it depends on are in each row and its panel');
     // The criteria AA asks for, and, as rows of the same table, what goes beyond WCAG at A and AA (the owner's, 1 December 2026).
     const levels = await run(`[...new Set([...document.querySelectorAll('#accessibility .cc-a11y-table tbody tr')].map((t) => t.dataset.fLevel))].sort()`);
     assert.ok(levels.includes('A') && levels.includes('AA'), levels.join())
@@ -95,10 +97,9 @@ test('in Chrome: one table for every component, filtered as Rules is, each row o
     assert.equal(statusN, String(counted.both), 'the Status page says both levels together');
     const aaN = await run(`[...document.querySelectorAll('#accessibility .cc-cx-score')].find((c) => c.querySelector('.cc-health-label').textContent === 'Level AA').querySelector('.cc-health-num').textContent.replace(/\\D/g, '')`);
     assert.equal(aaN, statusN, 'Level AA here is the Status page\'s number');
-    // Every task names a person by role (a designer, a developer, a person checking by hand, whoever writes the words,
-    // whoever owns the flow): never the older "You decide" or "You in Figma", which said a place or a doubt.
+    // Every task says where it is fixed, in one of three places (where.mjs): never a person, nor one still to decide.
     const who = await run(`[...new Set([...document.querySelectorAll('#accessibility .cc-a11y-table tbody tr')].map((t) => t.dataset.fWho).filter(Boolean))]`);
-    for (const w of who) assert.match(w, /^(A designer, in Figma|A developer, in the code|A person checks it by hand|Whoever writes the words|Whoever owns the flow)/, w);
+    for (const w of who) assert.match(w, /^(In Figma|In the code|By hand)$/, w);
     assert.match(seen.comp, /^#c-/, 'a row names its component, a link to its page');
     // The rows are the component's own: the same criteria its Accessibility area lists.
     // Read and counted in the page, so nothing read from it is written back into the code that runs there.
@@ -116,11 +117,11 @@ test('in Chrome: one table for every component, filtered as Rules is, each row o
     assert.ok(panel.includes('Level') && panel.includes('Principle'), 'the panel says the level, the table\'s column, and the principle, each a card of its own');
     assert.deepEqual(panel.slice(0, 4), ['What to do', 'Task nr', 'Component', 'Status'], 'the task\'s number and whose it is right under what to do, then its status: where it was read is with the rest, after it');
     assert.ok(panel.indexOf('Where it was read') > panel.indexOf('Status'), 'where it was read comes after its status');
-    // A task for a designer links to the component in Figma in What to do, in a tab of its own with Figma's mark. A
-    // task for a developer never links to Figma.
+    // A task in Figma links to the component in Figma in What to do, in a tab of its own with Figma's mark. A
+    // task in the code never links to Figma.
     const figma = await run(`(async () => {
       const out = {};
-      for (const who of ['A designer, in Figma', 'A developer, in the code']) {
+      for (const who of ['In Figma', 'In the code']) {
         const tr = [...document.querySelectorAll('#accessibility .cc-a11y-table tbody tr')].find((x) => (x.dataset.fWho || '').startsWith(who) && x.dataset.status !== 'done');
         if (!tr) continue;
         tr.cells[2].click(); await new Promise((r) => setTimeout(r, 400));
@@ -132,8 +133,8 @@ test('in Chrome: one table for every component, filtered as Rules is, each row o
       }
       return out;
     })()`);
-    if ('A designer, in Figma' in figma) assert.deepEqual(figma['A designer, in Figma'], ['_blank', true, true, 'See in Figma', false], 'a Figma task opens the component in Figma, from the system\'s own button');
-    if ('A developer, in the code' in figma) assert.equal(figma['A developer, in the code'], null, 'a task of the code never links to Figma');
+    if ('In Figma' in figma) assert.deepEqual(figma['In Figma'], ['_blank', true, true, 'See in Figma', false], 'a Figma task opens the component in Figma, from the system\'s own button');
+    if ('In the code' in figma) assert.equal(figma['In the code'], null, 'a task of the code never links to Figma');
     assert.ok(Object.keys(figma).length, 'both kinds of task were looked at');
     assert.deepEqual(errors, []);
     close();

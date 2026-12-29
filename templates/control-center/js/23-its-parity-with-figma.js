@@ -1,6 +1,6 @@
   // ── Its parity with Figma: every prop, variable and value Figma and the code have, each with what Figma has, what the
   // code has, the status and when it last held. Each difference the last audit found is merged into the row it is about
-  // (who acts, what to do, where in the code it is); what the audit found beyond those rows, a prop Figma has that the
+  // (where it is fixed, what to do, where in the code it is); what the audit found beyond those rows, a prop Figma has that the
   // code does not build and a component only the code has are rows of their own. ─────────────────────────────────────
   var PAR_REL = { match: 'Same', differs: 'Differs from Figma', figma: 'Only in Figma', code: 'Only in code', paired: 'Both, not compared' };
   function parityIssueRows(c) {
@@ -12,9 +12,8 @@
     var whereOf = function (x) { var m = /\(([^()]*:\d+[^()]*)\)/.exec(String(x.what || '')); return m ? m[1] : ''; };
     // A mismatch is a difference, flagged as one (Differs), whoever decides which side is right: knowing it differs is
     // never unsure. Unsure is kept for what is not known yet (a pairing to confirm, a kept difference to look at again).
-    // Who acts follows the difference's cause when the audit could read it (a product on an older version: its own
-    // team), and its Why says the cause, or the question that would sort it.
-    var diffRow = function (x) { return { st: 'todo', who: (x.causeWho ? capital(x.causeWho) : WHO[x.who] || WHO.both), todo: esc(doWhat(x.todo)), fresh: !!x.new, why: x.causeSays ? '<p>' + esc(x.causeSays) + '</p>' : '' }; };
+    // Where it is fixed follows the difference's cause when the audit could read it, with why under what to do.
+    var diffRow = function (x) { return { st: 'todo', who: WHO[x.who] || WHO.both, todo: esc(doWhat(x.todo)), fresh: !!x.new, why: x.causeSays ? '<p>' + esc(x.causeSays) + '</p>' : '' }; };
     // A difference the team decided to keep: its reason, who decided and when; once its review date has come it is to check.
     var kept = c.kept || [], keptUsed = {};
     var keptRow = function (k) {

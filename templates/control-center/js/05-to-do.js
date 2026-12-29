@@ -1,18 +1,14 @@
-  /* ── To do: every difference and everything not built yet, numbered, by who acts ──────────────────────────────
-     In Figma (the person), in the code, or a decision first. The numbers are the same in each component's
-     own list, so "do 3 and 7" names them. */
-  // Who acts on an item: you in the Figma file, the code, you deciding which side is
-  // right when Figma and the code each have a case, or you checking by hand what only a person can judge.
-  // An accessibility task says the person, not the place: one criterion can owe work to several of them, and the
-  // same finding two steps to two (a colour pair picked in Figma, then used in the code). The five are the engine's
-  // own (wcag21.mjs, WHO_PROFILES), the same in every team, so what they count can be compared.
-  var WHO = { figma: 'You in Figma', code: 'A developer in the code', figmaCode: 'In Figma and in the code', both: 'You decide', person: 'You check by hand',
-    designer: 'A designer, in Figma', developer: 'A developer, in the code', content: 'Whoever writes the words', product: 'Whoever owns the flow', a11y: 'A person checks it by hand' };
-  // The five, in the order they are shown and filtered, and each label back to its key (they are all different, so a
-  // row that carries only its words still says which person it is).
-  var WHO_PROFILES = ['designer', 'developer', 'content', 'product', 'a11y'];
-  var WHO_OF = {}; WHO_PROFILES.forEach(function (k) { WHO_OF[WHO[k]] = k; });
-  // Who owns what a task is about, said in its panel under who acts, never in the table (the owner's, 14 December 2026):
+  /* ── To do: every difference and everything not built yet, numbered, by where it is fixed ─────────────────────
+     In Figma, in the code, or a decision first. The numbers are the same in each component's own list, so "do 3 and 7"
+     names them. */
+  // Where a task's work happens, never a person: whoever acts there, the agent included, does it. The engine's own words
+  // (where.mjs), the same on every page, in the terminal and in every filter. One finding can owe a step in two of them
+  // (a colour pair picked in Figma, then used in the code): that is a task in each.
+  var WHO = { figma: 'In Figma', code: 'In the code', person: 'By hand', both: 'In Figma or in the code' };
+  // The places a task can be in, in the order they are shown and filtered, and each label back to its key.
+  var PLACES = ['figma', 'code', 'person'];
+  var WHO_OF = {}; PLACES.forEach(function (k) { WHO_OF[WHO[k]] = k; });
+  // Who owns what a task is about, said in its panel under where it is fixed, never in the table (the owner's, 14 December 2026):
   // { team, from, rule } | null. A task that already knows its team (a product's own) says that one; a component says
   // the owner the build read for it (decided-by.mjs componentOwner: ds-config.json owners, else CODEOWNERS); anything
   // else, the longest ds-config.json owners key that is its name, a glob ("tile*") or a token prefix it names
@@ -38,12 +34,11 @@
   var HAS_FIGMA = typeof COMPONENTS === 'undefined' || COMPONENTS.some(function (c) { return !c.codeOnly; });
   // A colour's contrast lives in the system's colours: fixed in Figma and in the code alike when it has both.
   var COLOUR_SC = /^1\.4\.(3|6|11)$/;
-  // Who acts on an accessibility row: Figma when what is missing is in Figma (a role not stated yet), never when the
-  // code fails what a Figma note asks (the note is right, the code changes); a colour pair is a design decision; what
-  // only a person can judge is checked by hand; the rest is the code's. its: the row's open items ({ st, from }).
-  // A row with findings says who acts from the findings themselves (each one's tasks, wcag21.mjs). This answers for the
-  // rest: a criterion with no finding of its own (one a person decides, a recording's words, the product's pages -
-  // whoFor), a duty Figma has not stated yet, and a finding from a build made before tasks were written.
+  // Where an accessibility row with no task of its own is fixed: Figma when what is missing is in Figma (a role not
+  // stated yet), never when the code fails what a Figma note asks (the note is right, the code changes). What only a
+  // person can judge is checked by hand, and the rest is in the code. its: the row's open items ({ st, from }).
+  // A finding says where from its own tasks (wcag21.mjs). This answers for the rest: a criterion with no finding of its
+  // own (whoFor) and a duty Figma has not stated yet.
   function a11yWho(sc, how, its, note) {
     var from = its.map(function (it) { return it.from || ''; }).join(' ');
     var failed = its.some(function (it) { return it.st === 'todo'; });
@@ -51,10 +46,17 @@
     // included: nothing about it is to do in Figma.
     var waits = its.length && its.every(function (it) { return /Tried once the audit runs/.test(it.html || ''); });
     var whoFor = (typeof DATA !== 'undefined' && DATA.wcag21 && DATA.wcag21.whoFor) || {};
-    return waits ? WHO.developer : /Figma/.test(from) && !failed ? WHO.designer
-      : how === 'person' || (!its.length && /a person checks/.test(note)) ? WHO.a11y
-      : WHO[whoFor[sc]] || WHO.developer;
+    return waits ? WHO.code : /Figma/.test(from) && !failed ? WHO.figma
+      : how === 'person' || (!its.length && /a person checks/.test(note)) ? WHO.person
+      : WHO[whoFor[sc]] || WHO.code;
   }
+  // The steps a finding owes, a step a place. A system with no Figma has only its code: the same steps, one task there.
+  function stepsHere(tasks) {
+    if (HAS_FIGMA || !tasks || !tasks.some(function (t) { return t.who === 'figma'; })) return tasks || [];
+    return [{ who: 'code', step: 1, steps: 1, todo: tasks.map(function (t) { return t.todo.replace(/ in Figma\b/g, ''); }).join(' ') }];
+  }
+  // The place a task's own words open on ("In Figma, rename…"), or nothing when they name none.
+  function placeSaid(t) { var m = /^In (Figma|the code), /.exec(String(t || '')); return m ? (m[1] === 'Figma' ? 'figma' : 'code') : ''; }
   function doWhat(t) { var r = String(t || '').replace(/^In (the code|Figma), /, ''); return r.charAt(0).toUpperCase() + r.slice(1); }   // the label already says where
   var TODO = [], TODO_NO = {};
   COMPONENTS.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (c) {
@@ -130,7 +132,7 @@
     var found = {};
     (DATA.showroom || []).forEach(function (s) { (s.missing || []).forEach(function (m) { if (!m || !m.name || (m.kind === 'component' && rows[m.name]) || SR_ON[m.name]) return; (found[m.kind + '\u0000' + m.name] = found[m.kind + '\u0000' + m.name] || { m: m, screens: [] }).screens.push(s.title || s.key); }); });
   })();
-  var ORDER = ['figma', 'designer', 'code', 'developer', 'content', 'product', 'both', 'a11y', 'person'];
+  var ORDER = ['figma', 'code', 'both', 'person'];
   TODO.sort(function (a, b) { return ORDER.indexOf(a.who) - ORDER.indexOf(b.who); });
   TODO.forEach(function (t, i) { t.no = i + 1; });   // numbered again in the order the Status page shows (fillTodo)
 

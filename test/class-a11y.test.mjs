@@ -43,6 +43,10 @@ const system = (fixture, tools, file, text, prefix) => {
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', fixture), prefix, { overlay: join(ENGINE, 'test', 'fixtures', `${fixture}-parity`) });
   symlinkSync(join(ENGINE, 'test', tools, 'node_modules'), join(dir, 'node_modules'), 'dir');
   writeFileSync(join(dir, 'src', 'components', file), text);
+  // Room to end on a slow machine: the time these pages are given by default (under three minutes) is a person's, and a
+  // CI runner a tenth as fast ran out of it on the second page (29 December 2026).
+  const cfg = join(dir, 'ds-config.json'), was = JSON.parse(readFileSync(cfg, 'utf8'));
+  writeFileSync(cfg, JSON.stringify({ ...was, a11y: { ...was.a11y, timeoutSec: 420 } }, null, 2) + '\n');
   return dir;
 };
 const env = { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME };
@@ -52,7 +56,9 @@ const checked = (dir) => {
   const cc = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...env, DESIGN_SYSTEM_ENGINE_PAGES_MS: '1000' }, timeout: budget(400000) });
   assert.ok(existsSync(join(dir, '.design-system-engine-out', 'control-center', 'index.html')), `${cc.stdout}\n${cc.stderr}`.slice(-1500));
   const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--json-out', join(dir, 'a11y.json')], { cwd: dir, encoding: 'utf8', env, timeout: budget(500000) });
-  return { r, out: JSON.parse(readFileSync(join(dir, 'a11y.json'), 'utf8')) };
+  const out = JSON.parse(readFileSync(join(dir, 'a11y.json'), 'utf8'));
+  assert.equal(out.notChecked, undefined, `the check reported nothing: ${out.notChecked}\n${(r.stdout + r.stderr).slice(-1500)}`);
+  return { r, out };
 };
 
 const LIT_READY = browser && existsSync(join(ENGINE, 'test', '.lit-tools', 'node_modules', 'lit')) ? false : 'no Chrome, or no Lit build tools (npm ci --prefix test/.lit-tools)';

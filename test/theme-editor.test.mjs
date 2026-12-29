@@ -90,7 +90,8 @@ test('the theme editor in the page: New theme opens its starts, From scratch its
     assert.match(await run(`document.getElementById('cc-ts-applied').textContent`), /--editor-test: 1/, 'its CSS over the system');
     // A draft an older page kept with a start no longer offered: the page opens as any other, and so does its editor.
     await run(`localStorage.setItem('cc-theme-draft:' + '${sys}', JSON.stringify({ source: 'figma', name: 'Old draft', url: 'https://www.figma.com/design/abcdefghij1234', brief: null })); window.__before = true; location.reload()`);
-    await until(`!window.__before && document.readyState === 'complete' && !!window.CC?.themes`);
+    // Asked while the page reloads, Chrome can answer that it navigated: that is the reload, so it is asked again.
+    assert.ok(await waitForTrue(send, sessionId, `!window.__before && document.readyState === 'complete' && !!window.CC?.themes`, { attempts: 600, tolerateErrors: true }), 'the page loaded again');
     // The top bar only says what is viewed, in a system with no brands too: a theme is made from the Themes page's +.
     assert.equal(await run(`[...document.querySelectorAll('#cc-controlbar button, #cc-controlbar [role="option"]')].filter((x) => /(new|create).*theme/i.test(x.textContent + ' ' + (x.getAttribute('aria-label') || ''))).length`), 0, 'no way to make a theme in the top bar');
     await run(`location.hash = '#themes'`); await until(`!!document.querySelector('#themes .cc-th-new [data-menu-open]')?.offsetParent`);   // the page shown, not only its button there
