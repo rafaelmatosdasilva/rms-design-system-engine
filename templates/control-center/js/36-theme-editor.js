@@ -1,7 +1,6 @@
 // The theme editor: the control center's editor for new themes of the system. The + on the Themes page
 // (36-b-themes-page.js) is the one place a theme is started from: the Brand or Theme choice in the top bar only lists
-// what can be viewed (the owner's, 27 December 2026). It opens a panel: the form on the left (from scratch today; from a Figma
-// file, a file of tokens or pictures next), a Showroom screen on the right that takes the theme live while it is set,
+// what can be viewed (the owner's, 27 December 2026). It opens a panel: the form on the left, a Showroom screen on the right that takes the theme live while it is set,
 // and a component clicked in it shows its own tokens to change. A theme is kept in this browser and as a file in the
 // person's themes folder (controlCenter.themes: <folder>/<system>/), which the next build puts into the page; the team's
 // themes store adds the ones others made. It changes no code: a theme is tokens over the system, never the system.
@@ -17,12 +16,17 @@
   // on one guide never shows on another's Theme list. (What the keys held before, for every system at once, is left as
   // it was and read by none.)
   var ICON = function (d) { return '<svg class="cc-ts-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; };
+  // The starts not offered for now (the owner's, 28 December 2026): their code stays, and taking a name out of this list
+  // is all it takes to offer it again. One asked for by an old draft or by its name opens From scratch.
+  var HIDDEN_STARTS = ['figma', 'file', 'references'];
   var STARTS = [
     ['figma', 'From a Figma file', CC.icons && CC.icons.figma ? CC.icons.figma.replace(/class="[^"]*"/, 'class="cc-ts-icon"') : ICON('<path d="M6 2h4a2 2 0 0 1 0 4H6a2 2 0 0 1 0-4Z"/>')],   // the guide's own Figma mark
     ['file', 'Upload tokens', ICON('<path d="M8 10V2.5M5 5.5l3-3 3 3"/><path d="M2.5 10v2.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V10"/>')],
     ['scratch', 'From scratch', ICON('<path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5Z"/><path d="M9 4l3 3"/>')],
     ['references', 'From references', ICON('<rect x="2" y="3" width="12" height="10" rx="1.5"/><circle cx="6" cy="6.5" r="1.2"/><path d="M14 10.5l-3.5-3.5L4 13"/>')]
   ];
+  var OFFERED = STARTS.filter(function (x) { return HIDDEN_STARTS.indexOf(x[0]) < 0; });
+  var offered = function (k) { return OFFERED.some(function (x) { return x[0] === k; }) ? k : 'scratch'; };
   var PER = ':' + ((EDITOR.system || 'system'));
   var esc = CC.esc, T = CC.tokens || {}, KEY = 'cc-theme-draft' + PER;
   // Every variable of the system, each with its CSS variable: its own, else its Figma name as the system writes it
@@ -191,10 +195,12 @@
   // distance between its two values takes it to black or white.
   var isStep = function (v) { return /^(primitives?|base)\//i.test(v.figma) || !!(REF && REF.steps.some(function (s) { return s.v === v; })); };
   var tokenDark = function (st, hex) { var v = BYVAR[st.v]; if (!v) return hex6(hex); if (isStep(v)) return shown(v, 'dark') || hex6(hex); var n = toLch(hex), shift = toLch(shown(v, 'dark')).l - toLch(shown(v, 'light')).l; return fromLch(Math.min(0.99, Math.max(0.01, n.l + shift)), n.c, n.h); };
+  // A corner the radii listed leave out, by its variable's name: the card's own, never another part's in its place.
+  var radiusVar = function (re) { return VARS.filter(function (v) { return v.var && /radi(us|i)/i.test(v.figma) && re.test(v.figma) && /^[\d.]+(px)?$/.test(String((v.values || [])[0]).trim()); }).map(function (v) { return { name: v.figma, v: v.var, px: parseFloat(v.values[0]) }; }).sort(function (x, y) { return x.name.length - y.name.length; })[0] || null; };
   // A button's corners the CSS reads from a token the list does not hold, where the list has no corner of the code's own.
   var READ_BTN = READS.filter(function (v) { return v.sets === 'corner' && /button|btn/i.test(v.figma) && !v.aliases; }).sort(function (x, y) { return x.figma.length - y.figma.length; })[0] || null;
   var inPx = function (x) { x = String(x); return Math.round(parseFloat(x) * (/r?em$/i.test(x) ? 16 : 1)) || 0; };
-  var BTN = radiusNamed(/button/i) || radiusNamed(/control/i) || (READ_BTN && !radii.some(function (r) { return r.v; }) ? { name: READ_BTN.figma, v: READ_BTN.var, px: inPx(READ_BTN.values[0]), read: true } : null) || radii[0] || null, CARD = radiusNamed(/card/i) || radiusNamed(/container|surface/i) || radii[radii.length - 1] || null;
+  var BTN = radiusNamed(/button/i) || radiusNamed(/control/i) || (READ_BTN && !radii.some(function (r) { return r.v; }) ? { name: READ_BTN.figma, v: READ_BTN.var, px: inPx(READ_BTN.values[0]), read: true } : null) || radii[0] || null, CARD = radiusNamed(/card/i) || radiusVar(/card/i) || radiusNamed(/container|surface/i) || radii[radii.length - 1] || null;
   // The other surfaces' own corners: a bar, a panel, a sheet, a modal (the navigation bar, say), with a radius of their
   // own that follows no token. The card's roundness reaches them too, as the surfaces they are.
   var SURFACE_R = CARD ? VARS.filter(function (v) { return v.var && v.var !== CARD.v && /\/radius(\/|$)/i.test(v.figma) && !(v.aliases && v.aliases.some(Boolean)) && /(bar|panel|sheet|modal|dialog|drawer|navigation)/i.test(v.figma) && !/button|tab|badge|input|chip|toggle|switch|scroll|progress|loader|card/i.test(v.figma); }).map(function (v) { return v.var; }) : [];
@@ -206,7 +212,7 @@
   var asPx = function (v) { return v && typeof v === 'object' ? v.px : v; };   // a draft kept before the sliders held { token, px }
   var brief = Object.assign({}, start, draft.brief || {});
   brief.buttonRadius = asPx(brief.buttonRadius); brief.cardRadius = asPx(brief.cardRadius);
-  var source = draft.source || 'scratch';
+  var source = offered(draft.source);
 
   // The specimen: a screen of the system's own components, so every system has one to preview, Showroom or not. What it
   // places is planned by the build (specimen.mjs) and held to the guardrail every composition is (the catalog's check):
@@ -443,11 +449,11 @@
     if (mode === 'light') return hex6(hex);
     var r = ramp(hex, mode, tok), k = r.filter(function (x) { return x.key; })[0];
     if (k) return k.hex;
-    var rootL = rootOf(tok.v, 'light'), n = toLch(hex), cL = toLch(shown(rootL, 'light')), d = toLch(shown(rootOf(tok.v, mode), mode));   // no ramp to go by: the system's own dark lightness
+    var alone = { var: tok.v }, n = toLch(hex), cL = toLch(shown(rootOf(tok.v, 'light') || alone, 'light')), d = toLch(shown(rootOf(tok.v, mode) || alone, mode));   // no ramp to go by: the system's own dark lightness
     return fromLch(d.l, d.c * (n.c / Math.max(cL.c, 0.001)), n.h);
   };
   var recolour = function (tok, hex, mode, out, not, darkHex) {
-    var root = rootOf(tok.v, mode); if (!root) return [];
+    var root = rootOf(tok.v, mode); if (!root) { out[tok.v] = mode === 'light' ? hex6(hex) : hex6(darkHex || inMode(tok, hex, mode)); return []; }   // named by the code alone: it changes by itself
     var list = not && not.indexOf(root) >= 0 ? [root] : family(root, mode, not);
     var newRoot = mode !== 'light' && darkHex ? hex6(darkHex) : hex6(inMode(tok, hex, mode)), was0 = shown(root, mode), c0 = toLch(was0), rn = toLch(newRoot), k = rn.c / Math.max(c0.c, 0.001);
     list.forEach(function (v) {
@@ -505,8 +511,8 @@
   var themeCss = function (b, scope, mode) {
     var set = {}, prim = [], m = modeIndex(mode);
     if (PRIMARY && b.primary && (b.primary !== (live.primary || PRIMARY.hex) || (mode !== 'light' && (b.dark || {}).primary))) prim = followsRamp(mode) ? recolour(PRIMARY, b.primary, mode, set, null, (b.dark || {}).primary) : (function () {   // a main colour that follows no ramp: every token that shows it takes the new one
-      var old = hex6(shown(BYVAR[PRIMARY.v], mode)), to = mode === 'light' ? b.primary : (b.dark || {}).primary || inMode(PRIMARY, b.primary, mode), out = [];
-      VARS.forEach(function (v) { if (v.var && hex6(shown(v, mode)) === old && toLch(old).c > 0.02 || v.var === PRIMARY.v) { set[v.var] = to; out.push(v); } });
+      var old = hex6(shown(BYVAR[PRIMARY.v] || { var: PRIMARY.v }, mode)), to = mode === 'light' ? b.primary : (b.dark || {}).primary || inMode(PRIMARY, b.primary, mode), out = [];
+      VARS.forEach(function (v) { if (v.var && hex6(shown(v, mode)) === old && toLch(old).c > 0.02 || v.var === PRIMARY.v) { set[v.var] = to; out.push(v); } }); set[PRIMARY.v] = to;   // named by the code alone, it is no variable of Figma's
       var on = ON_PRIMARY && ON_PRIMARY.var, now = on && shown(ON_PRIMARY, mode); if (on && contrast(now, to) < Math.min(4.5, contrast(now, old))) set[on] = contrast('#ffffff', to) > contrast('#000000', to) ? '#ffffff' : '#000000';
       return out; })();
     if (SECONDARY && b.secondary && (b.secondary !== (live.secondary || SECONDARY.hex) || (mode !== 'light' && (b.dark || {}).secondary))) recolour(SECONDARY, b.secondary, mode, set, prim, (b.dark || {}).secondary);
@@ -738,25 +744,81 @@
       '</div></div>' +
       '<p class="cc-info cc-ts-done" role="status" hidden></p>' +
     '</div>';
-    var preview = screens.length ? '<div class="cc-ts-preview pg-inspect cc-token-card"><div class="pg-inspect-head cc-ts-preview-head"><span class="cc-te-pv-w">' + select('cc-te-show', [['', 'Components']].concat((CC.products || []).filter(function (x) { return x.page != null; }).map(function (x) { return [x.key, x.name]; })), '', 'Preview').replace('cc-hidden-text', 'cc-hidden-text cc-dd-named') + '</span>' + '<span class="cc-te-pv-n">Preview</span><span class="cc-switch cc-switch--default cc-ts-seg cc-te-pv-s" role="group" aria-label="What the preview shows" hidden><button type="button" data-te-scope="only" aria-pressed="true">Affected<span class="cc-count"></span></button><button type="button" data-te-scope="all" aria-pressed="false">Everything</button></span>' +
+    // Nothing of the system can be drawn: said, never a blank place beside the form.
+    var preview = !screens.length ? '<div class="cc-ts-preview cc-ts-none"><p class="cc-empty"><span class="cc-empty-title">Nothing to preview</span><span class="cc-empty-hint">None of the system\u2019s components could be drawn from its code. What you change is still saved in the theme.</span></p></div>' : '<div class="cc-ts-preview pg-inspect cc-token-card"><div class="pg-inspect-head cc-ts-preview-head"><span class="cc-te-pv-w">' + select('cc-te-show', [['', 'Components']].concat((CC.products || []).filter(function (x) { return x.page != null; }).map(function (x) { return [x.key, x.name]; })), '', 'Preview').replace('cc-hidden-text', 'cc-hidden-text cc-dd-named') + '</span>' + '<span class="cc-te-pv-n">Preview</span><span class="cc-switch cc-switch--default cc-ts-seg cc-te-pv-s" role="group" aria-label="What the preview shows" hidden><button type="button" data-te-scope="only" aria-pressed="true">Affected<span class="cc-count"></span></button><button type="button" data-te-scope="all" aria-pressed="false">Everything</button></span>' +
         (screens.length > 1 ? select('ts-screen', screens.map(function (s) { return [s.key, s.title || s.key]; }), screenKey, 'Screen') : screens[0].key === 'cc-row' || screens[0].key === 'cc-specimen' ? '' : '<span>' + esc(screens[0].title || screens[0].key) + '</span>') +
-        CC.sysButton('button', '', ' data-te-insp aria-pressed="false" aria-label="Inspect" title="Inspect: pick a component in the product to change it"', 'cc-te-insp', null, '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5V2h3M11 2h3v3M14 11v3h-3M5 14H2v-3"/><rect x="5.5" y="5.5" width="5" height="5" rx="1"/></svg>') + viewSwitches('', PAGE_MODE()) + (document.fullscreenEnabled ? CC.sysButton('button', '', ' data-ts-full aria-pressed="false" aria-label="Full screen" title="Full screen"', 'cc-ts-full', null, FULL_ICON) : '') + '</div><div class="cc-ts-stage"><div class="cc-ts-screen" data-screen="' + esc(screenKey) + '"></div></div>' + CC.zoomHTML() + '</div>' : '';
+        CC.sysButton('button', '', ' data-te-insp aria-pressed="false" aria-label="Inspect" title="Inspect: pick a component in the product to change it"', 'cc-te-insp', null, '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5V2h3M11 2h3v3M14 11v3h-3M5 14H2v-3"/><rect x="5.5" y="5.5" width="5" height="5" rx="1"/></svg>') + viewSwitches('', PAGE_MODE()) + (document.fullscreenEnabled ? CC.sysButton('button', '', ' data-ts-full aria-pressed="false" aria-label="Full screen" title="Full screen"', 'cc-ts-full', null, FULL_ICON) : '') + '</div><div class="cc-ts-stage"><div class="cc-ts-screen" data-screen="' + esc(screenKey) + '"></div></div>' + CC.zoomHTML() + '</div>';
     return '<div class="cc-ts-split">' + form + preview + '</div>';
   };
 
   var editing = null;   // the saved theme being edited, else null (a new one)
   var madeFrom = null, madeKey = null;   // the name of the theme a new one was started from, and its key, kept with it
   // like: a theme to start a new one from ({ base, brief }, what it is over and what it sets); its name is left to be given.
+  // What a theme sets, as the editor's own choices. One made here holds them (its brief). One kept only as the values it
+  // gives its tokens (a file written by hand, or by another tool) is read back into them against its base: its font, its
+  // colours in light and dark, its roundness and border each in their field, and every other value it gives a token kept
+  // as that token's own, so what is drawn and saved from them is what the theme draws, value by value.
+  var READ_BACK = {};
+  var briefOf = function (t) {
+    if (!t) return null; if (t.brief) return t.brief; if (!t.css) return null;
+    var key = (t.base || '') + '|' + t.css;
+    if (!READ_BACK[key]) readBase(t.base, function () { READ_BACK[key] = readBack(t.css); });
+    return JSON.parse(JSON.stringify(READ_BACK[key]));
+  };
+  var setsOf = function (css) {
+    var out = { light: {}, dark: {} }, dark = COLOUR_AXIS && axisValue('dark'), light = COLOUR_AXIS && axisValue('light');
+    String(css).replace(/\/\*[\s\S]*?\*\//g, '').replace(/([^{}]+)\{([^{}]*)\}/g, function (_, sel, body) {
+      var is = function (v, x) { return !!v && x.indexOf('[' + COLOUR_AXIS.attr + '="' + v + '"]') >= 0; }, not = (sel.match(/:not\([^)]*\)/g) || []).join(' '), rest = sel.replace(/:not\([^)]*\)/g, '');
+      var at = is(dark, rest) ? ['dark'] : is(light, rest) || is(dark, not) ? ['light'] : ['light', 'dark'];
+      at.forEach(function (md) { Object.assign(out[md], declsIn(body)); });
+    });
+    return out;
+  };
+  var readBack = function (css) {
+    var sets = setsOf(css), b = Object.assign({}, start, { dark: { grad: {} }, grad: {}, tokens: { light: {}, dark: {}, all: {}, text: {}, bp: {}, detached: {}, alias: {} } });
+    // What a token is drawn as with these values on the base, its links followed.
+    var drawn = function (set, n, md, deep) {
+      var x = set[n], to = x != null && (String(x).match(/^var\((--[\w-]+)\)$/) || [])[1]; if (deep > 12) return null; if (to) return drawn(set, to, md, (deep || 0) + 1); if (x != null) return x;
+      var v = BYVAR[n], m = modeIndex(md); if (!v) return null; if ((MIXED[md] || {})[n]) return MIXED[md][n];
+      var link = v.aliases && v.aliases[m] && BY[v.aliases[m]], own = (LIVE[md] || {})[n], says = v.values && v.values[m];
+      return link && link.var && !(own && hexOf(says) && own !== hexOf(says)) ? drawn(set, link.var, md, (deep || 0) + 1) : own || (says == null ? null : says);
+    };
+    var plain = function (n, x) { return x == null ? '' : FONT && n === FONT.v ? firstFamily(x).toLowerCase() : hexOf(x) || String(x).replace(/["']/g, '').replace(/\s+/g, ' ').replace(/^(-?[\d.]+)px$/, '$1').trim().toLowerCase(); };
+    var colour = function (v) { return { light: hexOf(drawn(sets.light, v, 'light')), dark: hexOf(drawn(sets.dark, v, 'dark')), was: hexOf(drawn({}, v, 'light')), wasDark: hexOf(drawn({}, v, 'dark')) }; };
+    [['primary', PRIMARY], ['secondary', SECONDARY], ['appBg', APP_BG], ['headerBg', HEADER_BG]].forEach(function (x) {
+      if (!x[1]) return; var c = colour(x[1].v); if (c.light) b[x[0]] = c.light; if (c.dark && (c.light !== c.was || c.dark !== c.wasDark)) b.dark[x[0]] = c.dark;
+    });
+    STOPS.forEach(function (st) { var c = colour(st.v); if (c.light) b.grad[st.v] = c.light; if (c.dark && (c.light !== c.was || c.dark !== c.wasDark)) b.dark.grad[st.v] = c.dark; });
+    if (FONT) b.fontFamily = firstFamily(sets.light[FONT.v]) || live.font || b.fontFamily;
+    [['buttonRadius', BTN], ['cardRadius', CARD], ['borderWidth', BORDER]].forEach(function (x) { var n = x[1] && parseFloat(drawn(sets.light, x[1].v, 'light')); if (x[1] && !isNaN(n)) b[x[0]] = Math.max(0, Math.round(n)); });
+    if (SHADOW && sets.light[SHADOW.v] != null) b.shadows = /^(true|1)$/i.test(sets.light[SHADOW.v]);
+    // Then what those choices alone would draw otherwise than the theme does, token by token: the values it gives first,
+    // then its links, then what its base has and the choices would move.
+    [function (md, n) { return sets[md][n] != null && !/^var\(/.test(sets[md][n]); }, function (md, n) { return sets[md][n] != null; }, function () { return true; }, function () { return true; }].forEach(function (now) {
+      ['light', 'dark'].forEach(function (md) {
+        var made = declsIn(themeCss(b, 'x', md)), names = {}; [sets[md], made, BYVAR].forEach(function (o) { Object.keys(o).forEach(function (n) { names[n] = 1; }); });
+        Object.keys(names).forEach(function (n) {
+          var want = drawn(sets[md], n, md); if (!now(md, n) || want == null || plain(n, want) === plain(n, drawn(made, n, md))) return;
+          var to = (String(sets[md][n] || '').match(/^var\((--[\w-]+)\)$/) || [])[1];
+          if (to && BYVAR[to]) { b.tokens.alias[n] = Object.assign({}, b.tokens.alias[n]); b.tokens.alias[n][md] = to; delete b.tokens[md][n]; } else { b.tokens[md][n] = hexOf(want) || want; }
+        });
+      });
+    });
+    // A size is one for both modes, as the Tokens tab keeps it.
+    Object.keys(b.tokens.light).forEach(function (n) { var x = b.tokens.light[n]; if (!hexOf(x) && b.tokens.dark[n] === x) { b.tokens.all[n] = x; delete b.tokens.light[n]; delete b.tokens.dark[n]; } });
+    return b;
+  };
   var open = function (from, kind, theme, like) {
     editing = theme || null;
+    var has = briefOf(theme || like);   // what it starts with, when it starts as a theme that says so
     var tokOver = { light: {}, dark: {}, all: {}, text: {}, bp: {}, detached: {}, alias: {} }, picked = null;
-    if (theme) { source = 'scratch'; brief = Object.assign({}, start, theme.brief || {}, { name: theme.name }); baseTheme = theme.base || ''; }
+    if (theme) { source = 'scratch'; brief = Object.assign({}, start, has || {}, { name: theme.name }); baseTheme = theme.base || ''; }
     else {
-      if (kind) source = kind;
+      if (kind) source = offered(kind);
       // A new theme starts from the system's own default, never from the theme the page shows, and one made like another
       // starts from that one.
       if (!like) { draft.brief = null; draft.name = ''; draft.base = null; }
-      brief = Object.assign({}, start, like ? JSON.parse(JSON.stringify(like.brief || {})) : {}, like ? { name: '' } : {}); brief.buttonRadius = asPx(brief.buttonRadius); brief.cardRadius = asPx(brief.cardRadius);
+      brief = Object.assign({}, start, like ? JSON.parse(JSON.stringify(has || {})) : {}, like ? { name: '' } : {}); brief.buttonRadius = asPx(brief.buttonRadius); brief.cardRadius = asPx(brief.cardRadius);
       if (like) source = 'scratch';
       baseTheme = like ? like.base || '' : '';
       madeFrom = like ? like.name || null : null; madeKey = like && like.key != null ? like.key : null;
@@ -1936,7 +1998,7 @@
     };
     if (box) {
       draw(box.getAttribute('data-screen'));
-      seed(like ? !like.brief : editing ? !editing.brief : !draft.brief);   // a theme being edited keeps its own colours
+      seed(like || editing ? !has : !draft.brief);   // a theme being edited keeps its own colours
       // Each light colour remembers where it started, so its reset arrow can take it back there.
       Array.prototype.forEach.call(root.querySelectorAll('[data-undo]'), function (u) { var hx = $(u.getAttribute('data-undo') + '-hex'), nm = $(u.getAttribute('data-undo') + '-num'); if (hx) hx.dataset.orig = hx.value; if (nm) nm.dataset.orig = nm.value; });
       paint(); drawnOnce = true; if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(box.parentNode); }
@@ -2079,9 +2141,10 @@
   // Saved themes: kept in this browser, each listed in the guide's Theme choice after the file's own; chosen, it is the
   // theme it is based on with its changes over it, everywhere the guide draws the system.
   var SAVED_KEY = 'cc-ts-themes' + PER, ACTIVE_KEY = 'cc-ts-active' + PER;
-  // The link names the theme in use beside its base (?brand=retail&theme=ocean), so it opens the same page.
+  // The address names the theme in use (?theme=ocean), beside the system's own it is made over when there is one.
   var slugOf = function (t) { return String(t.name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || t.id; };
-  var themeParam = function (t) { try { var u = new URL(location.href); if (t) u.searchParams.set('theme', slugOf(t)); else u.searchParams.delete('theme'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) { /* a page opened as a file */ } };
+  // Two themes of one name are told apart by the later one's id, and one named as a theme of the system is too, so a link opens the one it was copied from.
+  var themeParam = function (t) { var own = t && ((CC.brands && CC.brands.list) || []).some(function (b) { return b.key === slugOf(t); }), first = t && savedThemes().filter(function (x) { return slugOf(x) === slugOf(t); })[0]; CC.sayTheme({ theme: !t ? '' : own || first && first.id !== t.id ? t.id : slugOf(t) }); };
   var savedThemes = function () { try { return JSON.parse(localStorage.getItem(SAVED_KEY) || '[]'); } catch (e) { return []; } };
   // Themes are kept as files in a themes folder of their own, apart from the engine and from the system's project: one
   // file each in its <system>/ subfolder, which the build puts into the page. This browser keeps a working copy: a file newer than it
@@ -2110,11 +2173,12 @@
       r.onsuccess = function () { var st = r.result.transaction('h', put ? 'readwrite' : 'readonly').objectStore('h'), q = put ? st.put(put, SYS) : st.get(SYS); q.onsuccess = function () { ok(q.result); }; q.onerror = no; };
     });
   };
+  var FOLDER = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12.5v-9h4l1.5 2H14v7z"/></svg>';
   var askFolder = function () {
     return new Promise(function (ok) {
       var d = document.createElement('dialog'); d.className = 'cc-dialog'; d.setAttribute('aria-labelledby', 'cc-ts-folder-title');
       d.innerHTML = '<h2 class="cc-dialog-title" id="cc-ts-folder-title">Where are themes kept?</h2><p class="cc-dialog-text">Choose the <b>' + esc(HOME ? HOME.replace(/\/+$/, '') + '/' + SYS : SYS) + '</b> folder (make it first if it is not there). Each theme is saved there as a file, and the next build puts it into the control center. (In the folder picker, Cmd+Shift+. shows hidden folders.)</p>' +
-        '<div class="cc-dialog-acts">' + CC.sysButton('button', 'Download instead', ' data-no') + CC.sysButton('button', 'Choose folder', ' data-yes data-tone="primary"') + '</div>';
+        '<div class="cc-dialog-acts">' + CC.sysButton('button', 'Download instead', ' data-no') + CC.sysButton('button', 'Choose folder', ' data-yes data-tone="primary"', null, null, FOLDER) + '</div>';
       (document.querySelector('.cc-layout') || document.body).appendChild(d);
       var done = function (h) { d.close(); d.remove(); ok(h); };
       d.addEventListener('click', function (e) {
@@ -2170,8 +2234,8 @@
   CC.savedTheme = function () { var id = document.documentElement.getAttribute('data-ts-theme'); return savedThemes().filter(function (t) { return t.id === id; })[0] || null; };   // the saved theme in use, for the Tokens page's Export (11-brand-kit.js)
   var CHOICE = CC.brandChoice;
   var listSaved = function () {
-    document.dispatchEvent(new CustomEvent('cc-themes'));   // the Themes page draws its list again
-    if (!CHOICE) return;
+    var drawAgain = function () { document.dispatchEvent(new CustomEvent('cc-themes')); };   // the Themes page draws its list again, once the choice has it, since both show the one tree
+    if (!CHOICE) return drawAgain();
     Array.prototype.forEach.call(CHOICE.select.querySelectorAll('option[data-ts]'), function (o) { o.remove(); });
     var all = savedThemes();
     all.forEach(function (t) {
@@ -2183,7 +2247,7 @@
     });
     var on = document.documentElement.getAttribute('data-ts-theme');   // the list drawn again keeps the theme in use chosen
     if (on && CHOICE.select.querySelector('option[value="ts:' + on + '"]')) CHOICE.select.value = 'ts:' + on;
-    CHOICE.refresh();
+    CHOICE.refresh(); drawAgain();
   };
   var FULL_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>';
   var EXIT_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5"/></svg>';
@@ -2191,7 +2255,7 @@
   var UNLINK = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1"/><path d="M9 11.5l-1 1a2.5 2.5 0 0 1-3.5-3.5l1-1"/><path d="M3 3l2 2M11 11l2 2"/></svg>';
   var LIB = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="5" cy="5" r="2.25"/><circle cx="11" cy="5" r="2.25"/><circle cx="5" cy="11" r="2.25"/><circle cx="11" cy="11" r="2.25"/></svg>';
   // Resetting asks first, as deleting does: every change since the editor opened goes.
-  var confirmReset = function (back, yes) { CC.ask({ title: 'Reset changes?', text: 'Everything you changed since you opened the editor goes back to how it was. This cannot be undone.', yes: 'Reset changes', danger: true, then: yes }, back); };
+  var confirmReset = function (back, yes) { CC.ask({ icon: RESET, title: 'Reset changes?', text: 'Everything you changed since you opened the editor goes back to how it was. This cannot be undone.', yes: 'Reset changes', danger: true, then: yes }, back); };
   var deleteTheme = function (id) {
     var t = savedThemes().filter(function (x) { return x.id === id; })[0];
     try { localStorage.setItem(SAVED_KEY, JSON.stringify(savedThemes().filter(function (x) { return x.id !== id; }))); } catch (e) { return; }
@@ -2270,12 +2334,17 @@
   new MutationObserver(soon).observe(document.documentElement, { attributes: true, attributeFilter: ['data-ts-theme', 'data-brand'] });
   paintSaved(); listSaved();
   setTimeout(function () { refreshOld(); }, 1500);   // defined further down: looked up when it runs
-  // On load the link decides: its theme when it names one; a link with a brand and no theme, that brand alone; a bare
-  // link, the theme last used here.
+  // On load the link decides: the theme it names, by its name or its id, and a theme it names as a brand (as links did
+  // before a theme was made here) when the system has no brand of that name. A link that names one of the system's own, or
+  // nothing there is, that alone; a bare link, the theme last used here.
   (function () {
-    var q = new URLSearchParams(location.search), want = q.get('theme'), a = null;
-    if (want) { var t = savedThemes().filter(function (x) { return slugOf(x) === want || x.id === want; })[0]; if (t) useTheme(t.id); else themeParam(null); return; }
-    if (q.has('brand')) { try { localStorage.removeItem(ACTIVE_KEY); } catch (e) {} return; }
+    var q = CC.linkAsked || {}, a = null, own = function (k) { return ((CC.brands && CC.brands.list) || []).some(function (b) { return b.key === k; }); };
+    var made = function (k) { return k && !own(k) ? savedThemes().filter(function (x) { return x.id === k; })[0] || savedThemes().filter(function (x) { return slugOf(x) === slugOf({ name: k }); })[0] : null; };
+    if (q.theme != null || q.brand != null) {
+      var t = made(q.theme) || (own(q.theme) || own(q.brand) ? null : made(q.brand));
+      if (t) useTheme(t.id); else { try { localStorage.removeItem(ACTIVE_KEY); } catch (e) {} themeParam(null); }
+      return;
+    }
     try { a = localStorage.getItem(ACTIVE_KEY); } catch (e) {} if (a) useTheme(a);
   })();
   // The editor's way of working a theme out: a saved theme from an older one is worked out again from what it holds (its
@@ -2346,9 +2415,9 @@
     if ((was && was.from) || madeFrom) entry.from = (was && was.from) || madeFrom;   // the theme it was started from, said beside its name: it follows nothing of that theme
     if (was ? was.fromKey != null : madeKey != null) entry.fromKey = was ? was.fromKey : madeKey;   // so the menu lists it under that theme, whatever it is called by then
     if (of != null) { entry.of = of; entry.sets = { light: declsIn(themeCss(b, 'x', 'light')), dark: declsIn(themeCss(b, 'x', 'dark')) }; delete entry.from; delete entry.fromKey; if (!Object.keys(entry.sets.light).length && !Object.keys(entry.sets.dark).length) return ''; }
-    var sets = setsMoved(was && was.brief, b), kept = sets.length ? { items: sets.slice(0, ITEMS_MAX), total: sets.length } : {}, plain = function (x) { return JSON.stringify(Object.assign({}, x, { name: '' })); }, news = [];
+    var sets = setsMoved(briefOf(was), b), kept = sets.length ? { items: sets.slice(0, ITEMS_MAX), total: sets.length } : {}, plain = function (x) { return JSON.stringify(Object.assign({}, x, { name: '' })); }, news = [];
     if (was && was.name !== name) news.push(happened('renamed', { from: was.name }));
-    if (!was) news.push(happened(of != null ? null : 'added', kept)); else if (sets.length || plain(was.brief) !== plain(b)) news.push(happened(null, kept));
+    if (!was) news.push(happened(of != null ? null : 'added', kept)); else if (sets.length || plain(briefOf(was)) !== plain(b)) news.push(happened(null, kept));
     entry.log = (was ? logOf(was) : []).concat(news).slice(-LOG_MAX);
     if (was) list[at] = entry; else list.push(entry);   // edited: in its own place in the list
     try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); } catch (e) { return null; }
@@ -2360,7 +2429,7 @@
   // What the Themes page does with the themes made here (36-b-themes-page.js): reads them, starts one, edits, renames,
   // deletes and puts back a deleted one, each through this script's own ways, so a theme is kept one way.
   CC.themes = {
-    starts: STARTS.map(function (x) { return { key: x[0], label: x[1], icon: x[2] }; }),
+    starts: OFFERED.map(function (x) { return { key: x[0], label: x[1], icon: x[2] }; }),
     saved: savedThemes, use: useTheme,
     make: function (kind, from) { open(from, kind); },
     like: function (t, from) { open(from, 'scratch', null, t); },

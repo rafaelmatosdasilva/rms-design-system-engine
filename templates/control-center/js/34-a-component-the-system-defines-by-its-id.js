@@ -248,7 +248,7 @@
     var lab = document.getElementById(labelId); if (lab) { lab.removeAttribute('for'); lab.addEventListener('click', function () { btn.focus(); }); }
     var opts = function () { return Array.prototype.slice.call(list.querySelectorAll('.cc-dd-option')); }, active = -1;
     var at = function () { return Math.max(0, opts().findIndex(function (x) { return x.dataset.v === sel.value; })); };
-    var setActive = function (i) { var o = opts(); active = Math.max(0, Math.min(o.length - 1, i)); o.forEach(function (x, k) { x.classList.toggle('is-active', k === active); }); if (o[active]) { list.setAttribute('aria-activedescendant', o[active].id); var it = o[active], top = it.offsetTop, bot = top + it.offsetHeight; if (top < list.scrollTop) list.scrollTop = top; else if (bot > list.scrollTop + list.clientHeight) list.scrollTop = bot - list.clientHeight; } };   // the list scrolls to it, never the page
+    var setActive = function (i, pointed) { var o = opts(); active = Math.max(0, Math.min(o.length - 1, i)); o.forEach(function (x, k) { x.classList.toggle('is-active', k === active); }); if (o[active]) { list.setAttribute('aria-activedescendant', o[active].id); if (!pointed) keepInView(list, o[active]); } };   // the list scrolls to it, never the page
     var sync = function () { var cur = sel.value; var on = sel.options[sel.selectedIndex]; btn.querySelector('.cc-dd-value').textContent = on ? on.textContent : ''; var mark = btn.querySelector('.cc-dd-pic'); if (mark) mark.remove(); if (on && on.dataset.icon) { btn.insertAdjacentHTML('afterbegin', '<svg class="cc-dd-pic" aria-hidden="true"><use href="#' + esc(on.dataset.icon) + '"/></svg>'); btn.title = on.textContent; } else btn.removeAttribute('title'); Array.prototype.forEach.call(list.querySelectorAll('.cc-dd-option[data-v]'), function (x) { x.setAttribute('aria-selected', x.dataset.v === cur ? 'true' : 'false'); }); };
     var open = function () { if (sel._whole) { sel._whole(); fill(); } sync(); list.hidden = false; btn.setAttribute('aria-expanded', 'true'); setActive(at()); list.focus({ preventScroll: true }); document.addEventListener('mousedown', outside, true); };
     var close = function (back) { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('mousedown', outside, true); if (back) btn.focus(); };
@@ -266,7 +266,7 @@
       else if (e.key === 'Tab') close(false);
     });
     list.addEventListener('click', function (e) { var o = e.target.closest('.cc-dd-option'); if (o) choose(opts().indexOf(o)); });
-    list.addEventListener('mousemove', function (e) { var o = e.target.closest('.cc-dd-option'); if (o) setActive(opts().indexOf(o)); });
+    list.addEventListener('mousemove', function (e) { var o = e.target.closest('.cc-dd-option'); if (o) setActive(opts().indexOf(o), true); });
     sel.addEventListener('change', sync);
     sync();
     return { sync: sync, refresh: function () { fill(); sync(); } };
@@ -351,7 +351,7 @@
     setBrand = function (k) {
       if (k && brandOf(k)) { html.setAttribute('data-brand', k); brandFonts(); } else html.removeAttribute('data-brand');
       try { if (k) localStorage.setItem('cc-brand', k); else localStorage.removeItem('cc-brand'); } catch (e) {}
-      setQuery('brand', k && brandOf(k) ? k : 'default');   // the address always names the theme, the default one too
+      sayTheme({ brand: k && brandOf(k) ? k : '' });
       useA11yTheme(k);
       redrawAll();
       checkFonts(k);
@@ -377,17 +377,20 @@
       }).join('') + (BRANDS ? BRANDS.list.filter(function (b) { return !brandGroupOf(b.key); }).map(function (b) { return bRow(b.key, b.name, b.name, upOf(b)); }).join('') : '');
     bSel.addEventListener('change', function () { if (setBrand) setBrand(bSel.value); else redrawAll(); });
     var MENU = themeMenu({ themes: bSel, says: function () { return BG.length ? 'Brand' : 'Theme'; }, modes: MODES_CTL, colour: brandColour });
-    BRAND_CTL = { fonts: BRANDS ? function (k) { brandFonts(); checkFonts(k, true); } : null, select: bSel, set: setBrand || function () {}, refresh: MENU.refresh, sync: MENU.sync, open: MENU.open, said: MENU.said };
+    BRAND_CTL = { fonts: BRANDS ? function (k) { brandFonts(); checkFonts(k, true); } : null, select: bSel, set: setBrand || function () {}, refresh: MENU.refresh, sync: MENU.sync, open: MENU.open, said: MENU.said, tree: MENU.tree };
     MENU.wrap._sync = function () { if (MODES_CTL) MODES_CTL.sync(); MENU.sync(); };
     if (fontNote) MENU.wrap.appendChild(fontNote);
     mount.appendChild(MENU.wrap); SGModes.register(MENU.wrap);
     if (BRANDS) {
       var kept = null; try { kept = localStorage.getItem('cc-brand'); } catch (e) {}
-      if (URLQ.get('brand') != null) kept = URLQ.get('brand');   // the address's brand first: a shared link opens in it
-      if (kept && bOf(kept)) { bSel.value = kept; setBrand(kept); } else setQuery('brand', 'default');
+      // The address first: a shared link opens in what it names. A theme it names comes before a brand (two that cannot
+      // go together are the theme), and a name nothing here has is the system itself.
+      if (URLQ.get('brand') != null || URLQ.get('theme') != null) { kept = [URLQ.get('theme'), URLQ.get('brand')].filter(function (k) { return k && bOf(k); })[0] || ''; if (!kept) try { localStorage.removeItem('cc-brand'); } catch (e) {} }
+      if (kept && bOf(kept)) { bSel.value = kept; setBrand(kept); } else useA11yTheme('');
     }
     MENU.wrap._sync();
   }
+  sayTheme();   // a name in the address that is not what shows goes (a theme made here is said by 36-theme-editor.js)
   // The browser's own setting leads until someone picks a mode: when it changes (the computer goes dark at night, the
   // window narrows), the page and every component not switched by hand follow it.
   AXES.forEach(function (axis) {
@@ -754,11 +757,12 @@
     markupOf: function (c) { return (c && c.renders && c.renders[0] && c.renders[0].markup) || (c && c.markup) || ''; },
     // The Showroom's screens, and one drawn in a box as its card draws it (inert, scaled to the box): drawScreen returns
     // the screen's element and its fit, to call again when the box changes size.
+    linkAsked: { brand: URLQ.get('brand'), theme: URLQ.get('theme') }, sayTheme: sayTheme,   // the theme the address named as it opened, and what writes the one shown
     axes: AXES,   // the system's modes: each { attr, colour, values: [{ label, value }] }
     icons: { figma: FIGMA_SVG }, navMarks: NAV_MARK,   // the menu's marks, so a module draws the same ones
     underTitle: underTitle,   // what sticks under a page's title measured again (00-start.js): every frame while the title eases (38)
     redraw: function () { redrawAll(); },   // every page drawn again: a module's theme applied over the brand   // the page's own marks, so a module draws them alike
-    brandChoice: BRAND_CTL,   // the theme menu's choice: { select, set(brand), refresh(), sync(), open(from), said() }
+    foldMark: FOLD_MARK, brandChoice: BRAND_CTL,   // the theme menu's choice: { select, set(brand), refresh(), sync(), open(from), said() }
     products: DATA.productList || [], needLater: needLater, noFigma: !!DATA.noFigma,
     screens: DATA.showroom || [],
     drawScreen: function (s, box) {

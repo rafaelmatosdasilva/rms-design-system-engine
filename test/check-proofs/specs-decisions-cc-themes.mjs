@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { parseCodeConnect, codeConnectFindings } from '../../lib/codeconnect-check.mjs';
 import { statusFindings } from '../../lib/decision-status.mjs';
 import { recordFindings } from '../../lib/decision-records.mjs';
-import { checkControlCenterPage, pageFindings, pageCheckKind } from '../../lib/control-center-check.mjs';
+import { checkControlCenterPage, editorFindings, pageFindings, pageCheckKind } from '../../lib/control-center-check.mjs';
 import { tempDir } from '../helpers.mjs';
 
 // ── Code Connect: one Button mapped against its contract ──────────────────────────────────────────────────────────
@@ -61,6 +61,8 @@ function linked(present) {
   return pageFindings(join(dir, 'index.html')).map(guide).filter(Boolean);
 }
 
+const editor = (specimen) => `<script type="application/json" id="cc-theme-editor-data">${JSON.stringify({ specimen })}</script>`;
+
 export const proofs = {
   'codeconnect-check.mjs:no-contract': { planted: async () => cc(connect('99-1', SIZE)), clean: async () => cc(connect('12-34', SIZE)) },
   'codeconnect-check.mjs:unknown-prop': { planted: async () => cc(connect('12-34', `${SIZE}, tone: figma.string('Tone')`)), clean: async () => cc(connect('12-34', SIZE)) },
@@ -87,6 +89,10 @@ export const proofs = {
   'decision-records.mjs:edited-in-place': { planted: async () => records(true), clean: async () => records(false) },
 
   'control-center-check.mjs:missing-file': { planted: async () => linked(false), clean: async () => linked(true) },
+  'control-center-check.mjs:empty-preview': {
+    planted: async () => editorFindings(editor({ drawn: 3, sections: [], unchecked: true })).map(guide).filter(Boolean),
+    clean: async () => editorFindings(editor({ drawn: 3, sections: [{ key: 'actions', components: ['buttonPrimary'] }] })).map(guide).filter(Boolean),
+  },
   'control-center-check.mjs:off-system': { planted: async () => sg(page('.a { color: #333; }')), clean: async () => sg(page('.a { color: var(--cc-text); }')) },
   'control-center-check.mjs:page-accessibility': {
     planted: async () => sg(page('', '<main><h1>Acme</h1><img src="a.png"></main>')),

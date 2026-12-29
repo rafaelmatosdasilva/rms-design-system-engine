@@ -18,7 +18,7 @@ The theme editor is on in every control center the engine builds, and needs no e
 
 ### Where it opens
 
-- From the **+** on the Themes page, in every system. It lists the themes you can start from, then the four starts.
+- From the **+** on the Themes page, in every system. It has two starts: from another theme, with your themes listed, or from scratch.
 - The theme menu at the top of the page only lists what you can view, the themes you made among them. **Manage themes**, at its foot, opens the Themes page, where you make, edit and delete them.
 
 ### The Themes page
@@ -32,7 +32,8 @@ The theme editor is on in every control center the engine builds, and needs no e
 
 The page also makes and keeps themes:
 
-- **New theme** (the **+** button) starts from a theme you have, or from one of the four starts.
+- The table shows each theme under the one it extends, at any depth. The arrow before a name folds what is under it, as in the theme menu, and sorting keeps each theme in its place.
+- **New theme** (the **+** button) starts from a theme you have, or from scratch.
 - **Rename** and **Delete** are for the themes made here, never for the ones your system's code gives. **Undo** brings back a theme you deleted.
 - **Edit** opens any theme. One your system already has keeps its name and its place, with the number of changes beside it.
 - **See changes**, on a theme your system has, lists each token you changed, with what the system says and what you want.
@@ -42,14 +43,14 @@ The page also makes and keeps themes:
   - **Discard changes** puts the theme back to what the system says, with an **Undo**.
 - **New theme from this** opens the form with what that theme sets. The new one remembers which theme it came from, and follows nothing of it afterwards.
 
-### The four starts
+<a id="the-four-starts"></a>
 
-| Start | Today |
+### The two starts
+
+| Start | What it opens |
 |---|---|
-| From scratch | Works: the form below |
-| From a Figma file | Takes the file's link and keeps it as a draft; reading its variables comes next |
-| Upload tokens | Takes a JSON, CSS or .zip file and keeps it as a draft; reading it comes next |
-| From references | Takes pictures and keeps them as a draft; reading them comes next |
+| From another theme | The form below, with what that theme sets |
+| From scratch | The form below, with your system's own values |
 
 ### What the form sets
 
@@ -130,7 +131,8 @@ Click a component on the screen. The innermost one under the pointer is picked (
 
 - The first save asks for the folder once (Chrome writes into it from then on). Other browsers download the file, to be put there by hand.
 - The next build reads the folder back into the page. A newer file replaces the browser's copy, and a theme you deleted is not brought back.
-- The link names the theme in use (`?theme=coral-reef`), so a link opens the guide with it.
+- The address always says the theme on screen (`?theme=coral-reef`), so a copied link opens with it. The system's own look adds nothing to it.
+- An older link that names a theme as a brand (`?brand=coral-reef`) still opens it, and the address is corrected. A name nothing has opens the system's own look.
 
 ### What it never does
 

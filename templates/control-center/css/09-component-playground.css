@@ -111,7 +111,7 @@ td > .pg-par-status { vertical-align: top; }   /* in a cell, at the top of its l
 /* Above a table, its statuses as chips that show only those rows: a dot, the words and the count badge. */
 .cc-mx-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--cc-text); }   /* a long name cut short, whole on hover */
 .cc-matrix .cc-mx-row.is-link { cursor: pointer; }   /* a row opens the component's page: its own hover and press */
-.cc-matrix .cc-mx-row.is-link:hover > td { background: var(--cc-a2); }
+.cc-matrix .cc-mx-row.is-link:hover > td { background: var(--cc-a3); }
 .cc-matrix .cc-mx-row.is-link:active > td { background: var(--cc-a3); }
 .cc-matrix .cc-mx-row .cc-btn--s { cursor: pointer; }   /* only an area's pill opens that area: the rest of its cell is the row's */
 /* The component's page in a panel over the Status page. */
@@ -947,7 +947,6 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-proto-screen img { display: block; max-width: 100%; height: auto; border: 1px solid var(--cc-border); }
 /* The Prototypes page: its Grid or Table switch at the right under the title, and each card its widest screen in small,
    from the top of the page down. */
-.cc-proto-view { display: flex; justify-content: flex-end; margin-bottom: var(--cc-space-m); }
 .cc-proto-grid[hidden], .cc-proto-tablecard[hidden], .cc-prod-tablecard[hidden], .cc-prod-grid[hidden] { display: none; }   /* the view not chosen, whatever display its own class gives it */
 .pg-par-table.cc-proto-table thead th, .pg-par-table.cc-proto-table thead th .cc-mx-sort { white-space: normal; text-align: left; }   /* a two-word head (System version) wraps rather than running into the next */
 /* Usage: a product's components take the room the numbers leave, so they wrap across its row as pills, never
@@ -1137,7 +1136,7 @@ table a[href].cc-btn--s.cc-where-pill { color: var(--cc-muted); }   /* where els
 .cc-tk-code-line { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: var(--cc-space-s); }   /* its name and Copy on one line */
 .cc-tk-alias > .cc-tk-mark { width: var(--cc-space-l); height: var(--cc-space-l); }
 .cc-tk-table tr[data-token] { cursor: pointer; }   /* the whole row opens the token's details, as a Status row opens its component */
-.cc-tk-table tr[data-token]:hover > td { background: var(--cc-a2); }
+.cc-tk-table tr[data-token]:hover > td { background: var(--cc-a3); }
 .cc-tk-table tr[data-token]:active > td { background: var(--cc-a3); }
 .cc-tk-table tr.is-target > td { background: var(--cc-a3); transition: background-color var(--cc-move); }
 
