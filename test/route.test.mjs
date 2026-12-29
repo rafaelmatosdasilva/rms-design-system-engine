@@ -339,7 +339,8 @@ test('the tokens straight from a Figma file in a format: one command, set up or 
   }
   const full = r(`export the tokens of ${LINK} as css`, { ...P, hasConfig: false });
   assert.deepEqual([full.run, full.ask], [[`rms-design-system-engine --export-tokens '${LINK}' --as css`], undefined]);
-  assert.match(r(`export the tokens from ${LINK}`).ask, /^which format \(css, scss, json/);
+  assert.match(r(`export the tokens from ${LINK}`).ask, /^which format \(own for the project's own files, css, scss, json/);
+  assert.match(r(`export the tokens from ${LINK} in our own format`).run[0], /--as own$/); assert.match(r(`exporta os tokens de ${LINK} no nosso formato`).run[0], /--as own$/);
   assert.match(full.notes.join(' '), /run the same command again until it writes the files/);
   // A WordPress theme keeps its own route, with the components' styles; a question about the export runs nothing.
   assert.ok(r('export the tokens from Figma to WordPress').run.includes('rms-design-system-engine --wordpress'));

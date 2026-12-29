@@ -2741,6 +2741,7 @@
         css: '<svg class="cc-fmt-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4l-2 14.5l-6 2l-6 -2l-2 -14.5z" /><path d="M8.5 8h7l-4.5 4h4l-.5 3.5l-2.5 .75l-2.5 -.75l-.1 -.5" /></svg>',
         scss: '<svg class="cc-fmt-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /><path d="M12 10.523c2.46 -.826 4 -.826 4 -2.155c0 -1.366 -1.347 -1.366 -2.735 -1.366c-1.91 0 -3.352 .49 -4.537 1.748c-.848 .902 -1.027 2.449 -.153 3.307c.973 .956 3.206 1.789 2.884 3.493c-.233 1.235 -1.469 1.823 -2.617 1.202c-.782 -.424 -.454 -1.746 .626 -2.512s2.822 -.992 4.1 -.24c.98 .575 1.046 1.724 .434 2.193" /></svg>',
         studio: '<svg class="cc-fmt-icon" aria-hidden="true" viewBox="38 54 134 106" fill="none" stroke="currentColor" stroke-width="11.2" stroke-linejoin="round" stroke-linecap="round"><path d="M97.0875 138.991C96.8436 137.543 96.3873 136.127 95.8209 134.757C94.0429 130.627 90.8252 127.165 86.9074 124.954C84.445 123.506 81.6128 122.75 78.8672 122.027C76.6093 121.279 74.5402 120.185 72.8095 118.73C65.5481 112.954 65.5481 101.05 72.8095 95.2743C74.5402 93.8187 76.6093 92.725 78.8672 91.9775C81.6049 91.2536 84.445 90.5061 86.9074 89.0505C92.1233 86.1392 96.0647 80.9304 97.0875 75.0134C97.7719 69.8204 100.722 65.241 105.088 62.2432C94.334 56.6095 78.3558 60.6931 75.1696 74.5099C73.5175 81.6858 67.4441 87.2959 59.6635 88.8223C38.4064 92.9925 38.4064 121.004 59.6635 125.174C67.4362 126.7 73.5175 132.31 75.1696 139.486C78.3479 153.303 94.3261 157.395 105.088 151.753C100.722 148.747 97.7719 144.168 97.0875 138.983V138.991Z"/><path d="M150.513 88.8238C142.733 87.2974 136.659 81.6877 135.007 74.5123C131.829 60.6965 115.851 56.6053 105.088 62.2465C109.455 65.252 112.405 69.831 113.089 75.0159C113.333 76.4635 113.789 77.8797 114.356 79.2487C116.134 83.3793 119.352 86.8411 123.269 89.052C125.732 90.4996 128.564 91.2549 131.31 91.9788C133.567 92.7262 135.636 93.8198 137.367 95.2754C144.629 101.05 144.629 112.954 137.367 118.729C135.636 120.185 133.567 121.278 131.31 122.026C128.572 122.75 125.732 123.497 123.269 124.953C118.053 127.864 114.112 133.072 113.089 138.989C112.405 144.181 109.455 148.76 105.088 151.758C115.843 157.391 131.821 153.3 135.007 139.492C136.659 132.317 142.733 126.707 150.513 125.181C171.77 121.011 171.77 93.0016 150.513 88.8317V88.8238Z"/></svg>',
+        own: '<svg class="cc-fmt-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" /><path d="M9 15l2 2l4 -4" /></svg>',
         wordpress: '<svg class="cc-fmt-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M9.5 9h3" /><path d="M4 9h2.5" /><path d="M11 9l3 11l4 -9" /><path d="M5.5 9l3.5 11l3 -7" /><path d="M18 11c.177 -.528 1 -1.364 1 -2.5c0 -1.78 -.776 -2.5 -1.875 -2.5c-.898 0 -1.125 .812 -1.125 1.5c0 1.5 1 2.5 1 4c0 1.5 -.5 2.5 -1 3.5" /><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /></svg>',
         sd: '<svg class="cc-fmt-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 14a12 12 0 0 1 12 -12v4a8 8 0 0 1 8 8a8 8 0 0 1 -8 8a4 4 0 0 1 -4 -4a4 4 0 0 1 4 -4z"/><path d="M14 16a2 2 0 1 1 -2 2"/><path d="M7 10.5h.01"/></svg>'
       };
@@ -2771,13 +2772,43 @@
       var tkMenuOf = null, tkMenu = function () {
         var theme = tkTheme(), key = theme ? theme.name : ''; if (tkMenuOf === key) return; tkMenuOf = key;
         tkActs.replaceChildren(menuButton({ id: 'cc-tk-files', aria: theme ? 'Export the tokens of ' + theme.name : 'Export the tokens', lead: DOWNLOAD_SVG, cls: 'cc-tk-dl', menuCls: 'cc-tk-menu',
-          items: tkItems(theme),
-          onChoose: function (k) { tkSave(k, tkTheme()); } }));
+          items: function () { return tkItems(tkTheme(), tkAsk()); },
+          onChoose: function (k) { tkSave(k, tkTheme(), null, tkAsk()); } }));
       };
       // The formats a theme's tokens come in, and one of them saved. as(fn) runs fn with the theme on the page, for one that
       // is not the one chosen (the Themes page's).
-      var tkItems = function (theme) { return TK_FILES.map(function (f) { return { key: f[0], label: f[1], sub: tkNamed(f[3], theme), icon: TK_ICONS[f[0]], title: f[2] + tkLeft + tkNotes(f[0]) }; }); };
-      var tkSave = function (k, now, as) {
+      var tkItems = function (theme, ask) { return tkOwnItem(theme, ask).concat(TK_FILES.map(function (f) { return { key: f[0], label: f[1], sub: tkNamed(f[3], theme), icon: TK_ICONS[f[0]], title: f[2] + tkLeft + tkNotes(f[0]) }; })); };
+      // The theme as the system's own files know it: the one chosen in the page (the Themes page says its own).
+      var tkAsk = function () { var h = document.documentElement, own = h.hasAttribute('data-ts-theme') && tkMade() && window.CC.savedTheme ? window.CC.savedTheme() : null; return own ? tkMade().asks(own) : { key: h.getAttribute('data-brand') || '' }; };
+      var tkMade = function () { return window.CC && window.CC.themes; };
+      // First of all, the file the system keeps the theme in, by its real name: with what was changed here in it, ready to
+      // take the old one's place. Where it cannot be given back the menu says why, and it is not to be chosen.
+      var tkOwnItem = function (theme, ask) {
+        var all = (DATA.tokenMaker || {}).files, isNew = ask && ask.key == null, f = all && ask && all[isNew ? ask.from || '' : ask.key]; if (!f) return [];
+        if (isNew && f.why && all[''] && !all[''].why) f = all[''];
+        var item = { key: 'own', label: 'Your own file', icon: TK_ICONS.own }; if (f.why) return [Object.assign(item, { off: f.why })];
+        var zip = tkOwnZip(theme);
+        return [Object.assign(item, isNew ? { sub: f.fresh ? f.fresh.split('{slug}').join(theme.slug) : zip, title: 'A file of its own, written like the ones you have' } : { sub: f.path ? f.path.split('/').pop() : zip, title: (f.path ? f.path : f.many + ' files, each by its own name, in a .zip') + '. Your names, order and comments, with only what changed here different' })];
+      };
+      var tkOwnZip = function (theme) { return (theme ? theme.slug : 'theme') + '-tokens.zip'; };
+      // Made and read back by the engine's own code (own-offer.mjs). Nothing is saved where a value would come out wrong.
+      var tkSaveOwn = function (now, ask, as) {
+        var M = DATA.tokenMaker, named = {}, held = {}; if (!M || !M.code) return;
+        try { held = (JSON.parse((document.getElementById('cc-theme-editor-data') || {}).textContent || '{}') || {}).sheets || {}; } catch (e) { held = {}; }
+        (DATA.allVars || []).forEach(function (v) { if (v.var) named[v.var] = v.figma; });
+        // What was set here is checked as it is for every other format: a value that is none is named, never written.
+        var t = now && ask.changes ? (as ? as(function () { return tkThemeFiles(now); }) : tkThemeFiles(now)) : null, bad = ((t || {}).faults || []).filter(function (x) { return x.every; });
+        if (bad.length) return notSaved(tkOwnItem(now, ask)[0].sub, 'own', bad);
+        tkMake = tkMake || new Function(M.code)();
+        var r = tkMake.own(Object.assign({ names: named, slug: now ? now.slug : '' }, ask), held), list = function (l) { return namePills(l.map(function (n) { return named[n] || n; })); };
+        var name = esc(now ? now.name : 'The theme');
+        if (!r.files) return fileNote(r.why === 'same' ? ['<b>' + name + '</b> has no file yet: it changes nothing.'] : ['Your own file of <b>' + name + '</b> was not saved.', r.why === 'mode' ? 'Your files have no ' + esc(r.names[0]) + ' mode to hold its values.' : r.why === 'value' ? 'No file says these values, a script works them out: ' + list(r.names) : r.why === 'place' ? 'Your files have no place for: ' + list(r.names) : r.why === 'read' ? 'Read back, the value was not the one set: ' + list(r.names) : 'It could not be made from your files.']);
+        var css = function (p) { return /\.json$/i.test(p) ? 'application/json' : 'text/css'; }, one = r.files.length === 1 && r.files[0];
+        if (one) saveFile(one.path.split('/').pop(), css(one.path), one.text); else saveFile(tkOwnZip(now), 'application/zip', zipOf(r.files.map(function (f) { return [f.path, f.text]; })));
+        if (r.absent) fileNote(['Saved without what your files do not have: ' + list(r.absent)]);
+      };
+      var tkSave = function (k, now, as, ask) {
+        if (k === 'own') { var go = function () { tkSaveOwn(now, ask, as); }; if (!needLater('tokenMaker', go)) go(); return; }
         var save = function (files) { var f = files.filter(function (x) { return x[0] === k; })[0]; if (f) saveFile(tkNamed(f[3], now), f[5], f[4]); };
         if (!now) return save(TK_FILES);
         // Each file of a theme is checked as it is made (export-check.mjs), and one with a value wrong in it is not saved:
@@ -2789,7 +2820,7 @@
         };
         if (!needLater('tokenMaker', made)) made();
       };
-      if (window.CC_TK) window.CC_TK.exports = { items: function (name) { return tkItems(name ? tkThemeNamed(name) : null); }, save: function (k, name, as) { tkSave(k, name ? tkThemeNamed(name) : null, as); } };
+      if (window.CC_TK) window.CC_TK.exports = { items: function (name, ask) { return tkItems(name ? tkThemeNamed(name) : null, ask); }, save: function (k, name, as, ask) { tkSave(k, name ? tkThemeNamed(name) : null, as, ask); } };
       tkMenu();
       if (typeof MutationObserver !== 'undefined') new MutationObserver(tkMenu).observe(document.documentElement, { attributes: true, attributeFilter: ['data-brand', 'data-ts-theme'] });
       (tk.querySelector(':scope > h2') || tk).appendChild(tkActs);

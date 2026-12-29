@@ -2502,6 +2502,16 @@
     // One the code has caught up with: it goes with nothing said, the theme being the same without it.
     settle: function (id) { var on = document.documentElement.getAttribute('data-ts-theme') === id, t = savedThemes().filter(function (x) { return x.id === id; })[0]; if (!t) return; if (on) { deleteTheme(id); letGo(t); return listSaved(); } try { localStorage.setItem(SAVED_KEY, JSON.stringify(savedThemes().filter(function (x) { return x.id !== id; }))); } catch (e) { return; } letGo(t); paintSaved(); listSaved(); },
     sheets: EDITOR.sheets || {},
+    // What one of them asks of the system's own files (own-offer.mjs): the theme it is, or starts from, and what it sets in
+    // each mode, a size of one breakpoint under that breakpoint's name. linked: the tokens a person pointed at another.
+    asks: function (t) {
+      var tk = (t.brief || {}).tokens || {}, sets = setsOf(String(t.css || '').replace(/[^{}]+\{[^{}]*\}/g, function (r) { return SIZE_AXIS && r.split('{')[0].indexOf('[' + SIZE_AXIS.attr) >= 0 ? '' : r; }));
+      var out = { name: t.name, changes: { light: sets.light }, linked: { light: [] } }; if (t.of != null) out.key = t.of; else out.from = t.base || '';
+      if (COLOUR_AXIS) { out.changes.dark = sets.dark; out.linked.dark = []; }
+      Object.keys(out.linked).forEach(function (md) { out.linked[md] = Object.keys(tk.alias || {}).filter(function (k) { return linkIn(tk.alias[k], md); }); });
+      Object.keys(tk.bp || {}).forEach(function (v) { Object.keys(tk.bp[v]).forEach(function (bp) { if (bp && SIZE_AXIS && SIZE_AXIS.values.some(function (x) { return String(x.label).toLowerCase() === bp.toLowerCase(); })) (out.changes[bp] = out.changes[bp] || {})[v] = tk.bp[v][bp]; }); });
+      return out;
+    },
     remove: function (id) { deleteTheme(id); },
     // What happened to the themes made or changed here, those gone included, each as Activity lists it.
     log: function () {

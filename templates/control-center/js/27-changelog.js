@@ -250,6 +250,24 @@
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     if (framedPage()) saveNote(name, typeof content === 'string' ? content : null);
   }
+  // A .zip whose files are stored as they are (no compression), which every system opens.
+  function crcTable() { var t = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; }
+  function crc32(b) { var CRC = crc32.table = crc32.table || crcTable(); var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  // files: [[name, text]]
+  function zipOf(files) {
+    var enc = new TextEncoder(), parts = [], dir = [], off = 0;
+    var le = function (n, w) { var a = new Uint8Array(w); for (var i = 0; i < w; i++) a[i] = (n >>> (8 * i)) & 0xFF; return a; };
+    var cat = function (arr) { var len = arr.reduce(function (s, a) { return s + a.length; }, 0), out = new Uint8Array(len), p = 0; arr.forEach(function (a) { out.set(a, p); p += a.length; }); return out; };
+    files.forEach(function (f) {
+      var name = enc.encode(f[0]), data = enc.encode(f[1]), crc = crc32(data);
+      var common = [le(20, 2), le(0x0800, 2), le(0, 2), le(0, 2), le(0x21, 2), le(crc, 4), le(data.length, 4), le(data.length, 4), le(name.length, 2), le(0, 2)];
+      var head = cat([le(0x04034b50, 4)].concat(common, [name]));
+      dir.push(cat([le(0x02014b50, 4), le(20, 2)].concat(common, [le(0, 2), le(0, 2), le(0, 2), le(0, 4), le(off, 4), name])));
+      parts.push(head, data); off += head.length + data.length;
+    });
+    var cd = cat(dir);
+    return cat(parts.concat([cd, cat([le(0x06054b50, 4), le(0, 2), le(0, 2), le(files.length, 2), le(files.length, 2), le(cd.length, 4), le(off, 4), le(0, 2)])]));
+  }
   function saveNote(name, text) {
     var had = document.querySelector('.cc-save-note'); if (had) had.remove();
     var n = document.createElement('div'); n.className = 'cc-info cc-save-note'; n.setAttribute('role', 'status');
@@ -260,11 +278,15 @@
   }
   // A file of tokens that was not saved, a value of it being wrong: which tokens, and what each holds, in the same note.
   function notSaved(name, format, faults) {
+    var few = faults.slice(0, 3);
+    fileNote(['<b>' + esc(name) + '</b> was not saved: ' + (faults.length === 1 ? 'one value' : faults.length + ' values') + ' would be wrong in the ' + esc(format) + ' file.']
+      .concat(few.map(function (f) { return (f.token ? '<code>' + esc(f.token) + '</code> ' : '') + esc(f.says) + '.'; }), faults.length > few.length ? ['And ' + (faults.length - few.length) + ' more.'] : []));
+  }
+  // What a person must know of a file asked for, in that same note, a line each.
+  function fileNote(lines) {
     var had = document.querySelector('.cc-save-note'); if (had) had.remove();
-    var n = document.createElement('div'), few = faults.slice(0, 3); n.className = 'cc-info cc-save-note'; n.setAttribute('role', 'status');
-    n.innerHTML = '<p class="cc-save-line"><b>' + esc(name) + '</b> was not saved: ' + (faults.length === 1 ? 'one value' : faults.length + ' values') + ' would be wrong in the ' + esc(format) + ' file.</p>'
-      + few.map(function (f) { return '<p class="cc-save-line">' + (f.token ? '<code>' + esc(f.token) + '</code> ' : '') + esc(f.says) + '.</p>'; }).join('') + (faults.length > few.length ? '<p class="cc-save-line">And ' + (faults.length - few.length) + ' more.</p>' : '')
-      + '<p class="cc-save-line cc-save-acts">' + sysButton('button', 'Close', ' data-save-close') + '</p>';
+    var n = document.createElement('div'); n.className = 'cc-info cc-save-note'; n.setAttribute('role', 'status');
+    n.innerHTML = lines.map(function (l) { return '<p class="cc-save-line">' + l + '</p>'; }).join('') + '<p class="cc-save-line cc-save-acts">' + sysButton('button', 'Close', ' data-save-close') + '</p>';
     document.body.appendChild(n);
     n.addEventListener('click', function (e) { if (e.target.closest('[data-save-close]')) n.remove(); });
   }

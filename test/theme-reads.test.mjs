@@ -156,3 +156,11 @@ test('the tokens the CSS reads are settings like any other, in every framework a
     await run(`location.hash = '#themes'`); await until(`[...document.querySelectorAll('#themes [data-th-changes]')].some((b) => /^\\d+ of \\d+$/.test(b.textContent.trim()))`);
   });
 });
+
+test('a theme that is one of the system\'s modes downloads the system\'s own files, which hold every mode', () => {
+  const page = readFileSync(new URL('../templates/control-center/js/36-b-themes-page.js', import.meta.url), 'utf8');
+  const bodyOf = (name) => new RegExp(`var ${name} = (function \\(t\\) \\{ return [^\\n]*\\});`).exec(page)[1];
+  const isMode = new Function(`return ${bodyOf('isMode')}`)(), ask = new Function('isMode', 'CC', `return ${bodyOf('fileAsk')}`)(isMode, { themes: { asks: (m) => ({ made: m.id }) } });
+  assert.deepEqual(ask({ k: 'mode:dusk', mode: 'dusk' }), { key: '' }, 'never asked for by a theme key the files do not have');
+  assert.deepEqual([ask({ k: 'reef' }), ask({ k: '', own: true, mode: 'day' }), ask({ k: 'x', made: { id: 'x' } })], [{ key: 'reef' }, { key: '' }, { made: 'x' }]);
+});

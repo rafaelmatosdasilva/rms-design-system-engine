@@ -527,9 +527,16 @@
     {
       q: ["how do i export the tokens", "can i export the tokens as scss", "export the tokens to css", "tokens out as scss what do i ask", "can i get the tokens as css variables", "how do i download the tokens", "export tokens for style dictionary", "export tokens for tokens studio", "can i get the tokens as json"],
       need: /\b(export\w*|download\w*|scss|sass|css|style dictionary|tokens studio|dtcg|json|wordpress)\b/i,
-      a: "The Tokens page’s Export button gives them as CSS, SCSS, DTCG JSON, Style Dictionary, Tokens Studio or WordPress.",
+      a: "The Tokens page’s Export button gives them in your own token file, or as CSS, SCSS, DTCG JSON, Style Dictionary, Tokens Studio or WordPress.",
       more: ["From a terminal, with no project: rms-design-system-engine --export-tokens \"<Figma link>\" --as scss.", "That writes _tokens.scss in ./tokens/: a $variable per token, in its first mode."],
       link: D + "documentation.md#the-tokens-straight-from-figma-with-no-project"
+    },
+    {
+      q: ["how do i export a theme in our own format", "can i get a theme in the same format as our files", "how do i replace our theme file with the one i made", "download the theme as our own token file", "how do i put a theme i made in our code", "export the theme in the format we already use"],
+      need: /\b(format|files?|code|replace)\b/i,
+      a: "On the Themes page, open the theme’s menu, then Download tokens. The first choice is your own file, by its real name.",
+      more: ["It keeps your names, order, comments and units. Only the values you changed are different.", "Put it in the place of the old file. A new theme is a file of its own, to add to brands.css in ds-config.json.", "When your file cannot be given back, the menu says why."],
+      link: D + "documentation.md#a-theme-in-your-own-token-files"
     },
     {
       q: ["where do i put my figma token", "where does the engine keep my api tokens", "where is the figma token stored", "where do i put the gitlab token", "where are my credentials stored", "does the engine store my access token", "how are api keys kept", "where does my figma api key go"],

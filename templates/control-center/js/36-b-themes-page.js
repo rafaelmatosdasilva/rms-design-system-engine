@@ -210,9 +210,11 @@
   // A theme that is one of the system's colour modes is in every file of the system's own already, beside the others, and the
   // editor starts from the first: so the others give their files, and are not edited here.
   var isMode = function (t) { return !!t.mode && !t.own && !t.made; };
+  // The theme as the system's own files know it: one of the system's by its key, or what one made here sets.
+  var fileAsk = function (t) { return t.made ? CC.themes.asks(t.made) : { key: isMode(t) ? '' : t.k }; };
   var items = function (t) {
-    if (isMode(t)) return TK.exports ? TK.exports.items(null) : [];
-    var files = TK.exports ? TK.exports.items(t.own ? null : t.name) : []; if (!CC.themes) return files;
+    if (isMode(t)) return TK.exports ? TK.exports.items(null, fileAsk(t)) : [];
+    var files = TK.exports ? TK.exports.items(t.own ? null : t.name, fileAsk(t)) : []; if (!CC.themes) return files;
     return (t.src ? [{ key: '-edit', label: 'Edit', icon: ICONS.edit }, { key: '-changes', label: 'See changes', icon: ICONS.changes }] : t.made ? [{ key: '-edit', label: 'Edit', icon: ICONS.edit }, { key: '-rename', label: 'Rename', icon: ICONS.rename }] : [{ key: '-edit', label: 'Edit', icon: ICONS.edit }]).concat([{ key: '-like', label: 'New theme from this', icon: ICONS.like }],
       files.map(function (x) { return Object.assign({}, x, { fold: { name: 'Download tokens', icon: ICONS.files } }); }), t.src ? [{ key: '-discard', label: 'Discard changes', icon: ICONS.remove, tone: 'danger' }] : t.made ? [{ key: '-remove', label: 'Delete', icon: ICONS.remove, tone: 'danger' }] : []);
   };
@@ -223,7 +225,7 @@
     if (k === '-like') return like(t, from);
     if (k === '-rename') return rename(t, from);
     if (k === '-remove') return remove(t, from);
-    TK.exports.save(k, t.own || isMode(t) ? null : t.name, function (fn) { return as(t, fn); });
+    TK.exports.save(k, t.own || isMode(t) ? null : t.name, function (fn) { return as(t, fn); }, fileAsk(t));
   };
   var like = function (t, from) { CC.themes.like({ name: t.name, key: t.k, base: t.brand, brief: t.made && t.made.brief, css: t.made && t.made.css }, from); };
   var focusOn = function (k) { setTimeout(function () { focusNow(k); }, 60); };   // once the list has been put in order

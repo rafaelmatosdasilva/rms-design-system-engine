@@ -454,7 +454,7 @@
   // of the page's options under it, each with its icon, and the keys a menu takes (arrows, Home, End, Enter, Escape).
   // o: { id, label, aria, lead (a mark before the words), cls (the wrapper's), btnCls, menuCls, itemCls,
   //      head: [what it is about, its name] over the options, so each menu says what it acts on,
-  //      items: [{ key, tone (danger: what removes, under a line of its own), label, sub (a quieter line under it, as a table's status cell has), icon, title, fold (the group it is in: { name, icon, now, in: the group that one is in }): one row that slides the menu to a panel of the group's own, in place of the list, with its way back at the top }],
+  //      items: [{ key, tone (danger: what removes, under a line of its own), label, sub (a quieter line under it, as a table's status cell has), off (why it cannot be chosen now, in the place of sub), icon, title, fold (the group it is in: { name, icon, now, in: the group that one is in }): one row that slides the menu to a panel of the group's own, in place of the list, with its way back at the top }],
   //      or a function that gives them, read each time it opens, current() → key, onChoose(key, button) } → the wrapper
   function menuButton(o) {
     var wrap = document.createElement('div'); wrap.className = 'cc-dd cc-menu-dd' + (o.cls ? ' ' + o.cls : '');
@@ -479,7 +479,7 @@
         var p = pathOf(x.fold), over = its.slice(0, i).filter(function (y) { var q = pathOf(y.fold); return q === p || !p || q.indexOf(p + ' / ') === 0; }), last = over[over.length - 1];
         return x.tone === 'danger' && last && !(last.tone === 'danger' && pathOf(last.fold) === p) ? '<div class="cc-menu-line" role="separator"' + inOf(p) + '></div>' : '';
       };
-      var list = its.map(function (x, i) { return (x.fold ? group(x.fold) : '') + apart(x, i) + '<div class="cc-dd-option cc-menu-item' + (o.itemCls ? ' ' + o.itemCls : '') + (x.tone ? ' is-' + x.tone : '') + '" role="menuitem" tabindex="-1" id="' + esc(o.id) + '-' + i + '" data-key="' + esc(x.key) + '"' + inOf(pathOf(x.fold)) + (x.title ? ' title="' + esc(x.title) + '"' : '') + '>' + (x.icon || '') + (x.sub ? '<span class="cc-menu-text"><span class="pg-par-status">' + esc(x.label) + '</span><span class="pg-par-val">' + esc(x.sub) + '</span></span>' : '<span>' + esc(x.label) + '</span>') + '</div>'; }).join('');
+      var list = its.map(function (x, i) { return (x.fold ? group(x.fold) : '') + apart(x, i) + '<div class="cc-dd-option cc-menu-item' + (o.itemCls ? ' ' + o.itemCls : '') + (x.tone ? ' is-' + x.tone : '') + '" role="menuitem"' + (x.off ? ' aria-disabled="true"' : '') + ' tabindex="-1" id="' + esc(o.id) + '-' + i + '" data-key="' + esc(x.key) + '"' + inOf(pathOf(x.fold)) + (x.title ? ' title="' + esc(x.title) + '"' : '') + '>' + (x.icon || '') + (x.off ? '<span class="cc-menu-text"><span class="pg-par-status">' + esc(x.label) + '</span><span class="cc-menu-off">' + esc(x.off) + '</span></span>' : x.sub ? '<span class="cc-menu-text"><span class="pg-par-status">' + esc(x.label) + '</span><span class="pg-par-val">' + esc(x.sub) + '</span></span>' : '<span>' + esc(x.label) + '</span>') + '</div>'; }).join('');
       return head0 + backs + list;
     };
     var btn = wrap.querySelector('[data-menu-open]'), menu = wrap.querySelector('[role="menu"]'), at = 0;
@@ -528,7 +528,7 @@
       Array.prototype.forEach.call(menu.querySelectorAll('[data-key]'), function (x) { if (o.current && x.getAttribute('data-key') === now) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); });   // the chosen one checked (04-modes css)
       if ((o.current && cur >= 0) || byKeys()) mark(Math.max(0, cur)); else none(-1); menu.focus({ preventScroll: true }); document.addEventListener('mousedown', outside, true);
     };
-    var choose = function (i) { var x = items()[i]; if (!x) return; var k = x.getAttribute('data-key'); if (x.hasAttribute('data-fold')) { goTo(x.getAttribute('data-fold')); return; } if (x.hasAttribute('data-back')) { goBack(); return; } shut(false); o.onChoose(k, btn); };
+    var choose = function (i) { var x = items()[i]; if (!x || x.getAttribute('aria-disabled') === 'true') return; var k = x.getAttribute('data-key'); if (x.hasAttribute('data-fold')) { goTo(x.getAttribute('data-fold')); return; } if (x.hasAttribute('data-back')) { goBack(); return; } shut(false); o.onChoose(k, btn); };
     btn.addEventListener('click', function () { if (menu.hidden) show(); else shut(true); });
     menu.addEventListener('click', function (e) { var x = e.target.closest('[role="menuitem"]'); if (x) choose(items().indexOf(x)); });
     menu.addEventListener('mousemove', function (e) { var x = e.target.closest('[role="menuitem"]'); if (x) mark(items().indexOf(x), true); });
