@@ -66,6 +66,9 @@
   var rgba = function (c) { if (!c || !CSS.supports('color', c)) return null; ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); return Array.prototype.slice.call(ctx.getImageData(0, 0, 1, 1).data); };
   var lum = function (c) { var l = c.slice(0, 3).map(function (x) { x /= 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; };
   var ratio = function (a, b) { a = lum(a); b = lum(b); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+  // The colour Visuals shows large, where the themes tell themselves apart by it. One they all share says nothing of any of
+  // them, so a theme is then known by the button's fill or the accent, as below.
+  var shownMain = function () { var v = window.CC_TK && window.CC_TK.main && window.CC_TK.main(), k = MODES[0].key, l = v ? all() : [], own = v && read({ k: '', brand: '' })[k][v]; return v && (l.length < 2 || l.some(function (t) { return read(t)[k][v] !== own; })) ? v : null; };
   var ROLE = null, roles = function () {
     if (ROLE) return ROLE;
     var steps = {}; VARS.forEach(function (v) { var m = /^(.*?)[-_/ ]?(\d+)$/.exec(v.figma); if (m && rgba((v.values || [])[0])) (steps[m[1]] = steps[m[1]] || []).push(v.var); });
@@ -74,7 +77,7 @@
     var rad = function (re) { var l = VARS.filter(function (v) { return /radi(us|i)|corner/i.test(v.figma) && re.test(v.figma); }).sort(function (a, b) { return a.figma.length - b.figma.length; })[0]; return l ? l.var : null; };
     var sh = find(/(modal|dialog|card|popover)[^/]*\/shadow\/blur$/i, /shadow(\/|-)blur$/i), at = sh && VARS.filter(function (v) { return v.var === sh; })[0].figma.replace(/blur$/i, ''), part = function (re) { var v = at && VARS.filter(function (x) { return x.figma.indexOf(at) === 0 && re.test(x.figma.slice(at.length)); })[0]; return v ? v.var : null; };
     return (ROLE = {
-      main: (window.CC_TK && window.CC_TK.main && window.CC_TK.main()) || find(/button-?primary\/(background|bg|fill)(\/default)?(\/colou?r)?$/i, /primary\/(background|bg|fill)/i, /^(?!.*(text|ink|icon|label|border|line|content|foreground|surface)).*(^|\/)primary(-?hue)?(\/default)?(\/colou?r)?$/i,
+      main: shownMain() || find(/button-?primary\/(background|bg|fill)(\/default)?(\/colou?r)?$/i, /primary\/(background|bg|fill)/i, /^(?!.*(text|ink|icon|label|border|line|content|foreground|surface)).*(^|\/)primary(-?hue)?(\/default)?(\/colou?r)?$/i,
         // A system with one button and no primary one: its button's fill, then its accent. A text called primary comes last.
         /(^|\/)button\/(background|bg|fill)(\/default)?(\/colou?r)?$/i, /(^|\/)(accent|brand)(-?hue)?(\/default)?(\/colou?r)?$/i, /primary/i),
       on: find(/button-?primary\/(icon-?text|text|label|content|foreground)(\/default)?(\/colou?r)?$/i, /on-?primary/i),
