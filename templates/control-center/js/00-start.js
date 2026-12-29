@@ -49,6 +49,9 @@
   if (DATA.sheets) Array.prototype.forEach.call(document.querySelectorAll('*'), function (e) { if (e.shadowRoot) fillSheets(e.shadowRoot); });
   var TOKENS = DATA.tokens || { colors: [], spacing: [], radii: [], sizing: [], typography: [] };
   var COMPONENTS = DATA.components || [];
+  // A system Figma holds nothing of whose code says how its components are used (@useWhen, @dontUse, @a11y): its
+  // documentation is the code's, and shows. With nothing said anywhere there is none to show.
+  var CODE_DOCS = !!DATA.noFigma && COMPONENTS.some(function (c) { return Object.keys(c.written || {}).length > 0; });
   // A component's part (control-center-files.mjs): what only its own page reads, in a file of its own (DATA.ccParts names
   // it), loaded when that page opens. One the page loaded with it (the component the address names, every one with
   // ?all) is put in its component before anything is drawn; a page written whole has none, and every part is here.

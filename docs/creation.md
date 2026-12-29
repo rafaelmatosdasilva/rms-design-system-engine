@@ -64,12 +64,12 @@ The top says where the theme comes from and its name, as you type it. From scrat
 
 Inside a component or a group, **Undo changes** and **Done** are about that one alone. **Reset**, **Cancel** and **Create theme** (or **Save changes**) are about the theme.
 
-- **Name** and **font family**: the families your system uses, common web fonts, or any other by name. A font your computer lacks is loaded from Google Fonts, so what you pick is what you see. Point at a font or a colour to try it in the preview, and click to choose it.
+- **Name** and **font family**: the families your system uses, common web fonts, or any other by name. A font your computer lacks is loaded from Google Fonts, so what you pick is what you see. Point at a font or a colour to try it in the preview, and click to choose it. When each text style has a family of its own, the setting is your body text's, and every style that follows it changes too.
 - **Primary and secondary colours**, the **app background**, the **header background** (every header's own background token, one setting for them all), and each **gradient** your system gives in stops (a part's `background/start` and `background/end` tokens).
 - **Button and card roundness** (the card's also reaches the other surfaces with corners of their own: a bar, a panel, a sheet, a modal), **spacing** (every gap, padding and margin, scaled together), **border thickness**, **shadows** on or off and their **blur**.
 - **Text size** and **density**, for a system whose CSS reads tokens its list does not hold (see below). Text size runs from 85% to 115%. Density runs from 85% to 100%, so components only get tighter.
 
-Each setting reaches the tokens named for it and every token that follows them, so the whole chain changes and nothing else does.
+With no token called primary or app background, they are your brand or accent background and your default one. Each setting reaches the tokens named for it and every token that follows them, so the whole chain changes and nothing else does.
 
 - **Only what the screens use.** A setting is listed only when the screens on show draw with its token, so every setting changes something you see. When the font, the roundness, the spacing or the shadows are left out, a line under the settings says they are fixed in the system's CSS and are changed in its code. Where the font family comes from a Sass setting the engine can tell for certain, that line names it.
 - **Tokens the CSS reads.** Published CSS often reads a token with a value to fall back on, such as `font-size: var(--acme-body-size, 14px)`, that Figma and the token list do not have. The engine finds these for text sizes, weights, line heights, letter spacing, corners, heights and inner padding (`lib/read-tokens.mjs`).

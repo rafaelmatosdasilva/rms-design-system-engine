@@ -15,7 +15,8 @@ test('in Chrome: a token and a theme are rows of Activity, with the value before
   cpSync(join(ENGINE, 'test', 'fixtures', 'harbor-ds'), dir, { recursive: true });
   const out = join(dir, '.design-system-engine-out'), varsPath = join(dir, 'figma', 'vars.snapshot.json'), brandsPath = join(dir, 'figma', 'figma-brands.snapshot.json'), cssPath = join(dir, 'styles', 'tokens.css');
   const theme = (v) => writeFileSync(brandsPath, JSON.stringify({ collections: [{ name: 'Coast Theme', parent: 'Theme', root: 'Theme', modes: ['Light', 'Dark'], overrides: { 'text/default/color': { Dark: v } } }] }));
-  const build = () => { const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake', '--no-publish'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', DESIGN_SYSTEM_ENGINE_PAGES_MS: '1000' } }); assert.equal(r.status, 0, r.stdout + r.stderr); };   // its pages are not read for faults in each build: a slow machine spent up to ten minutes on that, three times over
+  // Built three times to see what moved. The build's own page check, which nothing here reads, is left at one second.
+  const build = () => { const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake', '--no-publish'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', DESIGN_SYSTEM_ENGINE_PAGES_MS: '1000' } }); assert.equal(r.status, 0, r.stdout + r.stderr); };
   const audited = (at, items) => writeFileSync(join(out, 'differences.json'), JSON.stringify({ at, engine: 'one', total: items.length, groups: [{ component: 'badge', items }] }));
   theme('#cccccc'); build();
   audited('2026-02-01T10:00:00.000Z', [{ check: 'Token values', what: 'badge radius 4px, Figma 6px' }]); build();

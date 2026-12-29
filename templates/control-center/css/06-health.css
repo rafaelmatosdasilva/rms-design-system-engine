@@ -79,7 +79,7 @@ th[aria-sort="ascending"] .cc-mx-tri { transform: rotate(180deg); }
 .cc-mx-at { white-space: nowrap; color: var(--cc-text-2); }
 .cc-matrix { table-layout: fixed; width: 100%; }   /* the columns keep their width whatever is sorted or shown */
 /* A column no row has anything for, hidden with its cells (MX_HIDE): Figma, Parity and Documentation, in MX_COLS' order. */
-.cc-matrix.cc-mx--no-figma :is(th, td):nth-child(2), .cc-matrix.cc-mx--no-parity :is(th, td):nth-child(4), .cc-matrix.cc-mx--no-documentation :is(th, td):nth-child(6) { display: none; }
+.cc-matrix.cc-mx--no-figma :is(th, td):nth-child(2), .cc-matrix.cc-mx--no-code :is(th, td):nth-child(3), .cc-matrix.cc-mx--no-parity :is(th, td):nth-child(4), .cc-matrix.cc-mx--no-documentation :is(th, td):nth-child(6) { display: none; }
 .cc-matrix th:first-child { width: 22%; }
 .cc-matrix td:first-child { overflow: hidden; }
 .cc-mx-sys-head { font-size: var(--cc-l); font-weight: var(--cc-heading-weight); color: var(--cc-text); margin: var(--cc-card-gap) 0 var(--cc-space-l); }

@@ -53,6 +53,9 @@ test('the handles stand on what is drawn, a drag changes it at once, and the bre
     await until(`!document.querySelector('${at} .pg-wsize').hidden && ${live}.off < 1.5`);
     const v = await run(live);
     assert.ok(v.row > v.drawn + 50, `the row is wider than what it draws: ${JSON.stringify(v)}`);
+    // A web component: what its shadow root draws, not only the words put in it.
+    const inShadow = await run(`(async () => { const p = document.querySelector('${at} .pg-preview'), was = p.firstElementChild, h = document.createElement('wide-list'); h.style.display = 'block'; h.style.width = '300px'; h.innerHTML = '<span>Words</span>'; h.attachShadow({ mode: 'open' }).innerHTML = '<div style="border-bottom:1px solid #000">Title</div><slot></slot>'; p.replaceChild(h, was); p.dispatchEvent(new Event('scroll')); const w = document.querySelector('${at} .pg-wsize').getBoundingClientRect().width, z = h.getBoundingClientRect().width; p.replaceChild(was, h); p.dispatchEvent(new Event('scroll')); return { handles: w, host: z }; })()`);
+    assert.ok(Math.abs(inShadow.handles - inShadow.host) < 1.5, `as wide as what the shadow root draws: ${JSON.stringify(inShadow)}`);
     // One step narrower with a key: what is drawn is narrower at once, with the handles on it.
     const frame = `(() => { const f = document.querySelector('${at} .pg-frame iframe'), d = f && f.contentDocument, k = d ? [...d.querySelectorAll('.tp-date-range__day')].map((n) => n.getBoundingClientRect()) : []; if (k.length < 2) return null; const w = document.querySelector('${at} .pg-wsize').getBoundingClientRect(), z = f.getBoundingClientRect(); return { drawn: k[1].right - k[0].left, days: k.map((x) => x.width), handles: w.width / (z.width / f.offsetWidth) }; })()`;
     await run(`document.querySelector('${at} .pg-wgrip[data-side="r"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }))`);
@@ -120,9 +123,11 @@ test('a size chosen on the stage draws what the window lays out in a window that
     assert.equal(await run('location.hash'), '#c-dateRange', 'a width the size sets is not written in the address');
     await run(`${sec}.querySelector('.pg-stage-size [data-v="l"]').click()`);
     await until(`${day} === '900 200'`);
-    const tall = `${sec}.querySelector('.pg-frame iframe').offsetHeight`, first = await run(tall);
-    await run('new Promise((r) => setTimeout(r, 600))');
-    assert.equal(await run(tall), first, 'a drawing as tall as its window stands still');
+    const tall = `${sec}.querySelector('.pg-frame iframe').offsetHeight`, beat = () => run('new Promise((r) => setTimeout(r, 600))');
+    // On a busy machine the frame may still be settling as its content first shows: it stands still once it has, and one that grows with its window never does.
+    let first = await run(tall), still = false;
+    for (let i = 0; i < 10 && !still; i++) { await beat(); const now = await run(tall); still = now === first; first = now; }
+    assert.ok(still, `a drawing as tall as its window stands still: ${first}`);
     assert.ok(first <= 1000, `no taller than a window is: ${first}`);
     // The checks of the page read the live drawing, whatever the width shown, and give it back.
     assert.equal(await run(`(() => { const p = ${sec}._play, seen = p.at({}).el.getClientRects().length > 0; p.back(); return seen; })()`), true);

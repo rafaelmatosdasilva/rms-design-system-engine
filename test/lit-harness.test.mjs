@@ -447,6 +447,16 @@ test('one whose tag another copy of its own file took first is drawn as that tag
   assert.match(r.markup.Ribbon, /^<dse-ribbon-\d+[\s\S]*New/);
 });
 
+test('a part a component writes and never imports is drawn whole, whichever components share its page', { skip: READY, timeout: budget(120000) }, async () => {
+  const dir = acme('lit-beside-'), at = join(dir, 'src', 'components'), put = (n, t) => writeFileSync(join(at, n), t);
+  put('ribbon.ts', "import { LitElement, html } from 'lit';\nexport class AcmeRibbon extends LitElement { render() { return html`<i>Ribbon</i>`; } }\ncustomElements.define('acme-ribbon', AcmeRibbon);\n");
+  put('banner.ts', "import { LitElement, html } from 'lit';\nexport class AcmeBanner extends LitElement { render() { return html`<p>Sale</p><acme-ribbon></acme-ribbon>`; } }\ncustomElements.define('acme-banner', AcmeBanner);\n");
+  const locate = (n) => join(at, `${n.toLowerCase()}.ts`);
+  const r = await renderedLit(dir, CFG, ['Banner'], { locate, max: 2, among: ['Banner', 'Ribbon'] });
+  assert.match(r.markup.Banner, /<acme-ribbon[^>]*><template shadowrootmode="open">[\s\S]*Ribbon/, r.why);
+  assert.deepEqual(Object.keys(r.markup), ['Banner'], 'the part is loaded, and is no component of this run');
+});
+
 test('a part that stops without its whole is drawn inside it, and a class others are built from is no component', { skip: READY, timeout: budget(120000) }, async () => {
   const dir = acme('lit-parts-'), at = join(dir, 'src', 'components'), put = (n, t) => writeFileSync(join(at, n), t);
   put('layer.ts', "import { LitElement } from 'lit';\nexport abstract class Layer extends LitElement { up = false; }\n");
