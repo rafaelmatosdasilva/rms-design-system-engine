@@ -27,7 +27,7 @@
 .cc-findering .cc-fd-rail .cc-rail-ic { background: var(--cc-tint); }
 .cc-finder-x span { display: none; }
 /* F: the window's look, stretched to the window's edges; the field docked along the top. The words stay in the window's own middle column, the lines run to the edges */
-:root .cc-finder { --cc-bg: var(--cc-fd-bg); --cc-fd-col: 720px; --cc-fd-in: calc(var(--cc-fd-edge) + var(--cc-fd-pad)); position: fixed; z-index: 60; inset: 0; width: auto; background: var(--cc-bg); translate: 0 -12px; transition: opacity .12s linear, translate .15s ease-in, visibility 0s linear .15s; }
+:root .cc-finder { --cc-bg: var(--cc-fd-bg); --cc-fd-col: 720px; --cc-fd-in: calc(var(--cc-fd-edge) + var(--cc-fd-pad)); position: fixed; z-index: 60; inset: 0 0 var(--cc-keys, 0px); width: auto; background: var(--cc-bg); translate: 0 -12px; transition: opacity .12s linear, translate .15s ease-in, visibility 0s linear .15s; }
 :root.cc-findering .cc-finder { translate: 0 0; transition: opacity .15s linear, translate .2s ease-out, visibility 0s; }
 :root.cc-findering { overflow: hidden; }
 :root .cc-finder-x { width: auto; padding: 0 var(--cc-space-m); border: var(--cc-line); font-family: var(--cc-font-text); font-weight: var(--cc-text-weight); font-size: var(--cc-s); line-height: var(--cc-line-m); }

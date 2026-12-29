@@ -45,7 +45,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** Design, engineering and product see the same status, with no doc going stale.
 
-[35 deterministic checks](collaboration.md#what-the-page-is-checked-for)
+[37 deterministic checks](collaboration.md#what-the-page-is-checked-for)
 
 [How it works](collaboration.md#publish-a-living-control-center)
 
