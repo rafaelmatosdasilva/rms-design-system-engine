@@ -41,8 +41,14 @@ test('Vue: a large, untidy library is drawn whole from its code under the limit 
   try {
     const { send, on, close } = await connectCDP(c.wsUrl);
     const errors = []; on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
-    const { sessionId } = await openPage(send, `${pathToFileURL(file).href}#components`);
+    // How many pictures of components each of the page's own steps draws. All of them in one step kept the page from
+    // answering anything for half a minute on a slow computer.
+    const before = `window.__steps = []; new MutationObserver((ms) => { const n = ms.reduce((t, m) => t + (m.target.matches?.('.cc-thumb') ? [...m.addedNodes].filter((x) => x.classList?.contains('cc-thumb-live')).length : 0), 0); if (n) window.__steps.push(n); }).observe(document, { subtree: true, childList: true });`;
+    const { sessionId } = await openPage(send, `${pathToFileURL(file).href}#components`, { before });
     assert.equal(await waitForTrue(send, sessionId, FILE_PAGE_LOADED, { attempts: 1200 }), true);
+    assert.equal(await waitForTrue(send, sessionId, "[...document.querySelectorAll('#components .cc-thumb')].every((x) => x.firstElementChild)", { attempts: 1200 }), true, 'every component has its picture');
+    const steps = (await send('Runtime.evaluate', { expression: 'window.__steps', returnByValue: true }, sessionId)).result.value;
+    assert.ok(Math.max(...steps) < names.length / 2, `drawn a few at a time, the page free in between (${steps.join()})`);
     assert.deepEqual(errors, [], 'no script error on the page');
     close();
   } finally { c.kill(); }

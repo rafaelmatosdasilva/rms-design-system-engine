@@ -74,6 +74,19 @@
   // library's were most of the page's elements, there before anyone looked and slowing every other page.
   var THUMB_DUE = {};
   function thumbNow(id) { var c = THUMB_DUE[id]; if (!c) return; delete THUMB_DUE[id]; try { thumbOf(c, baseElement(c)); } catch (e) { /* no drawing of it */ } }
+  // Every card's picture, as its page opens: drawn if it was still due, else fitted again. Each one is drawn and then
+  // measured, which lays the whole page out again, so a large library's took seconds in one go (half a minute on a slow
+  // computer) with the page answering nothing. The first ones come at once and the rest a few at a time, the page free
+  // in between. Opened again meanwhile, it starts over, and stops once the cards are hidden.
+  var thumbsTurn = 0;
+  function thumbsAll() {
+    var turn = ++thumbsTurn, ids = Object.keys(THUMBS), at = 0;
+    (function some(least) {
+      if (turn !== thumbsTurn || !thumbsShown()) return;
+      for (var t0 = performance.now(), n = 0; at < ids.length && (n < least || performance.now() - t0 < 50); n++) { var id = ids[at++]; if (THUMB_DUE[id]) thumbNow(id); else fitThumb(THUMBS[id]); }
+      if (at < ids.length) setTimeout(function () { some(1); }, 0);
+    })(24);
+  }
   // A thumbnail is fitted again whenever its box changes size (a grid's card, a list's row, a narrower window), so its
   // component always shows whole, never cut at an edge (the owner's, 3 December 2026)
   var THUMB_RO = typeof ResizeObserver === 'function' ? new ResizeObserver(function (es) { es.forEach(function (e) { if (e.contentRect.width) fitThumb(e.target); }); }) : null;
