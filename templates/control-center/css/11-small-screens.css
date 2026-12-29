@@ -33,13 +33,14 @@
   .cc-swipe-dot { width: var(--cc-space-s); height: var(--cc-space-s); border-radius: var(--cc-dot-radius); background: var(--cc-muted); opacity: 0.35; transition: opacity var(--cc-fast); }
   .cc-swipe-dot.is-on { opacity: 1; background: var(--cc-text); }
   .cc-health-tiles.cc-swipe:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
-  /* The small marching row of the identity page kept to the screen: it is there to move, not to be read in full. */
-  .cc-bk-tick-row { overflow: hidden; max-width: 100%; }
+  /* The strip of values on Visuals runs from edge to edge and fades at both, as a row that scrolls does. Standing still
+     (less motion asked for) it is one: swept by hand, with the arrow (35-every-table-sorts.js). */
+  .cc-bk-tick-win:not(.cc-more-start, .cc-more-end) { mask-image: linear-gradient(to right, transparent, var(--cc-text) 2.5rem, var(--cc-text) calc(100% - 2.5rem), transparent); }
   /* Buttons small on a wide screen big enough to tap: their look the same, their reach 40px tall. */
   :is(.cc-mx-sort, .cc-chip, .cc-btn--info) { position: relative; }
   :is(.cc-mx-sort, .cc-chip, .cc-btn--info)::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 40px); height: max(100%, 40px); transform: translate(-50%, -50%); }
 }
-@media (max-width: 720px) and (prefers-reduced-motion: reduce) { .cc-health-tiles.cc-swipe { scroll-behavior: auto; } .cc-swipe-dot { transition: none; } }
+@media (max-width: 720px) and (prefers-reduced-motion: reduce) { .cc-bk-tick-win { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; } .cc-health-tiles.cc-swipe { scroll-behavior: auto; } .cc-swipe-dot { transition: none; } }
 /* A status card on a small screen (the owner's, 8 December 2026): the number 16px larger, the % 8px smaller, its word
    (Match, Done) 4px smaller, and 8px more room between the number and what is under it. */
 @media (max-width: 720px) {

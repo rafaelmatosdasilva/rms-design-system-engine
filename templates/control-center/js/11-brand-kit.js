@@ -925,7 +925,7 @@
         if (radPos.length) vals.splice(2, 0, '<span class="cc-bk-tick-pill">' + esc(bkName(radPos[radPos.length - 1].t.figma)) + (fullRound(radPos[radPos.length - 1].n) ? ' = fully round' : ' ' + radPos[radPos.length - 1].n + 'px') + '</span>');
         if (GAPS.length) vals.splice(4, 0, '<span class="cc-bk-tick-pill">spacing ' + GAPS[0].n + ' → ' + GAPS[GAPS.length - 1].n + '</span>');
         if (hero && second) vals.splice(1, 0, '<span class="cc-bk-tick-pill">' + (bkRatio(h1x, h2x) || 0).toFixed(1) + ':1</span>');
-        RUN = '<div class="cc-bk-ticker"><div class="cc-bk-tick-row cc-bk-tick-small" style="' + fam + '">' + new Array(5).join(vals.join('')) + '</div></div>';   // its values on the page, four times over: half of it is wider than any page, so it runs without a gap
+        RUN = '<div class="cc-bk-ticker"><div class="cc-bk-tick-win"><div class="cc-bk-tick-row cc-bk-tick-small" style="' + fam + '">' + new Array(5).join(vals.join('')) + '</div></div></div>';   // its values on the page, four times over: half of it is wider than any page, so it runs without a gap
       }
       // Geometry and motion: the radii drawn with their construction lines, the depth of a shadow with its offsets, the
       // card's radius, the easings as curves with their handles (a dot running each, in its own time) and the durations

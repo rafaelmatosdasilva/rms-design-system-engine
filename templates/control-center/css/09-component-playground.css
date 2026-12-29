@@ -24,7 +24,7 @@ a.pg-usage-name { color: var(--cc-text); }
 .cc-swipe:is(.cc-more-start, .cc-more-end) { --cc-edge-from: 0rem; --cc-edge-to: 2.5rem; }   /* cards have their dots, no arrow to leave room for */
 .cc-more-start { --cc-edge-a: var(--cc-edge-from); --cc-edge-b: var(--cc-edge-to); }
 .cc-more-end { --cc-edge-c: var(--cc-edge-to); --cc-edge-d: var(--cc-edge-from); }
-:is(.pg-areas-scroll, .cc-chips, .pg-par-filter, .cc-swipe):is(.cc-more-start, .cc-more-end) { mask-image: var(--cc-edge-fade); }
+:is(.pg-areas-scroll, .cc-chips, .pg-par-filter, .cc-swipe, .cc-fd-seg, .cc-bk-tick-win):is(.cc-more-start, .cc-more-end) { mask-image: var(--cc-edge-fade); }
 .pg-areas-scroll > * { width: max-content; max-width: none; flex-wrap: nowrap; }
 .cc-tabs { min-width: 100%; }   /* the row of tabs across the whole width, longer when they scroll */
 /* Every bar that stays at the top as a page scrolls (a component's areas, a page's title, a foundation's size switch)
@@ -116,7 +116,7 @@ td > .pg-par-status { vertical-align: top; }   /* in a cell, at the top of its l
 .cc-matrix .cc-mx-row .cc-btn--s { cursor: pointer; }   /* only an area's pill opens that area: the rest of its cell is the row's */
 /* The component's page in a panel over the Status page. */
 .cc-comp-panel.is-top { z-index: 61; }   /* the panel opened last, over another still open */
-.cc-comp-panel { position: fixed; inset: 0; z-index: 60; --cc-bg: color-mix(in srgb, var(--cc-bg-page), var(--cc-surface) 60%); }   /* the app's own background, as behind a component's page */
+.cc-comp-panel { position: fixed; inset: 0 0 var(--cc-keys, 0px); z-index: 60; --cc-bg: color-mix(in srgb, var(--cc-bg-page), var(--cc-surface) 60%); }   /* the app's own background, as behind a component's page */
 [data-cc-scheme="dark"] .cc-comp-panel { --cc-bg: var(--cc-bg-page); }
 .cc-comp-panel[hidden] { display: none; }
 .cc-comp-panel.is-parked { visibility: hidden; pointer-events: none; }   /* closed, its page kept loaded (and laid out at its size) for the next component */
@@ -887,6 +887,7 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 :is(#identity, #personality) .cc-bk-dp-iso { padding: var(--cc-main-pad) var(--cc-main-pad) calc(var(--cc-main-pad) + var(--cc-space-l) * 4); }
 :is(#identity, #personality) .cc-bk-dp-spec { left: var(--cc-main-pad); right: var(--cc-main-pad); bottom: var(--cc-main-pad); }
 :is(#identity, #personality) .cc-bk-dp-name { font-size: var(--cc-l); font-weight: var(--cc-heading-weight); }
+.cc-bk-tick-win { overflow: clip; }   /* what fades at its sides, the strip's own ground whole behind it */
 .cc-bk-tick-row { display: flex; align-items: center; width: max-content; white-space: nowrap; }
 .cc-bk-tick-small { gap: var(--cc-space-m); font-size: var(--cc-m); animation: cc-bk-marquee-back 64s linear infinite; }
 @keyframes cc-bk-marquee-back { from { transform: translateX(-50%); } to { transform: translateX(0); } }

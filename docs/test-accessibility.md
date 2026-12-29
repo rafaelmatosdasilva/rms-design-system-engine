@@ -192,6 +192,7 @@ The control center has a page of its own for accessibility, under Documentation 
 - **A card a level.** Level A and Level AA, each the share of its criteria the system meets, with a bar for each principle (perceivable, operable, understandable, robust). The tip at each card's top right gives the sum in plain words.
 - **Drawn at once.** The table shows as the page opens, with every result already known (tried when the page was built, or kept by this browser).
 - **Being tried in this browser.** A component not tried yet has its rows say so, with a grey dot. When its try ends, each of its rows is drawn again where it is: nothing moves and nothing is sorted again while you read. The cards count only what is known. A try waits while you type in a field or have a list or menu open, and goes on the moment you leave it. A focus that only rests somewhere (a row a closed panel returned it to, a page's title, a button you pressed) never holds it up.
+- **A try that could not finish.** Its rows are under Review and say the try could not finish, or in how many variants it could not be made. They never read as met, and this browser tries that component again the next time the page opens.
 - **The same table on a component's page.** Its Accessibility area is this table, built by the same code and limited to that component.
 - **On the Status page.** Its Accessibility card counts the criteria that pass in one browser and fail in another, and opens this page with that filter on.
 

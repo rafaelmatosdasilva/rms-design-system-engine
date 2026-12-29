@@ -20,7 +20,7 @@ const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const CHROME = findChrome({ playwright: true });
 
 test('each kind of fault is said in words', () => {
-  const each = { pastedge: { what: 'Row', by: 9 }, menuoff: { over: false, off: 20 }, listcovered: { list: 'Area', says: 'search' }, rowsalike: { count: 4, of: 6 }, noarrow: { what: 'Row', count: 2 }, allcut: { column: 'Preview' } };
+  const each = { pastedge: { what: 'Row', by: 9 }, menuoff: { over: false, off: 20 }, listcovered: { list: 'Area', says: 'search' }, rowsalike: { count: 4, of: 6 }, noarrow: { what: 'Row', count: 2 }, allcut: { column: 'Preview' }, cutrow: { what: 'Area', says: 'open' }, cardcut: { what: 'Bar', by: 16 } };
   assert.deepEqual(Object.keys(each).sort(), [...PHONE_KINDS].sort());
   for (const k of PHONE_KINDS) assert.doesNotMatch(phoneLine({ kind: k, where: 'Rules', ...each[k] }), /undefined|;/, k);
 });
@@ -193,6 +193,45 @@ test('every page of the control center holds together on a phone', { skip: CHROM
       await size(1440); await until(`(${under}).every((x) => x === 'true,false,true')`, 'wide, the column says it alone');
       await size(390);
     }
+
+    // Activity drawn again (a theme made or renamed) keeps the label over its title.
+    await on('#history');
+    const LABEL = "(document.querySelector('#history > .cc-section-badge') || {}).textContent || ''", label = await run(LABEL); assert.ok(label, 'Activity has its label');
+    await run("(() => { const T = window.CC.themes, log = T.log; T.log = () => [...log(), { at: new Date().toISOString(), change: 'renamed', source: 'themes', kind: 'theme', made: 'x', name: 'Night', base: '' }]; try { document.dispatchEvent(new CustomEvent('cc-themes')); } finally { T.log = log; } })()");
+    await until("!!document.querySelector('#history .cc-todo-head')", 'Activity is drawn again'); assert.equal(await run(LABEL), label, 'with its label');
+
+    // A component whose parts cannot wrap is drawn smaller in its card, never cut by its own edge.
+    await size(360); await on('#components');
+    await until("!!document.querySelector('#components .cc-view-switch')", 'the components have their views');
+    await run("[...document.querySelectorAll('#components .cc-view-switch [data-v], #components .cc-view-switch button, #components .cc-view-switch label')].find((b) => /grid/i.test(b.textContent + b.title + (b.getAttribute('aria-label') || ''))).click()");
+    await until("[...document.querySelectorAll('#components .cc-cgrid-stage > .cc-thumb-live')].some((k) => k.clientWidth && /scale/.test(k.style.transform))", 'the cards are drawn');
+    const CARD = "[...document.querySelectorAll('#components .cc-cgrid-stage > .cc-thumb-live')].find((k) => k.clientWidth)";
+    await run(`(() => { const k = ${CARD}; k.className = 'cc-thumb-live'; k.setAttribute('style', 'display: flex; box-sizing: border-box; padding: 8px 16px; overflow: clip; border: 1px solid; background: #333'); k.innerHTML = '<div style="flex: none; width: 320px; height: 24px; border: 1px solid">Search</div>'; })()`);
+    await until(`(() => { const k = ${CARD}, a = k.parentElement.getBoundingClientRect(), b = k.getBoundingClientRect(), c = k.firstChild.getBoundingClientRect(); return k.scrollWidth <= k.clientWidth + 1 && b.left >= a.left && b.right <= a.right && c.right <= b.right; })()`, 'the bar is whole in its card');
+    // A label that shares its room with the field beside it stands clear of it: the bar is as wide as that takes, then drawn smaller.
+    await run(`(() => { const k = ${CARD}; k.innerHTML = '<div style="flex: 1 1 0; min-width: 0; display: flex"><span style="flex: none; white-space: nowrap">Local scan</span></div><div style="flex: none; width: 320px; height: 24px; border: 1px solid">Search</div><div style="flex: 1 1 0; min-width: 0"></div>'; })()`);
+    const CLEAR = `(() => { const k = ${CARD}, a = k.parentElement.getBoundingClientRect(), b = k.getBoundingClientRect(), l = k.querySelector('span').getBoundingClientRect(), f = k.children[1].getBoundingClientRect(); return l.width > 0 && l.right < f.left && b.left >= a.left && b.right <= a.right && f.right <= b.right; })()`;
+    await until(CLEAR, 'the label stands clear of the field beside it');
+    await size(1280); await until(CLEAR, 'and on a wide screen'); await size(360);
+
+    // A phone's keyboard open: what is left to see is told, and a dialog, a side panel and the search end over it.
+    const keyboard = (px) => run(`(() => { const v = window.visualViewport; if (${px}) Object.defineProperty(v, 'height', { configurable: true, get: () => window.innerHeight - ${px} }); else delete v.height; v.dispatchEvent(new Event('resize')); })()`);
+    const ASK = `window.answered = null; window.CC.ask({ title: 'Rename Night', text: ${inPage('A long word about it. '.repeat(40))}, yes: 'Rename', body: '<div class="cc-add-field"><label class="cc-add-label" for="t-name">Name</label><input type="text" class="cc-input" id="t-name" value="Night"></div>', then: (d) => { window.answered = d.querySelector('input').value; } }, null)`;
+    for (const [width, scheme] of [[360, 'light'], [390, 'dark'], [412, 'light']]) {
+      await size(width); await media(scheme); await run(`${ASK}, 0`); await keyboard(340);
+      const SIGHT = "(() => { const d = document.querySelector('.cc-dialog[open]'), v = visualViewport.height, w = d.getBoundingClientRect(); return !d.getAnimations().some((a) => a.playState === 'running') && w.top >= 0 && w.bottom <= v + 1 && [...d.querySelectorAll('[data-yes], [data-no]')].every((b) => { const r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= v && r.right <= innerWidth && b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }); })()";
+      await until(SIGHT, `both buttons are over the keyboard at ${width}px`);
+      const field = await run("(() => { const f = document.querySelector('.cc-dialog[open] input'), s = getComputedStyle(f, '::selection'), n = (c) => c.match(/[\\d.]+/g).slice(0, 3).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }), l = (c) => { const [r, g, b] = n(c); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }, [a, b] = [l(s.color), l(s.backgroundColor)].sort((x, y) => y - x); return { off: f.autocomplete, key: f.enterKeyHint, other: f.dataset.formType, ratio: (a + 0.05) / (b + 0.05), clear: s.backgroundColor === 'rgba(0, 0, 0, 0)' }; })()");
+      assert.deepEqual([field.off, field.key, field.other, field.clear], ['off', 'done', 'other', false]); assert.ok(field.ratio >= 4.5, `what is selected reads: ${field.ratio}`);
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }, sessionId);
+      await until("window.answered === 'Night' && !document.querySelector('.cc-dialog[open]')", 'Enter answers it'); await keyboard(0);
+    }
+    await size(390); await on('#tokens'); await run("document.querySelector('#tokens tbody tr[data-token]').click()");
+    await until("!!document.querySelector('.cc-comp-panel.is-open')", 'a panel opens'); await keyboard(340);
+    assert.equal(await run("Math.round(document.querySelector('.cc-comp-panel.is-open .cc-comp-panel-box').getBoundingClientRect().bottom)"), 440, 'a side panel ends over the keyboard'); await keyboard(0);
+    assert.equal(await run("Math.round(document.querySelector('.cc-comp-panel.is-open .cc-comp-panel-box').getBoundingClientRect().bottom)"), 780, 'and is whole again without it');
+    for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }, sessionId);
+    await until("!document.querySelector('.cc-comp-panel.is-open')", 'and it closes'); await size(390);
 
     // The hover a finger leaves behind fills nothing.
     await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 780, deviceScaleFactor: 1, mobile: true }, sessionId);

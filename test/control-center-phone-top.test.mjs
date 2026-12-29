@@ -76,9 +76,10 @@ test('on a smaller screen the title stands beside the menu button and stays, and
     assert.ok(line.same && line.after, 'the filters beside the switch');
     assert.ok(line.moved[0] > 0 && line.moved[0] === line.moved[1], `scrolled as one: ${line.moved}`);
 
-    // A filter opened there is drawn whole over the page, never cut to the line's height.
+    // A filter opened there is drawn whole over the page, never cut to the line's height, and the line keeps its fade.
     const list = await run(`(async () => { const b = ${SEC}.querySelector('.cc-chip--menu'); b.click(); await new Promise((ok) => setTimeout(ok, 0)); await new Promise(requestAnimationFrame); const l = document.getElementById(b.getAttribute('aria-controls')), r = l.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height, 60) - 8); return { tall: r.height > 40, mask: getComputedStyle(b.closest('.cc-todo-head').firstElementChild).maskImage, over: !!hit && l.contains(hit) }; })()`);
-    assert.deepEqual(list, { tall: true, mask: 'none', over: true });
+    assert.notEqual(list.mask, 'none', 'the line keeps its fade');
+    assert.deepEqual([list.tall, list.over], [true, true], 'the list is drawn over it');
 
     // Components as a list: the name and the day, nothing over anything.
     await go(375, '#components?view=list', `!!document.querySelector('#components table.cc-fit')`);
