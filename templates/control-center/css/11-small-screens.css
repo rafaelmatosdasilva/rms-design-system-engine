@@ -26,10 +26,13 @@
   .cc-chips > * { flex: none; }
   .cc-search-flyout > .cc-chips { margin-inline: calc(-1 * var(--cc-space-s)); padding: var(--cc-space-s); }   /* the search's own, as it was */
   /* The cards at the top of a page side by side, swiped one at a time, the next one showing at the edge. */
-  .cc-health-tiles.cc-swipe { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 85%; gap: var(--cc-space-m); overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: calc(-1 * var(--cc-main-pad, var(--cc-space-l))); padding-inline: var(--cc-main-pad, var(--cc-space-l)); scroll-padding-inline: var(--cc-main-pad, var(--cc-space-l)); margin-bottom: var(--cc-space-s); }
+  .cc-health-tiles.cc-swipe { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 85%; gap: var(--cc-space-m); overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: calc(-1 * var(--cc-main-pad, var(--cc-space-l))); padding-inline: var(--cc-main-pad, var(--cc-space-l)); scroll-padding-inline: var(--cc-main-pad, var(--cc-space-l)); margin-bottom: 0; }
   .cc-health-tiles.cc-swipe::-webkit-scrollbar { display: none; }
   .cc-health-tiles.cc-swipe > .cc-health-tile { scroll-snap-align: start; min-width: 0; }
-  .cc-swipe-dots { display: flex; justify-content: center; gap: calc(var(--cc-space-s) + var(--cc-space-xs)); margin-top: var(--cc-space-m); margin-bottom: calc(var(--cc-space-xl) + var(--cc-space-s)); }
+  /* The dots belong to the cards: 16px under them and 24px over what comes next, on every page (the owner's, 28 December 2026) */
+  .cc-swipe-dots { display: flex; justify-content: center; gap: calc(var(--cc-space-s) + var(--cc-space-xs)); margin-top: var(--cc-space-l); margin-bottom: var(--cc-space-xl); }
+  .cc-main .cc-section .cc-health-box:has(.cc-swipe-dots):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { margin-bottom: 0; }   /* the box adds no gap of its own to the dots' */
+  .cc-usage-part:has(> .cc-swipe-dots) { gap: 0; margin-bottom: calc(var(--cc-space-xxs) - var(--cc-space-xxl)); } .cc-usage-part > .cc-swipe-dots { margin-bottom: 0; }   /* Usage: the same 24px, down to the dates, which stand 14px into their own line */
   .cc-swipe-dot { width: var(--cc-space-s); height: var(--cc-space-s); border-radius: var(--cc-dot-radius); background: var(--cc-muted); opacity: 0.35; transition: opacity var(--cc-fast); }
   .cc-swipe-dot.is-on { opacity: 1; background: var(--cc-text); }
   .cc-health-tiles.cc-swipe:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: var(--cc-focus-offset); }
