@@ -150,12 +150,13 @@ test('in the page: cards, filters and counts for a product read from its files, 
   const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
   const chromePath = findChrome({ playwright: true });
   if (!chromePath || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }
-  // One product whose page is a file of the project, and two by their repositories, only one of them with a past.
+  // One product whose page is a file of the project, and two by their repositories, only one of them with a past, that types a value a token holds and draws a panel of its own.
   const sys = tempDir('usage-page-'); cpSync(join(ENGINE, 'test/fixtures/demo-ds'), sys, { recursive: true });
   write(sys, { 'package.json': JSON.stringify({ name: '@acme/ds', version: '2.0.0', source: 'src/index.js' }), 'src/index.js': "export { Button } from './components/Button';\nexport { Chip } from './components/Chip';\n",
     'products.json': JSON.stringify({ products: [{ repo: 'acme/shelf', name: 'Shelf' }, { repo: 'acme/desk', name: 'Desk' }] }) });
+  const HAND = `.panel {\n  border: 1px solid;\n  background: ${/--text-primary:\s*(#\w+)/.exec(readFileSync(join(sys, 'src/theme.css'), 'utf8'))[1]};\n}`;
   const page = (n) => `import { Button } from '@acme/ds';\nexport const Page = () => <main>${many('<Button>Buy</Button>', n)}</main>;`, pkg = JSON.stringify({ name: 'shelf', dependencies: { '@acme/ds': '1.4.0' } });
-  repo(join(sys, '.design-system-engine-out/products/shelf'), [[daysBefore(20), { 'package.json': pkg, 'src/a.jsx': page(12), 'src/a.css': '.shelf { color: var(--text-primary); }' }], [daysBefore(4), { 'src/a.jsx': page(15), 'src/a.css': '.shelf { color: var(--text-primary); background: var(--surface-page); }' }]]);
+  repo(join(sys, '.design-system-engine-out/products/shelf'), [[daysBefore(20), { 'package.json': pkg, 'src/a.jsx': page(12), 'src/a.css': '.shelf { color: var(--text-primary); }' }], [daysBefore(4), { 'src/a.jsx': page(15), 'src/a.css': '.shelf { color: var(--text-primary); background: var(--surface-page); }', 'src/panel.jsx': 'export const Panel = () => <p className="panel">Hi</p>;', 'src/panel.css': HAND }]]);
   const desk = repo(join(sys, '.design-system-engine-out/products/desk'), [[daysBefore(0), { 'package.json': pkg, 'src/a.jsx': page(7) }]]);
   writeFileSync(join(desk, '.git', 'shallow'), git(desk, ['rev-parse', 'HEAD']));   // as a clone cut at its newest commit
   const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake', '--offline'], { cwd: sys, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
@@ -164,11 +165,16 @@ test('in the page: cards, filters and counts for a product read from its files, 
   assert.deepEqual(d.usageNow.products.map((p) => [p.key, !!p.byFiles, !!p.tokens]), [['gallery', false, true], ['desk', true, true], ['shelf', true, true]]);
   assert.deepEqual(d.usageNow.products.map((p) => p.tokens).slice(1), [{}, { '--text-primary': 1, '--surface-page': 1 }]);
   const shelfDays = d.usageOverTime.products.find((p) => p.key === 'shelf').tokens; assert.deepEqual([shelfDays.at(-22), shelfDays.at(-6), shelfDays.at(-1)], [null, 1, 2]);
+  // What each makes without the system: a value typed where a token holds it, and a panel of its own, with their places.
+  const [mine] = d.usageNow.products.filter((p) => p.key === 'shelf'), over = d.usageOverTime.products.find((p) => p.key === 'shelf');
+  assert.deepEqual([mine.hardcoded.map((h) => [h.file, h.line, h.token]), mine.outside], [[['src/panel.css', 3, '--text-primary']], [{ name: 'panel', places: [{ file: 'src/panel.jsx', line: 1 }] }]]);
+  assert.deepEqual([over.hardcoded, over.outside].map((l) => [l.at(-22), l.at(-6), l.at(-1)]), [[null, 0, 1], [null, 0, 1]]);
+  assert.deepEqual(d.usageNow.products.find((p) => p.key === 'desk').hardcoded, [], 'looked for, and none');
   // The same page for a system with no product of the first kind, and no token in its code to look for.
   const { withData, readPage } = await import('../lib/control-center-files.mjs');
-  const alone = structuredClone(d); alone.usageNow.products = alone.usageNow.products.filter((p) => p.byFiles); alone.usageNow.tokens = []; alone.usageOverTime.products = alone.usageOverTime.products.filter((p) => p.byFiles);
-  for (const p of alone.usageNow.products) for (const f of ['tokens', 'tokenWhere', 'tokensChanged']) delete p[f];
-  for (const p of alone.usageOverTime.products) for (const f of ['tokens', 'usedTokens', 'tokenTimes', 'changedTokens']) delete p[f];
+  const MADE = ['hardcoded', 'outside', 'own', 'options', 'hardcodedList', 'hardcodedTimes', 'outsideList', 'outsideTimes', 'ownNames'], alone = structuredClone(d); alone.usageNow.products = alone.usageNow.products.filter((p) => p.byFiles); alone.usageNow.tokens = []; alone.usageOverTime.products = alone.usageOverTime.products.filter((p) => p.byFiles);
+  for (const p of alone.usageNow.products) for (const f of ['tokens', 'tokenWhere', 'tokensChanged', ...MADE]) delete p[f];
+  for (const p of alone.usageOverTime.products) for (const f of ['tokens', 'usedTokens', 'tokenTimes', 'changedTokens', ...MADE]) delete p[f];
   for (const c of alone.components) c.usage = (c.usage ?? []).filter((u) => u.key !== 'gallery');
   const only = join(dirname(built), 'only', 'index.html'); mkdirSync(dirname(only)); writeControlCenter(only, withData(readPage(built), alone));
   const c = await launchChrome(chromePath);
@@ -211,16 +217,31 @@ test('in the page: cards, filters and counts for a product read from its files, 
     const all = await look(built);
     assert.deepEqual([Object.keys(all.cards), all.kinds], [['Components', 'Tokens', 'Products', 'Outside'], 1]);
     assert.doesNotMatch(all.cards.Tokens, /ot counted/, 'a product read from its files has its tokens counted too');
-    assert.match(all.cards.Outside, /2 products not counted/);
+    assert.doesNotMatch(all.cards.Outside, /product/, 'what they make without the system is counted in all of them');
     assert.match(all.rows.button.join(' '), /Shelf/);
     const shelf = await look(built, '?product=shelf');
     assert.match(shelf.cards.Tokens, /^\d+used/);
     assert.match(shelf.cards['Component uses'], /^15times \| \+3 since /);
     const tokens = await look(built, '?product=shelf&show=tokens');
-    assert.ok(!('Hardcoded' in tokens.cards), 'nothing said of what nobody read');
     const typed = Object.keys(tokens.rows).find((n) => /text-primary/.test(n)); assert.ok(typed, 'the tokens it types are listed');
     await tokens.run(`[...document.querySelectorAll('#usage .cc-usage-most tbody tr')].find((x) => /text-primary/.test(x.textContent)).click()`);
     assert.match(await tokens.run(`document.querySelector('#cc-usage-panel').innerText.replace(/\\s+/g, ' ')`), /Where in Shelf File Times Code a\.css 1/i, 'each place is in its own file');
+    // Its hardcoded value beside the token it stands for, its own panel, and the day both began.
+    const hand = await look(built, '?product=shelf&show=tokens&status=hard');
+    assert.match(hand.cards.Outside, /^1hardcoded \| \+1 since /);
+    const panelOf = async (page, row) => { await page.run(`[...document.querySelectorAll('#usage .cc-usage-most tbody tr')].find((x) => ${row}.test(x.textContent)).click()`); return page.run(`document.querySelector('#cc-usage-panel').innerText.replace(/\\s+/g, ' ')`); };
+    assert.match(await panelOf(hand, '/text-primary/'), /Typed by hand instead Product Value Code Shelf #1b2433 panel\.css, line 3/i);
+    const drawn = await look(built, '?product=shelf&show=components&status=outside');
+    assert.match(drawn.cards.Outside, /^1custom \| \+1 since /);
+    assert.match(await panelOf(drawn, '/panel/'), /Where in Shelf File Code panel\.jsx panel\.jsx, line 1/i);
+    // A measure nobody could count is said so, and never 0.
+    const some = structuredClone(d); for (const l of [some.usageNow.products, some.usageOverTime.products]) for (const p of l) if (p.byFiles) for (const f of ['hardcoded', 'hardcodedList', 'hardcodedTimes', 'own', 'ownNames']) delete p[f];
+    writeControlCenter(only, withData(readPage(built), some));
+    assert.match((await look(only)).cards.Outside, /2 products not counted/);
+    const unread = await look(only, '?product=shelf');
+    assert.match(unread.cards.Outside, /^1found .*Hardcoded and rebuilt not counted/);
+    assert.match((await look(only, '?product=shelf&show=components&status=own')).cards.Outside, /Not counted/);
+    writeControlCenter(only, withData(readPage(built), copied));
     const site = await look(built, '?product=gallery');
     assert.doesNotMatch(JSON.stringify(site.cards), /ot counted/, 'the product read from its page has every number');
     const cut = await look(only, '?product=desk');

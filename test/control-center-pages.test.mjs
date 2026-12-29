@@ -57,7 +57,9 @@ test('three windows read the control center\'s pages as one does, and a theme\'s
   // Every page was read above. Some of them say whether the windows agree: the two planted, a few more, two components'.
   const all = r.pages.map((p) => p.page), few = [...new Set(['rules', 'tokens', ...all.slice(0, 4), ...all.filter((id) => id.startsWith('c-')).slice(0, 2)])];
   assert.ok(few.filter((id) => id.startsWith('c-')).length === 2 && few.length >= 6, few.join(', '));
-  const one = await checkPages(planted, { tabs: 1, themes: [], pages: few }), three = await checkPages(planted, { tabs: 3, themes: [], pages: few });
+  // At one width: whether the windows agree is what is read here, every width was read above.
+  const ONE = [{ name: 'Desktop', px: 1280 }];
+  const one = await checkPages(planted, { tabs: 1, themes: [], pages: few, widths: ONE }), three = await checkPages(planted, { tabs: 3, themes: [], pages: few, widths: ONE });
   assert.ok(!one.why && !three.why, one.why ?? three.why);
   assert.deepEqual(shape(one).filter(([, f]) => f.length), [['rules', ['the page reported an error: planted on rules']], ['tokens', ['the page reported an error: planted on tokens']]], 'one window finds each page\'s own error');
   assert.deepEqual(shape(three), shape(one), 'three windows find what one does, said in the same order');
@@ -66,7 +68,7 @@ test('three windows read the control center\'s pages as one does, and a theme\'s
   // slow again, that window is closed and the first reads them all.
   const windows = async (slow) => {
     const opened = new Set(), shut = [];
-    const x = await checkPages(planted, { tabs: 3, themes: [], schemes: ['light'], pages: few, quickly: (ms, nth) => !slow.includes(nth), sends: (send) => (method, params, sid) => { if (method === 'Page.navigate' && /planted/.test(params.url)) opened.add(sid); if (method === 'Target.closeTarget') shut.push(params.targetId); return send(method, params, sid); } });
+    const x = await checkPages(planted, { tabs: 3, themes: [], schemes: ['light'], pages: few, widths: ONE, quickly: (ms, nth) => !slow.includes(nth), sends: (send) => (method, params, sid) => { if (method === 'Page.navigate' && /planted/.test(params.url)) opened.add(sid); if (method === 'Target.closeTarget') shut.push(params.targetId); return send(method, params, sid); } });
     assert.ok(!x.why, x.why);
     return { read: x.pages.map((p) => p.page), opened: opened.size, shut: shut.length };
   };

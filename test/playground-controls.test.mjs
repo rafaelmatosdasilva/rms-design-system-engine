@@ -2,7 +2,7 @@
 // an icon chosen from the system's, a slot filled where the component itself puts it, and a reason for each prop left.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { playgroundFills, openAsDrawn, declaredNames, drawnValues, caseCode, neverGiven, unsaidWords, unsetCases, propsAnswered, slotFor, iconNamed, stillControls, onElement, handedOn, unsetChoices, reachablePairs, pairsAsGiven, asDeclared } from '../lib/playground-controls.mjs';
+import { playgroundFills, metWaits, openAsDrawn, declaredNames, drawnValues, caseCode, neverGiven, unsaidWords, unsetCases, propsAnswered, slotFor, iconNamed, stillControls, onElement, handedOn, unsetChoices, reachablePairs, pairsAsGiven, asDeclared } from '../lib/playground-controls.mjs';
 import { apiView, codeControls } from '../lib/control-center-data.mjs';
 import { asCode, codeCases, optionCases, offCases, asideOut, pairCases, pairLimit, playgroundCases, slotMark, slotChanges, wordsChange, givenMore, askedIn, saidIn, SLOT_CASE } from '../lib/component-harness.mjs';
 import { playgroundRead, playgroundLines } from '../lib/playground-check.mjs';
@@ -496,6 +496,27 @@ test('a choice the drawing opened loses its Not set, and a prop given under a na
   assert.deepEqual(neverGiven([size, old], api, { props: given }), ['ariaLabel']);
   assert.deepEqual(neverGiven([old], { props: [{ name: 'ariaLabel', attr: 'aria-label' }] }, { props: given }), [], 'its own attribute');
   assert.deepEqual(neverGiven([old], { props: [{ name: 'ariaLabel' }] }, { props: given }), ['ariaLabel'], 'the one every element takes, never this prop');
+});
+
+test('a field that waits for a switch the page has not got is never disabled for ever: the switch comes back, or it waits for what shows its words', () => {
+  const r = (label, props, markup) => ({ label, props, markup }), text = (label, words, by) => ({ label, prop: label, type: 'TEXT', default: words, onlyWith: [{ label: by, on: true }] });
+  const at = { Label: true, State: 'Rest', bad: false };
+  const c = { controls: [text('Label text', 'Shelf', 'Label'), text('Error text', 'Torn', 'State'), text('Hint', 'Always', 'Show hint'), text('Lost', 'Nowhere', 'State'), { label: 'bad', prop: 'bad', type: 'BOOLEAN', default: false }],
+    renders: [r('default', at, '<b>Shelf</b><i>Always</i>'), r('Label=false', { ...at, Label: false }, '<i>Always</i>'), r('bad=true', { ...at, bad: true }, '<b>Shelf</b><i>Always</i><u>Torn</u>')] };
+  const m = metWaits(c, { noControl: [{ label: 'Label', short: 'Set elsewhere', at: 4 }, { label: 'State', short: 'Set elsewhere' }] }), by = Object.fromEntries(m.controls.map((k) => [k.label, k]));
+  assert.deepEqual(by.Label, { label: 'Label', type: 'BOOLEAN', default: true, at: 4 }, 'its build drew it off, so it is a switch');
+  assert.deepEqual(by['Label text'].onlyWith, [{ label: 'Label', on: true }]);
+  assert.deepEqual(by['Error text'].onlyWith, [{ label: 'bad', on: true }], 'what brings its words');
+  assert.equal(by.Hint.onlyWith, undefined, 'shown as the component opens'); assert.equal(by.Lost.onlyWith, undefined, 'shown by nothing drawn: a field all the same');
+  assert.deepEqual(m.noControl.map((n) => n.label), ['State']);
+  const connect = [{ figma: 'State', code: 'bad', role: 'value', values: { Error: 'true' } }, { figma: 'State', code: 'Lost', role: 'condition', values: { Error: 'true' } }, { figma: 'State', code: 'off', role: 'value', values: { Off: 'true' } }];
+  assert.deepEqual(metWaits(c, { connect }).controls.find((k) => k.label === 'Lost').onlyWith, [{ label: 'bad', on: true }], 'its file writes both at the same choice');
+  // One that is a choice, freed and seen to change nothing, is no control.
+  const flat = metWaits({ controls: [{ label: 'Open', prop: 'open', type: 'BOOLEAN', default: false, at: 3, onlyWith: [{ label: 'Folds', on: true }] }], renders: [r('default', { Open: false }, '<b>A</b>'), r('Open=true', { Open: true }, '<b>A</b>')] });
+  assert.deepEqual([flat.controls, flat.noControl.map((n) => [n.label, n.short])], [[], [['Open', 'No change']]]);
+  // Nothing drawn by its own build, or the one waited for a slot of the page's: as before, or free.
+  assert.equal(metWaits({ controls: [text('A', 'x', 'B')] }).controls[0].onlyWith, undefined);
+  assert.deepEqual(metWaits({ controls: [text('A', 'x', 'B')] }, { beside: [{ label: 'B' }] }).controls[0].onlyWith, [{ label: 'B', on: true }]);
 });
 
 test('what a web component was given is said by the names its code declares, never as a page lower-cases them', () => {

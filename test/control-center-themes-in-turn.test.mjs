@@ -14,7 +14,8 @@ const CHROME = findChrome({ playwright: true });
 test('each build reads the theme and the pages read longest ago first, and with the time for it every theme at once', { skip: CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome available', timeout: budget(300000) }, async () => {
   const dir = twoThemes('cc-themes-turn-');
   const file = join(dir, '.design-system-engine-out', 'control-center', 'index.html'), memory = join(dir, 'pages-read.json');
-  const some = { pages: ['status', 'themes'], schemes: ['light'] };
+  // At one width: which theme and page come next is what is read here, and three widths took GitHub's machine 12 of its 15 minutes.
+  const some = { pages: ['status', 'themes'], schemes: ['light'], widths: [{ name: 'Desktop', px: 1280 }] };
   const themesOpened = (opened, begin = () => {}) => (cdpSend) => (method, params, ...rest) => {
     const theme = method === 'Page.navigate' && /[?]brand=([^#&]+)/.exec(params.url)?.[1];
     if (theme) opened.push(theme);

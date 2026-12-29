@@ -141,19 +141,22 @@ test('page: a tip or a menu that closes on any press is not the pressed control 
   await inPage(async (ev) => {
     const found = await ev(`(async () => {
       const box = document.createElement('div');
-      box.innerHTML = '<button type="button" id="calm" data-tip="Tokens">Tokens</button><button type="button" id="opener" aria-expanded="false">Menu</button><ul id="menu" hidden><li>One</li></ul><button type="button" id="eager">Now</button><div id="tt" role="tooltip" class="tt">Tokens</div>';
+      box.innerHTML = '<button type="button" id="calm" data-tip="Tokens">Tokens</button><button type="button" id="opener" aria-expanded="false">Menu</button><ul id="menu" hidden><li>One</li></ul><button type="button" id="eager">Now</button><button type="button" id="quiet">Still</button><p id="late">Loading</p><button type="button" id="far">Far</button><p id="near">Off</p><div id="tt" role="tooltip" class="tt">Tokens</div>';
       document.body.appendChild(box);
       const tt = box.querySelector('#tt'), opener = box.querySelector('#opener'), menu = box.querySelector('#menu'), eager = box.querySelector('#eager');
       box.querySelector('#calm').addEventListener('mouseover', () => { tt.className = 'tt visible'; });
       document.addEventListener('mousedown', () => { tt.className = 'tt'; if (!menu.hidden) { menu.hidden = true; opener.setAttribute('aria-expanded', 'false'); } });
       opener.addEventListener('click', () => { menu.hidden = false; opener.setAttribute('aria-expanded', 'true'); });
       eager.addEventListener('pointerdown', () => { eager.classList.toggle('on'); });
+      // Something of the page's own that changes once, in the moment one is pressed; and one that acts on another part, each press.
+      box.querySelector('#quiet').addEventListener('pointerdown', () => { box.querySelector('#late').className = 'here'; });
+      box.querySelector('#far').addEventListener('pointerdown', () => { box.querySelector('#near').classList.toggle('on'); });
       const r = await window.__wcag21.interact(box, { wait: 100, triggers: 1 });
       box.remove();
       return r.findings.filter((f) => f.kind === 'pointerdown').map((f) => f.desc);
     })()`);
-    assert.equal(found.length, 1, JSON.stringify(found));
-    assert.match(found[0], /eager|Now/);
+    assert.equal(found.length, 2, JSON.stringify(found));
+    assert.match(found[0], /eager|Now/); assert.match(found[1], /far|Far/);
   });
 });
 

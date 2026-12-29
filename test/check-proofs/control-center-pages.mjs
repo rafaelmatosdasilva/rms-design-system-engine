@@ -16,6 +16,7 @@ const STYLE = `body{margin:0;font:16px sans-serif}nav{padding:8px}section{paddin
 .thin{height:14px;overflow:auto;line-height:20px}.thin div{height:200px}
 .list{height:100vh;overflow:auto;overscroll-behavior:contain}.list div{height:2400px}
 .stuck{position:sticky;top:0}.lost{color:var(--cc-planted-nowhere)}
+.pale{color:#fcfcfc}.pg-preview{background:#fff;margin:20px}
 .tall{height:1200px}.bar{position:fixed;left:0;right:0;bottom:0;height:120px;background:#fff}`;
 
 const PLANTED = `<div class="clip"><div class="shadowed">Shadowed</div></div>
@@ -27,6 +28,8 @@ const PLANTED = `<div class="clip"><div class="shadowed">Shadowed</div></div>
 <div class="list"><div>Long list</div></div>
 <div class="stuck">Stuck words</div>${'<div>Row words</div>'.repeat(200)}
 <p class="lost">Lost</p>
+<p class="pale">Pale words</p>
+<div class="pg-preview" style="height:900px"><b>Shelf</b></div>
 <div class="tall">Tall</div>
 <p class="last">The last words</p>
 <div class="bar">Bar</div>
@@ -39,6 +42,8 @@ const CLEAN = `<div style="margin:20px"><div class="shadowed">Shadowed</div></di
 <p>Planted words</p>
 <div class="stuck" style="background:#fff">Stuck words</div>${'<div>Row words</div>'.repeat(200)}
 <p class="lost" style="--cc-planted-nowhere:#000">Lost</p>
+<p class="pale" style="background:#222">Pale words</p>
+<div class="pg-preview" style="height:900px;display:flex;align-items:center"><b style="height:420px">Shelf</b></div>
 <p class="last">The last words</p>`;
 
 const page = (body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Control center</title><style>${STYLE}</style></head>
@@ -53,5 +58,5 @@ const kinds = (which) => (runs[which] ??= (async () => {
   return r.pages.flatMap((p) => p.findings.map((f) => f.kind));
 })());
 
-export const proofs = Object.fromEntries(['clippedshadow', 'clippedring', 'cornerspill', 'textovertext', 'fallbackfont', 'scrollsqueezed', 'scrolltrap', 'endhidden', 'pageerror', 'seenthrough', 'novalue']
+export const proofs = Object.fromEntries(['clippedshadow', 'clippedring', 'cornerspill', 'textovertext', 'fallbackfont', 'scrollsqueezed', 'scrolltrap', 'endhidden', 'pageerror', 'seenthrough', 'novalue', 'unread', 'emptystage']
   .map((k) => [`control-center-render.mjs:${k}`, { planted: () => kinds('planted'), clean: () => kinds('clean') }]));

@@ -1306,9 +1306,9 @@
     var T = usageTables(COMPONENTS, DATA.showroom), COMP = T.comps;
     var NOW = DATA.usageNow || null, OVER = DATA.usageOverTime && (DATA.usageOverTime.days || []).length > 1 ? DATA.usageOverTime : null;
     var PRODS = NOW ? NOW.products : [];
-    // Some products are read from their own files (usage-products.mjs): how often they use a component or a token is
-    // counted, and their hardcoded values and what they draw themselves are not. What was not counted is said so or
-    // left out, never 0 and never Never. TOK: whether the tokens were read in any product.
+    // Some products are read from their own files (usage-products.mjs), and what could not be counted there (hardcoded
+    // values in a system with no tokens in its code, a version of a component no class names) is said so or left out,
+    // never 0 and never Never. TOK: whether the tokens were read in any product.
     var TOK = PRODS.some(function (p) { return p.tokens; });
     if (!COMPONENTS.length || !(DATA.productsRead || T.read || PRODS.length)) {
       sec.insertAdjacentHTML('beforeend', pageNone('usage', 'No usage yet', 'Which products use each component, and how often, shows here once the products\' code is read. Name each product in ds-config.json.'));
@@ -1364,7 +1364,7 @@
     // file: which one, for a product read from many.
     var codeLink = function (p, line, file) {
       var c = p && p.code;
-      if (!c) return line ? esc('Line ' + line) : dim('-');
+      if (!c) return line ? (file ? '<span title="' + esc(file) + '">' + esc(file.split('/').pop() + ', line ' + line) + '</span>' : esc('Line ' + line)) : dim('-');
       var url = file ? c.base + file.split('/').map(encodeURIComponent).join('/') : c.url;
       if (!line) return sysButton('a', 'See code', ' href="' + esc(url) + '" target="_blank" rel="noopener" title="' + esc(file + ' in ' + p.name) + '"', 'cc-btn--s cc-btn--table', null, CODE_SVG);
       return sysButton('a', 'See code', ' href="' + esc(url + (c.exact ? '#L' + line : '')) + '" target="_blank" rel="noopener" title="' + esc('Line ' + line + ' in ' + p.name) + '"', 'cc-btn--s cc-btn--table', null, CODE_SVG) + (c.exact ? '' : ' <span class="pg-dim">' + esc('line ' + line) + '</span>');
@@ -1384,7 +1384,7 @@
       else if (d) { var pr = PRODS.find(function (x) { return x.name === d.getAttribute('data-use-prod'); }); document.getElementById('products')._openKey('prod:' + pr.key, d); }
       else if (!(window.CC_TK && window.CC_TK.open(t.getAttribute('data-use-token'), t))) tokenUse(t.getAttribute('data-use-token'), t);
     }, true);
-    var hardRows = function (ps) { return ps.flatMap(function (p) { return (p.hardcoded || []).map(function (h) { return [prodLink(p.name), codeLink(p, h.line), code(h.value), esc(h.kind), code(h.token)]; }); }); };
+    var hardRows = function (ps) { return ps.flatMap(function (p) { return (p.hardcoded || []).map(function (h) { return [prodLink(p.name), codeLink(p, h.line, h.file), code(h.value), esc(h.kind), code(h.token)]; }); }); };
     // Where a component or a token is used, a table a product: what each place is called there, and a link to its code.
     // The first ten, the rest behind N more.
     var whereCards = function (name, field) {
@@ -1397,6 +1397,10 @@
     };
     // What each product changes in a component, a table a product: each style it sets, from the system's value to its own,
     // and that line. A style the system does not set says so, and so does an element the product put there itself.
+    // Each place of something a product made, the first ten, and the rest behind N more: named by its file where the
+    // product is many, else by what the code around it says.
+    var tenOf = function (head, rows) { return tableOf(head, rows, 'cc-usage-where') + (rows.length > 10 ? '<div class="cc-usage-more">' + pillsMore(rows.length - 10, 'data-where-more') + '</div>' : ''); };
+    var placesHTML = function (p, l) { return tenOf([p.byFiles ? 'File' : 'Used for', 'Code'], l.map(function (w) { return [w.file ? '<span title="' + esc(w.file) + '">' + esc(w.file.split('/').pop()) + '</span>' : esc(w.says || 'Line ' + w.line), codeLink(p, w.line, w.file)]; })); };
     var chip = function (v) { return '<span class="cc-il-codes">' + code(v) + '</span>'; };
     var value = function (v) { var m = /^var\((--[\w-]+)\)$/.exec(v); return m && window.CC_TK && window.CC_TK.has(m[1]) ? tokenLink(m[1]) : chip(v); };
     var fromTo = function (d) { return [chip(d.property) + (d.part ? ' ' + dim('on ' + d.part) : ''), '<span class="cc-usage-fromto">' + (!('from' in d) ? dim('Added by the product') : d.from == null ? dim('Not set') : value(d.from)) + '<span role="img" aria-label="to">→</span>' + value(d.to) + '</span>']; };
@@ -1457,7 +1461,8 @@
       wherePanel(name, 'Components', [['Component', '<p class="cc-il-line">' + compLink(name) + '</p>'], ['Deprecated', retiredHTML(name)], ['Used by', usedBy('places', name) + copiesHTML(name)], ['Options', optionsHTML(name)]]
         .concat(whereCards(name, 'where'))
         .concat(g ? changeCards(g) : [])
-        .concat([['Rebuilt by', tableOf(['Product', 'Its classes'], own)]]), from);
+        .concat([['Rebuilt by', tableOf(['Product', 'Its classes'], own)]])
+        .concat(chosen().flatMap(function (p) { return (p.own || []).filter(function (o) { return o.comp === name && o.places; }).map(function (o) { return ['Its own in ' + p.name, placesHTML(p, o.places)]; }); })), from);
     };
     // A token no product types itself is used by the components that carry it, each a link, as its row says.
     var tokenUse = function (name, from) {
@@ -1465,7 +1470,7 @@
       var by = typed || !tokenUsed(name) ? usedBy('tokens', name) : c.length ? tableOf(['Inside', 'Times used'], c.map(function (n) { return [compLink(n), String(chosen().reduce(function (a, p) { return a + ((p.places || {})[n] || 0); }, 0))]; })) : '<p class="cc-il-line">Inside components</p>';
       wherePanel(name, 'Tokens', [['Token', '<p class="cc-il-line">' + tokenLink(name) + '</p>'], ['Used by', by]].concat(whereCards(name, 'tokenWhere'))
         .concat(((tokenChangedBy(name) || {}).by || []).map(function (x) { return ['Changed by ' + x.p.name, tableOf(['From → to', 'Code'], x.list.map(function (w) { return ['<span class="cc-usage-fromto">' + (w.from ? value(w.from) : dim('Not set')) + '<span role="img" aria-label="to">→</span>' + (w.to ? value(w.to) : dim('Set by script')) + '</span>', codeLink(x.p, w.line, w.file)]; }), 'cc-usage-where')]; }))
-        .concat([['Typed by hand instead', tableOf(['Product', 'Value', 'Code'], hardRows(chosen()).filter(function (r) { return r[4] === code(name); }).map(function (r) { return [r[0], r[2], r[1]]; }))]]), from);
+        .concat([['Typed by hand instead', tenOf(['Product', 'Value', 'Code'], hardRows(chosen()).filter(function (r) { return r[4] === code(name); }).map(function (r) { return [r[0], r[2], r[1]]; }))]]), from);
     };
     // What the products make without the system: the pieces they draw themselves, a name a product, and the layers detached
     // from their component in Figma (null: the screens were not read for them, so nothing is said of it).
@@ -1497,9 +1502,10 @@
     };
     // A piece a product made, or a component detached in Figma: whose it is and where.
     var pieceOf = function (name, from) {
-      var l = piecesNow().filter(function (x) { return x.name === name; });
+      // Two of a product's files can each have a class of the same name: one row and one list, holding both.
+      var l = []; piecesNow().filter(function (x) { return x.name === name; }).forEach(function (x) { var had = l.find(function (y) { return y.p === x.p; }); if (had) had.places = had.places.concat(x.places); else l.push({ p: x.p, places: x.places }); });
       wherePanel(name, 'Custom', [['What it is', '<p class="cc-il-line">Drawn by the product itself, under a name the system does not have.</p>'], ['Used by', tableOf(['Product', 'Times used'], l.map(function (x) { return [prodLink(x.p.name), String(x.places.length)]; }))]]
-        .concat(l.map(function (x) { return ['Where in ' + x.p.name, tableOf(['Used for', 'Code'], x.places.map(function (w) { return [esc(w.says || 'Line ' + w.line), codeLink(x.p, w.line)]; }), 'cc-usage-where')]; })), from);
+        .concat(l.map(function (x) { return ['Where in ' + x.p.name, placesHTML(x.p, x.places)]; })), from);
     };
     var detachOf = function (name, from) {
       var l = detachedNow().filter(function (x) { return x.d.name === name; });
@@ -1767,7 +1773,7 @@
       // Said under a number some of the products chosen are not in, and in the place of one none of them is.
       var partly = function (f, line) { var n = missing(f); return n ? (line ? line + '. ' : '') + esc(plural(n, 'product', 'products') + ' not counted') : line; };
       var none = function (label, why) { return tile(label, dim('-'), 'Not counted', '', '<p class="cc-il-line">' + dim(why) + '</p>'); };
-      var card = function (label, k, v, word, fewer) { return tile(label, v, word, since(all[k], fewer), ''); };
+      var card = function (label, k, v, word, fewer, f) { return tile(label, v, word, f ? partly(f, since(all[k], fewer)) : since(all[k], fewer), ''); };
       var kind = function (label, k, of) {
         var same = [k + '-same', of.used.length - of.changed.length, 'Unchanged'], changed = [k + '-changed', of.changed.length, 'Changed'], not = [k + '-not', of.not.length, 'Unused'], only = stateOf(k), field = k === 'tokens' ? 'tokens' : 'places';
         if (k === 'tokens' && !has(field)) return S.k === 'components' || STATES.tokens.indexOf(S.s) < 0 ? '' : none(label, 'No token was found in the code of the system, so none could be looked for');
@@ -1780,10 +1786,11 @@
         if (only === 'deprecated') return card(label, '', of.deprecated.length, 'deprecated');
         if (only === 'rare') return card(label, '', (k === 'tokens' ? rareTokens : rareNow)().length, 'rarely used');
         // What is not the system's stands outside it, as in the card and the chart of everything.
-        if (only === 'own') return card('Outside', 'components-own', chosen().reduce(function (a, p) { return a + (p.own || []).length; }, 0), 'rebuilt', true);
-        if (only === 'outside') return card('Outside', 'outside', piecesNow().length, 'custom', true);
+        if ({ own: 1, outside: 1, hard: 1 }[only] && !has({ own: 'own', outside: 'outside', hard: 'hardcoded' }[only])) return none('Outside', only === 'hard' ? 'No token with a value was found in the code of the system, so none could be looked for' : 'The code of ' + (chosen().length > 1 ? 'these products' : 'this product') + ' does not say');
+        if (only === 'own') return card('Outside', 'components-own', chosen().reduce(function (a, p) { return a + (p.own || []).length; }, 0), 'rebuilt', true, 'own');
+        if (only === 'outside') return card('Outside', 'outside', piecesNow().length, 'custom', true, 'outside');
         if (only === 'detached') return card('Outside', 'detached', detachedNow().length, 'detached', true);
-        return only === 'hard' ? card('Outside', 'hardcoded', n.hard.length, 'hardcoded', true) : '';
+        return only === 'hard' ? card('Outside', 'hardcoded', n.hard.length, 'hardcoded', true, 'hardcoded') : '';
       };
       // How many times the products use the components, or the tokens when only those are asked for: how many
       // products use them is the number, each one's times the words, and all the times together are at the foot. One product
@@ -1800,11 +1807,15 @@
       };
       // What the products make without the system. Figma keeps no past of what was detached, so the change is of the rest.
       var outside = function () {
-        if (S.k !== 'all' || S.s !== 'all' || !(has('hardcoded') || detachedNow().length)) return '';
+        var READ = [['hardcoded', 'Hardcoded'], ['outside', 'Custom'], ['own', 'Rebuilt']], read = READ.filter(function (x) { return has(x[0]); });
+        if (S.k !== 'all' || S.s !== 'all' || !(read.length || detachedNow().length)) return '';
         var h = n.hard.length, o = piecesNow().length, own = chosen().reduce(function (a, p) { return a + (p.own || []).length; }, 0), det = NOW.detaches ? detachedNow().length : null;
-        var line = OVER ? since(all.hardcoded.map(function (w, k) { return { d: w.d, v: w.v == null ? null : w.v + all.outside[k].v + (all['components-own'][k].v || 0) }; }), true) : '';
-        var list = [['hardcoded', h, 'Hardcoded'], ['outside', o, 'Custom']].concat(det == null ? [] : [['detached', det, 'Detached']], [['components-own', own, 'Rebuilt']]);
-        return tile('Outside', h + o + own + (det || 0), 'found', partly('hardcoded', line), bar100(list));
+        var line = OVER ? since(all.hardcoded.map(function (w, k) { var l = [w.v, all.outside[k].v, all['components-own'][k].v].filter(function (v) { return v != null; }); return { d: w.d, v: l.length ? l.reduce(function (a, b) { return a + b; }, 0) : null }; }), true) : '';
+        var list = [].concat(has('hardcoded') ? [['hardcoded', h, 'Hardcoded']] : [], has('outside') ? [['outside', o, 'Custom']] : [], det == null ? [] : [['detached', det, 'Detached']], has('own') ? [['components-own', own, 'Rebuilt']] : []);
+        // What nobody could count is named, and so is how many products are left out of the rest.
+        var gone = READ.filter(function (x) { return read.indexOf(x) < 0; }).map(function (x) { return x[1]; }).join(' and '), left = read.slice().sort(function (a, b) { return missing(b[0]) - missing(a[0]); })[0];
+        var foot = left ? partly(left[0], line) : line; if (gone) foot = (foot ? foot + '. ' : '') + esc(gone.charAt(0) + gone.slice(1).toLowerCase() + ' not counted');
+        return tile('Outside', h + o + own + (det || 0), 'found', foot, bar100(list));
       };
       var list = [kind('Components', 'components', n.c), kind('Tokens', 'tokens', n.t), uses(), outside()].filter(Boolean);
       box.innerHTML = '<div class="cc-health-tiles cc-usage-cards" style="--cc-tiles:' + list.length + '">' + list.join('') + '</div>';
@@ -1814,6 +1825,13 @@
     // 2. The cards' counts over time, a strip for each card, with the cards' own colours and words.
     // The names a product had on a day, from a list written only on the days it changed.
     var runOn = function (runs, day) { var got = []; (runs || []).forEach(function (r) { if (r[0] <= day) got = r[1]; }); return got; };
+    // What a product made by a day, each with how many times: hardcoded ([value, token, times]) or outside ([class, times]).
+    // One read from its files says each once and then what changed (usage-products.mjs), one read from its page a list a day.
+    var madeBy = function (p, what, day) {
+      if (p[what + 'Times']) { var at = {}; p[what + 'Times'].forEach(function (r) { if (r[0] <= day) Object.keys(r[1]).forEach(function (k) { at[k] = r[1][k]; }); }); return Object.keys(at).filter(function (k) { return at[k]; }).map(function (k) { return [].concat(p[what + 'List'][k], at[k]); }); }
+      return runOn(p[what === 'outside' ? 'outsideNames' : 'hardcodedValues'], day).map(function (x) { return [].concat(x, 1); });
+    };
+    var piecesBy = function (p, day) { return p.outside ? p.outside[day] : (p.hardcoded || [])[day] == null ? null : runOn(p.outsideNames, day).length; };
     // Every part the cards count: what the chart draws, a day's panel lists and Export saves.
     var PARTS = [['components', 'Components used'], ['components-same', 'Components unchanged'], ['components-changed', 'Components changed'], ['components-not', 'Components unused'], ['components-own', 'Components rebuilt'], ['tokens', 'Tokens used'], ['tokens-same', 'Tokens unchanged'], ['tokens-changed', 'Tokens changed'], ['tokens-not', 'Tokens unused'], ['hardcoded', 'Hardcoded'], ['outside', 'Custom'], ['detached', 'Detached']];
     var partWord = function (key) { return PARTS.find(function (x) { return x[0] === key; })[1].replace(/^(Components|Tokens) /, '').toLowerCase(); };
@@ -1833,7 +1851,7 @@
         var c = all[k[0] + '-changed'] = changedOn(all[k[0]], k[1]);
         all[k[0] + '-same'] = all[k[0]].map(function (w, j) { return { d: w.d, v: w.v == null || c[j].v == null ? null : w.v - c[j].v }; });
       });
-      all.outside = all.hardcoded.map(function (w) { var i = over.days.indexOf(w.d); return { d: w.d, v: w.v == null ? null : ps.reduce(function (a, p) { return a + runOn(p.outsideNames, i).length; }, 0) }; });
+      all.outside = all.hardcoded.map(function (w) { var i = over.days.indexOf(w.d), l = ps.map(function (p) { return piecesBy(p, i); }).filter(function (v) { return v != null; }); return { d: w.d, v: l.length ? l.reduce(function (a, b) { return a + b; }, 0) : null }; });
       all.detached = usageSeries(over, keys, 'detached', r);   // none before the screens were first read for them
       return all;
     };
@@ -1842,9 +1860,13 @@
     // Counted from nothing, either would read as components the products had just begun to use.
     var PAST = OVER && Object.assign({}, OVER, { products: OVER.products.map(function (p) {
       if (!p.cut) return p;
-      var n = p.places.filter(function (v) { return v != null; }).length, f = p.places.findIndex(function (v) { return v != null; });
-      return n < 2 ? { key: p.key, name: p.name } : Object.assign({}, p, { places: p.places.map(function (v, i) { return i < f ? p.places[f] : v; }), usedComponents: [[0, p.usedComponents[0][1]]].concat(p.usedComponents.slice(1)) },
-        p.tokens && p.usedTokens && p.usedTokens.length ? { tokens: p.tokens.map(function (v, i) { return i < f ? p.tokens[f] : v; }), usedTokens: [[0, p.usedTokens[0][1]]].concat(p.usedTokens.slice(1)), changedTokens: [[0, (p.changedTokens[0] || [0, []])[1]]].concat(p.changedTokens.slice(1)) } : {});
+      var n = p.places.filter(function (v) { return v != null; }).length;
+      // A number a day, and the lists written on the days they changed, both as on the first day counted.
+      var level = function (l) { var a = l.findIndex(function (v) { return v != null; }); return l.map(function (v, i) { return i < a ? l[a] : v; }); }, early = function (l) { return [[0, l[0][1]]].concat(l.slice(1)); }, out = Object.assign({}, p);
+      if (n < 2) return { key: p.key, name: p.name };
+      ['places', 'tokens', 'hardcoded', 'outside', 'own'].forEach(function (k) { if (p[k]) out[k] = level(p[k]); });
+      ['usedComponents', 'usedTokens', 'changedTokens', 'hardcodedTimes', 'outsideTimes', 'ownNames'].forEach(function (k) { if (p[k] && p[k].length) out[k] = early(p[k]); });
+      return out;
     }) });
     // A day of the chart, opened in the side panel: what changed on it, then which ones each line counted, for the products
     // and the lines chosen (the owner's, 25 December 2026).
@@ -1856,11 +1878,11 @@
       var listOn = function (key, d) {
         if (d < 0) return [];
         if (key === 'hardcoded') {
-          var h = {}; ps.forEach(function (p) { runOn(p.hardcodedValues, d).forEach(function (v) { var id = p.name + '|' + v.join('|'); (h[id] = h[id] || { p: p.name, v: v, n: 0 }).n++; }); });
+          var h = {}; ps.forEach(function (p) { madeBy(p, 'hardcoded', d).forEach(function (v) { var id = p.name + '|' + v[0] + '|' + v[1]; (h[id] = h[id] || { p: p.name, v: v, n: 0 }).n += v[2]; }); });
           return Object.keys(h).map(function (id) { var x = h[id]; return [id, [valueHTML(x.v[0]), String(x.n), tokenLink(x.v[1]), prodLink(x.p)], x.n]; });
         }
         if (key === 'outside' || key === 'detached') {
-          var m = {}; ps.forEach(function (p) { runOn(p[key === 'outside' ? 'outsideNames' : 'detachedNames'], d).forEach(function (n) { var id = p.name + '|' + n; (m[id] = m[id] || { p: p.name, n: n, v: 0 }).v++; }); });
+          var m = {}; ps.forEach(function (p) { (key === 'outside' ? madeBy(p, 'outside', d) : runOn(p.detachedNames, d).map(function (n) { return [n, 1]; })).forEach(function (x) { var id = p.name + '|' + x[0]; (m[id] = m[id] || { p: p.name, n: x[0], v: 0 }).v += x[1]; }); });
           return Object.keys(m).map(function (id) { var x = m[id]; return [id, [key === 'outside' ? code('.' + x.n) : comps.indexOf(x.n) >= 0 ? compLink(x.n) : esc(x.n), String(x.v), prodLink(x.p)], x.v]; });
         }
         if (/-changed$/.test(key)) { var by1 = usersOn(key === 'tokens-changed' ? 'changedTokens' : 'changedComponents', d); return Object.keys(by1).sort().map(function (n) { return [n, [(key === 'tokens-changed' ? tokenLink : compLink)(n), pills(by1[n])], 1]; }); }
@@ -2170,9 +2192,10 @@
       component: function () { var at = usersAt('usedComponents', OVER ? OVER.names.components : []); return [['Component', 'Version', 'Products behind today'].concat(both('Products'), OVER ? [] : ['Products'], ['Times used today', 'Products changing it today', 'Rebuilt today', 'Deprecated', 'Use instead'])].concat(rowsOf(counts()).filter(function (x) { return x.type === 'component' && !x.outside; }).map(function (x) { return [x.name, compVersion(x.name), behindOn(x.name, chosen()).length].concat(OVER ? at(x.name) : [x.by.filter(Boolean).length], [x.n, x.ga ? x.ga.products : 0, x.own, x.retired ? 'Yes' : 'No', (x.retired && x.retired.instead) || '']); })); },
       token: function () { var at = usersAt('usedTokens', OVER ? OVER.names.tokens || NOW.tokens : []); return [['Token'].concat(both('Products typing it'), OVER ? [] : ['Products typing it'], ['Times used today', 'Products changing it today', 'Hardcoded today'])].concat(rowsOf(counts()).filter(function (x) { return x.type === 'token'; }).map(function (x) { return [x.name].concat(OVER ? at(x.name) : [x.by.filter(Boolean).length], [x.n, x.ga ? x.ga.products : 0, has('hardcoded') ? x.hand.length : '']); })); },
       outside: function () {
+        var spot = function (w) { return w.file ? w.file + ':' + w.line : 'Line ' + w.line; };
         return [['Product', 'What', 'Name or value', 'Times', 'Token to use', 'Where']].concat(chosen().flatMap(function (p) {
-          return (p.hardcoded || []).map(function (h) { return [p.name, 'Hardcoded', h.value, 1, h.token, 'Line ' + h.line]; })
-            .concat((p.outside || []).map(function (o) { return [p.name, 'Custom', '.' + o.name, o.places.length, '', o.places.map(function (w) { return 'Line ' + w.line; }).join(' ')]; }))
+          return (p.hardcoded || []).map(function (h) { return [p.name, 'Hardcoded', h.value, 1, h.token, spot(h)]; })
+            .concat((p.outside || []).map(function (o) { return [p.name, 'Custom', '.' + o.name, o.places.length, '', o.places.map(spot).join(o.places[0] && o.places[0].file ? ', ' : ' ')]; }))
             .concat(detachesOf(p).map(function (d) { return [p.name, 'Detached', d.name, 1, '', d.at]; }))
             .concat((p.own || []).map(function (o) { return [p.name, 'Rebuilt', o.comp, 1, '', o.classes.map(function (c) { return '.' + c; }).join(' ')]; }));
         }));
@@ -3588,9 +3611,19 @@
       return { decision: decisionCell(p.action, p), write: docWriteOf(p), notes: notesOff(p).concat(sbFixes(p)), file: ilLink(p), forWhat: ilFor(p), todo: ilTodo(p), why: ilWhy(p), reads: ilReads(p), gets: ilGets(p), updated: p.updatedAt ? esc(ilWhen(p.updatedAt)) : '' };
     };
     var waitsKey = function (d) { return 'waits-' + String(d).toLowerCase().replace(/[^a-z0-9]+/g, '-'); };
+    // Its page again under what it is for, shown where the table has no room for the File column (a phone): many pages are
+    // for no component, or for one, and their rows read the same. Pages of one name (Overview) say where they are.
+    var ilNamed = null, ilPlain = function (h) { return String(h || '').replace(/<[^>]*>/g, '').trim(); };
+    var ilUnder = function (p, c) {
+      if (NO_LAYER || !p.file) return '';
+      var said = function (x, cells) { return ilPlain(firstLine((cells || ilCellsOf(x)).file)); };
+      if (!ilNamed) { ilNamed = {}; rows.forEach(function (x) { if (!x.file) return; var n = said(x); (ilNamed[n] = ilNamed[n] || {})[x.file] = 1; }); }
+      var n = said(p, c); if (!n) return '';
+      return '<span class="cc-il-under">' + (Object.keys(ilNamed[n] || {}).length > 1 ? esc(p.file).replace(/\//g, '/<wbr>') : n) + '</span>';
+    };
     var rowHTML = function (p, i) {
       var c = ilCellsOf(p);
-      return '<tr class="cc-row-open" tabindex="0" data-il-row="' + i + '" data-chip="' + esc(isKeep(p) ? 'keep' : p.tokens ? 'tokens' : p.absent ? 'system' : p.missingFor ? 'missing' : p.action === 'keep' ? 'left' : p.action) + '"' + (isKeep(p) ? '' : ' data-chip-group="' + [({ review: 'toReview', write: 'toWrite', remove: 'toRemove' })[statusOf(p)]].concat(needsRemove(p) && statusOf(p) !== 'remove' ? ['toRemove'] : [], statusOf(p) === 'review' && deciderOf(p) ? [waitsKey(deciderOf(p))] : []).join(' ') + '"') + ' data-f data-f-source="' + esc(ilSourceWords(p).join('|')) + '" data-f-status="' + esc(IL_WORD[statusOf(p)] || '') + '" data-f-waits="' + esc((statusOf(p) === 'review' && deciderOf(p)) || '') + '" data-f-area="' + esc(ilArea(p)) + '"' + '><td>' + firstLine(c.forWhat) + '</td><td>' + esc(ilArea(p)) + '</td>' + (NO_LAYER ? '' : '<td>' + firstLine(c.file) + '</td>') + '<td>' + ilSources(p) + '</td><td>' + firstLine(c.decision) + (p._part ? '<span class="pg-par-val cc-il-part">' + esc(IL_PART_WORD[p._part]) + '</span>' : '') + '</td><td class="cc-il-when">' + c.updated + '</td><td class="cc-row-go">' + rowMark() + '</td></tr>';
+      return '<tr class="cc-row-open" tabindex="0" data-il-row="' + i + '" data-chip="' + esc(isKeep(p) ? 'keep' : p.tokens ? 'tokens' : p.absent ? 'system' : p.missingFor ? 'missing' : p.action === 'keep' ? 'left' : p.action) + '"' + (isKeep(p) ? '' : ' data-chip-group="' + [({ review: 'toReview', write: 'toWrite', remove: 'toRemove' })[statusOf(p)]].concat(needsRemove(p) && statusOf(p) !== 'remove' ? ['toRemove'] : [], statusOf(p) === 'review' && deciderOf(p) ? [waitsKey(deciderOf(p))] : []).join(' ') + '"') + ' data-f data-f-source="' + esc(ilSourceWords(p).join('|')) + '" data-f-status="' + esc(IL_WORD[statusOf(p)] || '') + '" data-f-waits="' + esc((statusOf(p) === 'review' && deciderOf(p)) || '') + '" data-f-area="' + esc(ilArea(p)) + '"' + '><td>' + firstLine(c.forWhat) + ilUnder(p, c) + '</td><td>' + esc(ilArea(p)) + '</td>' + (NO_LAYER ? '' : '<td class="cc-il-file">' + firstLine(c.file) + '</td>') + '<td>' + ilSources(p) + '</td><td>' + firstLine(c.decision) + (p._part ? '<span class="pg-par-val cc-il-part">' + esc(IL_PART_WORD[p._part]) + '</span>' : '') + '</td><td class="cc-il-when">' + c.updated + '</td><td class="cc-row-go">' + rowMark() + '</td></tr>';
     };
     // A row's own address: its file, the component it is missing for, or the Tokens and system rows by their name.
     var ilKey = function (p, i) { return 'doc:' + (p.tokens ? 'tokens' : p.absent ? 'system' : p.file || p.missingFor || (p.recheckFor ? 'recheck:' + p.recheckFor : null) || p.name || i) + (p._part ? ':' + p._part : ''); };
