@@ -2784,7 +2784,7 @@
         if (isNew && f.why && all[''] && !all[''].why) f = all[''];
         var item = { key: 'own', label: 'Your own file', icon: TK_ICONS.own }; if (f.why) return [Object.assign(item, { off: f.why })];
         var zip = tkOwnZip(theme);
-        return [Object.assign(item, isNew ? { sub: f.fresh ? f.fresh.split('{slug}').join(theme.slug) : zip, title: 'A file of its own, written like the ones you have' } : { sub: f.path ? f.path.split('/').pop() : zip, title: (f.path ? f.path : f.many + ' files, each in its folder') + '. Your names, order and comments, with only what changed here different' })];
+        return [Object.assign(item, isNew ? { sub: f.fresh ? f.fresh.split('{slug}').join(theme.slug) : zip, title: 'A file of its own, written like the ones you have' } : { sub: f.path ? f.path.split('/').pop() : zip, title: (f.path ? f.path : f.many + ' files, each by its own name, in a .zip') + '. Your names, order and comments, with only what changed here different' })];
       };
       var tkOwnZip = function (theme) { return (theme ? theme.slug : 'theme') + '-tokens.zip'; };
       // Made and read back by the engine's own code (own-offer.mjs). Nothing is saved where a value would come out wrong.

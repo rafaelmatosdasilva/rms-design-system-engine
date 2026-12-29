@@ -159,6 +159,15 @@ Everything the engine measures is compared against those values, so that one fil
 - **The address is kept.** `paths.themeCSSFrom` records where the stylesheets came from. One mode's address is enough — the engine asks for the rest by itself.
 - **A run that measures finds it gone and takes it again.** The file is the engine's own, so it rebuilds it rather than measuring against nothing. A command that reads no token values (writing a CI job, adding a guidelines link) is not held up by it.
 - **A run that cannot take it again stops.** Without the token values, every token reads as undeclared and every component as different from Figma: a page that says your system is broken when nothing is. The run says which file is missing instead.
+- **The stylesheets are kept as they are published too**, in `src/styles/tokens.hosted.snapshot.json`, so [Download tokens](documentation.md#a-theme-in-your-own-token-files) gives you back the files you publish and not the merged copy.
+- **Every scan checks them.** A code scan and a control center build ask for the published stylesheets again:
+
+  | What the scan finds | What it does |
+  |---|---|
+  | The same files and values | Nothing, and says nothing. |
+  | A value changed, or a mode added | Takes them and names the tokens that changed. |
+  | Fewer files, or other names (eight that are now two) | Takes nothing. It names the ones gone and the ones that answer, and asks whether the change is meant. Until then the last values stay and your own files are not offered for download. |
+  | No answer (no network, a login page) | Nothing. The copy stays as it is. |
 - **A system built from Figma is exempt.** When your tokens are written from Figma (`build: true`), the file they go into is not there until they are written, and the gate for it already lists what to write.
 - **Ask for it any time** ([ask in Claude Code](features.md#set-up)), for instance when the hosted values changed and you want them now.
 

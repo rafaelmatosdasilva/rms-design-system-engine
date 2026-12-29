@@ -199,11 +199,15 @@ The contracts' tokens are one dictionary, `contracts/tokens.json`, in the W3C De
 
 The first choice in **Export** (Tokens page) and in **Download tokens** (each theme's menu on the Themes page) is the file your system already keeps that theme in. It has the file's real name, so you drop it over the old one.
 
+The rule, for every system: **you get your tokens back the way you keep them.** One file comes back as one file, eight as eight, with the same names, folders and format.
+
 - **Only what changed is different.** The file keeps its names, selectors, order, comments, spacing and units. A theme nobody edited comes back byte for byte, and one changed value changes that value's line in each mode it was changed in. A hex colour stays hex, a size in `rem` stays in `rem`.
 - **An alias stays an alias.** A token that points at another still does, unless you gave it a value of its own.
 - **CSS, SCSS and JSON.** JSON means DTCG, the Style Dictionary shape, or plain names and values. Themes can share one file, or one theme can be split into several (`light` and `dark`). Several files come as a .zip with their folders.
 - **A new theme** is a file of its own, written like the theme it starts from (or like your system's own) and holding only what it changes. To use it, put it in your project, add it to `brands.css` in `ds-config.json` and run `--brands-css`.
 - **The source, never what a build wrote.** When a build makes your stylesheets, you get the token files it makes them from. They are found by comparing every value, so the folder's name does not matter.
+- **Published files too.** When your product loads its tokens from an address, one stylesheet per mode (`light_desktop.css`, `dark_phone.css`), you get a .zip with those same stylesheets. A change goes to the files of its mode, and a value written as it is in them stays a value, never a link to another token. A new theme is a whole set in a folder of its own, because a product loads one of these files at a time.
+- **Checked at every scan.** Files in your project are read again each time the control center is built, and published ones are asked for again ([what happens when they changed](setup.md#tokens-your-product-loads-at-runtime)).
 - **Read back first.** The result is read again before you get it. When a value was lost, changed or moved to another mode, nothing is saved and the page names the token.
 
 Some files cannot be given back. The choice then stays in the menu, turned off, with the reason under it:
@@ -212,7 +216,8 @@ Some files cannot be given back. The choice then stays in the menu, turned off, 
 |---|---|
 | Made by a build | The files are built, and their source was not found in the project. |
 | Worked out by a script | A script computes most of the values, so no file says them. When a script computes only some, you get the file, and a change to one of those is refused by name. |
-| Published at an address | The project only has a copy the engine took from a web address. |
+| Published at an address | The project keeps no copy of the published files. The next scan takes one, when they still hold the values the project has. |
+| Published another way | The last scan found some of the published files gone or renamed. You get them again once the new ones are taken. |
 | No file | The project has no token file for this theme. |
 
 A token the theme sets and your files do not have is left out, and the page says which. Token files in JavaScript or TypeScript are not read yet.

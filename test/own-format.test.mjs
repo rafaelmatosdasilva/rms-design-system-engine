@@ -252,3 +252,39 @@ test('the menu says each theme\'s own file by name, how many it has, or why ther
   assert.deepEqual([said[''], said.Reef], [{ many: 2, fresh: '' }, { path: 'src/reef.css', fresh: '{slug}.css' }]);
   assert.match(said.dune.why, /^A build makes it/); assert.match(said.gone.why, /^The project has no token file/);
 });
+
+// A system published as one whole stylesheet a mode is handed back as those very files (own-cells.mjs).
+const { keptOf, mergeHosted } = await import('../lib/hosted-tokens.mjs'), { ownFiles } = await import('../lib/own-offer.mjs'), { ownOfFigma } = await import('../lib/own-format-files.mjs');
+const P = { name: 'Phone', cssSelector: 'data:size=phone' }, SET = { light_desktop: ['#FFFFFF', '#0A5FFF', 16], dark_desktop: ['#000000', '#88AAFF', 16], light_phone: ['#FFFFFF', '#0A5FFF', 8], dark_phone: ['#000000', '#88AAFF', 8] };
+const whole = ([bg, brand, pad]) => `/* Acme. Do not edit */\n:root{\n\t--bg: ${bg};\n\t--brand: ${brand}; /* main */\n\t--link: ${brand};\n\t--pad: ${pad}px\n}`;
+const published = Object.entries(SET).map(([n, v]) => ({ url: `https://files.acme.test/kit/${n}.css?v=3`, css: whole(v) }));
+const CELLS = { figma: { modes: [L, D], collections: [{ modes: [{ name: 'Desktop', cssSelector: 'root' }, P] }] }, paths: { themeCSS: 'src/tokens.hosted.css' } };
+const hostedProject = (files = published, o) => project({ 'src/tokens.hosted.css': mergeHosted(files).css, 'src/tokens.hosted.snapshot.json': keptOf(files, o) });
+const diffOf = (files) => Object.fromEntries(files.map((f) => [f.path, linesChanged(whole(SET[f.path.split('/').pop().replace('.css', '')]), f.text).put.map((l) => l.trim())]).filter(([, l]) => l.length));
+
+test('published as one file a mode: every file comes back by its name, and a change goes to the files of its mode alone', () => {
+  const root = hostedProject(), data = ownData(root, CELLS, []), get = (ask) => ownFiles(data, { names: {}, ...ask });
+  assert.deepEqual(menuOf(data, []), { '': { many: 4, fresh: '' } });
+  assert.deepEqual(get({ key: '' }).files, Object.entries(SET).map(([n, v]) => ({ path: `${n}.css`, text: whole(v) })), 'nothing changed: byte for byte');
+  assert.deepEqual(diffOf(get({ key: '', changes: { light: { '--brand': '#ff0000' } } }).files), { 'light_desktop.css': ['--brand: #FF0000; /* main */'], 'light_phone.css': ['--brand: #FF0000; /* main */'] });
+  assert.deepEqual(diffOf(get({ key: '', changes: { Phone: { '--pad': '4px' } } }).files), { 'light_phone.css': ['--pad: 4px'], 'dark_phone.css': ['--pad: 4px'] });
+  assert.deepEqual(diffOf(get({ key: '', changes: { light: { '--pad': '20px' } } }).files), { 'light_desktop.css': ['--pad: 20px'] }, 'a phone has a size of its own, and keeps it');
+  // No file points at a token, so none starts to: the value is written, at its opacity.
+  assert.deepEqual(diffOf(get({ key: '', changes: { dark: { '--brand': '#00ff00', '--link': 'color-mix(in srgb, var(--brand) 50%, transparent)' } } }).files)['dark_phone.css'], ['--brand: #00FF00; /* main */', '--link: #00FF0080;']);
+  assert.deepEqual(get({ key: '', changes: { light: { '--none': '1px' } } }).absent, ['--none']); assert.equal(get({ key: '', changes: { Watch: { '--pad': '1px' } } }).why, 'mode');
+});
+test('published as one file a mode: a new theme is a whole set in its own folder, and so is one only Figma has', () => {
+  const data = ownData(hostedProject(), CELLS, [{ key: 'moss', name: 'Moss' }], { whole: () => ({ Light: { '--brand': '#0a7b3c' }, Dark: { '--gone': '1px' } }) }), get = (ask) => ownFiles(data, { names: {}, ...ask });
+  assert.deepEqual(menuOf(data, [{ key: 'moss' }]).moss, { many: 4, fresh: '' }); assert.ok(JSON.stringify(data.themes.moss).length < 200, 'its files are made when asked for, never carried');
+  assert.deepEqual(diffOf(get({ key: 'moss' }).files), { 'moss/light_desktop.css': ['--brand: #0A7B3C; /* main */'], 'moss/light_phone.css': ['--brand: #0A7B3C; /* main */'] });
+  const sea = get({ name: 'Sea', slug: 'sea', from: 'moss', changes: { dark: { '--bg': '#010203' } } }).files; assert.deepEqual(sea.map((f) => f.path), Object.keys(SET).map((n) => `sea/${n}.css`)); assert.match(sea[0].text, /#0A7B3C/);
+  assert.deepEqual(get({ name: 'Same', slug: 'same', from: '', changes: { light: { '--bg': '#fff' } } }), { why: 'same' });
+  const make = new Function(makerSource(data))(); assert.deepEqual(make.own({ key: 'moss', names: {} }, {}), get({ key: 'moss' }), 'the page runs the same code');
+});
+test('published files: Figma\'s values go into them, and a copy that is not theirs any more is never handed back', () => {
+  const r = ownOfFigma(hostedProject(), CELLS, [{ figma: 'brand', var: '--brand', modes: ['Light', 'Dark'], values: ['#ff0000', '#88aaff'] }]); assert.deepEqual(diffOf(r.files), { 'light_desktop.css': ['--brand: #FF0000; /* main */'], 'light_phone.css': ['--brand: #FF0000; /* main */'] });
+  const why = (root) => ownFormat(root, CELLS).themes[''].why;
+  assert.equal(why(hostedProject(published, { gone: ['x'] })), 'moved'); assert.equal(why(project({ 'src/tokens.hosted.css': mergeHosted(published).css.replace('#0A5FFF', '#0A5FFE'), 'src/tokens.hosted.snapshot.json': keptOf(published) })), 'hosted');
+  // One stylesheet, or two, is handed back as one, or as two.
+  assert.deepEqual(ownFormat(hostedProject(published.slice(0, 1)), CELLS).themes[''].files.map((f) => f.path), ['light_desktop.css']); assert.deepEqual(ownFormat(hostedProject(published.slice(0, 2)), CELLS).themes[''].files.map((f) => f.path), ['light_desktop.css', 'dark_desktop.css']);
+});

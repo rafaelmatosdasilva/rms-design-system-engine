@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { missingThemeCss, hostedSources, modeNames, retakeHosted, themeCssOnRun, HOSTED_FILE } from '../lib/token-css.mjs';
+import { missingThemeCss, hostedSources, modeNames, checkHosted, retakeHosted, themeCssOnRun, HOSTED_FILE } from '../lib/token-css.mjs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname } from 'node:path';
@@ -136,4 +136,39 @@ test('the control center is never built without the tokens it bakes into the pag
   assert.match(r.stderr, /❌ The design tokens are read from/);
   assert.match(r.stderr, /NEXT: tell the person which file is missing/);
   assert.ok(typeof cc.generateControlCenter === 'function');
+});
+
+// Every scan asks for the published stylesheets again: what a system changes after setup is never read from an old copy.
+const KIT = { paths: { themeCSS: [HOSTED_FILE], themeCSSFrom: [HOSTED] } }, read = (d, f = HOSTED_FILE) => readFileSync(join(d, f), 'utf8'), KEPT = HOSTED_FILE.replace('.css', '.snapshot.json');
+const THREE = { light_desktop: '#0037fa', dark_desktop: '#99b0ff', light_phone: '#0037fa' };
+const taken = async () => { const d = project(KIT); await retakeHosted(d, KIT, { fetchImpl: fakeHost(THREE).fetchImpl }); return d; };
+
+test('a scan finds nothing new: nothing is said and nothing is written', async () => {
+  const d = await taken(), was = [read(d), read(d, KEPT)];
+  assert.deepEqual((await themeCssOnRun(d, KIT, { fetchImpl: fakeHost(THREE).fetchImpl })).lines, []); assert.deepEqual([read(d), read(d, KEPT)], was);
+  assert.equal(await checkHosted(d, KIT, { fetchImpl: async () => { throw new Error('no network'); } }), null);
+  assert.equal(await checkHosted(d, KIT, { fetchImpl: async () => ({ ok: true, status: 200, text: async () => '<html style="--a: 1">Sign in</html>' }) }), null, 'a login page is no stylesheet'); assert.deepEqual([read(d), read(d, KEPT)], was);
+});
+test('a token changed where it is published is taken at the next scan, and named; so is a mode added', async () => {
+  const d = await taken(), t = await themeCssOnRun(d, KIT, { fetchImpl: fakeHost({ ...THREE, dark_desktop: '#112233' }).fetchImpl });
+  assert.match(t.lines[0], /changed, and .* has them now: 1 token \(--acme-accent-color\)\.$/); assert.match(read(d), /#112233/); assert.match(read(d, KEPT), /#112233/);
+  const m = await checkHosted(d, KIT, { fetchImpl: fakeHost({ ...THREE, dark_desktop: '#112233', dark_phone: '#445566' }).fetchImpl });
+  assert.match(m.line, /1 token .* and a new stylesheet \(dark_phone\.css\)/); assert.match(read(d), /#445566/);
+});
+test('fewer files than before, or other names: nothing is taken, the ones gone and the ones that answer are named', async () => {
+  const d = await taken(), was = read(d), r = await checkHosted(d, KIT, { fetchImpl: fakeHost({ light_desktop: '#0037fa', dark_desktop: '#99b0ff' }).fetchImpl });
+  assert.match(r.line, /1 of 3 is gone \(light_phone\.css\), and light_desktop\.css, dark_desktop\.css answer/); assert.equal(read(d), was); assert.ok(JSON.parse(read(d, KEPT)).gone);
+  const o = await checkHosted(d, KIT, { fetchImpl: fakeHost({ light: '#0037fa', dark: '#99b0ff' }).fetchImpl });
+  assert.match(o.line, /3 of 3 are gone .* light\.css, dark\.css answer/); assert.deepEqual(o.found.map((u) => u.split('/').pop()), ['light.css', 'dark.css']);
+  // The person says it is meant: the two are taken, and the next scan has nothing to say.
+  const two = fakeHost({ light: '#0037fa', dark: '#99b0ff' }), n = await retakeHosted(d, KIT, { urls: o.found, fetchImpl: two.fetchImpl }); assert.equal(n.took, 2);
+  assert.equal(await checkHosted(d, { paths: { ...KIT.paths, themeCSSFrom: n.from } }, { fetchImpl: two.fetchImpl }), null);
+  // It was a publish halfway through: once they are all back, the copy is handed back again.
+  const e = await taken(); await checkHosted(e, KIT, { fetchImpl: fakeHost({ light_desktop: '#0037fa' }).fetchImpl }); await checkHosted(e, KIT, { fetchImpl: fakeHost(THREE).fetchImpl }); assert.equal(JSON.parse(read(e, KEPT)).gone, undefined);
+});
+test('a copy from before the stylesheets were kept gets them at the next scan, and a mode inside a file is said', async () => {
+  const d = await taken(); const { rmSync } = await import('node:fs'); rmSync(join(d, KEPT));
+  assert.equal(await checkHosted(d, KIT, { fetchImpl: fakeHost(THREE).fetchImpl }), null); assert.equal(JSON.parse(read(d, KEPT)).files.length, 3);
+  const r = await retakeHosted(d, KIT, { fetchImpl: async (u) => (/light_desktop|dark_desktop/.test(u) ? { ok: true, status: 200, text: async () => ':root { --a: 1px; }\n@media (max-width: 600px) { :root { --a: 2px; } }' } : { ok: false, status: 404 }) });
+  assert.match(r.line, /2 of them give a token more than one value/);
 });
