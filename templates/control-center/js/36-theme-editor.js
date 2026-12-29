@@ -1341,6 +1341,15 @@
         var moves = function (list) { list.forEach(function (v) { st.setProperty(v.var, kind === 'weight' ? '1' : '2000px'); }); var yes = says().some(function (x, i) { return x !== was[i]; }); list.forEach(function (v) { st.removeProperty(v.var); }); return yes; };
         if (moves(left)) left.forEach(function (v) { if (left.length === 1 || moves([v])) out[v.var] = 1; });
       });
+      // One a web component here gives itself again (:host) stays as it is there, whatever a theme says: some parts would
+      // change and the rest not (a field tighter than the button beside it), so it is not offered.
+      var hosts = els.filter(function (el) { return el.shadowRoot; }), won = hosts.length ? cand.filter(function (v) { return out[v.var]; }) : [];   /* a part its component leaves out of the page says '' */
+      won.forEach(function (v) { st.setProperty(v.var, '1234px'); });
+      hosts.forEach(function (el) {
+        var up = el.parentElement || el.getRootNode().host; if (!up) return; var cs = W.getComputedStyle(el), us = W.getComputedStyle(up);
+        won.forEach(function (v) { var x = cs.getPropertyValue(v.var).trim(); if (x && x !== '1234px' && us.getPropertyValue(v.var).trim() === '1234px') delete out[v.var]; });   // where what holds it has the theme's: its own, not a part of the page kept in one look (a banner always dark)
+      });
+      won.forEach(function (v) { st.removeProperty(v.var); });
       return out;
     };
     // The theme's own settings, each shown only when the screen draws with its token: one nothing on the screen uses

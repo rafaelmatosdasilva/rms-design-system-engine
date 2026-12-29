@@ -437,6 +437,14 @@ var pgSelN = 0;
   // The code hides these words from sight and keeps them for a screen reader (hideLabel): out of sight here too, never
   // taken out, or the field would read as one with no name.
   // Words its build already drew out of sight are left as the component has them.
+  // One that places itself in a corner of what holds it in a product (a badge over an icon) has only the stage here: drawn in
+  // the middle like the rest. One as wide or as tall as what holds it would lose its size, so it stays as it is.
+  function outOfItsCorner(e) {
+    if (getComputedStyle(e).position !== 'absolute') return;
+    var was = e.getBoundingClientRect(), position = e.style.position, inset = e.style.inset;
+    e.style.position = 'relative'; e.style.inset = 'auto';
+    var now = e.getBoundingClientRect(); if (Math.abs(now.width - was.width) > 1 || Math.abs(now.height - was.height) > 1) { e.style.position = position; e.style.inset = inset; }
+  }
   function unseen(el) { var cs = getComputedStyle(el); if (cs.position === 'absolute' && parseFloat(cs.width) <= 1) return; el.style.cssText += ';position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;border:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important'; }
   // What a switch turned off takes away, when its part is a guess by its name ([class*="label"], [class*="text"], span):
   // the first of the guesses that holds words, never what another switch names as its own, and only the innermost, so a
@@ -2543,6 +2551,7 @@ var pgSelN = 0;
       // (a tooltip at the pointer), not an overlay: drawn in place in the playground.
       var ecs = getComputedStyle(e);
       if (c.cls && (ecs.opacity === '0' || ecs.visibility === 'hidden')) { var sc = showClass(c); if (sc) { e.classList.add(sc); e.style.transition = 'none'; } }
+      if (!(c.motion && c.motion.overlay)) outOfItsCorner(e);
       // It is then the window of whatever is fixed inside it (a dialog's box, on a phone), which would else cover the page.
       if (ecs.position === 'fixed' && !(c.motion && c.motion.overlay)) { e.style.position = 'relative'; e.style.inset = 'auto'; e.style.contain = 'layout'; }
       // So is one that holds something fixed to the window (a side navigation and the shade behind it): the stage is its

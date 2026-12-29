@@ -69,14 +69,14 @@ const SHEET = `
 :root { --shelf-height-m: 40px; --shelf-pad: 16px; }
 .shelf-tile { font-family: ${STACK}; font-size: var(--shelf-body-size, 1rem); font-weight: var(--shelf-body-weight, 400); --shelf-tile-height-local: clamp(20px, var(--shelf-height-m), 64px); height: var(--shelf-tile-height-local); padding: 0 var(--shelf-pad); }
 .shelf-button { border-radius: var(--shelf-button-corner, 0); font-size: calc(var(--shelf-label-size, 10px) * 2); }
-.shelf-lost { font-size: var(--shelf-lost-size, 10px); }
+.shelf-lost { font-size: var(--shelf-lost-size, 10px); min-height: var(--shelf-held, 20px); }
 p.shelf-lost { font-size: 12px; }
 .shelf-scoped[data-v-1a2b3c4d], .shelf-scoped[_ngcontent-abc-c12] { font-size: var(--shelf-body-size, 1rem); }
 .shelf-undrawn { line-height: var(--shelf-inside-line, 20px); }
 `;
 const MARKUP = ['<div class="shelf-tile">Tile</div><button class="shelf-button">Button</button><p class="shelf-lost">Lost</p>',
   '<div class="shelf-scoped" data-v-1a2b3c4d>Vue</div><div class="shelf-scoped" _ngcontent-abc-c12>Angular</div>',
-  '<shelf-card><template shadowrootmode="open"><style>.in { font-size: var(--shelf-body-size, 1rem); line-height: var(--shelf-inside-line, 20px); }</style><div class="in">Inside</div></template></shelf-card>'];
+  '<shelf-card><template shadowrootmode="open"><style>:host { --shelf-held: 20px; } .in { font-size: var(--shelf-body-size, 1rem); line-height: var(--shelf-inside-line, 20px); }</style><div class="in">Inside</div></template></shelf-card>'];
 
 // A page of the fixture system, its CSS reading tokens its list does not hold.
 function build() {
@@ -110,7 +110,7 @@ const noChrome = findChrome({ playwright: true }) && typeof WebSocket !== 'undef
 test('the tokens the CSS reads are settings like any other, in every framework and inside a shadow root, and go in the same files', { skip: noChrome, timeout: budget(300000) }, async () => {
   const { page, reads } = build();
   const mine = reads.filter((r) => /^--shelf/.test(r.var)).map((r) => r.var);
-  assert.deepEqual(mine, ['--shelf-body-size', '--shelf-label-size', '--shelf-lost-size', '--shelf-body-weight', '--shelf-inside-line', '--shelf-button-corner', '--shelf-height-m', '--shelf-pad'], 'the build reads them from the system\'s own CSS');
+  assert.deepEqual(mine, ['--shelf-body-size', '--shelf-label-size', '--shelf-lost-size', '--shelf-body-weight', '--shelf-inside-line', '--shelf-button-corner', '--shelf-height-m', '--shelf-held', '--shelf-pad'], 'the build reads them from the system\'s own CSS');
   await onPage(page, async ({ run, until }) => {
     await run(`location.hash = '#themes'`); await until(`!!document.querySelector('#themes .cc-th-new [data-menu-open]')?.offsetParent`);
     await run(`(() => { document.querySelector('#themes .cc-th-new [data-menu-open]').click(); document.querySelector('#cc-th-start:not([hidden]) [data-key="scratch"]').click(); })()`);
@@ -134,7 +134,7 @@ test('the tokens the CSS reads are settings like any other, in every framework a
     // The Tokens tab lists each that something drawn takes, and the theme keeps custom properties alone.
     await run(`document.querySelector('#cc-theme-panel [data-te-view="all"]').click()`); await until(`!!document.querySelector('.cc-ts-pick [data-hit="--shelf-body-size"]')`);
     const listed = await run(`[...document.querySelectorAll('.cc-ts-pick [data-hit^="--shelf"]')].map((x) => x.getAttribute('data-hit'))`);
-    assert.deepEqual(listed.sort(), mine.filter((v) => v !== '--shelf-lost-size').sort(), 'never one whose rule another wins over');
+    assert.deepEqual(listed.sort(), mine.filter((v) => !['--shelf-lost-size', '--shelf-held'].includes(v)).sort(), 'never one whose rule another wins over, nor one a web component gives itself again');
     await run(`(() => { const f = document.querySelector('.cc-ts-pick input[data-tok="--shelf-body-weight"]'); f.value = '500'; f.dispatchEvent(new Event('input', { bubbles: true })); f.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     await until(`${D}.defaultView.getComputedStyle(${D}.querySelector('.cc-spec-grid .shelf-tile')).fontWeight === '500'`);
     await run(`document.querySelector('.cc-ts-pick [data-te-view="base"], #cc-theme-panel [data-te-view="base"]').click(); put('ts-name', 'Reef')`);

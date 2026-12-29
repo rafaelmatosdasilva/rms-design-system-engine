@@ -88,6 +88,13 @@ test('the handles stand on what is drawn, a drag changes it at once, and the bre
     assert.ok(tall > 0 && tall < 80, `not stretched to the stage: ${tall}`);
     // It grows with the row it is placed in, and paints nothing there: as wide as its words, so they are centred.
     await until(`(() => { const n = document.querySelector('#c-dayPick .pg-preview .tp-day-pick'); return !!n && n.style.flexGrow === '0' && n.getBoundingClientRect().width < 120; })()`);
+    // The three columns stay inside the window, whatever its width and with the sides dragged wide or not.
+    await run(`location.hash = '#c-dateRange'`);
+    for (const sized of [false, true]) for (const width of [1440, 1280, 1200, 1120, 1040]) {
+      await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false }, sessionId);
+      const past = await run(`(() => { const r = document.documentElement; r.classList.toggle('cc-panel-sized', ${sized}); r.style.setProperty('--pg-panel-w', '700px'); const c = document.querySelector('${at} .pg-preview-card'), b = c.getBoundingClientRect(); return [...c.children].filter((k) => k.getClientRects().length && !k.matches('[class*="grip"]')).map((k) => [k.className, Math.round(k.getBoundingClientRect().right - b.right)]).filter((k) => k[1] > 1); })()`);
+      assert.deepEqual(past, [], `at ${width}px${sized ? ', the side dragged wide' : ''}`);
+    }
   } finally { close(); browser.kill(); }
 });
 

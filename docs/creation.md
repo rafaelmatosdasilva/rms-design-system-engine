@@ -76,7 +76,7 @@ Each setting reaches the tokens named for it and every token that follows them, 
   - They are ordinary settings: **Text size**, **Density** and **Button roundness** in Basics, and each one on its own in the Tokens tab.
   - Under Text size and Density, a list names every token they move, its value now and its new one.
   - A theme sets them under the name the CSS already has, inside components' shadow roots too. They go in the theme's files with its other tokens. The system's own files stay as they were.
-  - One is offered only when giving it a value changes something in the preview. A value a component sets on itself is left out, as no theme reaches it.
+  - One is offered only when giving it a value changes something in the preview. A value a component sets on itself is left out, as no theme reaches it. So is one that a web component on the screens gives itself again, or some parts would change and others not.
   - The two percentages stop where components still hold: past them, text ran over what was under it and buttons lost their edges.
 - **Spacing says what it changes.** Under its percentage, a list of each spacing token the screens use, its size now and at the percentage chosen (`spacing/gap/l 16px → 20px`), in whole pixels. Hovering one outlines what draws with it.
 - **A shadow colour** for every shadow at once (the system gives each component its own), and the shadow settings locked while shadows are off.
