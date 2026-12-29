@@ -2,8 +2,7 @@
 // edited is the same file byte for byte, one value changed is that value's lines alone, a new theme reads as that theme.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ownEdit, ownNew, readFiles, systemOf } from '../lib/own-format.mjs';
@@ -11,6 +10,7 @@ import { menuOf, ownData, ownFormat } from '../lib/own-format-files.mjs';
 import { makerSource } from '../lib/token-maker.mjs';
 import { brandsFromCss, brandList, valueFaults } from '../lib/figma-brands.mjs';
 import { tokenFileFindings } from '../lib/token-file-check.mjs';
+import { tempDir } from './helpers.mjs';
 import { proveOwn, linesChanged } from './own-format-proof.mjs';
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), 'fixtures');
@@ -170,50 +170,44 @@ test('the Style Dictionary shape: two new values of one group share it, in a mod
   assert.equal(files[1].path, 'src/harbor/dark.json'); assert.equal(files[1].was, undefined); assert.deepEqual(JSON.parse(files[1].text), { size: { gap: { value: '1px' }, pad: { value: '2px' } } });
 });
 
-const project = (files) => { const root = mkdtempSync(join(tmpdir(), 'own-format-')); for (const [p, t] of Object.entries(files)) { mkdirSync(dirname(join(root, p)), { recursive: true }); writeFileSync(join(root, p), t); } return root; };
+const project = (files) => { const root = tempDir('own-format-'); for (const [p, t] of Object.entries(files)) { mkdirSync(dirname(join(root, p)), { recursive: true }); writeFileSync(join(root, p), t); } return root; };
 const CFG = { figma: { modes: [L, D] }, paths: { themeCSS: 'dist/tokens.css' }, brands: { css: ['dist/reef.css'] } }, REEF = [{ key: 'reef', name: 'Reef' }];
 test('files a build writes: the source is handed back, never what it wrote', () => {
   const root = project({ 'dist/tokens.css': '/* Do not edit directly */\n:root { --a-color-bg: #fff; --a-gap: 1rem; --a-worked: 7px; }\n[data-theme="dark"] { --a-color-bg: #000; }\n', 'dist/reef.css': ':root { --a-color-bg: #eee; }\n',
     'src/base.json': '{ "color": { "bg": { "value": "#ffffff" } }, "gap": { "value": 16 }, "worked": { "value": 5 } }', 'src/dark.json': '{ "color": { "bg": { "value": "#000" } } }', 'src/reef.json': '{ "color": { "bg": { "value": "#eee" } } }' });
-  try {
-    const o = ownFormat(root, CFG, REEF);
-    assert.deepEqual(o.themes[''].files.map((f) => f.path), ['src/base.json', 'src/dark.json']); assert.deepEqual(o.themes.reef.files.map((f) => f.path), ['src/reef.json']); assert.deepEqual(o.script[''], ['--a-worked']);
-    assert.deepEqual(proveOwn(o).faults, []);
-    assert.deepEqual(ownEdit(o.themes[''].files, { Light: { '--a-worked': '8px' } }, { sys: o.sys, script: o.script[''] }).left, [{ name: '--a-worked', why: 'script' }]);
-  } finally { rmSync(root, { recursive: true, force: true }); }
+  const o = ownFormat(root, CFG, REEF);
+  assert.deepEqual(o.themes[''].files.map((f) => f.path), ['src/base.json', 'src/dark.json']); assert.deepEqual(o.themes.reef.files.map((f) => f.path), ['src/reef.json']); assert.deepEqual(o.script[''], ['--a-worked']);
+  assert.deepEqual(proveOwn(o).faults, []);
+  assert.deepEqual(ownEdit(o.themes[''].files, { Light: { '--a-worked': '8px' } }, { sys: o.sys, script: o.script[''] }).left, [{ name: '--a-worked', why: 'script' }]);
 });
 test('no file to hand back is said with why, and a path outside the project is never named', () => {
   const root = project({ 'dist/tokens.css': ':root { --a: 1px; }\n', 'dist/reef.css': ':root { --a: 2px; }\n', 'in/tokens.hosted.css': '/* Written by rms-design-system-engine setup from the hosted token stylesheets */\n:root { --a: 1px; }\n' });
-  try {
-    const why = (cfg) => { const o = ownFormat(root, cfg, REEF); return [o.themes[''].why, o.themes.reef.why, /\.\.\//.test(JSON.stringify(o))]; };
-    assert.deepEqual(why(CFG), ['built', 'built', false]);
-    assert.deepEqual(why({ ...CFG, paths: { themeCSS: 'in/tokens.hosted.css' }, brands: { css: ['https://acme.example/reef.css'] } }), ['hosted', 'hosted', false]);
-    assert.deepEqual(why({ ...CFG, paths: { themeCSS: '../elsewhere/tokens.css' }, brands: {} }), ['none', 'none', false]);
-  } finally { rmSync(root, { recursive: true, force: true }); }
+  const why = (cfg) => { const o = ownFormat(root, cfg, REEF); return [o.themes[''].why, o.themes.reef.why, /\.\.\//.test(JSON.stringify(o))]; };
+  assert.deepEqual(why(CFG), ['built', 'built', false]);
+  assert.deepEqual(why({ ...CFG, paths: { themeCSS: 'in/tokens.hosted.css' }, brands: { css: ['https://acme.example/reef.css'] } }), ['hosted', 'hosted', false]);
+  assert.deepEqual(why({ ...CFG, paths: { themeCSS: '../elsewhere/tokens.css' }, brands: {} }), ['none', 'none', false]);
 });
 
 test('in the page: the engine\'s own code gives a theme back as it is, changed, new, and says why when it cannot', () => {
   const text = ':root {\n  --bg: #fff;\n  --fg: #111;\n  --link: var(--fg);\n}\n[data-theme="dark"] {\n  --bg: #000;\n}\n', reef = '/* Reef */\n:root { --bg: #eee; }\n';
   const root = project({ 'src/theme.css': text, 'src/reef.css': reef });
-  try {
-    const cfg = { figma: { modes: [L, D] }, paths: { themeCSS: 'src/theme.css' }, brands: { css: ['src/reef.css'] } }, brands = [...REEF, { key: 'moss', name: 'Moss' }, { key: 'fern', name: 'Fern' }], names = { '--bg': 'bg', '--fg': 'fg', '--link': 'link' };
-    const sheets = { '': [{ path: 'src/theme.css', text }] }, data = ownData(root, cfg, brands, { sheets, names, made: { moss: { Light: { '--bg': '#0a7b3c' } } } });
-    assert.deepEqual(data.themes[''].files, [{ path: 'src/theme.css', theme: '', at: ['', 0] }], 'a stylesheet the page has is not carried twice');
-    const make = new Function(makerSource(data))(), get = (ask) => make.own({ names, ...ask }, sheets);
-    assert.deepEqual(get({ key: '' }).files, [{ path: 'src/theme.css', text }]); assert.deepEqual(get({ key: 'reef' }).files, [{ path: 'src/reef.css', text: reef }]);
-    assert.deepEqual(get({ key: 'moss' }).files.map((f) => f.path), ['src/moss.css']); assert.deepEqual(get({ key: 'fern' }), { why: 'none' });
-    // light and dark as the page says them; what only follows, or is what it was, is no change.
-    const e = get({ key: '', changes: { light: { '--fg': '#222', '--link': 'var(--fg)', '--bg': '#ffffff' }, dark: { '--fg': '#222' } } }).files[0];
-    assert.deepEqual(linesChanged(text, e.text), { out: ['  --fg: #111;'], put: ['  --fg: #222;'] });
-    // One told to stay as it was while what it points at moves is written, not lost.
-    assert.match(get({ key: '', changes: { light: { '--fg': '#222', '--link': '#111' }, dark: { '--fg': '#222', '--link': '#111' } } }).files[0].text, /--link: #111;/);
-    // Pointed by the page at another name for the same value: the file's own link stays, unless a person pointed it there.
-    const at = (o) => get({ key: '', changes: { light: { '--fg': '#222', '--link': 'var(--fg2)', '--fg2': '#222' }, dark: { '--fg': '#222' } }, ...o });
-    assert.doesNotMatch(at({}).files[0].text, /fg2/); assert.deepEqual(at({}).absent, ['--fg2'], 'one the files do not say is left out, and said');
-    const n = get({ name: 'My sea', slug: 'my-sea', from: 'reef', changes: { light: { '--bg': '#0a7b3c' } } }).files;
-    assert.equal(n[0].path, 'src/my-sea.css'); assert.match(n[0].text, /extends: reef/); assert.match(n[0].text, /--bg: #0a7b3c/);
-    assert.deepEqual(get({ name: 'Same', slug: 'same', from: '', changes: { light: { '--bg': '#fff' } } }), { why: 'same' });
-  } finally { rmSync(root, { recursive: true, force: true }); }
+  const cfg = { figma: { modes: [L, D] }, paths: { themeCSS: 'src/theme.css' }, brands: { css: ['src/reef.css'] } }, brands = [...REEF, { key: 'moss', name: 'Moss' }, { key: 'fern', name: 'Fern' }], names = { '--bg': 'bg', '--fg': 'fg', '--link': 'link' };
+  const sheets = { '': [{ path: 'src/theme.css', text }] }, data = ownData(root, cfg, brands, { sheets, names, made: { moss: { Light: { '--bg': '#0a7b3c' } } } });
+  assert.deepEqual(data.themes[''].files, [{ path: 'src/theme.css', theme: '', at: ['', 0] }], 'a stylesheet the page has is not carried twice');
+  const make = new Function(makerSource(data))(), get = (ask) => make.own({ names, ...ask }, sheets);
+  assert.deepEqual(get({ key: '' }).files, [{ path: 'src/theme.css', text }]); assert.deepEqual(get({ key: 'reef' }).files, [{ path: 'src/reef.css', text: reef }]);
+  assert.deepEqual(get({ key: 'moss' }).files.map((f) => f.path), ['src/moss.css']); assert.deepEqual(get({ key: 'fern' }), { why: 'none' });
+  // light and dark as the page says them; what only follows, or is what it was, is no change.
+  const e = get({ key: '', changes: { light: { '--fg': '#222', '--link': 'var(--fg)', '--bg': '#ffffff' }, dark: { '--fg': '#222' } } }).files[0];
+  assert.deepEqual(linesChanged(text, e.text), { out: ['  --fg: #111;'], put: ['  --fg: #222;'] });
+  // One told to stay as it was while what it points at moves is written, not lost.
+  assert.match(get({ key: '', changes: { light: { '--fg': '#222', '--link': '#111' }, dark: { '--fg': '#222', '--link': '#111' } } }).files[0].text, /--link: #111;/);
+  // Pointed by the page at another name for the same value: the file's own link stays, unless a person pointed it there.
+  const at = (o) => get({ key: '', changes: { light: { '--fg': '#222', '--link': 'var(--fg2)', '--fg2': '#222' }, dark: { '--fg': '#222' } }, ...o });
+  assert.doesNotMatch(at({}).files[0].text, /fg2/); assert.deepEqual(at({}).absent, ['--fg2'], 'one the files do not say is left out, and said');
+  const n = get({ name: 'My sea', slug: 'my-sea', from: 'reef', changes: { light: { '--bg': '#0a7b3c' } } }).files;
+  assert.equal(n[0].path, 'src/my-sea.css'); assert.match(n[0].text, /extends: reef/); assert.match(n[0].text, /--bg: #0a7b3c/);
+  assert.deepEqual(get({ name: 'Same', slug: 'same', from: '', changes: { light: { '--bg': '#fff' } } }), { why: 'same' });
 });
 
 test('a mode that is a media query is written in that query, and made where the file has none', () => {

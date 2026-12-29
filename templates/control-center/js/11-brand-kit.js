@@ -2796,12 +2796,12 @@
         var t = now && ask.changes ? (as ? as(function () { return tkThemeFiles(now); }) : tkThemeFiles(now)) : null, bad = ((t || {}).faults || []).filter(function (x) { return x.every; });
         if (bad.length) return notSaved(tkOwnItem(now, ask)[0].sub, 'own', bad);
         tkMake = tkMake || new Function(M.code)();
-        var r = tkMake.own(Object.assign({ names: named, slug: now ? now.slug : '' }, ask), held), list = function (l) { return l.slice(0, 3).map(function (n) { return '<code>' + esc(named[n] || n) + '</code>'; }).join(', ') + (l.length > 3 ? ' and ' + (l.length - 3) + ' more' : ''); };
+        var r = tkMake.own(Object.assign({ names: named, slug: now ? now.slug : '' }, ask), held), list = function (l) { return namePills(l.map(function (n) { return named[n] || n; })); }; };
         var name = esc(now ? now.name : 'The theme');
-        if (!r.files) return fileNote(r.why === 'same' ? ['<b>' + name + '</b> has no file yet: it changes nothing.'] : ['Your own file of <b>' + name + '</b> was not saved.', r.why === 'mode' ? 'Your files have no ' + esc(r.names[0]) + ' mode to hold its values.' : r.why === 'value' ? 'A script works out ' + list(r.names) + ', so no file says it.' : r.why === 'place' ? 'Your files have no place for ' + list(r.names) + '.' : r.why === 'read' ? 'Read back, ' + list(r.names) + ' did not have the value it should.' : 'It could not be made from your files.']);
+        if (!r.files) return fileNote(r.why === 'same' ? ['<b>' + name + '</b> has no file yet: it changes nothing.'] : ['Your own file of <b>' + name + '</b> was not saved.', r.why === 'mode' ? 'Your files have no ' + esc(r.names[0]) + ' mode to hold its values.' : r.why === 'value' ? 'No file says these values, a script works them out: ' + list(r.names) : r.why === 'place' ? 'Your files have no place for: ' + list(r.names) : r.why === 'read' ? 'Read back, the value was not the one set: ' + list(r.names) : 'It could not be made from your files.']);
         var css = function (p) { return /\.json$/i.test(p) ? 'application/json' : 'text/css'; }, one = r.files.length === 1 && r.files[0];
         if (one) saveFile(one.path.split('/').pop(), css(one.path), one.text); else saveFile(tkOwnZip(now), 'application/zip', zipOf(r.files.map(function (f) { return [f.path, f.text]; })));
-        if (r.absent) fileNote(['Saved without ' + list(r.absent) + ': your files do not have ' + (r.absent.length === 1 ? 'that token' : 'those tokens') + '.']);
+        if (r.absent) fileNote(['Saved without what your files do not have: ' + list(r.absent)]);
       };
       var tkSave = function (k, now, as, ask) {
         if (k === 'own') { var go = function () { tkSaveOwn(now, ask, as); }; if (!needLater('tokenMaker', go)) go(); return; }
