@@ -1056,6 +1056,7 @@ input.cc-input, textarea.cc-input, :is(#cc-search, .cc-search-field) input.cc-in
 .cc-panel-body .cc-usage-table:not(#cc-none) :is(th, td):last-child { padding-right: 0; }
 /* A column of counts, in any table: right, digits of one width, its heading ending where they do */
 .cc-usage-table:not(#cc-none) :is(th, td).cc-num { text-align: right; font-variant-numeric: tabular-nums; }
+th:is(.cc-usage-n, .cc-num) > .cc-mx-sort { flex-direction: row-reverse; }   /* its sort mark before its words, so the words end where the numbers do whether it is sorted or not */
 .cc-usage-props { display: flex; flex-wrap: wrap; gap: var(--cc-space-xs); }
 .cc-usage-most:not(#cc-none) th.cc-row-go { width: calc(var(--cc-icon-btn) + var(--cc-space-l)); }
 .cc-usage-most:not(#cc-none) .cc-usage-n { text-align: right; font-variant-numeric: tabular-nums; padding-right: var(--cc-space-xl); }
@@ -1162,12 +1163,16 @@ table a[href].cc-btn--s.cc-where-pill { color: var(--cc-muted); }   /* where els
 /* The Intent layer and For agents pages: a card's line under its head, and its rows read from the top. */
 
 .cc-il-partof { margin-right: var(--cc-space-s); }   /* "Part of" and the component's chip, apart */
+.cc-il-why { display: block; } .cc-il-part ~ .cc-il-status { margin-top: var(--cc-space-s); }   /* what a component's pages ask for, one a line, and a second status apart from the first's */
+.cc-il-tabs { margin-bottom: var(--cc-space-l); }   /* the row's reasons, a tab each, apart from the card of the one shown */
 .cc-il-status { display: block; }   /* its one status, with what it means under it */
 /* Balanced at every width: the file (its name and path) takes what the others leave. */
 /* For: a component's name or a layer */
 /* Sources: Intent layer, Figma, Code */
 /* Decision: Review and its topic, or Keep */
-.cc-issues.cc-il:not(.cc-il-nofile) th:nth-child(5) { width: 9.5rem; }   /* Last updated: a date and a time on one line */
+.cc-issues.cc-il:not(.cc-il-nofile) th:nth-child(1) { width: 15rem; }   /* For: a component's name whole, since it is said once */
+.cc-issues.cc-il:not(.cc-il-nofile) th:nth-child(2) { width: 8rem; }
+.cc-issues.cc-il:not(.cc-il-nofile) th:nth-child(6) { width: 9.5rem; }   /* Last updated: a date and a time on one line */
 /* With no intent layer there is no File column: For and Sources a share each, Status (its word and what it means under
    it) what the others leave, Last updated a date and a time; the row's arrow keeps its narrow column. A narrow window
    scrolls the table sideways rather than squeeze a component's name. */
@@ -1456,7 +1461,8 @@ tr.cc-row-open:focus-visible { outline: 2px solid var(--cc-accent); outline-offs
   #cc-search .cc-input, #cc-search input { width: 100%; min-width: 0; }
   #mode-controls { order: 2; }
 }
-:root { --cc-row-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8h10M9 4l4 4-4 4'/%3E%3C/svg%3E"); }   /* USERS_ARROW (00-start.js) */
+:root { --cc-row-arrow-in: calc((var(--cc-icon-btn) - var(--cc-mark)) / 2);   /* a row's arrow sits in the middle of an icon button's room: drawn with no button, it keeps the same place, so every table's arrows end on one line */
+  --cc-row-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8h10M9 4l4 4-4 4'/%3E%3C/svg%3E"); }   /* USERS_ARROW (00-start.js) */
 /* A table its box is too narrow for, on any screen (a laptop's, beside the menu, too) (cc-fit, 35-every-table-sorts.js): as wide as its box, never a width set for a
    wide window; the columns it dropped gone (in the row's panel), its rows still rows, each opening in full. */
 table.cc-fit { table-layout: auto !important; min-width: 0 !important; width: 100% !important; }
@@ -1478,8 +1484,17 @@ table.cc-fit-cut > tbody > tr { cursor: pointer; }
    it, and, in a table with no arrow column of its own, the arrow saying the row opens, always the row's last item. */
 table.cc-fit :is(th, td).cc-fit-last { padding-right: var(--cc-cell-x); }
 table.cc-fit-cut:is(:not(.cc-fit-has-go), .cc-fit-go-off) > tbody > tr > td.cc-fit-last:not(#cc-none):not(#cc-none-2) { position: relative; }
-table.cc-fit-cut:is(:not(.cc-fit-has-go), .cc-fit-go-off) > :is(thead, tbody) > tr > :is(th, td).cc-fit-last:not(#cc-none):not(#cc-none-2) { padding-right: calc(var(--cc-cell-x) + var(--cc-mark) + var(--cc-space-s)); }   /* its heading too, so a column of numbers and its heading end on one line (the owner's, 28 December 2026) */
-table.cc-fit-cut:is(:not(.cc-fit-has-go), .cc-fit-go-off) > tbody > tr > td.cc-fit-last::after { content: ""; position: absolute; right: var(--cc-cell-x); top: 50%; transform: translateY(-50%); width: var(--cc-mark); height: var(--cc-mark); background: var(--cc-muted); -webkit-mask: var(--cc-row-arrow) center / contain no-repeat; mask: var(--cc-row-arrow) center / contain no-repeat; }   /* the arrow every row that opens ends with (rowMark, 03-a-tip.js), drawn, never a character of its own */
+table.cc-fit-cut:is(:not(.cc-fit-has-go), .cc-fit-go-off) > :is(thead, tbody) > tr > :is(th, td).cc-fit-last:not(#cc-none):not(#cc-none-2) { padding-right: calc(var(--cc-cell-x) + var(--cc-row-arrow-in) + var(--cc-mark) + var(--cc-space-s)); }   /* its heading too, so a column of numbers and its heading end on one line (the owner's, 28 December 2026) */
+table.cc-fit-cut:is(:not(.cc-fit-has-go), .cc-fit-go-off) > tbody > tr > td.cc-fit-last::after { content: ""; position: absolute; right: calc(var(--cc-cell-x) + var(--cc-row-arrow-in)); top: 50%; transform: translateY(-50%); width: var(--cc-mark); height: var(--cc-mark); background: var(--cc-text-2); -webkit-mask: var(--cc-row-arrow) center / contain no-repeat; mask: var(--cc-row-arrow) center / contain no-repeat; }   /* the arrow every row that opens ends with (rowMark, 03-a-tip.js), drawn, never a character of its own */
+/* A name too long for one line takes the room its table has before it wraps: the heading of the numbers beside it, wider
+   than any of them, reaches over the end of the name's own heading and asks for no room of its own (fitTable). */
+table.cc-fit-numhead > thead th:is(.cc-usage-n, .cc-num) > .cc-mx-sort { margin-left: calc(var(--cc-space-xxl) * -5); }
+table.cc-fit-numhead:not(#cc-none) > * > tr > :is(.cc-usage-n, .cc-num) { width: 1px; }
+table.cc-fit-numhead:not(#cc-none) > * > tr > :is(.cc-usage-n, .cc-num), table.cc-fit-numhead:not(#cc-none) > * > tr > :is(.cc-usage-n, .cc-num) * { white-space: nowrap; overflow-wrap: normal; }   /* as wide as its numbers, the rest is the names' */
+table.cc-fit-numhead > thead th.cc-fit-title.is-finding { padding-right: calc(var(--cc-space-xxl) * 3); }   /* the column's search, open, ends before that heading */
+/* One line under a head that sticks: a row's own line passing just under the head's is let go until it is clear of it
+   (oneLine, 35-every-table-sorts.js). */
+td.cc-line-held:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { border-bottom-color: transparent; }
 table.cc-fit-cut > tbody > tr:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: -2px; }
 @media (max-width: 720px) {
   .pg-inspect.cc-token-card .cc-token-sample { width: calc(var(--cc-space-xxl) * 2); }   /* a narrower sample column on a phone */
