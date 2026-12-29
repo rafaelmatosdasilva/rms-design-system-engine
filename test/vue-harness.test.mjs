@@ -735,10 +735,11 @@ test('a Vue component that draws nothing by itself is drawn as its own story sho
 });
 
 test('a part that goes elsewhere late stays with its own drawing, and a switch asked for is on whatever Figma\'s state says', { skip: READY, timeout: budget(300000) }, async () => {
+  // The part takes a second and a half to come, as on a busy computer (Windows on CI, 29 December 2026).
   const dir = harbor('vue-late-'), C = join(dir, 'components');
   mkdirSync(join(dir, 'src'), { recursive: true });
   writeFileSync(join(dir, 'src', 'HbNote.vue'), '<script setup>defineProps({ word: String })</script><template><i class="anchor">at</i><teleport to="#notes"><em class="note">{{ word }}</em></teleport></template>');
-  writeFileSync(join(C, 'HbDeck.vue'), "<script setup>\nimport { defineAsyncComponent } from 'vue';\ndefineProps({ word: { type: String, default: 'one' }, open: Boolean, disabledTeleport: Boolean });\nconst Note = defineAsyncComponent(() => import('../src/HbNote.vue'));\n</script><template><teleport to=\"#notes\" :disabled=\"disabledTeleport\"><div :class=\"['deck', { open, over: !disabledTeleport }]\"><Note :word=\"word\" /></div></teleport></template>");
+  writeFileSync(join(C, 'HbDeck.vue'), "<script setup>\nimport { defineAsyncComponent } from 'vue';\ndefineProps({ word: { type: String, default: 'one' }, open: Boolean, disabledTeleport: Boolean });\nconst from = performance.now(), late = () => new Promise((r) => { const go = () => (performance.now() - from > 1500 ? r() : requestAnimationFrame(go)); go(); });\nconst Note = defineAsyncComponent(() => late().then(() => import('../src/HbNote.vue')));\n</script><template><teleport to=\"#notes\" :disabled=\"disabledTeleport\"><div :class=\"['deck', { open, over: !disabledTeleport }]\"><Note :word=\"word\" /></div></teleport></template>");
   const files = { deck: 'HbDeck.vue' }, propsSnap = { deck: { nodeId: '4:2', properties: { State: { type: 'VARIANT', defaultValue: 'Rest', variantOptions: ['Rest', 'Unfolded'] } } } };
   mkdirSync(join(dir, 'figma'), { recursive: true });
   writeFileSync(join(dir, 'figma', 'Deck.figma.js'), "// url=https://www.figma.com/design/KEY/?node-id=4-2\n// component=hb-deck\nimport figma from 'figma'\nconst state = figma.selectedInstance.getEnum('State', { Rest: 'rest', Unfolded: 'unfolded' })\nexport default { example: figma.html`<hb-deck ${state === 'unfolded' ? 'open' : ''} />` }\n");
