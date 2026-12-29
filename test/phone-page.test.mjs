@@ -20,7 +20,7 @@ const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const CHROME = findChrome({ playwright: true });
 
 test('each kind of fault is said in words', () => {
-  const each = { pastedge: { what: 'Row', by: 9 }, menuoff: { over: false, off: 20 }, listcovered: { list: 'Area', says: 'search' }, rowsalike: { count: 4, of: 6 }, noarrow: { what: 'Row', count: 2 }, allcut: { column: 'Preview' }, cutrow: { what: 'Area', says: 'open' }, cardcut: { what: 'Bar', by: 16 }, offmargin: { what: 'Source', by: 12 }, dotsgap: { under: 12, over: 32 } };
+  const each = { pastedge: { what: 'Row', by: 9 }, menuoff: { over: false, off: 20 }, listcovered: { list: 'Area', says: 'search' }, rowsalike: { count: 4, of: 6 }, noarrow: { what: 'Row', count: 2 }, allcut: { column: 'Preview' }, cutrow: { what: 'Area', says: 'open' }, cardcut: { what: 'Bar', by: 16 }, offmargin: { what: 'Source', by: 12 }, dotsgap: { under: 12, over: 32 }, keyboardup: { list: 'Area' } };
   assert.deepEqual(Object.keys(each).sort(), [...PHONE_KINDS].sort());
   for (const k of PHONE_KINDS) assert.doesNotMatch(phoneLine({ kind: k, where: 'Rules', ...each[k] }), /undefined|;/, k);
 });
@@ -218,6 +218,36 @@ test('every page of the control center holds together on a phone', { skip: CHROM
     assert.equal(await run("Math.round(document.querySelector('.cc-comp-panel.is-open .cc-comp-panel-box').getBoundingClientRect().bottom)"), 780, 'and is whole again without it');
     for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }, sessionId);
     await until("!document.querySelector('.cc-comp-panel.is-open')", 'and it closes'); await size(390);
+
+    // The theme editor under a finger: it opens on its panel, no field in use, so the keyboard waits for a tap; its zoom
+    // stands off the preview; and with the keyboard open every field and its label stand between the tabs and the buttons.
+    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 780, deviceScaleFactor: 1, mobile: true }, sessionId);
+    await send('Emulation.setTouchEmulationEnabled', { enabled: true }, sessionId);
+    const TYPED = "document.activeElement.matches('input, textarea')";
+    for (const hash of pages.filter((h) => !h.startsWith('#c-'))) {
+      const id = await on(hash);
+      assert.deepEqual((await run(phoneExpression(id))).filter((f) => f.kind === 'keyboardup').map(phoneLine), [], `${hash}: no list brings the keyboard up`);
+    }
+    await on('#themes'); await until("!!window.CC?.themes && !!document.querySelector('#themes .cc-th-new [data-menu-open]')", 'the Themes page');
+    await run("(window.CC.themes.make('scratch', document.querySelector('#themes .cc-th-new [data-menu-open]')), 0)");
+    const FIELDS = "[...document.querySelectorAll('#cc-theme-panel :is(input:not([type=\"range\"], [type=\"checkbox\"], [type=\"radio\"], [type=\"file\"], [type=\"color\"]), textarea)')].filter((x) => x.getClientRects().length && !x.disabled && !x.closest('[aria-hidden=\"true\"], .cc-ts-stage'))";
+    await until(`!!document.querySelector('#cc-theme-panel.is-open #ts-name') && ${FIELDS}.length > 3`, 'the editor opens');
+    assert.equal(await run(`!${TYPED} && !!document.activeElement.closest('#cc-theme-panel')`), true, 'it opens on its panel, no field in use');
+    const over = await run("(() => { const z = document.querySelector('#cc-theme-panel .cc-te-zoom'), s = document.querySelector('#cc-theme-panel .cc-ts-stage'); if (!z || !s || !z.getClientRects().length) return null; return Math.round(s.getBoundingClientRect().bottom - z.getBoundingClientRect().top); })()");
+    assert.ok(over === null || over <= 0, `the zoom stands off the preview: ${over}px on it`);
+    for (const view of ['base', 'all', 'comp']) {
+      await run(`document.querySelector('#cc-theme-panel [data-te-view="${view}"]').click()`); await until(`${FIELDS}.length > 0`, view);
+      for (let i = 0, n = await run(`${FIELDS}.length`); i < n; i++) {
+        await run(`(() => { const f = ${FIELDS}[${i}]; f.scrollIntoView({ block: 'center' }); f.focus({ preventScroll: true }); })()`); await keyboard(340);
+        await until(`(() => { const f = document.activeElement, r = f.getBoundingClientRect(), own = f.closest('.pg-ctl'), l = own && [...own.querySelectorAll('.cc-mode-label')].find((x) => x.getClientRects().length), at = (e, y) => { const b = e.getBoundingClientRect(), p = document.elementFromPoint(b.left + 4, y(b)); return !!p && (e.contains(p) || p.contains(e)); };
+          return ${TYPED} && r.bottom <= 440 && at(f, (b) => b.top + 3) && at(f, (b) => b.top + b.height / 2) && (!l || at(l, (b) => b.top + b.height / 2)) && [...document.querySelectorAll('#cc-theme-panel .cc-ts-actions button')].filter((x) => x.getClientRects().length).every((x) => x.getBoundingClientRect().bottom <= 440); })()`, `${view}, field ${i + 1}: it, its label and the buttons are over the keyboard`);
+        await keyboard(0);
+      }
+    }
+    assert.equal(await run("Math.round(document.querySelector('#cc-theme-panel .cc-comp-panel-box').getBoundingClientRect().bottom)"), 780, 'whole again without the keyboard');
+    await run("document.querySelector('#cc-theme-panel [data-te-view=\"base\"]').click(); document.querySelector('#cc-theme-panel .cc-ts-actions [data-ts=\"cancel\"]').click()");
+    await until("!document.querySelector('#cc-theme-panel.is-open')", 'and it closes');
+    await send('Emulation.setTouchEmulationEnabled', { enabled: false }, sessionId); await size(390);
 
     // The hover a finger leaves behind fills nothing.
     await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 780, deviceScaleFactor: 1, mobile: true }, sessionId);

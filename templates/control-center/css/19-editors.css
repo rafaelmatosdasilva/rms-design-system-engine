@@ -345,3 +345,7 @@ dialog.cc-dialog .cc-ts-error:empty:not(#cc-none#cc-none) { display: none; }
   #cc-whatif-panel .cc-wi-preview:not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4), #cc-whatif-panel .cc-wi-preview :is(.cc-wi-head, .cc-cgrid):not(#cc-none):not(#cc-none-2):not(#cc-none-3):not(#cc-none-4) { margin-right: 0; padding-right: 0; }
   :is(#cc-theme-panel, #cc-whatif-panel) .cc-ts .pg-ctl > .cc-ts-field:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { box-sizing: content-box; }   /* the room its focus rings take is outside its width */
 }
+/* On a phone the zoom stands in a line under the preview, which is small enough to be covered by it (the owner's, 28 December 2026) */
+@media (max-width: 720px) {
+  #cc-theme-panel .cc-ts-preview > .cc-te-zoom:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { position: static; flex: none; flex-direction: row; justify-content: flex-end; margin-top: var(--cc-space-s); }
+}
