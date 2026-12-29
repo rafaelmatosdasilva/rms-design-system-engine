@@ -50,7 +50,9 @@ test('in the page: a component its code could not draw has no finding and says w
     'src/components/AcmeTile.jsx': "import './acme.css';\nexport function AcmeTile({ size = 'm' }) { return <div className={'acmeTile acmeTile--' + size}><button type=\"button\"></button></div>; }",
     'src/components/AcmeShelf.jsx': "import './acme.css';\nimport { far } from 'acme-not-installed';\nexport function AcmeShelf({ size = 'm' }) { return <div className={'acmeShelf acmeShelf--' + size}><button type=\"button\"></button><b>{far}</b></div>; }",
     'src/components/AcmeDrawer.jsx': "import './acme.css';\nexport function AcmeDrawer({ open = false }) { return <div className={'acmeDrawer' + (open ? ' acmeDrawer--open' : '')}><p>Words</p></div>; }",
-    'src/components/acme.css': '.acmeTile, .acmeShelf { padding: 8px; } .acmeDrawer { height: 0; overflow: hidden; } .acmeDrawer--open { height: 80px; }',
+    'src/components/AcmeRule.jsx': "import './acme.css';\nexport function AcmeRule({ wide = false }) { return <div className={'acmeRule' + (wide ? ' acmeRule--wide' : '')} />; }",
+    'src/components/AcmeSheet.jsx': "import './acme.css';\nexport function AcmeSheet({ open = false }) { return <div className={'acmeSheet' + (open ? ' acmeSheet--open' : '')}><div className=\"acmeSheetIn\"><p>Words</p></div></div>; }",
+    'src/components/acme.css': '.acmeRule { height: 1px; width: 200px; background: #888; } .acmeSheet { width: 200px; height: 120px; } .acmeSheetIn { width: 0; overflow: hidden; } .acmeSheet--open .acmeSheetIn { width: auto; } .acmeTile, .acmeShelf { padding: 8px; } .acmeDrawer { height: 0; overflow: hidden; } .acmeDrawer--open { height: 80px; }',
     'src/styles/tokens.css': ':root { --acme-space: 8px; }\n',
     'vite.config.js': "import react from '@vitejs/plugin-react';\nexport default { plugins: [react()] };\n",
     'package.json': JSON.stringify({ name: 'acme-react', private: true, type: 'module', dependencies: { react: '19', 'react-dom': '19' }, devDependencies: { vite: '8', '@vitejs/plugin-react': '5' } }),
@@ -62,9 +64,9 @@ test('in the page: a component its code could not draw has no finding and says w
   const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   assert.ok(existsSync(page), r.stdout + r.stderr);
   const seen = {};
-  for (const n of ['AcmeTile', 'AcmeShelf', 'AcmeDrawer']) await open(`${pathToFileURL(page).href}#c-${n}`, async (run, wait) => {
+  for (const n of ['AcmeTile', 'AcmeShelf', 'AcmeDrawer', 'AcmeRule', 'AcmeSheet']) await open(`${pathToFileURL(page).href}#c-${n}`, async (run, wait) => {
     assert.equal(await wait(`!!(document.getElementById('c-${n}') || {})._play`), true, n);
-    if (n === 'AcmeDrawer') assert.equal(await wait(`!!document.querySelector('#c-${n} .pg-bare:not([hidden])')`), true, 'a closed panel is said');
+    if (n === 'AcmeDrawer' || n === 'AcmeSheet') assert.equal(await wait(`!!document.querySelector('#c-${n} .pg-bare:not([hidden])')`), true, 'a closed panel is said');
     await run(`new Promise((done) => { const s = document.getElementById('c-${n}'); const go = () => (s._a11yRun ? s._a11yRun(() => done(true)) : setTimeout(go, 50)); go(); })`);
     seen[n] = await run(`document.querySelector('#c-${n}').textContent`);
   });
@@ -75,4 +77,6 @@ test('in the page: a component its code could not draw has no finding and says w
   assert.match(seen.AcmeShelf, /acme-not-installed/);
   assert.match(seen.AcmeDrawer, /Nothing shows as it is set now\. AcmeDrawer is closed, or empty, until something opens or fills it\./);
   assert.doesNotMatch(seen.AcmeTile, /Nothing shows as it is set now/);
+  assert.match(seen.AcmeSheet, /Nothing shows as it is set now/, 'a closed one that keeps its room shows nothing either');
+  assert.doesNotMatch(seen.AcmeRule, /Nothing shows as it is set now/, 'a line one pixel thin is seen');
 });
