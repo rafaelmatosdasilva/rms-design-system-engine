@@ -361,13 +361,18 @@
   };
   // The colour modes, read from a token that has them: the first with several may be a size, whose modes are breakpoints.
   var MODES = (VARS.filter(function (v) { return (v.modes || []).some(function (x) { return /\bdark\b/i.test(x); }); })[0] || VARS.filter(function (v) { return (v.modes || []).length > 1; })[0] || { modes: ['Light'] }).modes;
-  var modeIndex = function (mode) { var i = MODES.map(function (x) { return String(x).toLowerCase(); }).indexOf(mode); return i < 0 ? (mode === 'dark' ? Math.min(1, MODES.length - 1) : 0) : i; };
+  // Where the colour modes are themes of their own (the theme menu's one list), the one a theme starts from: drawn, read and
+  // named in the editor as the page has it. startKey: 'mode:…', else the system's own.
+  var startKey = '', startValue = function () { var one = CC.brandChoice && CC.brandChoice.one; return one && startKey ? one.axis.values.filter(function (v) { return 'mode:' + v.value === startKey; })[0] || null : null; };
+  var startOf = function (t) { var all = savedThemes(), n = 0, k = t && (t.key != null ? t.key : t.fromKey); while (/^ts:/.test(k || '') && n++ < 20) { t = all.filter(function (x) { return 'ts:' + x.id === k; })[0]; k = t && t.fromKey; } return /^mode:/.test(k || '') ? k : ''; };
+  var modeIndex = function (mode) { var own = startValue(), at = own ? MODES.indexOf(own.label) : -1; if (at >= 0) return at; var i = MODES.map(function (x) { return String(x).toLowerCase(); }).indexOf(mode); return i < 0 ? (mode === 'dark' ? Math.min(1, MODES.length - 1) : 0) : i; };
   var COLOUR_AXIS = (CC.axes || []).filter(function (a) { return a.colour && a.attr; })[0] || null;
   // A system that picks its theme with a class on the page (each theme its own, none called light or dark): the editor
   // draws the one the system starts from, in that theme's own light or dark, whatever the control center is in.
   var CLASS_AXIS = COLOUR_AXIS ? null : (CC.axes || []).filter(function (a) { return a.colour && a.classes && (a.values || []).length; })[0] || null;
-  var classOn = function (html) { var v = CLASS_AXIS && CLASS_AXIS.values[0]; if (v && v.value) html.classList.add(v.value); };
-  var FIRST_SAYS = CLASS_AXIS ? CLASS_AXIS.values[0].label : 'Light';   // what a colour's first field is called: the theme's own name where nothing is called light
+  var firstOf = function () { return startValue() || CLASS_AXIS.values[0]; };
+  var classOn = function (html) { var v = CLASS_AXIS && firstOf(), s = COLOUR_AXIS && startValue(); if (v && v.value) html.classList.add(v.value); if (s) html.setAttribute(COLOUR_AXIS.attr, s.value); };
+  var firstSays = function () { return CLASS_AXIS ? firstOf().label : 'Light'; };   // what a colour's first field is called: the theme's own name where nothing is called light
   var axisValue = function (mode) { if (!COLOUR_AXIS) return null; var v = (COLOUR_AXIS.values || []).filter(function (x) { return new RegExp(mode, 'i').test(x.label || x.value); })[0]; return v ? v.value : null; };
   var liveHex = function (cssVar, at) {
     return hexOf((at.getPropertyValue ? at : getComputedStyle(at)).getPropertyValue(cssVar));
@@ -698,7 +703,7 @@
       '<span class="cc-ts-mode-tag">' + esc(mode) + '</span></label>';
   };
   // A colour in light and in dark: dark is worked out from light, and can be set by hand (emptied, it is worked out again).
-  var colour = function (id, v, d) { return '<div class="cc-ts-pair">' + colourField(id, v, FIRST_SAYS) + (COLOUR_AXIS ? colourField(id + '-d', d || '', 'Dark') : '') + '</div>'; };
+  var colour = function (id, v, d) { return '<div class="cc-ts-pair">' + colourField(id, v, firstSays()) + (COLOUR_AXIS ? colourField(id + '-d', d || '', 'Dark') : '') + '</div>'; };
   var rampHTML = function (r, label) { return '<div class="cc-ts-ramp" role="img" aria-label="' + esc(label) + '"><span class="cc-ts-ramp-label">' + esc(label) + '</span>' + r.map(function (x) { return '<span class="cc-ts-step' + (x.key ? ' is-key' : '') + '" style="background:' + x.hex + '" title="' + esc(x.step + ' · ' + x.hex) + '"></span>'; }).join('') + '</div>'; };
   // A radius: a slider from square to round, its size beside it, the system's own sizes marked under it.
   var slider = function (id, v, label, max, step, unit, min) {
@@ -763,8 +768,8 @@
   var READ_BACK = {};
   var briefOf = function (t) {
     if (!t) return null; if (t.brief) return t.brief; if (!t.css) return null;
-    var key = (t.base || '') + '|' + t.css;
-    if (!READ_BACK[key]) readBase(t.base, function () { READ_BACK[key] = readBack(t.css); });
+    var key = (t.base || '') + '|' + startOf(t) + '|' + t.css;
+    if (!READ_BACK[key]) readBase(t.base, function () { READ_BACK[key] = readBack(t.css); }, startOf(t));
     return JSON.parse(JSON.stringify(READ_BACK[key]));
   };
   var setsOf = function (css) {
@@ -814,6 +819,7 @@
     editing = theme || null;
     var has = briefOf(theme || like);   // what it starts with, when it starts as a theme that says so
     var tokOver = { light: {}, dark: {}, all: {}, text: {}, bp: {}, detached: {}, alias: {} }, picked = null;
+    startKey = startOf(theme || like);
     if (theme) { source = 'scratch'; brief = Object.assign({}, start, has || {}, { name: theme.name }); baseTheme = theme.base || ''; }
     else {
       if (kind) source = offered(kind);
@@ -893,7 +899,7 @@
       if (!fdoc) return;
       var html = fdoc.documentElement, v = axisValue(md);
       if (COLOUR_AXIS && v != null) html.setAttribute(COLOUR_AXIS.attr, v);
-      var sch = CLASS_AXIS ? (CLASS_AXIS.values[0].dark ? 'dark' : 'light') : md; if (zb) zoomIn(zb, sch);
+      var sch = CLASS_AXIS ? (firstOf().dark ? 'dark' : 'light') : md; if (zb) zoomIn(zb, sch);
       html.setAttribute('data-cc-scheme', sch); html.style.colorScheme = sch; html.setAttribute('data-cc-content', sch); html.style.setProperty('--cc-content-scheme', sch);
     };
     var fit = function () {
@@ -1671,7 +1677,7 @@
       var colourOf = function (x, md) {
         var dark = md === 'dark', val = dark ? darkOf(x.v) : lightOf(x.v), hand = dark ? !!tokOver.dark[x.v.var] : !!tokOver.light[x.v.var];
         return '<label class="cc-ts-colour cc-input"><input type="color" style="--te-a:' + alphaOf(val) + '" data-alpha="' + alphaOf(val) + '" data-tok="' + esc(x.v.var) + '" data-kind="colour" data-mode="' + md + '" value="' + esc(hex6(val)) + '" aria-label="' + esc(x.label + (dark ? ' in dark' : CLASS_AXIS ? '' : ' in light')) + '"><input type="text" class="cc-ts-hex" data-tok="' + esc(x.v.var) + '" data-kind="colour-hex" data-mode="' + md + '" value="' + esc(val) + '" spellcheck="false" aria-label="' + esc(x.label + (dark ? ' in dark, hex' : ' in light, hex')) + '">' +
-          '<button type="button" class="cc-btn cc-btn--icon cc-ts-auto" data-tok-reset="' + esc(x.v.var) + '" data-kind="colour" data-mode="' + md + '" title="' + (dark ? 'Back to automatic' : 'Back to the theme') + '" aria-label="' + (dark ? 'Back to the automatic dark colour' : 'Back to the theme\'s colour') + '"' + (hand ? '' : ' hidden') + '>' + RESET + '</button><span class="cc-ts-mode-tag">' + (dark ? 'Dark' : esc(FIRST_SAYS)) + '</span></label>';
+          '<button type="button" class="cc-btn cc-btn--icon cc-ts-auto" data-tok-reset="' + esc(x.v.var) + '" data-kind="colour" data-mode="' + md + '" title="' + (dark ? 'Back to automatic' : 'Back to the theme') + '" aria-label="' + (dark ? 'Back to the automatic dark colour' : 'Back to the theme\'s colour') + '"' + (hand ? '' : ' hidden') + '>' + RESET + '</button><span class="cc-ts-mode-tag">' + (dark ? 'Dark' : esc(firstSays())) + '</span></label>';
       };
       // What a token follows in a mode (light when none is named): the theme's own link for that mode, else the system's.
       var aliasOf = function (v, md) { var mine = linkIn(tokOver.alias[v.var], md || 'light'); if (mine && BYVAR[mine]) return BYVAR[mine]; var m = modeIndex(md || 'light'), to = v.aliases && v.aliases[m] && BY[v.aliases[m]]; return to && to.var ? to : null; };
@@ -2326,7 +2332,8 @@
   // choices), against its base read in a frame of its own (as the preview reads it), in the background on load.
   var THEME_V = 6;   // 6: the page drawn again once worked out; 5: every shadow switch set, on or off; 4: shadows off switch every shadow token off and keep the guide's own lines (drawn as inset shadows)
   //                       3: the chosen font drawn (compared with the one the brand draws, loaded when missing)
-  var readBase = function (base, done) {
+  var readBase = function (base, done, from) {
+    var was = startKey; startKey = from || '';
     var f = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
     f.style.cssText = 'position:fixed;left:-10000px;top:0;width:800px;height:600px;visibility:hidden;border:0;';
     document.body.appendChild(f);
@@ -2338,7 +2345,7 @@
     ['dark', 'light'].forEach(function (md) { var v = axisValue(md); if (COLOUR_AXIS && v != null) d.documentElement.setAttribute(COLOUR_AXIS.attr, v); readLive(el, md); });
     live.font = FONT ? firstFamily(d.defaultView.getComputedStyle(el).getPropertyValue(FONT.v)) : null;
     live = { font: live.font, primary: PRIMARY && LIVE.light[PRIMARY.v], secondary: SECONDARY && LIVE.light[SECONDARY.v], appBg: APP_BG && LIVE.light[APP_BG.v], headerBg: HEADER_BG && LIVE.light[HEADER_BG.v], grad: STOPS.reduce(function (o, st) { if (LIVE.light[st.v]) o[st.v] = LIVE.light[st.v]; return o; }, {}) };
-    try { done(); } finally { f.remove(); }
+    try { done(); } finally { f.remove(); startKey = was; }
   };
   var refreshOld = function () {
     var list = savedThemes(), old = list.filter(function (t) { return t.v !== THEME_V && t.brief; }); if (!old.length) return;
@@ -2349,7 +2356,7 @@
       paintSaved(); retableSoon();
       if (document.documentElement.getAttribute('data-ts-theme') && CC.redraw) CC.redraw();
     };
-    old.forEach(function (t) { readBase(t.base, function () { t.css = ['light', 'dark'].map(function (md) { return themeCss(t.brief, pageScope(t.id, md), md); }).join('\n'); t.v = THEME_V; done(); }); });
+    old.forEach(function (t) { readBase(t.base, function () { t.css = ['light', 'dark'].map(function (md) { return themeCss(t.brief, pageScope(t.id, md), md); }).join('\n'); t.v = THEME_V; done(); }, startOf(t)); });
   };
   // of: the key of a theme the system has ('' its own), when this is that theme changed here and not one of its own. Its
   // changes stay in this browser until the code has them, and no theme file is written.

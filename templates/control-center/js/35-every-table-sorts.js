@@ -209,13 +209,31 @@
     }
     return false;
   }
-  // A sample too large to say its first two words in the room the values leave it (320px letters): the values beside it
+  // A sample too large to say its first words in the room the values leave it (176px letters): the values beside it
   // that matter least give theirs, all of them at once, and stay in the row's panel (the owner's, 28 December 2026).
   function fitSampleCut(t) {
     return !!t._fitSample && Array.prototype.some.call(t.querySelectorAll(t._fitSample), function (s) {
-      var n = s.firstChild, end = n && n.nodeType === 3 ? n.nodeValue.split(' ').slice(0, 2).join(' ').length : 0; if (!end || !s.clientWidth) return false;
-      var r = document.createRange(); r.setStart(n, 0); r.setEnd(n, end); return r.getBoundingClientRect().width > s.clientWidth;
+      var n = s.firstChild, end = n && n.nodeType === 3 ? n.nodeValue.split(' ').slice(0, 4).join(' ').length : 0; if (!end || !s.clientWidth) return false;
+      var r = document.createRange(); r.setStart(n, 0); r.setEnd(n, end); return r.getBoundingClientRect().width > s.clientWidth - (s.scrollWidth > s.clientWidth ? parseFloat(getComputedStyle(s).fontSize) * 0.6 : 0);   // what is cut ends in three dots, which take room too
     });
+  }
+  // A name's pill whose words had to wrap is as wide as its longest line: a box that wraps takes all the room there is, and
+  // left a gap between the words and their arrow. Read all at once, then written. The columns are held as they were read:
+  // a narrower pill asks for less, and the columns moving for it would leave a gap in the next one.
+  function fitHug(t) {
+    var words = Array.prototype.filter.call(t.querySelectorAll('tbody .cc-btn--s > .cc-link-words'), function (w) { return !w.closest(SORT_OWN); });
+    (t._hugHeld || []).forEach(function (c) { c.style.width = c.style.boxSizing = ''; }); t._hugHeld = null;
+    words.forEach(function (w) { if (w.style.maxWidth) w.style.maxWidth = ''; });
+    var wides = words.map(function (w) {
+      if (!w.getClientRects().length || getComputedStyle(w).whiteSpace === 'nowrap') return 0;
+      var r = document.createRange(); r.selectNodeContents(w); var lines = r.getClientRects(); if (lines.length < 2) return 0;
+      var left = Infinity, right = -Infinity; Array.prototype.forEach.call(lines, function (l) { left = Math.min(left, l.left); right = Math.max(right, l.right); });
+      return Math.ceil(right - left) + 1;   // one more: a word broken anywhere asks for a hair more than its drawn line
+    });
+    if (!wides.some(Boolean)) return;
+    var head = sortHeadRow(t), cells = head && !head.querySelector('.is-finding') ? Array.prototype.filter.call(head.cells, function (c) { return c.getClientRects().length > 0; }) : [], at = cells.map(function (c) { return c.getBoundingClientRect().width; });
+    cells.forEach(function (c, i) { c.style.boxSizing = 'border-box'; c.style.width = at[i] + 'px'; }); t._hugHeld = cells;
+    wides.forEach(function (wide, i) { if (wide) words[i].style.maxWidth = wide + 'px'; });
   }
   function fitBox(t) { return t.closest('.pg-par-scroll, .cc-token-scroll') || t.parentElement; }
   function unfit(t) {
@@ -223,7 +241,7 @@
     Array.prototype.forEach.call(t.querySelectorAll('.cc-col-off'), function (c) { c.classList.remove('cc-col-off'); });
     Array.prototype.forEach.call(t.querySelectorAll('[data-fit-span]'), function (c) { c.colSpan = +c.getAttribute('data-fit-span'); c.removeAttribute('data-fit-span'); });
     Array.prototype.forEach.call(t.querySelectorAll('.cc-fit-title, .cc-fit-last'), function (c) { c.classList.remove('cc-fit-title', 'cc-fit-last'); });
-    t.classList.remove('cc-fit', 'cc-fit-cut', 'cc-fit-has-go', 'cc-fit-tight', 'cc-fit-go-off');
+    t.classList.remove('cc-fit', 'cc-fit-cut', 'cc-fit-has-go', 'cc-fit-tight', 'cc-fit-go-off', 'cc-fit-numhead');
   }
   function fitTable(t, force) {
     if (!t || t.closest(SORT_OWN)) return;
@@ -234,17 +252,17 @@
     // Fitted already for what it is now (the same room, rows, words, fonts and screen): a table sorted again, its rows put
     // back in a new order, was fitted once more, and each fit restyled the whole table three times (Status: 6,000 cells).
     var sig = [box.clientWidth, wide, t.rows.length, t.querySelectorAll('tr[hidden]').length, t.textContent.length, document.fonts ? document.fonts.status : ''].join('|');
-    if (!force && t._fitSig === sig) return; t._fitSig = sig;
+    if (!force && t._fitSig === sig) { fitHug(t); return; } t._fitSig = sig;   // its rows may be drawn again all the same
     var ranks = t._fitRanks || (t._fitRanks = fitRanks(t)); if (!ranks) return;
-    if (wide) { unfit(t); if (!fitSpills(t) && !fitSampleCut(t)) { t._fitW = box.clientWidth; t._fitFonts = !!(document.fonts && document.fonts.status === 'loaded'); return; } }
+    if (wide) { unfit(t); if (!fitSpills(t) && !fitSampleCut(t)) { t._fitW = box.clientWidth; t._fitFonts = !!(document.fonts && document.fonts.status === 'loaded'); fitHug(t); return; } }
     fitLabel(t, ranks);
     Array.prototype.forEach.call(t.querySelectorAll('.cc-col-off'), function (c) { c.classList.remove('cc-col-off'); });
-    t.classList.add('cc-fit'); t.classList.remove('cc-fit-cut', 'cc-fit-tight', 'cc-fit-go-off');
+    t.classList.add('cc-fit'); t.classList.remove('cc-fit-cut', 'cc-fit-tight', 'cc-fit-go-off', 'cc-fit-numhead');
     Array.prototype.forEach.call(t.querySelectorAll('.cc-fit-last'), function (c) { c.classList.remove('cc-fit-last'); });
     fitCells(t, ranks[0], function (c) { if (c.tagName !== 'COL') c.classList.add('cc-fit-title'); });
     // Its room is read each time, never once: with every column shown the rows grow, the page's scroll bar comes and its room
     // shrinks, and once some columns go the bar goes too. Against the room read first, every column but two was dropped for it.
-    var over = function () { return t.offsetWidth > box.clientWidth + 1; }, off = 0, bare = t._fitPhone && matchMedia('(max-width: 720px)').matches;   // bare: only what always shows
+    var over = function () { return t.offsetWidth > box.clientWidth; }, off = 0, bare = t._fitPhone && matchMedia('(max-width: 720px)').matches;   // bare: only what always shows
     if (fitSampleCut(t)) ranks.forEach(function (c) { if (!c.gives) return; fitCells(t, c, function (x) { x.classList.add('cc-col-off'); }); off++; });
     // Too wide for its box, or what a cell says running into the next one in columns made to fit.
     for (var k = ranks.length - 1; k >= 0 && (bare || over() || fitSpills(t)); k--) {
@@ -252,7 +270,11 @@
       fitCells(t, ranks[k], function (c) { c.classList.add('cc-col-off'); });
       off++;
     }
-    // Still too wide with only what matters: the arrow column gives its room up, its arrow drawn at the row's end instead.
+    // Still too wide with only what matters: the heading of the numbers, wider than any of them, gives its room to the
+    // names first (its words reach over the end of the names' heading), so a long name wraps only when it must.
+    var num = ranks.filter(function (c) { return c.th.matches('.cc-usage-n, .cc-num') && !c.th.classList.contains('cc-col-off'); })[0];
+    t.classList.toggle('cc-fit-numhead', !!num && ranks.length - off === (ranks.some(function (c) { return c.go; }) ? 3 : 2) && over());
+    // Still too wide: the arrow column gives its room up, its arrow drawn at the row's end instead.
     var goCol = ranks.filter(function (c) { return c.go; })[0];
     if (goCol && !t._fitKeepGo && over()) { fitCells(t, goCol, function (c) { c.classList.add('cc-col-off'); }); off++; t.classList.add('cc-fit-go-off'); }
     // The last column shown ends the row: its corner rounded, its arrow when the table has no arrow column of its own.
@@ -262,6 +284,7 @@
     if (off) t.classList.add('cc-fit-cut');
     // Its important columns alone still wider than its box (a long word, its borders): their words break where they must.
     t.classList.toggle('cc-fit-tight', over());
+    fitHug(t);
     // A row across the whole table (a group's name) spans what is left.
     var shown = ranks.length - off, width = sortWidth(t);
     Array.prototype.forEach.call(t.rows, function (tr) { if (tr.cells.length !== 1) return; var c = tr.cells[0]; var was = +(c.getAttribute('data-fit-span') || c.colSpan || 1); if (was >= width && width > 1) { c.setAttribute('data-fit-span', was); c.colSpan = shown; } });
@@ -325,6 +348,33 @@
   function fitFocusable(root) { Array.prototype.forEach.call((root || document).querySelectorAll('table.cc-fit-cut > tbody > tr:not(.cc-row-open):not([tabindex])'), function (tr) { if (tr.cells.length > 1) tr.setAttribute('tabindex', '0'); }); }
   fitTables(document); fitFocusable();
 
+  /* ── One line under a head that sticks ───────────────────────────────────────────────────────────────────────────── */
+  // A row's own line passing just under a stuck head's read as two lines (the owner's, 29 December 2026). The row whose line
+  // is within a cell's padding of the head, where nothing is written yet, lets it go until it is clear or gone. Read from
+  // what is on screen under each head, so a table of thousands of rows costs no more than one of ten.
+  var lineHeld = [], lineQueued = false;
+  function oneLine() {
+    lineQueued = false;
+    var held = [];
+    Array.prototype.forEach.call(document.querySelectorAll('.cc-section:not([hidden]) table > thead, .cc-comp-panel.is-open table > thead'), function (hd) {
+      var th = hd.rows[0] && hd.rows[hd.rows.length - 1].cells[0]; if (!th || !th.getClientRects().length || hd.closest(SORT_OWN)) return;
+      var h = th.getBoundingClientRect(), t = hd.parentNode, box = t.getBoundingClientRect(); if (h.bottom < 0 || h.bottom > innerHeight || box.bottom < h.bottom) return;
+      if (getComputedStyle(th).position !== 'sticky') return;
+      var at = document.elementFromPoint(Math.max(1, h.left + h.width / 2), h.bottom + LINE_ROOM), tr = at && at.closest('tr'); if (!tr || tr.closest('table') !== t || hd.contains(tr)) return;
+      var y = tr.getBoundingClientRect().top; if (y < h.bottom - 2 || y > h.bottom + LINE_ROOM) return;
+      // The row above, and those before it whose cells it shares: every cell that ends on this line.
+      for (var p = tr.previousElementSibling; p; p = p.previousElementSibling) {
+        Array.prototype.forEach.call(p.cells, function (c) { if (Math.abs(c.getBoundingClientRect().bottom - y) < 1.5) held.push(c); });
+        if (!p.hasAttribute('data-cols')) break;
+      }
+    });
+    lineHeld.forEach(function (c) { if (held.indexOf(c) < 0) c.classList.remove('cc-line-held'); });
+    held.forEach(function (c) { c.classList.add('cc-line-held'); });
+    lineHeld = held;
+  }
+  var LINE_ROOM = 12;
+  document.addEventListener('scroll', function () { if (!lineQueued) { lineQueued = true; requestAnimationFrame(oneLine); } }, { capture: true, passive: true });
+
   /* ── A row that scrolls sideways: what it hides shown, what it opens never cut ───────────────────────────────────── */
   // A row of tabs or chips that scrolls sideways (a phone, a tablet) fades at the side where more of it is, so what is
   // cut reads as more to swipe to. The list a chip opens in such a row is placed by the page under its chip, so the row
@@ -370,7 +420,7 @@
     var rows = function (k) { var o = []; records.forEach(function (m) { Array.prototype.forEach.call(m[k], function (n) { if (n.nodeType !== 1) return; if (n.matches(EDGE_SEL)) o.push(n); o.push.apply(o, n.querySelectorAll(EDGE_SEL)); }); }); return o; };
     var was = rows('removedNodes').filter(function (e) { return e._at > 1 && !e.isConnected; }); if (!was.length) return;
     var now = rows('addedNodes').filter(function (e) { return e.isConnected; }), same = function (e) { return e.className.replace(/ ?cc-more-\w+/g, '') + '|' + (e.getAttribute('aria-label') || ''); };
-    was.forEach(function (old) { var i = now.findIndex(function (e) { return same(e) === same(old); }); if (i >= 0) now.splice(i, 1)[0].scrollLeft = old._at; });
+    was.forEach(function (old) { var i = now.findIndex(function (e) { return same(e) === same(old); }); if (i < 0) return; var el = now.splice(i, 1)[0]; el.scrollLeft = old._at; el._at = el.scrollLeft; });   // kept at once: drawn again before its scroll is heard of, it went back to its start (30 December 2026)
   }
   function edgeWatch(root) {
     var els = [];

@@ -37,16 +37,19 @@ async function withPage(url, scheme, fn) {
     await send('Page.navigate', { url: url + '#status' }, sessionId);
     const until = async (e) => assert.ok(await waitForTrue(send, sessionId, e, { attempts: 400, intervalMs: 50, tolerateErrors: true }), e);
     const run = async (expression) => { const a = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId); assert.ok(!a.exceptionDetails, JSON.stringify(a.exceptionDetails)); return a.result.value; };
-    await until('document.readyState === "complete" && !!document.querySelector(".cc-theme-ctl") && !!document.querySelector("#status thead th")');
+    await until('document.readyState === "complete" && !!document.querySelector(".cc-theme-ctl") && !!document.querySelector("#status thead th") && !!document.querySelector(".cc-rail-mode")');
     await fn({ run, until, go: async (h) => { await run(`location.hash = ${inPage(h)}`); await until(`document.documentElement.classList.contains('cc-top-theme') === ${h !== 'status'}`); },
-      pick: async (name) => { await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click()`); await run(`[...document.querySelectorAll('.cc-theme-ctl [role="option"]')].find((o) => o.textContent === ${inPage(name)}).click()`); await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click()`); } });
+      pick: async (name) => { await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click()`); await run(`[...document.querySelectorAll('.cc-theme-ctl :is([role="option"], [role="treeitem"])')].find((o) => o.textContent === ${inPage(name)}).click()`);
+        // Closed by its button, unless it has closed already: pressed again then, it would open.
+        await run(`(() => { const b = document.querySelector('.cc-theme-ctl .cc-select-trigger'); if (b.getAttribute('aria-expanded') === 'true') b.click(); })()`); assert.equal(await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').getAttribute('aria-expanded')`), 'false', `the menu is closed after ${name}`); } });
   } finally { close(); browser.kill(); }
 }
 const SHOWN = `!!document.querySelector('.cc-theme-ctl').getClientRects().length`;
 // The system's mode: its name in the menu, and whether its stages are drawn light or dark. The control center: its scheme and
-// the colours of its menu, its page and its words, each as its transition ends.
+// the colours of its menu, its page and its words, each as its transition ends: one that ends can start another, so they
+// are read once none is left (a slow machine read the button in the colour it has while its menu is open).
 const SYSTEM = `[document.querySelector('.cc-theme-ctl .cc-dd-value').textContent, document.documentElement.getAttribute('data-cc-content')]`;
-const CHROME_LOOK = `(() => { for (const t of document.getAnimations()) { try { t.finish(); } catch { t.cancel(); } } const c = (s, p) => getComputedStyle(document.querySelector(s))[p]; return [document.documentElement.getAttribute('data-cc-scheme'), c('.cc-sidebar', 'backgroundColor'), c('body', 'backgroundColor'), c('#cc-main', 'backgroundColor'), c('.cc-rail-btn', 'color'), c('.cc-theme-ctl .cc-select-trigger', 'color'), c('.cc-theme-ctl .cc-select-trigger', 'backgroundColor')]; })()`;
+const CHROME_LOOK = `(async () => { for (let n = 0, still = 0; n < 100 && still < 2; n++) { const all = document.getAnimations(); for (const t of all) { try { t.finish(); } catch { t.cancel(); } } still = all.length ? 0 : still + 1; await new Promise((r) => setTimeout(r, 20)); } const c = (s, p) => getComputedStyle(document.querySelector(s))[p]; return [document.documentElement.getAttribute('data-cc-scheme'), c('.cc-sidebar', 'backgroundColor'), c('body', 'backgroundColor'), c('#cc-main', 'backgroundColor'), c('.cc-rail-btn', 'color'), c('.cc-theme-ctl .cc-select-trigger', 'color'), c('.cc-theme-ctl .cc-select-trigger', 'backgroundColor')]; })()`;
 const press = `document.querySelector('.cc-rail-mode').click()`, RAIL = `!!(document.querySelector('.cc-rail-mode') || { getClientRects: () => [] }).getClientRects().length`;
 const stage = `(() => { const p = document.querySelector('#c-chip .pg-preview'), cs = getComputedStyle(p); return [cs.colorScheme, cs.getPropertyValue('--app-background').trim()]; })()`;
 
@@ -82,6 +85,23 @@ test('a system\'s themes change what is drawn from it and nothing of the control
     const table = `(() => { const r = document.querySelector('.cc-tk-table tr[data-token="app-background"]'); return [[...r.closest('table').querySelectorAll('thead th')].slice(1, 3).map((e) => e.textContent), [...r.cells].slice(1, 3).map((e) => e.textContent.trim())]; })()`;
     assert.deepEqual(await run(table), [['Ink', 'Other themes'], ['#111111', 'Differs in 3']]);
     await pick('Sand'); assert.deepEqual(await run(table), [['Sand', 'Other themes'], ['#eeeeee', 'Differs in 3']], 'and follows the choice');
+    // Modes that are themes are no second choice beside the themes: one list, here and on the Themes page, and a theme made
+    // here stands under the one it starts from and is drawn over it.
+    const list = `[...document.querySelectorAll('.cc-tm-row')].map((r) => [r.textContent, Number(r.getAttribute('aria-level'))])`, open = `document.querySelector('.cc-theme-ctl .cc-select-trigger').click()`;
+    await run(open);
+    assert.deepEqual([await run(list), await run(`document.querySelectorAll('.cc-tm-col').length`)], [[['Paper', 1], ['Sand', 1], ['Slate', 1], ['Ink', 1]], 1]);
+    await run(open);
+    await run(`location.hash = 'themes'`); await until(`document.querySelectorAll('[data-th-row]').length === 4`);
+    assert.deepEqual(await run(`CC.brandChoice.one.list.map((v) => v.name)`), ['Paper', 'Sand', 'Slate', 'Ink']);
+    await run(`CC.themes.like({ name: 'Ink', key: 'mode:t-ink', base: '' })`); await until(`!!document.querySelector('#ts-name')`);
+    await run(`(() => { const i = document.querySelector('#ts-name'); i.value = 'Night ink'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    await run(`[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Create theme').click()`);
+    await until(`CC.themes.saved().length === 1`);
+    assert.equal(await run(`CC.themes.saved()[0].fromKey`), 'mode:t-ink');
+    await go('tokens?view=table'); await pick('Night ink');
+    assert.deepEqual(await run(list), [['Paper', 1], ['Sand', 1], ['Slate', 1], ['Ink', 1], ['Night ink', 2]], 'under the theme it starts from');
+    assert.deepEqual([await run(SYSTEM), await run(`document.documentElement.classList.contains('t-ink')`)], [['Night ink', 'dark'], true], 'and drawn over it');
+    await pick('Sand'); assert.deepEqual([await run(SYSTEM), await run(`document.documentElement.hasAttribute('data-ts-theme')`)], [['Sand', 'light'], false], 'another takes it off');
   });
   await withPage(url, 'dark', async ({ run }) => assert.deepEqual([await run(SYSTEM), (await run(CHROME_LOOK))[0]], [['Slate', 'dark'], 'dark'], 'each opens as this device asks'));
 });
@@ -90,7 +110,7 @@ test('a system with a light and a dark has them in a menu of its own, apart from
   const url = themed([['Light', 'root', '#ffffff', ':root'], ['Dark', 'data:theme=dark', '#111111', ':root[data-theme="dark"]']]);
   await withPage(url, 'light', async ({ run, until, go, pick }) => {
     await go('c-chip'); await until(`!!document.querySelector('#c-chip .pg-preview > *')`);
-    assert.deepEqual(await run(`[document.querySelector('.cc-theme-ctl .cc-dd-label').textContent, ...(document.querySelector('.cc-theme-ctl .cc-select-trigger').click(), [...document.querySelectorAll('.cc-theme-ctl [role="option"]')]).map((o) => o.textContent), document.querySelector('.cc-tm-themes')]`), ['Mode', 'Light', 'Dark', null], 'one theme: its modes alone');
+    assert.deepEqual(await run(`[document.querySelector('.cc-theme-ctl .cc-dd-label').textContent, ...(document.querySelector('.cc-theme-ctl .cc-select-trigger').click(), [...document.querySelectorAll('.cc-theme-ctl :is([role="option"], [role="treeitem"])')]).map((o) => o.textContent), document.querySelector('.cc-tm-themes')]`), ['Mode', 'Light', 'Dark', null], 'one theme: its modes alone');
     await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click()`);
     const light = await run(CHROME_LOOK);
     await pick('Dark');

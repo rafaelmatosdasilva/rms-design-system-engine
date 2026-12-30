@@ -12,8 +12,21 @@
   // The products whose code or screens use it, or that built their own version of it, as the Products page lists them
   // (DATA.productList): its Products area.
   function usedProducts(c) { return (DATA.productList || []).filter(function (x) { return (x.components || []).some(function (k) { return k.name === c.name; }) || ownVersions(x).some(function (o) { return o.component === c.name; }); }); }
+  // The components a product uses that hold this one, at any depth: the nearest ones used, each once.
+  function heldInUse(name) {
+    var out = [], seen = {}, next = [name]; seen[name] = 1;
+    while (next.length) {
+      var up = []; next.forEach(function (n) { COMPONENTS.forEach(function (x) { if (seen[x.name] || (x.uses || []).indexOf(n) < 0) return; seen[x.name] = 1; if ((x.usage || []).length) out.push(x.name); else up.push(x.name); }); });
+      next = up;
+    }
+    return out.sort();
+  }
   function usedInHTML(c) {
     var u = (c.usage || []).map(function (k) { return typeof k === 'string' ? { key: k, name: k } : k; });
+    // One no product writes itself can still be on its pages, inside a component the product does use: said so, with what
+    // holds it a link to its own products, never "not found".
+    var within = u.length ? [] : heldInUse(c.name);
+    if (within.length) return '<p class="cc-info cc-area-na">No product uses it by itself. It comes inside ' + namePills(within, 'data-use-comp') + ', which ' + (within.length === 1 ? 'is' : 'are') + ' used in the products.</p>';
     if (!u.length) return areaInfo('Not found in any of the products\' pages.');   // the prototypes are an area of their own (Prototypes), as in the menu's Adoption
     // A product a tile of the Products page's own grid (cgridItemHTML, as its cards are: the owner's, 13 December 2026),
     // its page pictured with the places the component sits marked, and what it does with it under its name.
