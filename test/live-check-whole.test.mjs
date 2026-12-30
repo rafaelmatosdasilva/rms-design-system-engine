@@ -50,7 +50,7 @@ async function tried(before = '') {
       (tb._order || [...tb.rows]).forEach((tr) => { const r = tr._x.r; rows[tr.dataset.a11yComp + ' ' + (r.key || '').split('\\u0000').slice(1).join('|')] = [tr.dataset.status, plain(r.code), r.note || ''].join(' / '); });
       Object.keys(all).forEach((n) => { const l = all[n].live; results[n] = l && { ran: Object.keys(l.ran).sort(), tried: l.tried, usedN: l.usedN, facts: l.facts, items: all[n].items.map((i) => [i.sc, i.st, plain(i.html)]) }; });
       const k = Object.keys(localStorage).find((x) => x.startsWith('cc-a11y-kept'));
-      return { rows, results, kept: Object.keys(JSON.parse(localStorage.getItem(k) || '{}')).sort(), missed: window.__ccSweepMissed(), times: window.__times || 0 };
+      return { rows, results, kept: Object.keys(JSON.parse(localStorage.getItem(k) || '{}')).sort(), missed: window.__ccSweepMissed(), times: window.__times || 0, focus: document.activeElement && document.activeElement.tagName };
     })()` }, sessionId);
     assert.ok(!said.exceptionDetails, JSON.stringify(said.exceptionDetails));
     close();
@@ -71,6 +71,7 @@ test('what a component does when used is tried, and every component is remembere
 });
 
 const DISTURBED = {
+  'the focus rests on the page\'s title, as after opening a page': onTry("() => { if (window.__put) return; window.__put = 1; const h = document.querySelector('#accessibility h2'); h.tabIndex = -1; h.focus(); }").replace('window.__times = (window.__times || 0) + 1; ', ''),
   'the page shows late, as on a busy computer': "const own = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => performance.now() < 900 ? setTimeout(() => own(f), 700) : own(f);",
   'another page is opened while a component is tried': onTry("() => dispatchEvent(new HashChangeEvent('hashchange'))"),
   'the page is scrolled and measured again while a component is tried': onTry("() => { let n = 0; const t = setInterval(() => { document.documentElement.classList.toggle('cc-scrolled'); document.documentElement.setAttribute('data-size-read', ++n); if (n > 40) clearInterval(t); }, 20); }"),
@@ -87,6 +88,7 @@ for (const [when, before] of Object.entries(DISTURBED)) {
     assert.deepEqual(b.results, a.results);
     assert.deepEqual(b.rows, a.rows);
     assert.deepEqual(b.kept, a.kept);
+    if (when.startsWith('the focus rests')) assert.equal(b.focus, 'H2', 'and the title has it back');
   });
 }
 
@@ -95,6 +97,16 @@ test('a mode changed half way starts the try over, and its result is whole', { s
   assert.deepEqual(b.missed, []);
   assert.deepEqual(b.kept, Object.keys(b.results).sort());
   for (const [n, r] of Object.entries(b.results)) assert.ok(r.usedN >= 1, n);
+});
+
+// The page tries a component out of sight. The person who opens that one meanwhile sees its page at once, never an empty screen
+// until the try ends; it is tried whole another time.
+for (const area of ['', '&area=a11y']) test(`the page of a component being tried is in sight as soon as it is opened${area ? ', on its Accessibility too' : ''}`, { skip: SKIP, timeout: budget(240000) }, async () => {
+  const a = await undisturbed(), b = await tried(onTry(`(s) => { if (window.__opened) return; window.__opened = 1; const was = location.hash; location.hash = '#' + s.id + (${JSON.stringify(area)} ? '?' + ${JSON.stringify(area.slice(1))} : '');
+    const look = (n) => requestAnimationFrame(() => { const at = document.getElementById(s.id), h = at && at.querySelector('h2'), area = at && at.querySelector('.pg-area[data-area]:not([hidden]):not(.pg-offstage)'); const seen = !!h && h.getBoundingClientRect().right > 0 && !!area && area.getBoundingClientRect().right > 0 && !at.hidden; if (seen || n > 10) { window.__times = seen ? 'seen in ' + n : 'out of sight, at ' + (h && h.getBoundingClientRect().left); setTimeout(() => { location.hash = was; }, 300); } else look(n + 1); });
+    look(0); }`));
+  assert.match(String(b.times), /^seen in/);
+  assert.deepEqual(b.missed, []); assert.deepEqual(b.kept, a.kept); assert.deepEqual(b.results, a.results);
 });
 
 // A tooltip's script tells a finger from a mouse by the pointer's kind, and takes no hover for a while after a tap.
