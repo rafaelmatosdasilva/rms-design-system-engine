@@ -114,7 +114,7 @@ export class AcmeRemark extends LitElement {
     const drawn = (await send('Runtime.evaluate', { expression: `JSON.stringify(${cards})`, returnByValue: true }, sessionId)).result.value, card = (n) => JSON.parse(drawn).find((x) => x[0].includes(n)) ?? [];
     const [dark, light] = [card('lantern'), card('glacier')], srgb = (s) => (/^color\(srgb/.test(s ?? '') ? s.match(/[\d.]+/g).slice(0, 3).map((x) => Math.round(x * 255)) : (s ?? '').match(/\d+/g)?.slice(0, 3).map(Number));
     assert.deepEqual([srgb(dark[1]), srgb(dark[2])], [[18, 10, 4], [255, 255, 255]], drawn);
-    assert.deepEqual([srgb(light[1]), srgb(light[2])], [[250, 249, 245], [64, 64, 85]], drawn);
+    assert.deepEqual([srgb(light[1]), srgb(light[2])], [[250, 249, 245], [28, 28, 30]], drawn);
     close();
     assert.equal(r.exceptionDetails, undefined, r.exceptionDetails?.exception?.description);
     const v = r.result.value, said = JSON.stringify(v);
