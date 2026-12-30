@@ -12,6 +12,8 @@ import { findChrome, launchChrome, connectCDP, openPage, waitForTrue } from '../
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const CHROME = findChrome({ playwright: true });
 const skip = CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome available';
+// The words the control center writes about the system: in its own type, never the system's.
+const LABELS = '.cc-bk-tick-pill, .cc-bk-rl-t, .cc-bk-rl-cap > b, .cc-bk-cr-cap > b, .cc-bk-dur-title, .cc-bk-col-head > b, .cc-bk-tm-note, .cc-bk-dp-name';
 const ORDER = ['colours', 'greys', 'status', 'values', 'corners', 'type', 'motion', 'depth', 'icon'];
 
 // The demo system, its colour package beside it holding the ramps given.
@@ -63,7 +65,9 @@ async function visuals(ramps, css = '', { typeInFigma = true, tag = 0, type = nu
       const tops = [...document.querySelectorAll('#typography .cc-ty-family')].map((e) => Math.round(e.getBoundingClientRect().top));
       const tail = (e) => { const c = getComputedStyle(e); return c.overflowY; }, row = document.querySelector('#typography tr[data-ty-row]'), cut = [row && tail(row.querySelector('.cc-ty-sample span'))];
       if (row) { row.click(); await new Promise((ok) => setTimeout(ok, 300)); const s = document.querySelector('#cc-ty-panel .cc-ty-sample > span'); cut.push(s && tail(s)); }
-      return { scale, tall, fluid, how, fams, tops, cut, bps: bps.map((e) => e.textContent), wide, ty, lines, pill: pill && getComputedStyle(pill).borderTopLeftRadius, blocks: [...kit.children].map((e) => e.getAttribute('data-bk-block')), greys: [...kit.querySelectorAll('.cc-bk-wall > span')].map((e) => e.textContent),
+      const first = (e) => getComputedStyle(e).fontFamily, own = first(document.querySelector('.cc-layout'));
+      const labels = [...kit.querySelectorAll(${JSON.stringify(LABELS)})].map((e) => [e.className || e.parentElement.className, first(e) === own]);
+      return { labels, scale, tall, fluid, how, fams, tops, cut, bps: bps.map((e) => e.textContent), wide, ty, lines, pill: pill && getComputedStyle(pill).borderTopLeftRadius, blocks: [...kit.children].map((e) => e.getAttribute('data-bk-block')), greys: [...kit.querySelectorAll('.cc-bk-wall > span')].map((e) => e.textContent),
         sizes, durations: kit.querySelectorAll('.cc-bk-durs > i').length, curves: kit.querySelectorAll('.cc-bk-curve').length, layers: [...kit.querySelectorAll('.cc-bk-dp-call')].map((e) => e.textContent.slice(2)).reverse(),
         shown: [...new Set((kit.textContent.match(hex) || []).map((h) => h.toLowerCase()))],
         held: [...new Set((JSON.stringify([window.CC_DATA.allVars, window.CC_DATA.coloursFromPackage || []]).match(hex) || []).map((h) => h.toLowerCase()))] };
@@ -89,6 +93,8 @@ test('a system with more than the page shows gets the page’s own share of it, 
   const v = await visuals({ blue: BLUE }, `\n:root { ${many} }\n.banner { --ac-heading-07-font-size: 3.375rem; --ac-heading-07-line-height: 1.19; --ac-productive-heading-07-font-size: 54px; --ac-productive-heading-07-line-height: 1.2; --ac-body-01-font-size: 0.875rem; --ac-body-01-font-weight: 400; }\n`, { typeInFigma: false, tag: 16 });
   assert.ok(parseFloat(v.pill) > 100, `a tag round at its own height is a pill: ${v.pill}`);
   assert.deepEqual([v.durations, v.curves], [6, 4]);
+  assert.ok(v.labels.length > 6, String(v.labels.length));
+  assert.deepEqual(v.labels.filter(([, own]) => !own), [], 'what the control center writes is in its own type, a sample of the system’s in the system’s');
   assert.deepEqual(v.bps, [], 'no breakpoint to choose where none changes a size');
   assert.deepEqual(v.sizes, [54, 14], 'text styles Figma does not hold, at the sizes the CSS gives them, even set inside one component');
   assert.ok(v.blocks.length > 0 && !v.blocks.includes('greys'), v.blocks.join());
