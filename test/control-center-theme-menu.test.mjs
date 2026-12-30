@@ -39,14 +39,17 @@ async function withPage(url, scheme, fn) {
     const run = async (expression) => { const a = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId); assert.ok(!a.exceptionDetails, JSON.stringify(a.exceptionDetails)); return a.result.value; };
     await until('document.readyState === "complete" && !!document.querySelector(".cc-theme-ctl") && !!document.querySelector("#status thead th") && !!document.querySelector(".cc-rail-mode")');
     await fn({ run, until, go: async (h) => { await run(`location.hash = ${inPage(h)}`); await until(`document.documentElement.classList.contains('cc-top-theme') === ${h !== 'status'}`); },
-      pick: async (name) => { await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click()`); await run(`[...document.querySelectorAll('.cc-theme-ctl :is([role="option"], [role="treeitem"])')].find((o) => o.textContent === ${inPage(name)}).click()`); await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click()`); } });
+      pick: async (name) => { await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click()`); await run(`[...document.querySelectorAll('.cc-theme-ctl :is([role="option"], [role="treeitem"])')].find((o) => o.textContent === ${inPage(name)}).click()`);
+        // Closed by its button, unless it has closed already: pressed again then, it would open.
+        await run(`(() => { const b = document.querySelector('.cc-theme-ctl .cc-select-trigger'); if (b.getAttribute('aria-expanded') === 'true') b.click(); })()`); assert.equal(await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').getAttribute('aria-expanded')`), 'false', `the menu is closed after ${name}`); } });
   } finally { close(); browser.kill(); }
 }
 const SHOWN = `!!document.querySelector('.cc-theme-ctl').getClientRects().length`;
 // The system's mode: its name in the menu, and whether its stages are drawn light or dark. The control center: its scheme and
-// the colours of its menu, its page and its words, each as its transition ends.
+// the colours of its menu, its page and its words, each as its transition ends: one that ends can start another, so they
+// are read once none is left (a slow machine read the button in the colour it has while its menu is open).
 const SYSTEM = `[document.querySelector('.cc-theme-ctl .cc-dd-value').textContent, document.documentElement.getAttribute('data-cc-content')]`;
-const CHROME_LOOK = `(() => { for (const t of document.getAnimations()) { try { t.finish(); } catch { t.cancel(); } } const c = (s, p) => getComputedStyle(document.querySelector(s))[p]; return [document.documentElement.getAttribute('data-cc-scheme'), c('.cc-sidebar', 'backgroundColor'), c('body', 'backgroundColor'), c('#cc-main', 'backgroundColor'), c('.cc-rail-btn', 'color'), c('.cc-theme-ctl .cc-select-trigger', 'color'), c('.cc-theme-ctl .cc-select-trigger', 'backgroundColor')]; })()`;
+const CHROME_LOOK = `(async () => { for (let n = 0, still = 0; n < 100 && still < 2; n++) { const all = document.getAnimations(); for (const t of all) { try { t.finish(); } catch { t.cancel(); } } still = all.length ? 0 : still + 1; await new Promise((r) => setTimeout(r, 20)); } const c = (s, p) => getComputedStyle(document.querySelector(s))[p]; return [document.documentElement.getAttribute('data-cc-scheme'), c('.cc-sidebar', 'backgroundColor'), c('body', 'backgroundColor'), c('#cc-main', 'backgroundColor'), c('.cc-rail-btn', 'color'), c('.cc-theme-ctl .cc-select-trigger', 'color'), c('.cc-theme-ctl .cc-select-trigger', 'backgroundColor')]; })()`;
 const press = `document.querySelector('.cc-rail-mode').click()`, RAIL = `!!(document.querySelector('.cc-rail-mode') || { getClientRects: () => [] }).getClientRects().length`;
 const stage = `(() => { const p = document.querySelector('#c-chip .pg-preview'), cs = getComputedStyle(p); return [cs.colorScheme, cs.getPropertyValue('--app-background').trim()]; })()`;
 
