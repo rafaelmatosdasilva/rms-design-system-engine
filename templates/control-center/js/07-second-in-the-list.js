@@ -219,8 +219,13 @@
     };
     var copyBtn = function (k, head, text) { return copyAction(head, text, k, 'Sends the decision to your agent'); };
     var decideRow = function (btns) { return '<div class="cc-il-group-actions" role="group" aria-label="Decision">' + btns + SAID + '</div>'; };
+    // A rule read in Figma and in the code is two rows of the same name, each side with a status and a panel of its own.
+    // Where the Source column has no room (a phone), the side is said under the name, on those rows alone (the owner's,
+    // 29 December 2026).
+    var sideOf = function (r) { return r.side || 'figma'; }, IN = { figma: 'In Figma', code: 'In the code' };
+    var sideHTML = function (r) { return rows.some(function (x) { return x.says === r.says && sideOf(x) !== sideOf(r); }) ? ' <span class="pg-par-val cc-cx-in">' + IN[sideOf(r)] + '</span>' : ''; };
     var rowHTML = function (r, i) {
-      return '<tr class="cc-row-open" tabindex="0" data-cx-row="' + i + '" data-chip="' + r.status + '" data-f data-f-area="' + esc(AREA[r.area] || capital(r.area)) + '" data-f-source="' + esc(SIDE[r.side] || SIDE.figma) + '" data-f-status="' + esc(ST[r.status][1]) + '"><td><strong>' + esc(r.says) + '</strong>' + DEC_MARK.html(DEC_MARK.forRule(r), 'Why this rule?') + '</td><td>' + esc(AREA[r.area] || capital(r.area)) + '</td><td>' + esc(SIDE[r.side] || SIDE.figma) + '</td><td>' + followHTML(r) + '</td><td>' + esc(OWNER[r.who] || OWNER.figma) + '</td><td>' + dot(ST[r.status][0], ST[r.status][1]) + '</td><td class="cc-row-go">' + rowMark() + '</td></tr>';
+      return '<tr class="cc-row-open" tabindex="0" data-cx-row="' + i + '" data-chip="' + r.status + '" data-f data-f-area="' + esc(AREA[r.area] || capital(r.area)) + '" data-f-source="' + esc(SIDE[r.side] || SIDE.figma) + '" data-f-status="' + esc(ST[r.status][1]) + '"><td><strong>' + esc(r.says) + '</strong>' + DEC_MARK.html(DEC_MARK.forRule(r), 'Why this rule?') + sideHTML(r) + '</td><td>' + esc(AREA[r.area] || capital(r.area)) + '</td><td>' + esc(SIDE[r.side] || SIDE.figma) + '</td><td>' + followHTML(r) + '</td><td>' + esc(OWNER[r.who] || OWNER.figma) + '</td><td>' + dot(ST[r.status][0], ST[r.status][1]) + '</td><td class="cc-row-go">' + rowMark() + '</td></tr>';
     };
     // A column head sorts by it; clicked again, the other way round. A name A to Z, a share and a status with what is
     // most open first; rules of the same value keep the page's own order. A row keeps its number (data-cx-row), so it
@@ -3592,7 +3597,9 @@
     var ilWhen = function (x) { return isNaN(new Date(x)) ? '' : whenShort(x); };
     // When a row with no file of its own (the Tokens, a component with no page or no intent layer) was last checked: its
     // documentation's latest check, else the build's.
-    var docAt = function (p) { var at = null, c = !p.tokens && docComp(p); if (c) try { docIssueRows(c).forEach(function (r) { if (r.at && (!at || r.at > at)) at = r.at; }); } catch (e) { /* none */ } at = at || DATA.builtAt; return at ? esc(ilWhen(at)) : ''; };
+    var docAtOf = function (p) { var at = null, c = !p.tokens && docComp(p); if (c) try { docIssueRows(c).forEach(function (r) { if (r.at && (!at || r.at > at)) at = r.at; }); } catch (e) { /* none */ } return at || DATA.builtAt || null; };
+    var docAt = function (p) { var at = docAtOf(p); return at ? esc(ilWhen(at)) : ''; };
+    var ilAtOf = function (p) { return p.tokens || p.absent || p.missingFor || p.recheckFor || p.noLayer ? docAtOf(p) : p.updatedAt || null; };
     // Where the products use a component with no page, and its place among the pages to write (pages-to-write.mjs);
     // the first ones are started on the next run that writes the layer, their lines drafts to review.
     var ilReachOf = function (n) { var r = (IL.pagesToWrite || {})[n]; if (!r) return ''; var x = r.reach || {}, ps = x.products || [], k = function (v, one) { return v + ' ' + one + (v === 1 ? '' : 's'); };
@@ -3622,16 +3629,52 @@
     // Its page again under what it is for, shown where the table has no room for the File column (a phone): many pages are
     // for no component, or for one, and their rows read the same. Pages of one name (Overview) say where they are.
     var ilNamed = null, ilPlain = function (h) { return String(h || '').replace(/<[^>]*>/g, '').trim(); };
+    var ilBare = function (s) { return String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''); };
     var ilUnder = function (p, c) {
       if (NO_LAYER || !p.file) return '';
       var said = function (x, cells) { return ilPlain(firstLine((cells || ilCellsOf(x)).file)); };
       if (!ilNamed) { ilNamed = {}; rows.forEach(function (x) { if (!x.file) return; var n = said(x); (ilNamed[n] = ilNamed[n] || {})[x.file] = 1; }); }
       var n = said(p, c); if (!n) return '';
+      // A page named as what it is for says nothing more under it ("Action Bar" under actionBar), whatever its capitals,
+      // spaces and punctuation. One of several pages of that name still says where it is.
+      if (Object.keys(ilNamed[n] || {}).length < 2 && ilBare(n) === ilBare(ilPlain(firstLine(c.forWhat)))) return '';
       return '<span class="cc-il-under">' + (Object.keys(ilNamed[n] || {}).length > 1 ? esc(p.file).replace(/\//g, '/<wbr>') : n) + '</span>';
     };
-    var rowHTML = function (p, i) {
-      var c = ilCellsOf(p);
-      return '<tr class="cc-row-open" tabindex="0" data-il-row="' + i + '" data-chip="' + esc(isKeep(p) ? 'keep' : p.tokens ? 'tokens' : p.absent ? 'system' : p.missingFor ? 'missing' : p.action === 'keep' ? 'left' : p.action) + '"' + (isKeep(p) ? '' : ' data-chip-group="' + [({ review: 'toReview', write: 'toWrite', remove: 'toRemove' })[statusOf(p)]].concat(needsRemove(p) && statusOf(p) !== 'remove' ? ['toRemove'] : [], statusOf(p) === 'review' && deciderOf(p) ? [waitsKey(deciderOf(p))] : []).join(' ') + '"') + ' data-f data-f-source="' + esc(ilSourceWords(p).join('|')) + '" data-f-status="' + esc(IL_WORD[statusOf(p)] || '') + '" data-f-waits="' + esc((statusOf(p) === 'review' && deciderOf(p)) || '') + '" data-f-area="' + esc(ilArea(p)) + '"' + '><td>' + firstLine(c.forWhat) + ilUnder(p, c) + '</td><td>' + esc(ilArea(p)) + '</td>' + (NO_LAYER ? '' : '<td class="cc-il-file">' + firstLine(c.file) + '</td>') + '<td>' + ilSources(p) + '</td><td>' + firstLine(c.decision) + (p._part ? '<span class="pg-par-val cc-il-part">' + esc(IL_PART_WORD[p._part]) + '</span>' : '') + '</td><td class="cc-il-when">' + c.updated + '</td><td class="cc-row-go">' + rowMark() + '</td></tr>';
+    // The component a row is for, as its For column names it: its page's, the one a part's page belongs to, the one
+    // it is under another name, a template's built from the same file, a component with no page.
+    var forName = function (p) {
+      if (p.tokens || p.absent) return null;
+      if (p.missingFor || p.recheckFor) return p.missingFor || p.recheckFor;
+      if (p.component) return p.component;
+      if (p.about && (p.about.partOf || p.about.is)) return p.about.partOf || p.about.is;
+      if (p.layer === 'templates' && p.code) { var built = COMPONENTS.filter(function (c) { return ((c.api && c.api.file) || '') === p.code; })[0]; return built ? built.name : null; }
+      return null;
+    };
+    // One row a component (the owner's, 29 December 2026): everything its pages ask for is listed in it, each under its
+    // status, and the panel it opens has a tab for each, so one set of actions is ever on screen. A part's page (Part of)
+    // is its own row, and so is a page that is about no component.
+    var ilRowKey = function (p, i) { var n = p.about && p.about.partOf ? null : forName(p); return n ? 'for:' + n : ilKey(p, i).slice(0, p._part ? -p._part.length - 1 : undefined); };
+    // The most urgent first, as the chips over the table are ordered. What is done is said only when nothing is open.
+    var IL_URGENT = ['write', 'review', 'remove', 'keep'];
+    var ilRowsOf = function (list) {
+      var at = {}, out = [];
+      list.forEach(function (p) { var k = ilRowKey(p, rows.indexOf(p)); if (!at[k]) out.push(at[k] = []); at[k].push(p); });
+      return out.map(function (g) { return g.map(function (p, i) { return { p: p, i: i, u: IL_URGENT.indexOf(statusOf(p)) }; }).sort(function (x, y) { return x.u - y.u || x.i - y.i; }).map(function (x) { return x.p; }); });
+    };
+    // What one of a component's rows asks for, in the words its tab and the table's row say it in.
+    var ilReason = function (p) { var st = statusOf(p); return p._part ? IL_PART_WORD[p._part] : st === 'review' ? reviewTopic(p) : st === 'write' ? docTopic(p) || IL_WORD.write : st === 'remove' ? 'Notes to remove' : 'Nothing to do'; };
+    var ilOnce = function (l) { return l.filter(function (x, i) { return x && l.indexOf(x) === i; }); };
+    var rowHTML = function (g) {
+      var p = g[0], cs = g.map(ilCellsOf), c = cs[0], open = g.filter(function (x) { return statusOf(x) !== 'keep'; }), said = open.length ? open : g, sts = ilOnce(said.map(statusOf));
+      var of = function (fn) { return ilOnce([].concat.apply([], said.map(fn))); }, all = function (fn) { return ilOnce([].concat.apply([], g.map(fn))); };
+      var words = all(ilSourceWords), areas = all(ilArea).sort(function (x, y) { return IL_AREA_ORDER.indexOf(x) - IL_AREA_ORDER.indexOf(y); }), waits = of(function (x) { return statusOf(x) === 'review' && deciderOf(x) ? [deciderOf(x)] : []; });
+      var status = sts.map(function (st) {
+        var own = said.filter(function (x) { return statusOf(x) === st; }), why = g.length > 1 ? ilOnce(own.map(ilReason)) : [];
+        return firstLine(decisionCell(own[0].action, own[0])) + (why.length ? '<span class="pg-par-val cc-il-part">' + why.map(function (w) { return '<span class="cc-il-why">' + esc(w) + '</span>'; }).join(' ') + '</span>' : '');
+      }).join('');
+      var at = g.map(ilAtOf).filter(Boolean).sort(function (x, y) { return new Date(y) - new Date(x); })[0];
+      var groups = isKeep(p) ? [] : ilOnce([].concat.apply([], said.map(function (x) { return [({ review: 'toReview', write: 'toWrite', remove: 'toRemove' })[statusOf(x)]].concat(needsRemove(x) ? ['toRemove'] : []); }))).concat(waits.map(waitsKey));
+      return '<tr class="cc-row-open" tabindex="0" data-il-row="' + rows.indexOf(p) + '" data-chip="' + esc(isKeep(p) ? 'keep' : p.tokens ? 'tokens' : p.absent ? 'system' : p.missingFor ? 'missing' : p.action === 'keep' ? 'left' : p.action) + '"' + (groups.length ? ' data-chip-group="' + groups.join(' ') + '"' : '') + ' data-f data-f-source="' + esc(words.join('|')) + '" data-f-status="' + esc(sts.map(function (k) { return IL_WORD[k] || ''; }).join('|')) + '" data-f-waits="' + esc(waits.join('|')) + '" data-f-area="' + esc(areas.join('|')) + '"' + '><td>' + firstLine(c.forWhat) + ilOnce(g.map(function (x, i) { return ilUnder(x, cs[i]); })).join('') + '</td><td>' + esc(areas.join(' · ')) + '</td>' + (NO_LAYER ? '' : '<td class="cc-il-file">' + ilOnce(cs.map(function (x) { return firstLine(x.file); })).filter(function (f, i, l) { return l.length < 2 || !/pg-missing/.test(f); }).join(' · ') + '</td>') + '<td>' + (words.length ? esc(words.join(' · ')) : ilSources(p)) + '</td><td>' + status + '</td><td class="cc-il-when"' + (at ? ' data-at="' + esc(at) + '"' : '') + '>' + (at ? esc(ilWhen(at)) : '') + '</td><td class="cc-row-go">' + rowMark() + '</td></tr>';
     };
     // A row's own address: its file, the component it is missing for, or the Tokens and system rows by their name.
     var ilKey = function (p, i) { return 'doc:' + (p.tokens ? 'tokens' : p.absent ? 'system' : p.file || p.missingFor || (p.recheckFor ? 'recheck:' + p.recheckFor : null) || p.name || i) + (p._part ? ':' + p._part : ''); };
@@ -3645,11 +3688,12 @@
     var ilPartsOf = function (p) { var c = ilCellsOf(p); return ilPartsIn(p, c.write, c.notes, ilOpen(p)); };
     rows = rows.reduce(function (all, p) { var ks = ilPartsOf(p); return all.concat(ks.length > 1 ? ks.map(function (k) { return Object.assign({}, p, { _part: k, _parts: ks }); }) : [p]); }, []);
     var ilLaterFailed = false;
-    var ilPanel = function (i, from) {
+    // tab: another of the row's reasons chosen in the panel already open, which stays where it is.
+    var ilPanel = function (i, from, tab) {
       var p = rows[i]; if (!p) return;
       // What the agents read of each page is in a later file (control-center-files.mjs): the panel opens once it is here.
       // One that cannot be read opens it without (asked for again on the next load of the page).
-      if (!ilLaterFailed && needLater('intentLayer', function (ok) { if (!ok) { if (openAgain(LATER.intentLayer)) return; ilLaterFailed = true; } ilPanel(i, from); })) return;
+      if (!ilLaterFailed && needLater('intentLayer', function (ok) { if (!ok) { if (openAgain(LATER.intentLayer)) return; ilLaterFailed = true; } ilPanel(i, from, tab); })) return;
       var c = ilCellsOf(p), m = panelShell('cc-il-panel', 'Documentation');
       m._key = ilKey(p, i);
       var card = panelCard;
@@ -3667,10 +3711,18 @@
           + '<div class="cc-il-group-actions" role="group" aria-label="Decision">' + copyAction('Turn off', ilOn(p) + 'No to "' + (a.proposal || a.rule) + '".', 'off', 'Sends the decision to your agent') + SAID + '</div>', { lead: true });
       }).join('');
       var under = underOf(p), body = autoOn + (todo ? todo.split(WTD_SPLIT).map(function (t) { return card('What to do', t); }).join('') : card('What to do', task)) + card('What was found', under ? '<p class="cc-il-line">' + esc(under) + '</p>' : '') + card('Where the new lines come from', ilDraftSources(p)) + card('For', c.forWhat) + card('Area', '<p class="cc-il-line">' + esc(ilArea(p)) + '</p>') + card('Sources', '<p class="cc-il-line">' + ilSources(p) + '</p>') + card('Status', '<p>' + c.decision + '</p>') + card('Proposal', ilProposal(p)) + card('File', c.file) + card('What the agents read', c.reads) + card('Rules', ilRules(p)) + card('Why', c.why) + card('Where it goes', c.gets) + card('Last updated', c.updated ? '<p>' + c.updated + '</p>' : '');
+      // The row's other reasons, a tab each (the page's one tabs), the one shown chosen: every panel holds one set of
+      // actions, and each reason keeps its own address. A status is said on a tab only where the row's differ.
+      var mine = ilRowKey(p, i), mates = ilRowsOf(rows.filter(function (x, k) { return ilRowKey(x, k) === mine; }))[0], names = mates.map(ilReason), mixed = ilOnce(mates.map(statusOf)).length > 1;
+      var tabs = mates.length < 2 ? '' : '<div class="cc-il-tabs"><div class="pg-areas-scroll">' + tabsHTML(mates.map(function (x, k) {
+        var st = statusOf(x), same = names.indexOf(names[k]) !== k || names.lastIndexOf(names[k]) !== k;
+        return { v: rows.indexOf(x), label: names[k] + (same ? ' · ' + (x.name || x.file || ilArea(x)) : ''), state: mixed ? { cls: ({ write: 'differs', review: 'figma', remove: 'differs', keep: 'match' })[st], say: IL_WORD[st] } : null };
+      })) + '</div></div>';
       // A group's Approve all, Change or Drop all copies its decision on what it proposes (not what it has no ground for), said
       // beside them once copied.
       var detail = m.querySelector('.cc-row-detail');
       detail.onclick = function (e) {
+        var pick = e.target.closest('.cc-il-tabs [data-v]'); if (pick) { if (+pick.getAttribute('data-v') !== i) ilPanel(+pick.getAttribute('data-v'), m._from, true); return; }
         var box = e.target.closest('[data-il-review]');
         var all = e.target.closest('[data-il-all]');
         if (all && box) {
@@ -3679,8 +3731,10 @@
           return;
         }
       };
-      m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: ['Documentation'].concat(statusOf(p) === 'review' ? ['Review', reviewTopic(p)] : statusOf(p) === 'write' ? ['Missing'] : statusOf(p) === 'remove' ? ['Remove'] : [labelOf('keep')]), title: p.tokens ? 'Tokens' : p.absent ? 'The system' : p.missingFor || p.recheckFor || p.component || p.name || p.file || 'Page', body: body });
-      panelShow(m, from);
+      m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: ['Documentation'].concat(statusOf(p) === 'review' ? ['Review', reviewTopic(p)] : statusOf(p) === 'write' ? ['Missing'] : statusOf(p) === 'remove' ? ['Remove'] : [labelOf('keep')]), title: p.tokens ? 'Tokens' : p.absent ? 'The system' : p.missingFor || p.recheckFor || p.component || p.name || p.file || 'Page', body: tabs + body });
+      var bar = detail.querySelector('.cc-il-tabs'), on = null; if (bar) segItems(bar).forEach(function (b) { var is = +b.getAttribute('data-v') === i; tabSelect(b, is); if (is) on = b; });
+      if (!tab) { panelShow(m, from); return; }
+      setHashQuery({ panel: m._key }); detail.scrollTop = 0; m.classList.remove('cc-panel-scrolled'); panelHeads(m); if (on) on.focus({ preventScroll: true });
     };
     // A link to a page's panel (panel=doc:<file>) opens it.
     // A page's link with no decision named (doc:<file>, as a component's area gives it) opens its first decision.
@@ -3689,7 +3743,7 @@
     // nobody answers it with nothing, so the chip offers only the teams there are.
     // The table, for this page and for a component's Documentation area alike (DOC_PAGE): the rows given, each keeping
     // its number in the page's own list (data-il-row), so it opens the same panel wherever it is.
-    var tableHTML = function (list) { return '<div class="pg-par-card"><div class="pg-par-scroll"><table class="pg-par-table cc-issues cc-il' + (NO_LAYER ? ' cc-il-nofile' : '') + '"><thead><tr><th>For</th><th>Area</th>' + (NO_LAYER ? '' : '<th>File</th>') + '<th>Sources</th><th>Status</th><th>Last updated</th><th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>' + list.map(function (p) { return rowHTML(p, rows.indexOf(p)); }).join('') + '</tbody></table></div></div>'; };
+    var tableHTML = function (list) { return '<div class="pg-par-card"><div class="pg-par-scroll"><table class="pg-par-table cc-issues cc-il' + (NO_LAYER ? ' cc-il-nofile' : '') + '"><thead><tr><th>For</th><th>Area</th>' + (NO_LAYER ? '' : '<th>File</th>') + '<th>Sources</th><th>Status</th><th>Last updated</th><th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>' + ilRowsOf(list).map(rowHTML).join('') + '</tbody></table></div></div>'; };
     ilSec.insertAdjacentHTML('beforeend', tableHTML(rows));
     var IL_STATUS_DOT = { write: IL_DOT.missing, review: IL_DOT.review, remove: IL_DOT['delete'], keep: IL_DOT.keep };
     var ilStatusChips = ['write', 'review', 'remove', 'keep'].map(function (k) { return { key: k, label: IL_WORD[k], dot: IL_STATUS_DOT[k], col: 'status', word: IL_WORD[k] }; });
@@ -3703,19 +3757,9 @@
       scope.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('table.cc-il tr[data-il-row]'); if (tr && e.target === tr && e.key === 'Enter') { e.preventDefault(); ilPanel(+tr.getAttribute('data-il-row'), tr); } });
       filterBar(scope, { links: links || [], total: list.length, said: 'pages',
         chips: ilStatusChips,
-        cols: [{ key: 'status' }, { key: 'source', label: 'Source', multi: true, order: SRC_ORDER }, { key: 'area', label: 'Area', order: IL_AREA_ORDER }, { key: 'waits', label: 'Waiting on' }] });
+        cols: [{ key: 'status', multi: true }, { key: 'source', label: 'Source', multi: true, order: SRC_ORDER }, { key: 'area', label: 'Area', multi: true, order: IL_AREA_ORDER }, { key: 'waits', label: 'Waiting on', multi: true }] });
     };
     wire(ilSec, rows, sourceLinks(ilSrc.url, srcWords));
-    // The component a row is for, as its For column names it: its page's, the one a part's page belongs to, the one
-    // it is under another name, a template's built from the same file, a component with no page.
-    var forName = function (p) {
-      if (p.tokens || p.absent) return null;
-      if (p.missingFor || p.recheckFor) return p.missingFor || p.recheckFor;
-      if (p.component) return p.component;
-      if (p.about && (p.about.partOf || p.about.is)) return p.about.partOf || p.about.is;
-      if (p.layer === 'templates' && p.code) { var built = COMPONENTS.filter(function (c) { return ((c.api && c.api.file) || '') === p.code; })[0]; return built ? built.name : null; }
-      return null;
-    };
     // A component's Documentation area (33): the rows this page has for it, in the page's own table, filters and panel
     // (the owner's, 16 November 2026). of(name) · tableHTML(rows) · wire(scope, rows) · open(key).
     DOC_PAGE = { of: function (name) { return rows.filter(function (p) { return forName(p) === name; }); }, status: function (p) { return statusOf(p); }, tableHTML: tableHTML, wire: function (scope, list) { wire(scope, list); }, open: ilSec._openKey };

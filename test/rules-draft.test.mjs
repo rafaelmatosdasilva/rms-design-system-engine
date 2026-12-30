@@ -3,7 +3,7 @@
 // opens in Figma, where a person checks it, with Figma's mark.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -30,6 +30,11 @@ test('a rule\'s draft: each change said once above its components, each a Figma 
   const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
+  // A rule read on both sides, with a status each: put in the page's data.
+  const assets = join(dirname(page), 'assets'), dataFile = readdirSync(assets).find((f) => /^index\.data\..*\.js$/.test(f)), data = readFileSync(join(assets, dataFile), 'utf8');
+  const both = (id, side, status) => JSON.stringify({ id, side, says: 'Read on both sides', status, follows: 6, of: 10, share: 0.6, area: 'variables', by: 'majority', who: side, todo: 'Change it.', toFix: [{ component: 'badge', value: 'x' }] });
+  assert.ok(data.includes('"construction":{"rules":['), 'the page carries its rules');
+  writeFileSync(join(assets, dataFile), data.replace('"construction":{"rules":[', () => `"construction":{"rules":[${both('t-both', 'figma', 'decide')},${both('code-t-both', 'code', 'fix')},`));
   const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
   const chromePath = findChrome({ playwright: true });
   if (!chromePath || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }
@@ -41,6 +46,18 @@ test('a rule\'s draft: each change said once above its components, each a Figma 
     await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
     const run = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
     assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#rules .cc-cx-table tbody tr')`, { attempts: 200 }), true, 'the Rules table has its rows');
+    // A rule read on both sides is two rows, each with its status and its panel. Where the Source column has no room, the
+    // side is said under the name, on such rows alone; beside the column it would be said twice.
+    const named = `[...document.querySelectorAll('#rules tr.cc-row-open')].map((x) => ({ says: x.cells[0].querySelector('strong').textContent, source: x.cells[2].getClientRects().length > 0, side: x.cells[2].textContent.trim(), under: [...x.cells[0].querySelectorAll('.cc-cx-in')].filter((s) => s.getClientRects().length).map((s) => s.textContent), status: x.cells[5].textContent.trim() }))`;
+    for (const [width, says] of [[1440, false], [390, true]]) {
+      await send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false }, sessionId);
+      assert.equal(await waitForTrue(send, sessionId, `${named}.every((x) => x.source === ${!says})`, { attempts: 100 }), true, `${width}px: the Source column is ${says ? 'dropped' : 'shown'}`);
+      const rows = await run(named);
+      assert.deepEqual(rows.filter((x) => x.says === 'Read on both sides').map((x) => [x.status, x.under]).sort(), [['Decide', says ? ['In Figma'] : []], ['Fix', says ? ['In the code'] : []]], `${width}px`);
+      const twin = (x) => rows.some((y) => y.says === x.says && y.side !== x.side);
+      assert.ok(rows.some((x) => !twin(x)), 'the page has rules read on one side'); for (const x of rows) assert.equal(x.under.length, says && twin(x) ? 1 : 0, `${width}px, ${x.says} (${x.side})`);
+    }
+    await send('Emulation.clearDeviceMetricsOverride', {}, sessionId);
     // Each rule's draft, opened from its row: a list, never a table inside the rules' table; each change said once, above
     // the components that take it; each component a link to its node in the Figma file, with Figma's mark.
     const rules = await run(`[...document.querySelectorAll('#rules tr.cc-row-open')].map((x) => x.cells[0].textContent.trim())`);

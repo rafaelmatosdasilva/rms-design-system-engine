@@ -631,7 +631,9 @@
       // Forward to an address this visit already showed, which lands where the person left it.
       if (fresh) { var y = backTo || 0; backTo = null; if (window.CC.settleTitle) window.CC.settleTitle(y);   /* a page opened at its top shows its title at full size at once, never growing from the size the last page left it at */ window.scrollTo(0, y); if (y > 0) putBack(y, location.hash || '#'); else holdTop(location.hash || '#'); }
       var h = target.querySelector('h1, h2'); document.title = (target._title ? target._title + ' · ' + (srName || 'showroom') + ' · ' : (h && target.id !== 'index' ? titleText(h) + ' · ' : '')) + (DATA.title || 'Design system') + ' · Living control center';
-      if (h && route.ran && fresh) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+      // Never out of the theme menu, opened while the page was still being drawn (a page change closes it, so one open now
+      // was opened since): the title taking the focus closed it under them.
+      if (h && route.ran && fresh && !document.querySelector('.cc-theme-ctl.is-open')) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
     }
     route.ran = true; nudge();
   }

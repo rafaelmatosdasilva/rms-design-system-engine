@@ -82,7 +82,7 @@ const KEEPS = (id) => `(() => {
   const c = getComputedStyle(document.getElementById('cc-main')), end = wide - parseFloat(c.paddingRight);
   for (const e of s.querySelectorAll('.cc-input, .cc-select-trigger, .pg-switch, .pg-zoom')) { if (!up(e) || e.closest('.pg-preview, .cc-swipe, table, .cc-chips')) continue; const r = box(e).right; if (r > end - 12 && r < wide + 40 && !near(r, end, 1)) out.push(name(e) + ' ends ' + (r - end) + 'px from the right margin'); }
   // A column of numbers that ends on the right: its heading and every number end on one line.
-  const ends2 = (e) => { const r = document.createRange(); r.selectNodeContents(e); return Math.max(-1, ...[...r.getClientRects()].filter((x) => x.width).map((x) => x.right)); };
+  const ends2 = (e) => { let m = -1; for (const w = document.createTreeWalker(e, 4); w.nextNode();) { const n = w.currentNode; if (!n.data.trim() || !n.parentElement.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue; const r = document.createRange(); r.selectNodeContents(n); m = Math.max(m, ...[...r.getClientRects()].map((x) => x.right)); } return m; };   // the words seen, never a sort mark kept out of sight
   for (const t of s.querySelectorAll('table')) { if (!up(t) || !t.tHead || !t.tBodies[0] || t.closest('.pg-preview')) continue; const heads = [...t.tHead.rows[t.tHead.rows.length - 1].cells], rows = [...t.tBodies[0].rows].filter((r) => up(r) && r.cells.length === heads.length).slice(0, 30);
     heads.forEach((th, i) => { const cells = rows.map((r) => r.cells[i]); if (!up(th) || !cells.length || !cells.some((x) => /\\d/.test(x.textContent)) || !cells.every((x) => /^(-|[\\d.,]+%?)$/.test(x.textContent.trim())) || getComputedStyle(cells[0]).textAlign !== 'right') return;
       const ends = [th, ...cells].map(ends2); if (Math.max(...ends) - Math.min(...ends) > 1.5) out.push(th.textContent.trim() + ': its heading ends at ' + Math.round(ends[0]) + 'px, its numbers at ' + Math.round(ends[1]) + 'px'); }); }
@@ -156,6 +156,9 @@ test('every page of the control center holds together on a phone', { skip: CHROM
     // In one step, since the page's own checks may draw the row again at any moment.
     await until(`(() => { const e = ${ROW}, at = e.scrollLeft; if (!(at > 1) || Math.abs(e._at - at) > 1) { e.scrollLeft = 40; return false; } window.__at = Math.round(at); e.parentElement.innerHTML = e.parentElement.innerHTML; return true; })()`, 'the row rests where it was taken');
     await until(`Math.abs(${ROW}.scrollLeft - window.__at) <= 1`, 'drawn again, it is where it was');
+    // Drawn again twice, the second time before the page has heard of the first one's scroll.
+    assert.equal(await run(`(async () => { for (let n = 0; n < 300; n++) { const e = ${ROW}, at = e.scrollLeft; if (at > 1 && Math.abs(e._at - at) <= 1) { window.__at = Math.round(at); const p = e.parentElement; p.innerHTML = p.innerHTML; await null; await null; p.innerHTML = p.innerHTML; return true; } e.scrollLeft = 40; await new Promise((r) => setTimeout(r, 50)); } return false; })()`), true, 'the row rests before it is drawn twice');
+    await until(`Math.abs(${ROW}.scrollLeft - window.__at) <= 1`, 'drawn again twice, it is where it was');
 
     // A Playground draws its component, in sight in its stage.
     const component = pages.find((h) => h.startsWith('#c-'));

@@ -35,18 +35,21 @@ async function withPage(url, scheme, fn) {
     await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false }, sessionId);
     await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] }, sessionId);
     await send('Page.navigate', { url: url + '#status' }, sessionId);
-    const until = async (e) => assert.ok(await waitForTrue(send, sessionId, e, { attempts: 400, intervalMs: 50, tolerateErrors: true }), e);
+    const until = async (e, attempts = 400) => assert.ok(await waitForTrue(send, sessionId, e, { attempts, intervalMs: 50, tolerateErrors: true }), e);
     const run = async (expression) => { const a = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId); assert.ok(!a.exceptionDetails, JSON.stringify(a.exceptionDetails)); return a.result.value; };
     await until('document.readyState === "complete" && !!document.querySelector(".cc-theme-ctl") && !!document.querySelector("#status thead th") && !!document.querySelector(".cc-rail-mode")');
     await fn({ run, until, go: async (h) => { await run(`location.hash = ${inPage(h)}`); await until(`document.documentElement.classList.contains('cc-top-theme') === ${h !== 'status'}`); },
-      pick: async (name) => { await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click()`); await run(`[...document.querySelectorAll('.cc-theme-ctl :is([role="option"], [role="treeitem"])')].find((o) => o.textContent === ${inPage(name)}).click()`); await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click()`); } });
+      pick: async (name) => { await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click()`); await run(`[...document.querySelectorAll('.cc-theme-ctl :is([role="option"], [role="treeitem"])')].find((o) => o.textContent === ${inPage(name)}).click()`);
+        // Closed by its button, unless it has closed already: pressed again then, it would open.
+        await run(`(() => { const b = document.querySelector('.cc-theme-ctl .cc-select-trigger'); if (b.getAttribute('aria-expanded') === 'true') b.click(); })()`); assert.equal(await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').getAttribute('aria-expanded')`), 'false', `the menu is closed after ${name}`); } });
   } finally { close(); browser.kill(); }
 }
 const SHOWN = `!!document.querySelector('.cc-theme-ctl').getClientRects().length`;
 // The system's mode: its name in the menu, and whether its stages are drawn light or dark. The control center: its scheme and
-// the colours of its menu, its page and its words, each as its transition ends.
+// the colours of its menu, its page and its words, each as its transition ends: one that ends can start another, so they
+// are read once none is left (a slow machine read the button in the colour it has while its menu is open).
 const SYSTEM = `[document.querySelector('.cc-theme-ctl .cc-dd-value').textContent, document.documentElement.getAttribute('data-cc-content')]`;
-const CHROME_LOOK = `(() => { for (const t of document.getAnimations()) { try { t.finish(); } catch { t.cancel(); } } const c = (s, p) => getComputedStyle(document.querySelector(s))[p]; return [document.documentElement.getAttribute('data-cc-scheme'), c('.cc-sidebar', 'backgroundColor'), c('body', 'backgroundColor'), c('#cc-main', 'backgroundColor'), c('.cc-rail-btn', 'color'), c('.cc-theme-ctl .cc-select-trigger', 'color'), c('.cc-theme-ctl .cc-select-trigger', 'backgroundColor')]; })()`;
+const CHROME_LOOK = `(async () => { for (let n = 0, still = 0; n < 100 && still < 2; n++) { const all = document.getAnimations(); for (const t of all) { try { t.finish(); } catch { t.cancel(); } } still = all.length ? 0 : still + 1; await new Promise((r) => setTimeout(r, 20)); } const c = (s, p) => getComputedStyle(document.querySelector(s))[p]; return [document.documentElement.getAttribute('data-cc-scheme'), c('.cc-sidebar', 'backgroundColor'), c('body', 'backgroundColor'), c('#cc-main', 'backgroundColor'), c('.cc-rail-btn', 'color'), c('.cc-theme-ctl .cc-select-trigger', 'color'), c('.cc-theme-ctl .cc-select-trigger', 'backgroundColor')]; })()`;
 const press = `document.querySelector('.cc-rail-mode').click()`, RAIL = `!!(document.querySelector('.cc-rail-mode') || { getClientRects: () => [] }).getClientRects().length`;
 const stage = `(() => { const p = document.querySelector('#c-chip .pg-preview'), cs = getComputedStyle(p); return [cs.colorScheme, cs.getPropertyValue('--app-background').trim()]; })()`;
 
@@ -101,6 +104,21 @@ test('a system\'s themes change what is drawn from it and nothing of the control
     await pick('Sand'); assert.deepEqual([await run(SYSTEM), await run(`document.documentElement.hasAttribute('data-ts-theme')`)], [['Sand', 'light'], false], 'another takes it off');
   });
   await withPage(url, 'dark', async ({ run }) => assert.deepEqual([await run(SYSTEM), (await run(CHROME_LOOK))[0]], [['Slate', 'dark'], 'dark'], 'each opens as this device asks'));
+});
+
+test('the theme menu a person opened stays open while the page tries the component by itself, and the try goes on once it is closed', { skip, timeout: budget(600000) }, async () => {
+  const url = themed([['Paper', 'class:t-paper', '#ffffff', '.t-paper'], ['Sand', 'class:t-sand', '#eeeeee', '.t-sand'], ['Slate', 'class:t-slate', '#262626', '.t-slate'], ['Ink', 'class:t-ink', '#111111', '.t-ink']], 'Paper stock');
+  await withPage(url, 'light', async ({ run, until, go }) => {
+    // The first try of a variant held until the menu is open: the next one is due under it, and waits for the person.
+    await run(`(() => { const real = window.__wcag21.interact; window.__under = 0; window.__held = new Promise((r) => { window.__free = r; });
+      window.__wcag21.interact = async (...a) => { window.__tries = (window.__tries || 0) + 1; if (document.querySelector('.cc-theme-ctl').classList.contains('is-open')) window.__under++; const r = await real(...a); await window.__held; return r; }; })()`);
+    await go('c-chip'); await until('window.__tries >= 1', 2400);   // the try starts once the page is idle, which a busy machine is late to be
+    await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click(); window.__before = window.__tries; window.__free()`);
+    await run('new Promise((r) => setTimeout(r, 2500))');
+    assert.deepEqual(await run(`[document.querySelector('.cc-theme-ctl').classList.contains('is-open'), document.activeElement.closest('.cc-theme-ctl') !== null, window.__under]`), [true, true, 0], 'open, with the focus, and nothing tried under it');
+    await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click(); document.activeElement.blur()`);
+    await until('window.__tries > window.__before', 2400);
+  });
 });
 
 test('a system with a light and a dark has them in a menu of its own, apart from the control center\'s', { skip, timeout: budget(600000) }, async () => {
