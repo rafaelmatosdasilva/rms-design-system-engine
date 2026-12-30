@@ -275,3 +275,14 @@ test('a file of the build that did not arrive is asked for once more, and an err
   const gone = says(new Error('Loading chunk 7 failed.'), new Error('Loading chunk 7 failed.'), 'never'); await assert.rejects(load(gone), /chunk 7/); assert.equal(gone.n, 2);
   const own = says(new Error('theme is not defined'), 'never'); await assert.rejects(load(own), /theme is not defined/); assert.equal(own.n, 1);
 });
+
+test('a drawing whose browser was lost is made once more, and one with a reason of its own is not', async () => {
+  const { drawnOr } = await import('../lib/component-harness.mjs'), good = { markup: { tile: '<b>' }, cases: {}, css: '', failed: [] };
+  const says = (...answers) => { const f = async () => { f.n = (f.n ?? 0) + 1; const a = answers.shift(); if (a instanceof Error) throw a; return a; }; return f; };
+  const drawn = async (f) => { const r = await drawnOr(f); return [r.markup.tile ?? r.why, f.n]; };
+  assert.deepEqual(await drawn(says(good)), ['<b>', 1]);
+  assert.deepEqual(await drawn(says(new Error('the browser connection closed'), good)), ['<b>', 2]);
+  assert.deepEqual(await drawn(says({ markup: {}, why: 'it did not finish', late: true }, good)), ['<b>', 2]);
+  assert.deepEqual(await drawn(says({ markup: {}, why: 'no Vite here' }, good)), ['no Vite here', 1]);
+  assert.deepEqual(await drawn(says(new Error('first'), new Error('second'), good)), ['first', 2]);
+});

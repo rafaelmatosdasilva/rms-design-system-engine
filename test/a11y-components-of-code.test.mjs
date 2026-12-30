@@ -48,8 +48,7 @@ test('words in a slot are read in the colour the component gives them, on what i
 });
 
 test('a picture laid over the window by one example is behind no other example\'s words', { skip, timeout: budget(300000) }, async () => {
-  assert.deepEqual(sweepGroups([1, 1, 1, 9, 2, 2], 2, 5), [[0, 2], [2, 3], [3, 4], [4, 6]]); assert.deepEqual(sweepGroups([]), []);
-  const photo = 'url(data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==)';
+  const photo = '<canvas style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none"></canvas>';
   const dir = makeFixture({ 'p.html': page(`<main id="dse-harness">${example('acme-note', ['default', '<p style="color:#ccc">Faint words</p>'])}${example('acme-snow', ['default', photo])}</main>`) });
   const f = (await run(dir, 'p.html')).filter((i) => i.issue === 'contrast');
   assert.deepEqual(f.map((i) => [i.text, i.from ?? null]), [['Faint words', null]], 'read against its own page, not from the pixels');
@@ -344,7 +343,8 @@ test('words and icons in a component are read against what lies under them, and 
 
 test('a page of many examples read some at a time says what one go says, and is put back as it was', { skip, timeout: budget(60000) }, async () => {
   const { sweepPage, sweepGroups } = await import('../lib/a11y-check.mjs'), { DEEP_QUERIES } = await import('../lib/lit-harness.mjs');
-  const photo = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/%3E\")";
+  assert.deepEqual(sweepGroups([1, 1, 1, 9, 2, 2], 2, 5), [[0, 2], [2, 3], [3, 4], [4, 6]]); assert.deepEqual(sweepGroups([]), []);
+  const photo = 'url(data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==)';
   const kinds = ['<acme-chip></acme-chip>', '<acme-chip style="--on:#ddd"></acme-chip>', `<div style='background-image:${photo}'><acme-chip></acme-chip></div>`, '<acme-go></acme-go>', '<div data-dse-case="inner"><acme-chip></acme-chip></div>'];
   const cases = Array.from({ length: 23 }, (_, i) => `<div data-dse-case="${i}"${i % 4 ? '' : ' style="padding:4px;content-visibility:visible"'}>${kinds[i % kinds.length]}</div>`).join('');
   const js = `<script>const make = (tag, html) => customElements.define(tag, class extends HTMLElement { connectedCallback() { this.attachShadow({ mode: 'open' }).innerHTML = html; } });
