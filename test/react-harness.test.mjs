@@ -269,6 +269,8 @@ test("a component's own story is found beside its file, and what the story needs
   assert.doesNotMatch(out, /import type|scss|\.mdx|storybook\/x/);
   assert.match(out, /const docs = __dseEmpty; const \{ A: B, C \} = __dseEmpty;/);
   assert.match(out, /const all = __dseEmpty;/);
+  const hooks = new Function(storyImports("import { useState, useArgs as args, useNone } from 'storybook/preview-api';\nconst [a] = useState(2), [b] = useState(() => 3), [c, set] = args();\nset(); useNone();\nreturn [a, b, c];", () => false));
+  assert.deepEqual(hooks(), [2, 3, {}], 'a hook of Storybook starts on what it is given');
 });
 
 test('a component that shows nothing alone is drawn as its own story shows it, with the case\'s props', { skip: READY, timeout: budget(300000) }, async () => {
@@ -279,6 +281,10 @@ test('a component that shows nothing alone is drawn as its own story shows it, w
   put('Shelf.stories.js', "import React from 'react';\nimport { action } from 'storybook/actions';\nimport docs from './Shelf.mdx';\nimport { Shelf } from './Shelf.jsx';\nexport default { component: Shelf, parameters: { docs: { page: docs } } };\nexport const Default = (args) => <div className=\"frame\"><Shelf {...args} onPick={action('pick')}><li>Atlas</li></Shelf></div>;\n");
   put('Tray.jsx', 'export function Tray({ children }) { return <div className="bc-tray">{children}</div>; }');
   put('Tray.stories.js', "import { Tray } from './Tray.jsx';\nexport default { component: Tray };\nexport const Default = () => { throw new Error('needs a server'); };\n");
+  // A story whose sample data is in a file of its own that asks something of Storybook too, and that keeps a state.
+  put('Crate.jsx', 'export function Crate({ children }) { return <ul className="bc-crate">{children}</ul>; }');
+  put('crate-data.js', "import { action } from 'storybook/actions';\nexport const goods = [{ id: 'pears', pick: action('pick') }, { id: 'plums', pick: action('pick') }];\n");
+  put('Crate.stories.js', "import { useState } from 'storybook/preview-api';\nimport { Crate } from './Crate.jsx';\nimport { goods } from './crate-data';\nexport default { component: Crate };\nexport const Default = (args) => { const [list] = useState(goods); return <Crate {...args}>{list.map((g) => <li key={g.id}>{g.id}</li>)}</Crate>; };\n");
   // A story whose knobs are its own: it looks the icon up by name, and the component is given the icon itself.
   put('Bell.jsx', 'export function Bell({ icon: Icon, tone }) { return Icon ? <div className="bc-bell"><b>{tone}</b><Icon /></div> : <div className="bc-bell"><button type="button"><svg /></button></div>; }');
   put('Bell.stories.js', "import { Bell } from './Bell.jsx';\nconst icons = { Star: () => <i>star</i> };\nexport default { component: Bell, args: { icon: 'Star', loud: true } };\nexport const Default = ({ icon, loud }) => <Bell icon={icons[icon]} tone={loud ? 'loud' : 'soft'} />;\n");
@@ -290,7 +296,7 @@ test('a component that shows nothing alone is drawn as its own story shows it, w
   put('Crest.jsx', 'export function CrestLabel({ children }) { return <span className="bc-crest-label">{children}</span>; }\nexport function Crest({ children }) { return children ? <h2>{children}</h2> : <CrestLabel />; }');
   put('Crest.stories.js', "import { Crest, CrestLabel } from './Crest.jsx';\nexport default { component: Crest };\nexport const Default = () => <><CrestLabel>Beside</CrestLabel><Crest>North</Crest><section><Crest>South</Crest></section></>;\n");
   put('KnobTray.jsx', 'export function KnobTray({ children }) { return <div className="bc-knob-tray">{children}</div>; }');
-  const h = await startReactHarness(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Shelf', 'Tray', 'Bell', 'Knob', 'KnobSet', 'KnobTray', 'Crest'], { locate: locate(dir) });
+  const h = await startReactHarness(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Shelf', 'Tray', 'Bell', 'Knob', 'KnobSet', 'KnobTray', 'Crest', 'Crate'], { locate: locate(dir) });
   assert.ok(h.url, h.why);
   const browser = await launchChrome(CHROME, { tmpPrefix: 'dse-react-' });
   try {
@@ -299,6 +305,7 @@ test('a component that shows nothing alone is drawn as its own story shows it, w
     await waitForTrue(send, sessionId, 'window.__dseHarnessReady === true', { attempts: 1200, intervalMs: 50, tolerateErrors: true });
     const box = async (n) => (await send('Runtime.evaluate', { expression: `document.querySelector('[data-dse-component="${n}"] [data-dse-case]').innerHTML`, returnByValue: true }, sessionId)).result?.value;
     assert.match(await box('Shelf'), /^<ul class="bc-shelf[^>]*><li>Atlas<\/li><\/ul>$/, 'with what its story puts in it, and without the frame round it');
+    assert.equal(await box('Crate'), '<ul class="bc-crate"><li>pears</li><li>plums</li></ul>', 'with what a file of its story\'s own holds, whatever that file asks of Storybook');
     assert.equal(await box('Tray'), '<div class="bc-tray"></div>', 'a story that breaks leaves what the component draws alone');
     assert.equal((await box('KnobSet')).replace(/ type="button"/g, ''), '<div class="bc-knob-set"><button class="bc-knob">One</button><button class="bc-knob">Two</button></div>', 'what the count stands for');
     assert.equal(await box('KnobTray'), '<div class="bc-knob-tray"></div>', 'never drawn as its so-called parent, which would show the parent alone');
