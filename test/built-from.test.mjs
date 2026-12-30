@@ -106,6 +106,18 @@ test('Web Components: a tag registered in the file beside it, a registry of its 
   assert.deepEqual(uses(of, 'x-own'), ['badge']);
 });
 
+test('a published Web Component is read as its source is: Lit\'s html brought in under a short name', () => {
+  const packed = (tag, cls, body, head = '') => `import { css as c, html as l } from "lit";\n${head}\nclass ${cls} extends HTMLElement {\n  render() { return ${body}; }\n}\ncustomElements.get("${tag}") === void 0 && customElements.define("${tag}", ${cls});\nexport { ${cls} as X };\n`;
+  const of = reader({
+    'src/x-badge.js': packed('x-badge', 'b', 'l`<b></b>`'), 'src/x-button.js': packed('x-button', 'n', 'l`<button></button>`'),
+    'src/x-card.js': packed('x-card', 'i', 'this.open ? l`<div><x-badge></x-badge></div>` : l`<p>${l`<x-button></x-button>`}</p>`', 'import "./x-badge.js";\nimport "./x-button.js";'),
+    // A name of its own that ends in the same letter, and a string of another kind, are no template.
+    'src/x-note.js': packed('x-note', 'o', 'l`<p>${this.label`<x-badge></x-badge>`}</p>`', 'import "./x-badge.js";'),
+  });
+  assert.deepEqual(uses(of, 'x-card'), ['x-badge', 'x-button']);
+  assert.deepEqual(uses(of, 'x-note'), []);
+});
+
 test('several components in one file: each is built from what its own code places', () => {
   const of = reader({
     'src/Badge.jsx': 'export const Badge = () => <b />;\n', 'src/Button.jsx': 'export const Button = () => <button />;\n',

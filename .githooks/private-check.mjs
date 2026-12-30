@@ -2730,10 +2730,16 @@ export function fileFindings(file, readText = () => '', at = '') {
   return out;
 }
 
-// The lines and files a commit adds, read from the staged diff.
+const ok = (args) => { try { execFileSync('git', args, { cwd: ROOT, stdio: 'ignore' }); return true; } catch { return false; } };
+// GitHub's main as this clone last read it, or null. What is on it is public and was checked when it came: refused again
+// in a branch that merges it, it kept a branch's own work from being pushed. Everything a branch adds is still read.
+const publicMain = () => (ok(['rev-parse', '--verify', '--quiet', 'refs/remotes/origin/main^{commit}']) ? 'refs/remotes/origin/main' : null);
+// The lines and files a commit adds, read from the staged diff: a merge of GitHub's main, against main.
 export function stagedFindings() {
-  const out = diffFindings(git(['diff', '--cached', '--unified=0', '--no-color', '--no-ext-diff']));
-  for (const f of git(['diff', '--cached', '--name-only', '--diff-filter=ACMR']).split('\n').filter(Boolean)) out.push(...fileFindings(f, () => git(['show', `:${f}`])));
+  const main = publicMain(), merging = main && ok(['rev-parse', '--verify', '--quiet', 'MERGE_HEAD^{commit}']) && ok(['merge-base', '--is-ancestor', 'MERGE_HEAD', main]);
+  const from = merging ? ['MERGE_HEAD'] : [];
+  const out = diffFindings(git(['diff', '--cached', ...from, '--unified=0', '--no-color', '--no-ext-diff']));
+  for (const f of git(['diff', '--cached', ...from, '--name-only', '--diff-filter=ACMR']).split('\n').filter(Boolean)) out.push(...fileFindings(f, () => git(['show', `:${f}`])));
   return out;
 }
 
@@ -2754,21 +2760,20 @@ export function rangeFindings(range) {
   // A start this clone does not have (a new branch's push, a force-pushed branch's old tip): the commits B brings that
   // the default branch does not have yet, as a pull request would. Only B on the default branch itself (a rewritten
   // main) checks all of its history: what is already on main was checked when it came.
-  const ok = (args) => { try { execFileSync('git', args, { cwd: ROOT, stdio: 'ignore' }); return true; } catch { return false; } };
   const known = a && !ZERO.test(a) && ok(['cat-file', '-e', `${a}^{commit}`]);
   const main = ['origin/main', 'origin/HEAD', 'main'].find((r) => ok(['rev-parse', '--verify', '--quiet', `${r}^{commit}`]));
   const onMain = main && ok(['merge-base', '--is-ancestor', b, main]);
-  const shas = git(['rev-list', ...(known ? [`${a}..${b}`] : main && !onMain ? [b, '--not', main] : [b])]).split('\n').filter(Boolean);
+  const shas = git(['rev-list', ...(known ? [`${a}..${b}`, ...(main && !onMain ? ['--not', main] : [])] : main && !onMain ? [b, '--not', main] : [b])]).split('\n').filter(Boolean);
   return shas.flatMap(commitFindings);
 }
-// What a push sends: for each ref, the commits the remote does not have yet, and the ref's own name.
+// What a push sends: for each ref, the commits the remote does not have yet, on that branch or on main, and the ref's own name.
 export function pushFindings(stdin) {
-  const out = [];
+  const out = [], main = publicMain();
   for (const l of String(stdin).split('\n').filter(Boolean)) {
     const [lref, lsha, rref, rsha] = l.split(/\s+/);
     if (!lsha || ZERO.test(lsha)) continue;
     for (const x of privateFindings(`${lref} ${rref}`)) out.push({ file: 'the branch or tag name', line: 0, ...x });
-    const shas = git(['rev-list', lsha, ...(rsha && !ZERO.test(rsha) ? [`^${rsha}`] : ['--not', '--remotes'])]).split('\n').filter(Boolean);
+    const shas = git(['rev-list', lsha, ...(rsha && !ZERO.test(rsha) ? [`^${rsha}`, ...(main ? [`^${main}`] : [])] : ['--not', '--remotes'])]).split('\n').filter(Boolean);
     for (const s of shas) out.push(...commitFindings(s));
   }
   return out;

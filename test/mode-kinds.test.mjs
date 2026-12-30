@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { colourModeKinds, isDark } from '../lib/mode-kinds.mjs';
+import { colourModeKinds, isDark, modeKindsFromCode } from '../lib/mode-kinds.mjs';
 import { modeAxes } from '../lib/control-center-data.mjs';
 
 const of = (names, vars) => colourModeKinds(names.map((n) => (typeof n === 'string' ? { name: n, snapshotKey: n } : n)), vars);
@@ -39,4 +39,18 @@ test('the page\'s axis says its kind, and each value whether it is dark', () => 
   const long = { figma: { modes: [['Paper', 'paper-theme'], ['Ink', 'ink-theme']].map(([name, snapshotKey]) => ({ name, snapshotKey, cssSelector: `class:t-${name}` })) } };
   assert.deepEqual(modeAxes(long, { _collections: { colorModes: ['Paper Theme', 'Ink Theme'] } }, '')[0].values.map((v) => v.label), ['Paper Theme', 'Ink Theme'], 'one name for a mode everywhere: the one the team gives it in Figma');
   assert.equal(modeAxes({}, {}, '')[0].kind, 'scheme', 'a project that names none has light and dark');
+});
+
+test('a system read from its code alone: a dark theme is known by the page background its variables give it', () => {
+  const names = ['Paper', 'Ink', 'Reef'], modes = names.map((name) => ({ name, snapshotKey: name.toLowerCase(), cssSelector: `class:t-${name.toLowerCase()}` }));
+  const row = (v, values) => ({ var: v, figma: v, modes: names, values });
+  const vars = [row('--acme-button-color-background-default', ['#111', '#fff', '#fff']), row('--acme-theme-color-background-default', ['#ffffff', '#110000', '#0a0a3a']), row('--acme-theme-color-background-default-hover', ['#000', '#fff', '#fff'])];
+  const [ax] = modeAxes({ figma: { modes } }, {}, '');
+  assert.deepEqual(ax.values.map((v) => v.dark), [false, false, false], 'no name says so');
+  assert.deepEqual(modeKindsFromCode(ax, modes, vars).values.map((v) => v.dark), [false, true, true]);
+  assert.equal(ax.kind, 'themes');
+  const two = modes.slice(0, 2), [pair] = modeAxes({ figma: { modes: two } }, {}, '');
+  assert.equal(modeKindsFromCode(pair, two, vars).kind, 'scheme', 'one light and one dark are a pair');
+  assert.deepEqual(modeKindsFromCode(modeAxes({ figma: { modes } }, {}, '')[0], modes, []).values.map((v) => v.dark), [false, false, false], 'nothing to read says nothing');
+  assert.equal(modeKindsFromCode(undefined, modes, vars), undefined);
 });

@@ -204,6 +204,13 @@ test('a product known by its repository is counted on the Products page and in e
   assert.equal(productsOf(dir, {})[0].uses, '1.9.0');
 });
 
+test('a component whose file shares its name with another\'s is still counted, by the file its props were read from', async () => {
+  const { countProducts } = await import('../lib/products-page.mjs'), dir = project({ ...WHOLE, ...FETCHED }), WHO = 'Switch';
+  const count = async (api) => { const view = { components: Object.keys(HELD).map((name) => ({ name, ...(name === WHO && api ? { api: { file: api } } : {}) })) }; await countProducts(dir, {}, view, { pairing: { pairOf: (n) => ({ file: n === WHO ? null : HELD[n] }) } }); return view.components.find((c) => c.name === WHO).usage?.map((x) => x.places) ?? []; };
+  assert.deepEqual(await count(HELD[WHO]), [1]);
+  assert.deepEqual(await count(null), [], 'and one with no file at all is not guessed at');
+});
+
 test('each product has the whole limit of files, so a large one never leaves the next unread', () => {
   const many = Object.fromEntries([0, 1, 2, 3].map((i) => [`.design-system-engine-out/products/big/src/p${i}/P.jsx`, 'export const P = () => <i />;']));
   const dir = project({ ...WHOLE, ...FETCHED, ...many, '.design-system-engine-out/products/big/package.json': '{"name":"big"}', 'products.json': JSON.stringify({ products: [{ repo: 'acme/big' }, { repo: 'acme/shop' }] }) });

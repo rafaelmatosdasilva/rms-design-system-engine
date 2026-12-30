@@ -40,3 +40,12 @@ test('a page that closed is not waited for: the first answer that says so ends t
   assert.equal(await waitForTrue(moving, 's', 'true', { attempts: 5, intervalMs: 0, tolerateErrors: true }), true);
   assert.equal(n, 4);
 });
+
+test('a page of drawn components is measured however long it goes on loading, and one that never settles is not', async () => {
+  const { openLoaded } = await import('../lib/code-capture.mjs');
+  const page = (drawnAt) => { let n = 0; return async (method) => (method === 'Target.createTarget' ? { targetId: 't' } : method === 'Target.attachToTarget' ? { sessionId: 's' }
+    : method === 'Runtime.evaluate' ? { result: { value: ++n >= drawnAt ? true : [Math.floor(Math.min(n, 3000) / 100), 0, 0].join() } } : {}); };
+  const ready = 'window.__dseHarnessReady === true';
+  assert.equal((await openLoaded(page(2500), 'http://localhost/', ready, { intervalMs: 0 })).sessionId, 's', 'twice the looks a minute holds');
+  assert.equal((await openLoaded(page(Infinity), 'http://localhost/', ready, { intervalMs: 0 })).sessionId, null);
+});

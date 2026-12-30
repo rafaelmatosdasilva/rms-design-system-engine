@@ -553,10 +553,11 @@ var pgSelN = 0;
     }
     // A link to the variant shown: the props set away from their defaults and the width, read when it opens, so a
     // shared link opens exactly that variant. A value the component does not have is left at its default.
+    var openedOnce = false, startsOn = null;   // opensFirst: a closed layer opened as its page is first seen
     function fromLink(q) {
       if (!q) return false; var any = false;
       props.forEach(function (p) {
-        if (!q.has(p.label)) return; var v = q.get(p.label);
+        if (!q.has(p.label)) return; var v = q.get(p.label); openedOnce = true;
         if (p.type === 'BOOLEAN') { if (v !== 'true' && v !== 'false') return; state[p.label] = v === 'true'; }
         else if (p.type === 'VARIANT') { if (!(p.options || []).some(function (o) { return o.label === v && !o.unbuilt; }) || pairWith(state, p.label, v)) return; state[p.label] = v; }
         else state[p.label] = v;
@@ -568,7 +569,7 @@ var pgSelN = 0;
       return any;
     }
     function linkFor() {
-      var q = props.filter(function (p) { return state[p.label] !== byDefault(p); }).map(function (p) { return encodeURIComponent(p.label) + '=' + encodeURIComponent(String(state[p.label])); });
+      var q = props.filter(function (p) { return state[p.label] !== (p.label === startsOn ? true : byDefault(p)); }).map(function (p) { return encodeURIComponent(p.label) + '=' + encodeURIComponent(String(state[p.label])); });
       fills.forEach(function (f) { if (put[f.label]) q.push(encodeURIComponent(f.label) + '=' + encodeURIComponent(put[f.label])); });
       if (WIDTH !== 'fit' && WIDTH !== SIZE_W) q.push('width=' + (WIDTH === 'custom' ? CUSTOM_W[2] : WIDTH));
       // The props set are the Playground's: only its address carries them; another area's address is the area alone.
@@ -2835,11 +2836,23 @@ var pgSelN = 0;
         return true;
       });
     }
+    // A layer that shows nothing while it is closed (a panel, a dialog) opens the first time its page is seen, its control
+    // on with it, or its Playground starts on an empty stage. One that shows its trigger closed (a menu, a list) is left so.
+    // Only with nothing chosen yet, and once: closed again by hand, or by the address, it stays closed.
+    function opensFirst() {
+      if (openedOnce || (STORY && !FAR) || props.some(function (p) { return state[p.label] !== byDefault(p); })) return false;
+      openedOnce = true;
+      var p = props.filter(function (x) { return x.type === 'BOOLEAN' && !byDefault(x) && /^(is[\s_-]*)?open(ed)?$/i.test(x.label) && renderedWith(c, x, true); })[0]; if (!p) return false;
+      startsOn = p.label; state[p.label] = true; if (syncs[p.label]) syncs[p.label](); refresh(); return true;
+    }
     function sayBare(again) {
-      if (drawingVariants || probing || checking || !cur || !controlsEl || !preview.getClientRects().length) return;
-      var shown = STORY && !FAR ? storyRoot() : cur;   // a story is seen in its own frame, never in the copy under it
+      // At a width it is seen in the width's frame, and the live preview under it is put away: the one on screen is read.
+      var framed = !!frame && !frame.hidden && !(STORY && !FAR), ifr = framed && frame.querySelector('iframe'), at = ifr && ifr.contentDocument && ifr.contentDocument.querySelector('.pg-frame-stage');
+      if (drawingVariants || probing || checking || !cur || !controlsEl || !(framed ? frame : preview).getClientRects().length) return;
+      var shown = STORY && !FAR ? storyRoot() : framed ? at && at.firstElementChild : cur;   // a story is seen in its own frame, never in the copy under it
       if (!shown) return;
       var on = shown.isConnected && drawsNothing(shown);
+      if (on && opensFirst()) return;
       // Read while the page was still coming in, everything is unseen for a moment: asked again before it stands.
       if (again !== true) bareAgain = 0;
       if (on && bareAgain++ < 4) setTimeout(function () { sayBare(true); }, 250);
@@ -2857,7 +2870,7 @@ var pgSelN = 0;
       if (preview.scrollWidth - end >= 12 || end > preview.scrollWidth + 1) return;
       preview.style.setProperty('--pg-end', Math.ceil(end) + 'px'); preview.classList.add('pg-preview--past');
     }
-    if (window.ResizeObserver) new ResizeObserver(function () { sayBare(); roomPast(); vListSoon(); }).observe(preview);   // once its page is opened, the first time it is laid out
+    if (window.ResizeObserver) { var seenRO = new ResizeObserver(function () { sayBare(); roomPast(); vListSoon(); }); seenRO.observe(preview); if (frame) seenRO.observe(frame); }   // once its page is opened, the first time it is laid out
     // A component that draws in its shadow root wears its look on the element inside it, never on its own tag, which is
     // drawn with nothing of its own: that element is the one read, unless the tag has a look of its own.
     function drawnIn(e) {
