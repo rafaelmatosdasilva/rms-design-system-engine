@@ -11,7 +11,7 @@
 .cc-cgrid-item > .cc-th-stage:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { padding: 0; min-height: var(--cc-cgrid-stage-h); overflow: hidden; }
 .cc-th-pic { position: absolute; inset: 0; overflow: hidden; container-type: size; background: var(--th-main); font-family: var(--th-face); }
 .cc-th-card { --th-lh: 1.1; --w: 48cqw; --a: calc(var(--k, 0) * 10deg); --d: calc(var(--k, 0) * 10cqh - 3cqh); position: absolute; bottom: -24cqh; left: calc(50cqw - var(--w) / 2); width: var(--w); height: calc((108cqh - var(--d) - var(--w) / 2 * sin(var(--a))) / cos(var(--a))); transform-origin: 50% 100%; rotate: calc(var(--s, 0) * var(--a)); background: color-mix(in srgb, var(--c) var(--th-see), transparent); border-radius: var(--th-r-box); box-shadow: var(--th-shadow); transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.cc-th-card.is-first { --c: var(--th-on); --w: 62cqw; height: 108cqh; box-sizing: border-box; padding: 7cqh 5.4cqw 0; display: flex; flex-direction: column; gap: 2.4cqw; border: var(--cc-line-width, 1px) solid var(--th-edge); }
+.cc-th-card.is-first { --c: var(--th-sheet); --th-main: var(--th-ink); --th-on: var(--th-ink-on); --w: 62cqw; height: 108cqh; box-sizing: border-box; padding: 7cqh 5.4cqw 0; display: flex; flex-direction: column; gap: 2.4cqw; border: var(--cc-line-width, 1px) solid var(--th-edge); }
 .cc-th-card > b { color: var(--th-main); font-size: 15.4cqw; line-height: var(--th-lh); font-weight: var(--cc-control-weight); }   /* sized by the picture it is drawn in */
 .cc-th-card.is-first span { display: flex; flex: none; gap: 2.4cqw; }
 .cc-th-card.is-first span > i { flex: 1; }

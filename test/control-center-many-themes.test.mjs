@@ -19,7 +19,7 @@ test('many themes are a dropdown clear of the title, not set is said once, and a
   const dir = tempDir('many-themes-');
   cpSync(join(ENGINE, 'test', 'fixtures', 'acme-lit'), dir, { recursive: true });
   symlinkSync(TOOLS, join(dir, 'node_modules'), 'dir');
-  writeFileSync(join(dir, 'src/styles/tokens.css'), ':root { --acme-accent: #1f5fd6; --acme-radius: 6px; --acme-duration: 200ms; --acme-line: #e8f0fe; --acme-field: #e8f0fe; --acme-pad: 8px; --acme-edge: 1px; --acme-idle: 900ms; --acme-shadow: 0 4px 0 -2px #123456;' + ['e6f0ff', 'c2deff', '8fc3ff', '5a9ff5', '2d6fd9', '1545a8', '010a5b'].map((h, i) => ` --acme-color-blue-${i + 1}00: #${h};`).join('') + ' }\n' + THEMES.map((t, i) => `.${t} { --acme-accent: #${i + 1}0405${i + 1}; ${t === 'harbor' ? '--acme-dock: #203040; ' : ''}}`).join('\n') + '\n');
+  writeFileSync(join(dir, 'src/styles/tokens.css'), ':root { --acme-accent: #1f5fd6; --acme-background: #faf9f5; --acme-radius: 6px; --acme-duration: 200ms; --acme-line: #e8f0fe; --acme-field: #e8f0fe; --acme-pad: 8px; --acme-edge: 1px; --acme-idle: 900ms; --acme-shadow: 0 4px 0 -2px #123456;' + ['e6f0ff', 'c2deff', '8fc3ff', '5a9ff5', '2d6fd9', '1545a8', '010a5b'].map((h, i) => ` --acme-color-blue-${i + 1}00: #${h};`).join('') + ' }\n' + THEMES.map((t, i) => `.${t} { --acme-accent: #${i + 1}0405${i + 1}; ${t === 'harbor' ? '--acme-dock: #203040; ' : t === 'lantern' ? '--acme-background: #120a04; ' : ''}}`).join('\n') + '\n');
   writeFileSync(join(dir, 'src/components/acme-flag.ts'), `import { LitElement, html, css } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 @customElement('acme-flag')
@@ -107,6 +107,14 @@ export class AcmeRemark extends LitElement {
       t.querySelectorAll('tbody tr').forEach((r) => { r.cells[1].innerHTML = '<span style="white-space:nowrap">A long word or two here</span>'; });
       window.dispatchEvent(new Event('resize')); const b = t.parentElement; b.style.width = '340px';
       return new Promise((done) => setTimeout(() => done([...t.rows].flatMap((r) => [...r.cells]).filter((c) => c.offsetWidth && [...c.children].some((k) => k.getBoundingClientRect().right > c.getBoundingClientRect().right + 1)).map((c) => c.textContent)), 600)); })()`, awaitPromise: true }, sessionId)).result.value;
+    // Dark themes beside light ones: each one's picture stands on its own ground, its colour kept where it can be seen there.
+    await send('Runtime.evaluate', { expression: `location.hash = '#themes'` }, sessionId);
+    const cards = `[...document.querySelectorAll('#themes .cc-th-tile')].map((x) => { const f = x.querySelector('.cc-th-card.is-first'); return [x.textContent.trim().toLowerCase().replace(/^aa/, ''), getComputedStyle(f).backgroundColor, getComputedStyle(f.querySelector('b')).color]; })`;
+    assert.ok(await waitForTrue(send, sessionId, `${cards}.length >= 7`, { attempts: 600, intervalMs: 50, tolerateErrors: true }), 'the themes are drawn');
+    const drawn = (await send('Runtime.evaluate', { expression: `JSON.stringify(${cards})`, returnByValue: true }, sessionId)).result.value, card = (n) => JSON.parse(drawn).find((x) => x[0].includes(n)) ?? [];
+    const [dark, light] = [card('lantern'), card('glacier')], srgb = (s) => (/^color\(srgb/.test(s ?? '') ? s.match(/[\d.]+/g).slice(0, 3).map((x) => Math.round(x * 255)) : (s ?? '').match(/\d+/g)?.slice(0, 3).map(Number));
+    assert.deepEqual([srgb(dark[1]), srgb(dark[2])], [[18, 10, 4], [255, 255, 255]], drawn);
+    assert.deepEqual([srgb(light[1]), srgb(light[2])], [[250, 249, 245], [28, 28, 30]], drawn);
     close();
     assert.equal(r.exceptionDetails, undefined, r.exceptionDetails?.exception?.description);
     const v = r.result.value, said = JSON.stringify(v);

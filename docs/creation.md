@@ -23,7 +23,7 @@ The theme editor is on in every control center the engine builds, and needs no e
 
 ### The Themes page
 
-**Brand › Themes** lists every theme of the system, as a grid or a table. A system with one theme shows that one, to start others from, and a system with no tokens yet says so.
+**Brand › Themes** lists every theme of the system, as a grid or a table. A system with one theme shows that one, to start others from, and a system with no tokens yet says so. Where some themes are dark and others light, each one's picture stands on its own background.
 
 - **A picture of each.** Drawn from the theme's own tokens: its main colour, secondary and neutrals, letters, corners, shadow, selected state, and the colours for yes and no. It turns with the page's light and dark. A line, a shadow or a corner shows only where your system has a token for it.
 - **What it changes.** The number of tokens that differ from the system's own. Click it for the list, each value before and after.
