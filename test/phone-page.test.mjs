@@ -156,6 +156,9 @@ test('every page of the control center holds together on a phone', { skip: CHROM
     // In one step, since the page's own checks may draw the row again at any moment.
     await until(`(() => { const e = ${ROW}, at = e.scrollLeft; if (!(at > 1) || Math.abs(e._at - at) > 1) { e.scrollLeft = 40; return false; } window.__at = Math.round(at); e.parentElement.innerHTML = e.parentElement.innerHTML; return true; })()`, 'the row rests where it was taken');
     await until(`Math.abs(${ROW}.scrollLeft - window.__at) <= 1`, 'drawn again, it is where it was');
+    // Drawn again twice, the second time before the page has heard of the first one's scroll.
+    assert.equal(await run(`(async () => { for (let n = 0; n < 300; n++) { const e = ${ROW}, at = e.scrollLeft; if (at > 1 && Math.abs(e._at - at) <= 1) { window.__at = Math.round(at); const p = e.parentElement; p.innerHTML = p.innerHTML; await null; await null; p.innerHTML = p.innerHTML; return true; } e.scrollLeft = 40; await new Promise((r) => setTimeout(r, 50)); } return false; })()`), true, 'the row rests before it is drawn twice');
+    await until(`Math.abs(${ROW}.scrollLeft - window.__at) <= 1`, 'drawn again twice, it is where it was');
 
     // A Playground draws its component, in sight in its stage.
     const component = pages.find((h) => h.startsWith('#c-'));

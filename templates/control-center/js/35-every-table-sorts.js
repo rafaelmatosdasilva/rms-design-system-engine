@@ -420,7 +420,7 @@
     var rows = function (k) { var o = []; records.forEach(function (m) { Array.prototype.forEach.call(m[k], function (n) { if (n.nodeType !== 1) return; if (n.matches(EDGE_SEL)) o.push(n); o.push.apply(o, n.querySelectorAll(EDGE_SEL)); }); }); return o; };
     var was = rows('removedNodes').filter(function (e) { return e._at > 1 && !e.isConnected; }); if (!was.length) return;
     var now = rows('addedNodes').filter(function (e) { return e.isConnected; }), same = function (e) { return e.className.replace(/ ?cc-more-\w+/g, '') + '|' + (e.getAttribute('aria-label') || ''); };
-    was.forEach(function (old) { var i = now.findIndex(function (e) { return same(e) === same(old); }); if (i >= 0) now.splice(i, 1)[0].scrollLeft = old._at; });
+    was.forEach(function (old) { var i = now.findIndex(function (e) { return same(e) === same(old); }); if (i < 0) return; var el = now.splice(i, 1)[0]; el.scrollLeft = old._at; el._at = el.scrollLeft; });   // kept at once: drawn again before its scroll is heard of, it went back to its start (30 December 2026)
   }
   function edgeWatch(root) {
     var els = [];
