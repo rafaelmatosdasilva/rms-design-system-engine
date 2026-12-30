@@ -255,8 +255,8 @@ test('a component that takes a picture is drawn with a light one and a dark one,
   const cases = withPictures(variantsFromCode(api, 'imgSrc?: string; imgAlt?: string'), api, text);
   assert.ok(!cases.some((c) => c.props.imgSrc === 'ImgSrc'), 'no address that loads nothing');
   assert.deepEqual(cases.slice(-2).map((c) => [c.label, c.props]), [
-    ['imgSrc=a light picture', { tone: 'a', imgSrc: SAMPLE_PICTURES.light, imgAlt: 'Sample picture' }],
-    ['imgSrc=a dark picture', { tone: 'a', imgSrc: SAMPLE_PICTURES.dark, imgAlt: 'Sample picture' }]]);
+    ['imgSrc=a light picture', { tone: 'a', imgSrc: SAMPLE_PICTURES.light, imgAlt: 'Hills under a pale sky' }],
+    ['imgSrc=a dark picture', { tone: 'a', imgSrc: SAMPLE_PICTURES.dark, imgAlt: 'Hills under a pale sky' }]]);
   // One it cannot do without has a picture in every case. One that takes none is as it was.
   const must = { props: { avatarUrl: { type: 'string', required: true }, big: { type: 'boolean', default: false } } };
   assert.ok(withPictures(variantsFromCode(must, ''), must).every((c) => String(c.props.avatarUrl).startsWith('data:image/svg+xml,')));
