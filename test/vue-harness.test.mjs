@@ -736,7 +736,7 @@ test('a Vue component that draws nothing by itself is drawn as its own story sho
 
 test('a Vue component whose slots all have names is drawn with what its story puts in each', { skip: READY, timeout: budget(300000) }, async () => {
   const dir = harbor('vue-places-'), C = join(dir, 'components');
-  writeFileSync(join(C, 'HbDock.vue'), '<script setup>defineProps({ wide: Boolean })</script><template><div :class="[\'dock\', { wide }]"><slot name="early" /><slot name="late" /></div></template>');
+  writeFileSync(join(C, 'HbDock.vue'), '<script setup>defineProps({ wide: Boolean })</script><template><div :class="[\'dock\', { wide }]"><!-- once a plain <slot /> --><slot name="early" /><slot name="late" /></div></template>');
   writeFileSync(join(C, 'HbDock.stories.js'), "import HbDock from './HbDock.vue';\nexport default { component: HbDock };\nexport const Default = { render: (args) => ({ components: { HbDock }, setup: () => ({ args }), template: '<HbDock v-bind=\"args\"><template #early>Ferry</template><template #late>Barge</template></HbDock>' }) };\n");
   const r = await renderedVue(dir, {}, ['dock'], { locate: () => join(C, 'HbDock.vue'), chromePath: CHROME, max: 4 });
   assert.equal(r.why, undefined, r.why); assert.deepEqual(r.failed, []);
