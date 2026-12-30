@@ -45,13 +45,14 @@ const judged = async (dir) => {
 };
 const EXPECTED = { 'Put in': 'advice', 'Its own': 'fault' };
 const DARK = 'background:#002;color:#fff;padding:12px', PALE = 'background:#fff;color:#111;padding:12px', GO = 'background:none;border:0;color:#111';
-const jsx = (css) => JSON.stringify(Object.fromEntries(css.split(';').map((d) => d.split(':'))));
+// The same three as React writes them.
+const JSX_DARK = "{ background: '#002', color: '#fff', padding: '12px' }", JSX_PALE = "{ background: '#fff', color: '#111', padding: '12px' }", JSX_GO = "{{ background: 'none', border: '0', color: '#111' }}";
 
 test('React: a button put in a tried option is advice, and one the component writes is its own', { skip: ready('react', 'vite', 'react'), timeout: budget(300000) }, async () => {
   const at = 'src/components/';
-  const box = (n, props, inside) => `import { Go } from './Go.jsx';\n/** @param {{ tone?: 'pale' | 'dark' }} props */\nexport function ${n}({ tone = 'pale'${props} }) { return <section style={tone === 'dark' ? ${jsx(DARK)} : ${jsx(PALE)}}>${inside}</section>; }\n`;
+  const box = (n, props, inside) => `import { Go } from './Go.jsx';\n/** @param {{ tone?: 'pale' | 'dark' }} props */\nexport function ${n}({ tone = 'pale'${props} }) { return <section style={tone === 'dark' ? ${JSX_DARK} : ${JSX_PALE}}>${inside}</section>; }\n`;
   const { found, said } = await judged(project('react', {
-    [`${at}Go.jsx`]: `export function Go({ children }) { return <button type="button" style={${jsx(GO)}}>{children}</button>; }\n`,
+    [`${at}Go.jsx`]: `export function Go({ children }) { return <button type="button" style=${JSX_GO}>{children}</button>; }\n`,
     [`${at}Holder.jsx`]: box('Holder', ', children', '{children}'),
     [`${at}Holder.stories.jsx`]: "import { Holder } from './Holder.jsx';\nimport { Go } from './Go.jsx';\nexport default { component: Holder };\nexport const Default = (args) => <Holder {...args}><Go>Put in</Go></Holder>;\n",
     [`${at}Writer.jsx`]: box('Writer', '', '<Go>Its own</Go>'),
