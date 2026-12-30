@@ -84,12 +84,13 @@
     (function some(from) {
       if (turn !== thumbsTurn || !thumbsShown()) return;
       thumbsTogether(function () { ids.slice(from, from + LOT).forEach(function (id) { if (THUMB_DUE[id]) thumbNow(id); else fitThumb(THUMBS[id]); }); });
-      if (from + LOT < ids.length) setTimeout(function () { some(from + LOT); }, 0);
+      var more = from + LOT < ids.length, sec = document.getElementById('components'); if (sec) sec.toggleAttribute('data-thumbs-due', more);   // the build's check of the grid never calls one still due empty (grid-pictures.mjs)
+      if (more) setTimeout(function () { some(from + LOT); }, 0);
     })(0);
   }
   // A thumbnail is fitted again whenever its box changes size (a grid's card, a list's row, a narrower window), so its
   // component always shows whole, never cut at an edge (the owner's, 3 December 2026)
-  var THUMB_RO = typeof ResizeObserver === 'function' ? new ResizeObserver(function (es) { es.forEach(function (e) { if (e.contentRect.width) fitThumb(e.target); }); }) : null;
+  var THUMB_RO = typeof ResizeObserver === 'function' ? new ResizeObserver(function (es) { es.forEach(function (e) { var at = e.target, k = at.__cgridK; if (e.contentRect.width && !(k && k.parentNode === at && at.__cgridSize && at.__cgridSize === cgridSize(at, k))) fitThumb(at); }); }) : null;
   function card(grid, id, label, title, sub, thumb, status, facts, cells) {
     // On the Components page a card is a tile of the component grid (cgridItemHTML), as a token's Edit value shows them.
     if (grid.classList.contains('cc-cgrid')) {

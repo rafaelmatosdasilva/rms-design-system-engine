@@ -933,7 +933,7 @@
         if (radPos.length) vals.splice(2, 0, '<span class="cc-bk-tick-pill">' + esc(bkName(radPos[radPos.length - 1].t.figma)) + (fullRound(radPos[radPos.length - 1].n) ? ' = fully round' : ' ' + radPos[radPos.length - 1].n + 'px') + '</span>');
         if (GAPS.length) vals.splice(4, 0, '<span class="cc-bk-tick-pill">spacing ' + GAPS[0].n + ' → ' + GAPS[GAPS.length - 1].n + '</span>');
         if (hero && second) vals.splice(1, 0, '<span class="cc-bk-tick-pill">' + (bkRatio(h1x, h2x) || 0).toFixed(1) + ':1</span>');
-        RUN = '<div class="cc-bk-ticker"><div class="cc-bk-tick-win"><div class="cc-bk-tick-row cc-bk-tick-small" style="' + fam + '">' + new Array(5).join(vals.join('')) + '</div></div></div>';   // its values on the page, four times over: half of it is wider than any page, so it runs without a gap
+        RUN = '<div class="cc-bk-ticker"><div class="cc-bk-tick-win"><div class="cc-bk-tick-row cc-bk-tick-small">' + new Array(5).join(vals.join('')) + '</div></div></div>';   // its values on the page, four times over: half of it is wider than any page, so it runs without a gap
       }
       // Geometry and motion: the radii drawn with their construction lines, the depth of a shadow with its offsets, the
       // card's radius, the easings as curves with their handles (a dot running each, in its own time) and the durations
@@ -1023,7 +1023,7 @@
             [c.name + ' border', c.on ? rlW + 'px' : 'none', c.on ? 'border on, as on ' + rlOnN + ' of ' + rlAll + ' components' + (lineT ? '  ·  ' + lineT.figma : '') : 'no border, as on ' + (rlAll - rlOnN) + ' of ' + rlAll + ' components']] };
         });
         var rlLoop = crList.map(function (c) { return c.name; }), c0 = rlC[rlLoop[0]], q0 = c0.b, cx0 = q0[0] + q0[4], cy0 = q0[1] + q0[4];
-        var rlCapH = function (i) { var t = c0.cap[i]; return '<div class="cc-bk-rl-cap" data-i="' + i + '" style="--bk-cr:' + esc(ac1) + '"><span class="cc-bk-rl-t" style="' + fam + strong + '">' + esc(t[0]) + '</span><b style="' + fam + strong + '">' + esc(t[1]) + '</b><span class="cc-bk-rl-k">' + esc(t[2]) + '</span></div>'; };
+        var rlCapH = function (i) { var t = c0.cap[i]; return '<div class="cc-bk-rl-cap" data-i="' + i + '" style="--bk-cr:' + esc(ac1) + '"><span class="cc-bk-rl-t">' + esc(t[0]) + '</span><b>' + esc(t[1]) + '</b><span class="cc-bk-rl-k">' + esc(t[2]) + '</span></div>'; };
         var rlLine = function (c, more) { return 'cc-bk-rl-line' + (c.on ? '' : ' is-off') + (more ? ' ' + more : ''); };
         var draw = '<div class="cc-bk-rl-stage"><svg class="cc-bk-rl-draw cc-bk-geo" viewBox="0 0 ' + W + ' ' + H + '" data-c="' + esc(JSON.stringify(rlC)) + '" data-loop="' + esc(JSON.stringify(rlLoop)) + '" data-ease="' + esc((EZ && EZ.length ? EZ[0].b : [0.42, 0, 0.58, 1]).join(',')) + '" data-ms="' + ((DU && DU.length ? DU.map(function (d) { return d.ms; }).filter(function (m) { return m <= 800; }).slice(-1)[0] : 0) || 500) + '" role="img" aria-label="' + esc('The radius of ' + rlLoop.join(', ')) + '">' +
           // every component in the loop drawn faint, the largest behind, each one an outline to click
@@ -1037,7 +1037,7 @@
         var crS = 3, crArc = function (r) { var R = Math.min(r * crS, 86); return 'M8 96 V' + (8 + R) + (R ? ' A' + R + ' ' + R + ' 0 0 1 ' + (8 + R) + ' 8' : '') + ' H96'; };
         add('w2 h3 cc-bk-bare-pad cc-bk-rl-card', groundTile + ' data-rl="1"', '<div class="cc-bk-rl-stage"><div class="cc-bk-corners" style="--bk-cr:' + esc(ac1) + ';--rl-w:' + rlW + 'px">' + crList.map(function (c, i) {
           return '<figure class="cc-bk-cr cc-bk-rl" data-k="' + esc(c.name) + '" data-r="' + c.r + '" title="' + esc(c.name) + '"><svg class="cc-bk-cr-svg" viewBox="0 0 104 104" aria-hidden="true"><path class="cc-bk-cr-g" d="M8 96 V8 H96"/><g class="cc-bk-cr-con"></g><path class="' + rlLine(c, 'cc-bk-cr-a') + '" pathLength="100" style="animation-delay:' + (i * 0.15).toFixed(2) + 's" d="' + crArc(c.r) + '"/></svg>' +
-            '<figcaption class="cc-bk-cr-cap"><b style="' + fam + strong + '">' + esc(c.name).replace(/([a-z])([A-Z])/g, '$1<wbr>$2') + '</b><span>' + c.r + 'px</span></figcaption></figure>';
+            '<figcaption class="cc-bk-cr-cap"><b>' + esc(c.name).replace(/([a-z])([A-Z])/g, '$1<wbr>$2') + '</b><span>' + c.r + 'px</span></figcaption></figure>';
         }).join('') + '</div></div>' + rlCapH(1));
         add('w2 h3 cc-bk-bare-pad cc-bk-rl-card', groundTile + ' data-rl="2"', '<div class="cc-bk-rl-stage"><div class="cc-bk-rl-tex" role="img" aria-label="' + esc(rlOnN + ' of ' + rlAll + ' components bordered, ' + rlW + 'px') + '" style="--bk-cr:' + esc(ac1) + ';--rl-w:' + rlW + 'px">' + rlPick.map(function (n, i) {
           var c = rlOf(n), rx = Math.round(rlRound(c) * 49), g = 'x="1" y="1" width="98" height="98" rx="' + rx + '"';
@@ -1103,7 +1103,7 @@
       // The durations as bars filling in their own time and easing.
       // Every duration the system names, those no curve is paired with among them.
       var DU = [], seenD = {}; MOV.concat(DTK.map(function (d) { return { name: d.name, ms: d.ms, ease: ETK.length ? ETK[0].ease : 'ease', kind: 'slide' }; })).forEach(function (m) { if (!seenD[m.ms]) { seenD[m.ms] = 1; DU.push(m); } }); DU.sort(function (a, b) { return a.ms - b.ms; });
-      if (DU.length) add('w2 h2', groundTile, '<b class="cc-bk-dur-title" style="' + fam + strong + '">duration scale</b><div class="cc-bk-durs">' + DU.slice(0, MOST.durations).map(function (m, i) {
+      if (DU.length) add('w2 h2', groundTile, '<b class="cc-bk-dur-title">duration scale</b><div class="cc-bk-durs">' + DU.slice(0, MOST.durations).map(function (m, i) {
         return '<span>' + m.ms + 'ms</span><i style="background:' + esc(i === DU.length - 1 ? onG : 'var(--cc-muted)') + ';animation-duration:' + Math.max(m.ms, 100) + 'ms;animation-timing-function:' + esc(m.ease) + '"></i>';
       }).join('') + '</div><span class="cc-bk-dur-note">' + esc(Object.keys(seenE).concat(DU.map(function (m) { return m.ease; })).filter(function (v, i, a) { return a.indexOf(v) === i; }).slice(0, 3).join('  ·  ')) + '</span>');
       if (CURVES) add('w4 h2', bg2, CURVES);
@@ -1236,7 +1236,7 @@
         var HTS = [40, 72, 55, 90, 30, 64], DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], bR = barR ? bkCss(barR, 'px') : 'var(--bk-rad-s)';
         var colVars = '--c-idle:' + (barIdle ? bkCss(barIdle) : HUE2) + ';--c-sel:' + (barSel ? bkCss(barSel) : HUE1) + ';--c-col:' + (colSel ? bkCss(colSel) : 'transparent') + ';--c-col-r:' + (colR ? bkCss(colR, 'px') : bR) + ';--c-bar-r:' + bR +
           ';--c-lab:' + (labIdle ? bkCss(labIdle) : 'inherit') + ';--c-lab-sel:' + (labSel ? bkCss(labSel) : 'inherit') + ';--c-line:' + (lineC ? bkCss(lineC) : 'currentColor') + ';--c-line-w:' + (lineW ? bkCss(lineW, 'px') : 'var(--bk-line-w, 1px)');
-        addI('w4 h3 cc-bk-ch-col-t', groundTile, '<div class="cc-bk-col-head"><b style="' + fam + strong + '">' + esc(bkShort((barSel || barIdle).figma.split('/').slice(0, 2).join('/'))) + '</b>' + chMotion + '</div>' +
+        addI('w4 h3 cc-bk-ch-col-t', groundTile, '<div class="cc-bk-col-head"><b>' + esc(bkShort((barSel || barIdle).figma.split('/').slice(0, 2).join('/'))) + '</b>' + chMotion + '</div>' +
           '<div class="cc-bk-ch-cols" style="' + esc(colVars) + '">' + HTS.map(function (h, i) { return '<span class="' + (i === 3 ? 'is-sel' : '') + '" style="--i:' + i + '"><span class="cc-bk-ch-bar"><i style="height:' + h + '%"></i></span><small>' + DAYS[i] + '</small></span>'; }).join('') + '</div>');
       }
       // The bars: one for each state the system has a track and a fill for, each filling to its share.
@@ -1244,7 +1244,7 @@
       if (hStates.length) {
         var hBg = chTok(/chart-?bar\/background\/colou?r$/i), hLab = chTok(/chart-?bar\/label\/colou?r$/i), hR = chTok(/chart-?bar\/radius\/all$/i), PCT = [72, 48, 60, 35, 20];
         var hbg = hBg ? bkHex(hBg) : paper;
-        addI('w6 h2 cc-bk-ch-bar-t', tileCss(hbg, hBg ? bkCss(hBg) : PAPER, hLab ? bkCss(hLab) : readOn(hbg)), '<div class="cc-bk-col-head"><b style="' + fam + strong + '">' + esc(bkShort(hStates[0].tr.figma.split('/').slice(0, 2).join('/'))) + '</b>' + chMotion + '</div>' +
+        addI('w6 h2 cc-bk-ch-bar-t', tileCss(hbg, hBg ? bkCss(hBg) : PAPER, hLab ? bkCss(hLab) : readOn(hbg)), '<div class="cc-bk-col-head"><b>' + esc(bkShort(hStates[0].tr.figma.split('/').slice(0, 2).join('/'))) + '</b>' + chMotion + '</div>' +
           '<div class="cc-bk-ch-bars">' + hStates.map(function (h, i) { return '<span style="--i:' + i + '"><small>' + esc(h.st) + '</small><span class="cc-bk-ch-track" style="background:' + esc(bkCss(h.tr)) + ';border-radius:' + esc(hR ? bkCss(hR, 'px') : 'var(--bk-rad-s)') + '"><i style="width:' + PCT[i] + '%;background:' + esc(bkCss(h.fi)) + ';border-radius:inherit"></i></span><b>' + PCT[i] + '%</b></span>'; }).join('') + '</div>');
       }
       // The order on the page: the bars, full width, then the pie beside the columns.
@@ -1384,7 +1384,7 @@
         var howOf = function (b) { var r = b.px[regAt] || reg.px; return '<b>' + Math.round(b.px[0] / r * 10) / 10 + '×</b> the size' + (disp.w !== reg.w ? ', <b>' + (disp.w > reg.w ? '+' : '') + (disp.w - reg.w) + '</b> weight' : ''); };
         var mid = '<div class="cc-bk-tm-mid"><span class="cc-bk-tm-kicker">The scale  ·  ' + plural(scale.length, 'size', 'sizes') + '</span><div class="cc-bk-tm-rows' + (styCode ? ' is-named' : '') + '">' + rows + '</div>' +
           FLUID.map(function (x) { return '<p class="cc-bk-tm-fluid"><span class="cc-bk-tm-size">' + esc(String(x.name).split('/')[0]) + (/fluid/i.test(x.name) ? '' : '  ·  fluid') + '</span><span>' + esc(x.say) + '</span></p>'; }).join('') +
-          '<p class="cc-bk-tm-note" style="' + fam + '">' + esc(String(reg.name).split('/')[0]) + ' → ' + esc(String(disp.name).split('/')[0]) + ': <span class="cc-tm-how">' + howOf(now) + '</span></p></div>';
+          '<p class="cc-bk-tm-note">' + esc(String(reg.name).split('/')[0]) + ' → ' + esc(String(disp.name).split('/')[0]) + ': <span class="cc-tm-how">' + howOf(now) + '</span></p></div>';
         // The sizes as bars, smallest to largest, none singled out; a dotted mark on each at that size in every other
         // breakpoint, so a change shows at a glance.
         var onHue = readOn(h1x, paper, PAPER, 3), nS = scale.length;
@@ -1587,7 +1587,7 @@
             rows = row('shadow', vals, dpTkName(b) + '/shadow/{X, Y, blur, spread}' + (aliased.length ? '  ·  ' + aliased.join('  ·  ') : '')) +
               (col ? row('color', '<i class="cc-bk-dp-sw" style="background:' + esc(bkCss(col)) + '"></i><b style="' + strong + '">' + esc(bkHex(col) || '') + '</b>', dpChainHtml(col)) : '');
           }
-          return '<table class="cc-bk-dp-spec" data-z="' + z + '"' + (z === (bkOut._dpFocus != null ? bkOut._dpFocus : dpTop) ? '' : ' hidden') + '><caption class="cc-bk-dp-name" style="' + fam + strong + '">' + esc(label) + '</caption>' + rows + '</table>';
+          return '<table class="cc-bk-dp-spec" data-z="' + z + '"' + (z === (bkOut._dpFocus != null ? bkOut._dpFocus : dpTop) ? '' : ' hidden') + '><caption class="cc-bk-dp-name">' + esc(label) + '</caption>' + rows + '</table>';
         }).join('');
         // The full-width view: the page wider, its modal as wide as in the preview (52% of a 5:8 stack's width, by height).
         var dpWide = Object.assign({}, dpPlace, { modal: 'left:50%;top:50%;width:32.5cqh;height:34%;transform:translate(-50%,-50%)' });
@@ -2795,8 +2795,11 @@
     // the theme's, and everything else stays as the system has it, Figma's own words included. A token that points at
     // another still does where the two still agree, so a file keeps its references, and one the code has no variable for
     // follows what it points at.
+    // The tokens the CSS reads that the list does not hold (36-theme-editor.js) are in a theme's files once it sets them, under
+    // the name the CSS has; the system's own files, and a theme's that sets none, are as they were.
+    var tkListed = function () { return (DATA.allVars || []).concat((window.CC && CC.readVars) || []); };
     var tkThemeVars = function () {
-      var all = DATA.allVars || [], sheets = ['cc-brand-css', 'cc-ts-applied'].map(function (id) { var s = document.getElementById(id); return s && s.sheet; }).filter(Boolean);
+      var all = tkListed(), sheets = ['cc-brand-css', 'cc-ts-applied'].map(function (id) { var s = document.getElementById(id); return s && s.sheet; }).filter(Boolean);
       var read = function () { return all.map(function (v) { return !v.var ? null : (v.modes || []).map(function (m) { return tkProbe(m).cs.getPropertyValue(v.var).trim(); }); }); };
       var themed = read(), plain; sheets.forEach(function (s) { s.disabled = true; }); try { plain = read(); } finally { sheets.forEach(function (s) { s.disabled = false; }); }
       var out = all.map(function (v, n) {
@@ -2813,7 +2816,7 @@
         return to && deep < 12 ? valueIn(to, m, k, deep + 1) : v.values[k];
       };
       return out.map(function (v) {
-        var o = Object.assign({}, v); delete o._changed;
+        var o = Object.assign({}, v); delete o._changed; if (v.fromCss && v._changed.some(Boolean)) o._set = true;
         o.values = v.values.map(function (x, i) { return valueIn(v, (v.modes || [])[i], i, 0); });
         if (v.aliases) o.aliases = v.aliases.map(function (a, i) { return a && v._changed[i] && at[a] && String(valueIn(at[a], v.modes[i], i, 0)).toLowerCase() !== String(o.values[i]).toLowerCase() ? null : a; });
         return o;
@@ -2831,7 +2834,8 @@
     var tkMake = null, tkThemeFiles = function (theme) {
       var M = DATA.tokenMaker; if (!M || !M.code) return null;
       tkMake = tkMake || new Function(M.code)();
-      return tkMake(tkThemeVars(), Object.assign({}, M.opts, { name: (M.opts.name ? M.opts.name + ' ' : '') + theme.name }), DATA.allVars || []);
+      var own = tkListed(), now = tkThemeVars(), said = now.map(function (v) { return !v.fromCss || v._set; });
+      return tkMake(now.filter(function (v, i) { return said[i]; }), Object.assign({}, M.opts, { name: (M.opts.name ? M.opts.name + ' ' : '') + theme.name }), own.filter(function (v, i) { return said[i]; }));
     };
     if (TF) {
       // Each format's mark, as the README's badges draw it (Tabler's outline icons, and DTCG's and Tokens Studio's own), and

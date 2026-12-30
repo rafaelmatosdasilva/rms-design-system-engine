@@ -28,8 +28,15 @@ export const underLimit = async (limit, fn) => {
   process.env.DESIGN_SYSTEM_ENGINE_CDP_MAX_MESSAGE = String(limit);
   try { return await fn(); } finally { if (was === undefined) delete process.env.DESIGN_SYSTEM_ENGINE_CDP_MAX_MESSAGE; else process.env.DESIGN_SYSTEM_ENGINE_CDP_MAX_MESSAGE = was; }
 };
-export const build = (dir, env = {}) => spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-publish', '--no-a11y-bake'],
-  { cwd: dir, encoding: 'utf8', timeout: budget(900000), maxBuffer: 64 * 1024 * 1024, env: { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME, ...env } });
+// A build that stalls is stopped before CI stops the whole file (25 minutes on Windows), and says what it had done: cut
+// with its file, it left no word of where it stood (four runs on 29 December 2026).
+export const LONGEST_BUILD = 20 * 60000;
+export const build = (dir, env = {}, longest = LONGEST_BUILD) => {
+  const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-publish', '--no-a11y-bake'],
+    { cwd: dir, encoding: 'utf8', timeout: Math.min(budget(900000), longest), maxBuffer: 64 * 1024 * 1024, env: { ...process.env, NO_COLOR: '1', CHROME_PATH: CHROME, ...env } });
+  assert.notEqual(r.error?.code, 'ETIMEDOUT', `the build was still going when its time ended. What it had said:\n${(r.stdout ?? '').slice(-3000)}\n${(r.stderr ?? '').slice(-3000)}`);
+  return r;
+};
 // What a harness answered: every component drawn, nothing broke, and more than the limit carried.
 export const drawnWhole = (r, names) => {
   assert.equal(r.broke, undefined, r.why);

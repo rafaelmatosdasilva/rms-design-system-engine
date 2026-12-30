@@ -114,3 +114,9 @@ test('one with nothing to see tries its other cases, then says so, whichever of 
   assert.deepEqual(casesOf({ renders: [{ markup: 'a' }, { markup: 'a' }, { markup: 'b' }, { markup: 'b' }], slotWords: { x: 'c' } }), ['b', 'c']);
   assert.deepEqual(casesOf({}), []);
 });
+
+test('a picture the page has still to draw is waited for, never read as an empty one', () => {
+  const overview = readFileSync(new URL('../templates/control-center/js/06-overview.js', import.meta.url), 'utf8'), check = readFileSync(new URL('../lib/grid-pictures.mjs', import.meta.url), 'utf8');
+  assert.match(overview, /function thumbsAll\(\)[\s\S]{0,700}toggleAttribute\('data-thumbs-due', more\)/, 'the page says while some are still due');
+  assert.match(check, /#components\[data-thumbs-due\]/, 'and the check of the grid reads it');
+});

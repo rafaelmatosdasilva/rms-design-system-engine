@@ -631,7 +631,9 @@
       // Forward to an address this visit already showed, which lands where the person left it.
       if (fresh) { var y = backTo || 0; backTo = null; if (window.CC.settleTitle) window.CC.settleTitle(y);   /* a page opened at its top shows its title at full size at once, never growing from the size the last page left it at */ window.scrollTo(0, y); if (y > 0) putBack(y, location.hash || '#'); else holdTop(location.hash || '#'); }
       var h = target.querySelector('h1, h2'); document.title = (target._title ? target._title + ' · ' + (srName || 'showroom') + ' · ' : (h && target.id !== 'index' ? titleText(h) + ' · ' : '')) + (DATA.title || 'Design system') + ' · Living control center';
-      if (h && route.ran && fresh) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+      // Never out of the theme menu, opened while the page was still being drawn (a page change closes it, so one open now
+      // was opened since): the title taking the focus closed it under them.
+      if (h && route.ran && fresh && !document.querySelector('.cc-theme-ctl.is-open')) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
     }
     route.ran = true; nudge();
   }
@@ -754,6 +756,7 @@
     pages: MENU_PAGES, areas: MENU_AREAS,   // the control center's pages and areas (00-start.js), which the menu is laid out from
     attachShadows: attachShadows,   // what draws a web component written into a page of ours (00-start.js)
     engine: ENGINE,   // what every request starts with
+    attachShadows: attachShadows,   // a component that draws in its own shadow root, drawn so wherever a script puts its markup (00-start.js)
     esc: esc, releaseTag: releaseTag, whenShort: whenShort, dayShort: dayShort, dayKey: dayKey, atOf: atOf, linkGo: LINK_GO, sysButton: sysButton, menuButton: menuButton, customSelect: customSelect, searchField: searchField, tabsHTML: tabsHTML, viewSwitchHTML: viewSwitchHTML, zoomHTML: zoomHTML, editorFrame: editorFrame, sidePanelPage: sidePanelPage, rowMark: rowMark, ask: askDialog, panelCard: panelCard, cgridItemHTML: cgridItemHTML, cgridHTML: cgridHTML, gridOrTable: gridOrTable, saveFile: saveFile, pageBar: pageBar, brandFilter: brandFilter, brandKey: brandKey, themeSaid: themeSaid,
     tokens: TOKENS, allVars: DATA.allVars || [], mixedAway: DATA.mixedAway || [], typeFromCode: DATA.typeFromCode || null, coloursFromPackage: DATA.coloursFromPackage || [], brands: BRANDS, title: DATA.title || '', components: COMPONENTS,
     // A component's markup as the page draws it: its first rendering (the code's own), else the markup read from it.

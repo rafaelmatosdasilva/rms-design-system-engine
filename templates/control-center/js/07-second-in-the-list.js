@@ -219,8 +219,13 @@
     };
     var copyBtn = function (k, head, text) { return copyAction(head, text, k, 'Sends the decision to your agent'); };
     var decideRow = function (btns) { return '<div class="cc-il-group-actions" role="group" aria-label="Decision">' + btns + SAID + '</div>'; };
+    // A rule read in Figma and in the code is two rows of the same name, each side with a status and a panel of its own.
+    // Where the Source column has no room (a phone), the side is said under the name, on those rows alone (the owner's,
+    // 29 December 2026).
+    var sideOf = function (r) { return r.side || 'figma'; }, IN = { figma: 'In Figma', code: 'In the code' };
+    var sideHTML = function (r) { return rows.some(function (x) { return x.says === r.says && sideOf(x) !== sideOf(r); }) ? ' <span class="pg-par-val cc-cx-in">' + IN[sideOf(r)] + '</span>' : ''; };
     var rowHTML = function (r, i) {
-      return '<tr class="cc-row-open" tabindex="0" data-cx-row="' + i + '" data-chip="' + r.status + '" data-f data-f-area="' + esc(AREA[r.area] || capital(r.area)) + '" data-f-source="' + esc(SIDE[r.side] || SIDE.figma) + '" data-f-status="' + esc(ST[r.status][1]) + '"><td><strong>' + esc(r.says) + '</strong>' + DEC_MARK.html(DEC_MARK.forRule(r), 'Why this rule?') + '</td><td>' + esc(AREA[r.area] || capital(r.area)) + '</td><td>' + esc(SIDE[r.side] || SIDE.figma) + '</td><td>' + followHTML(r) + '</td><td>' + esc(OWNER[r.who] || OWNER.figma) + '</td><td>' + dot(ST[r.status][0], ST[r.status][1]) + '</td><td class="cc-row-go">' + rowMark() + '</td></tr>';
+      return '<tr class="cc-row-open" tabindex="0" data-cx-row="' + i + '" data-chip="' + r.status + '" data-f data-f-area="' + esc(AREA[r.area] || capital(r.area)) + '" data-f-source="' + esc(SIDE[r.side] || SIDE.figma) + '" data-f-status="' + esc(ST[r.status][1]) + '"><td><strong>' + esc(r.says) + '</strong>' + DEC_MARK.html(DEC_MARK.forRule(r), 'Why this rule?') + sideHTML(r) + '</td><td>' + esc(AREA[r.area] || capital(r.area)) + '</td><td>' + esc(SIDE[r.side] || SIDE.figma) + '</td><td>' + followHTML(r) + '</td><td>' + esc(OWNER[r.who] || OWNER.figma) + '</td><td>' + dot(ST[r.status][0], ST[r.status][1]) + '</td><td class="cc-row-go">' + rowMark() + '</td></tr>';
     };
     // A column head sorts by it; clicked again, the other way round. A name A to Z, a share and a status with what is
     // most open first; rules of the same value keep the page's own order. A row keeps its number (data-cx-row), so it
@@ -2253,7 +2258,7 @@
     // opens, never as the guide loads: on a large system it held 48,000 of the page's 67,000 elements, built for a page
     // most visits never open (the owner's, 1 December 2026: the guide must feel like an app).
     var historySec = section('history', 'System', 'Activity', '');
-    lazyDraw(historySec, function () { historyTable(historySec); })();
+    lazyDraw(historySec, function () { historyTable(historySec); historyStarts(historySec); })();
   }
   // A theme made, changed or taken out in the page: Activity is drawn again with it, on the filters it was on.
   (function () {
@@ -2263,7 +2268,7 @@
       lazyDraw(sec, function () {
         (sec._offs || []).splice(0).forEach(function (off) { off(); });
         Array.prototype.slice.call(sec.children).forEach(function (x) { if (x.tagName !== 'H2' && !x.matches('.cc-section-badge')) x.remove(); });   // its title and the label over it stay
-        historyTable(sec);
+        historyTable(sec); historyStarts(sec);
         var q = new URLSearchParams(location.hash.split('?')[1] || ''); [['show', 'data-chip'], ['in', 'data-pb-in']].forEach(function (f) { var k = pageNow() === 'history' && q.get(f[0]), o = k && Array.prototype.filter.call(sec.querySelectorAll('.cc-todo-head [' + f[1] + ']'), function (x) { return x.getAttribute(f[1]) === k; })[0]; if (o) o.click(); });
       })();
     });
@@ -2314,6 +2319,14 @@
   // November 2026: a component's area is the page of the same name, filtered to it). wn: where it goes, its chips at its
   // top. only: a component's name, its table then the changes that affect it alone. before: what the table goes above.
   // Returns the table's box, or null when no change is left.
+  // Where Activity begins when this copy of the repository is younger than the system: said under its table, so the first
+  // row never reads as the system's first change.
+  function historyStarts(sec) {
+    var h = DATA.historyStart; if (!h || !h.at) return;
+    var p = document.createElement('p'); p.className = 'cc-template-note'; p.setAttribute('data-history-start', '');
+    p.textContent = 'Activity starts on ' + dayShort(h.at) + ', where this copy of the repository begins. The system is older than that. ' + (h.why === 'shallow' ? 'Fetch the rest with git fetch --unshallow, then build again.' : 'Build from the system\u2019s own repository to have the rest.');
+    sec.appendChild(p);
+  }
   function historyTable(wn, only, before) {
     var hear = function (type, fn, how) { wn.addEventListener(type, fn, how); (wn._offs = wn._offs || []).push(function () { wn.removeEventListener(type, fn, how); }); };   // let go when it is drawn again
     var order = historyOrder();

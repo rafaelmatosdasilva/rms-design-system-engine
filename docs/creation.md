@@ -67,10 +67,17 @@ Inside a component or a group, **Undo changes** and **Done** are about that one 
 - **Name** and **font family**: the families your system uses, common web fonts, or any other by name. A font your computer lacks is loaded from Google Fonts, so what you pick is what you see. Point at a font or a colour to try it in the preview, and click to choose it. When each text style has a family of its own, the setting is your body text's, and every style that follows it changes too.
 - **Primary and secondary colours**, the **app background**, the **header background** (every header's own background token, one setting for them all), and each **gradient** your system gives in stops (a part's `background/start` and `background/end` tokens).
 - **Button and card roundness** (the card's also reaches the other surfaces with corners of their own: a bar, a panel, a sheet, a modal), **spacing** (every gap, padding and margin, scaled together), **border thickness**, **shadows** on or off and their **blur**.
+- **Text size** and **density**, for a system whose CSS reads tokens its list does not hold (see below). Text size runs from 85% to 115%. Density runs from 85% to 100%, so components only get tighter.
 
 With no token called primary or app background, they are your brand or accent background and your default one. Each setting reaches the tokens named for it and every token that follows them, so the whole chain changes and nothing else does.
 
-- **Only what the screens use.** A setting is listed only when the screens on show draw with its token, so every setting changes something you see. When the font, the roundness, the spacing or the shadows are left out, a line under the settings says they are fixed in the system's CSS and are changed in its code.
+- **Only what the screens use.** A setting is listed only when the screens on show draw with its token, so every setting changes something you see. When the font, the roundness, the spacing or the shadows are left out, a line under the settings says they are fixed in the system's CSS and are changed in its code. Where the font family comes from a Sass setting the engine can tell for certain, that line names it.
+- **Tokens the CSS reads.** Published CSS often reads a token with a value to fall back on, such as `font-size: var(--acme-body-size, 14px)`, that Figma and the token list do not have. The engine finds these for text sizes, weights, line heights, letter spacing, corners, heights and inner padding (`lib/read-tokens.mjs`).
+  - They are ordinary settings: **Text size**, **Density** and **Button roundness** in Basics, and each one on its own in the Tokens tab.
+  - Under Text size and Density, a list names every token they move, its value now and its new one.
+  - A theme sets them under the name the CSS already has, inside components' shadow roots too. They go in the theme's files with its other tokens. The system's own files stay as they were.
+  - One is offered only when giving it a value changes something in the preview. A value a component sets on itself is left out, as no theme reaches it. So is one that a web component on the screens gives itself again, or some parts would change and others not.
+  - The two percentages stop where components still hold: past them, text ran over what was under it and buttons lost their edges.
 - **Spacing says what it changes.** Under its percentage, a list of each spacing token the screens use, its size now and at the percentage chosen (`spacing/gap/l 16px → 20px`), in whole pixels. Hovering one outlines what draws with it.
 - **A shadow colour** for every shadow at once (the system gives each component its own), and the shadow settings locked while shadows are off.
 - **Shadows off reaches every component with a shadow**: components draw their shadow from its colour token, never from the system's on-off switch, so off sets every shadow's colour to transparent, besides the switch.
@@ -80,7 +87,7 @@ With no token called primary or app background, they are your brand or accent ba
 
 ### The preview
 
-The preview opens on **Components**, a screen the engine builds from your own system, so every system has something to preview: its font, its main colours and neutrals, its text sizes, and its components grouped by what they do. The list at the top left also has each product whose screens the page holds.
+The preview opens on **Components**, a screen the engine builds from your own system, so every system has something to preview: its font, its main colours and neutrals, its text sizes, and its components grouped by what they do. The list at the top left also has your products. One the page holds the screens of is drawn with the theme, and one read from its repository is listed with the reason it cannot be.
 
 - **Click a component to edit it.** In the preview of the components, a click opens that component's own tokens. In a product, turn **Inspect** on first, so a click still does what it does in the product until you ask.
 - **The mode and the breakpoint.** The editor opens in the page's light or dark. A system whose themes are classes on the page is drawn in the theme it starts from, on that theme's own ground, and each colour is named by that theme. Changing the size of one breakpoint shows that breakpoint.
