@@ -72,6 +72,13 @@
   // The colour Visuals shows large, where the themes tell themselves apart by it. One they all share says nothing of any of
   // them, so a theme is then known by the button's fill or the accent, as below.
   var shownMain = function () { var v = window.CC_TK && window.CC_TK.main && window.CC_TK.main(), k = MODES[0].key, l = v ? all() : [], own = v && read({ k: '', brand: '' })[k][v]; return v && (l.length < 2 || l.some(function (t) { return read(t)[k][v] !== own; })) ? v : null; };
+  // The ground a theme's page stands on, where some themes are dark and others light: the plainest name it goes by, never a
+  // component's. Elsewhere the picture keeps the letters' own colour behind them, as it says nothing of any theme.
+  var shownGround = function () {
+    var l = all(), k = modeNow(), hit = l.length < 2 ? null : VARS.filter(function (v) { return /(^|[-_/ ])(background|bg|surface|canvas)([-_/ ](default|base|primary|page|app|body))?$/i.test(v.figma) && !/invers|button|input|field|form|card|modal|dialog|tooltip|popover|menu|badge|banner|header|footer/i.test(v.figma); }).sort(function (a, b) { return a.figma.length - b.figma.length; })[0];
+    var c = hit ? l.map(function (t) { return rgba(read(t)[k][hit.var]); }) : [], dark = c.filter(function (x) { return x && lum(x) < 0.179; }).length;
+    return dark && dark < c.length && c.every(function (x) { return x && x[3] === 255; }) ? hit.var : null;
+  };
   var ROLE = null, roles = function () {
     if (ROLE) return ROLE;
     var steps = {}; VARS.forEach(function (v) { var m = /^(.*?)[-_/ ]?(\d+)$/.exec(v.figma); if (m && rgba((v.values || [])[0])) (steps[m[1]] = steps[m[1]] || []).push(v.var); });
@@ -80,6 +87,7 @@
     var rad = function (re) { var l = VARS.filter(function (v) { return /radi(us|i)|corner/i.test(v.figma) && re.test(v.figma); }).sort(function (a, b) { return a.figma.length - b.figma.length; })[0]; return l ? l.var : null; };
     var sh = find(/(modal|dialog|card|popover)[^/]*\/shadow\/blur$/i, /shadow(\/|-)blur$/i), at = sh && VARS.filter(function (v) { return v.var === sh; })[0].figma.replace(/blur$/i, ''), part = function (re) { var v = at && VARS.filter(function (x) { return x.figma.indexOf(at) === 0 && re.test(x.figma.slice(at.length)); })[0]; return v ? v.var : null; };
     return (ROLE = {
+      page: shownGround(),
       main: shownMain() || find(/button-?primary\/(background|bg|fill)(\/default)?(\/colou?r)?$/i, /primary\/(background|bg|fill)/i, /^(?!.*(text|ink|icon|label|border|line|content|foreground|surface)).*(^|\/)primary(-?hue)?(\/default)?(\/colou?r)?$/i,
         // A button's own colour named for it whole (button-primary), with no part of it said.
         /(^|\/)(button|btn)-primary(\/default)?(\/colou?r)?$/i,
@@ -100,9 +108,11 @@
     var R = roles(), v = read(t)[modeNow()], val = function (n) { return n ? v[n] : ''; }, len = function (n) { return /^[\d.]+(px|rem|em|%)?$/.test(val(n)) ? (/^[\d.]+$/.test(val(n)) ? val(n) + 'px' : val(n)) : '0px'; };
     var main = val(R.main) || '#1c1c1e', mc = rgba(main) || [28, 28, 30, 255], on = val(R.on), oc = rgba(on);
     if (!oc || ratio(mc, oc) < 3) on = lum(mc) > 0.179 ? '#000' : '#fff';   // letters that read on it, whatever the token is made for
+    // On a theme's own ground its main colour is kept where it can be seen, else black or white is.
+    var sheet = val(R.page) || on, sc = rgba(sheet), ink = !R.page || ratio(mc, sc) >= 3 ? main : lum(sc) > 0.179 ? '#000' : '#fff';
     var second = val(R.second) || on, n = R.ramp.length, grey = function (f) { return n ? v[R.ramp[Math.round(f * (n - 1))]] : 'color-mix(in srgb, ' + on + ' ' + Math.round(f * 100) + '%, ' + main + ')'; };
     var a = rgba(val(R.ground)), off = R.shade && /^(false|0|none)$/i.test(val(R.shade));
-    var vars = { main: main, on: on, face: (FACE ? val(FACE) + ', ' : '') + 'system-ui, sans-serif', good: val(R.good) || main, bad: val(R.bad) || 'color-mix(in srgb, ' + main + ' 16%, transparent)', 'r-btn': len(R.rBtn), 'r-card': len(R.rCard), 'r-box': len(R.rBox),
+    var vars = { main: main, on: on, sheet: sheet, ink: ink, 'ink-on': ink === main ? on : sheet, face: (FACE ? val(FACE) + ', ' : '') + 'system-ui, sans-serif', good: val(R.good) || main, bad: val(R.bad) || 'color-mix(in srgb, ' + main + ' 16%, transparent)', 'r-btn': len(R.rBtn), 'r-card': len(R.rCard), 'r-box': len(R.rBox),
       see: (a && a[3] < 255 ? Math.round(a[3] / 2.55) : 100) + '%', shadow: R.blur && !off && parseFloat(val(R.blur)) ? [len(R.x), len(R.y), 'calc(' + len(R.blur) + ' * 1.5)', len(R.spread), 'rgb(0 0 0 / .42)'].join(' ') : 'none', field: val(R.field) || 'transparent', edge: val(R.edge) || 'transparent' };
     var pairs = [[second, grey(0.55)], [grey(0.65), second], [grey(0.4), grey(0.8)]];
     var card = function (c, k, side) { return '<i class="cc-th-card" style="--c:' + esc(c) + ';--k:' + (k + 1) + ';--s:' + side + '"></i>'; };
