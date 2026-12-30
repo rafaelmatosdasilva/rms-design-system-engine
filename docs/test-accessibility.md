@@ -237,7 +237,8 @@ The control center has a page of its own for accessibility, under Documentation 
   time to check the components around it. What is inside it is that site's own and is not judged.
 - **What is put inside is told apart.** When an option changes the component around a button or a link, and the one put
   inside keeps a colour of its own, the pair is advice and no blocker: the check put them together. A component's own
-  parts are always judged in full.
+  parts are always judged in full. It is read the same way in web
+  components, React, Vue and Angular. Where both look the same, the fault and the advice are listed apart.
 - **Over an image, read from the pixels.** Text on a photo or a pattern has no one colour behind it. The engine hides
   only that text, captures the box its letters sit in as the browser draws it, and measures against the worst stretch
   of those pixels (the 10th or 90th percentile of brightness, whichever reads worse). A dark corner counts, and a stray
