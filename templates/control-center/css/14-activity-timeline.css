@@ -284,6 +284,7 @@
 .pg-par-table.cc-log :is(th, td):nth-child(2):not(#cc-none) { width: 10.5em; }
 .pg-par-table.cc-log tr:not(.cc-log-more) > :is(th, td):nth-child(3):not(#cc-none) { width: 9em; white-space: nowrap; }
 .pg-par-table.cc-log tr:not(.cc-log-more) > :is(th, td):nth-child(4):not(#cc-none) { width: auto; min-width: 16em; }
+.pg-par-table.cc-log.cc-fit-tight tr:not(.cc-log-more) > :is(th, td):nth-child(4):not(#cc-none) { min-width: 0; }   /* a screen too narrow for even that (320px) */
 .pg-par-table.cc-log td.cc-log-aff :is(a, .cc-link-words):not(#cc-none) { white-space: normal; }
 .pg-par-table.cc-log tr:not(.cc-log-more) > :is(th, td):nth-child(5):not(#cc-none) { width: 18%; }
 /* A change's components, its tokens and where it was made: each list of names wraps with the same room all round */

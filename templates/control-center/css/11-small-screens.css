@@ -40,6 +40,12 @@
   /* The strip of values on Visuals runs from edge to edge and fades at both, as a row that scrolls does. Standing still
      (less motion asked for) it is one: swept by hand, with the arrow (35-every-table-sorts.js). */
   .cc-bk-tick-win:not(.cc-more-start, .cc-more-end) { mask-image: linear-gradient(to right, transparent, var(--cc-text) 2.5rem, var(--cc-text) calc(100% - 2.5rem), transparent); }
+  /* Every row's arrow ends on the page's margin, where its button of more and its filters' arrow do: the room an icon button
+     leaves beside its mark goes out of the cell's own (the drawn arrow: --cc-row-arrow-in, 09-component-playground.css). */
+  :root { --cc-row-arrow-in: 0px; }
+  .cc-issues.cc-il.cc-fit-cut:not(#cc-none) th.cc-fit-title { width: auto; }
+  .cc-issues.cc-il.cc-fit-cut th[data-sort="Status"] { width: 8.5rem; }   /* what a row asks for, one a line, each on its line: the names have more room than they need */
+  :is(.cc-main, .cc-comp-panel) td:has(> .cc-cell-acts > .cc-btn--icon:last-child):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { padding-right: calc(var(--cc-cell-x) - (var(--cc-icon-btn) - var(--cc-mark)) / 2); }
   /* Buttons small on a wide screen big enough to tap: their look the same, their reach 40px tall. */
   :is(.cc-mx-sort, .cc-chip, .cc-btn--info) { position: relative; }
   :is(.cc-mx-sort, .cc-chip, .cc-btn--info)::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 40px); height: max(100%, 40px); transform: translate(-50%, -50%); }
