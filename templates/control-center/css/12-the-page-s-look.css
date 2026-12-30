@@ -1530,7 +1530,7 @@ html:not(#cc-none) { scrollbar-color: color-mix(in srgb, var(--cc-text) 40%, var
 
 /* Three columns (the owner's, 8 December 2026): the properties alone at the left, the stage in the middle, the layers,
    tokens and code at the right; each side as wide as it is dragged, the stage never under its least. */
-:root .pg-preview-card:has(> .pg-panel--props) { --pg-props: min(var(--pg-props-w, 360px), 40%); --pg-side: minmax(min(240px, 100%), 340px); grid-template-columns: var(--pg-props) minmax(min(100%, var(--cc-stage-min)), 1fr) var(--pg-side); }
+:root .pg-preview-card:has(> .pg-panel--props) { --pg-props: min(var(--pg-props-w, 360px), 40%, max(240px, 100% - var(--cc-stage-min) - 240px)); --pg-side: minmax(min(240px, 100%), 340px); grid-template-columns: var(--pg-props) minmax(min(var(--cc-stage-min), 100% - 480px), 1fr) var(--pg-side); }   /* the sides give way first, to 240px each, then the stage: never past the window */
 :root.cc-panel-sized .pg-preview-card:has(> .pg-panel--props) { --pg-side: max(min(240px, 100%), min(var(--pg-panel-w), 100% - var(--cc-stage-min) - var(--pg-props))); }
 .pg-preview-card > .pg-panel--props:not(#cc-none):not(#cc-none-2) { padding: 0; border-right: var(--cc-line); min-width: 0; }
 .pg-preview-card > .pg-panel--props > .pg-panel-pane:not(#cc-none):not(#cc-none-2) { padding-top: var(--cc-space-m); }

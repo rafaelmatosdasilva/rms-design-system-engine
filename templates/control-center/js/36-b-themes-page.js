@@ -5,6 +5,9 @@
 (function () {
   var CC = window.CC, sec = document.getElementById('themes'), html = document.documentElement; if (!CC || !sec || sec.hasAttribute('data-none')) return;
   var esc = CC.esc, TK = window.CC_TK || {}, VARS = (CC.allVars || []).filter(function (v) { return v.var; });
+  // The tokens a theme can set: those, and the ones the CSS reads that the list does not hold (36-theme-editor.js), each at
+  // the value the CSS falls back to until something sets it.
+  var READS = CC.readVars || [], LISTED = VARS.concat(READS), FALL = {}; READS.forEach(function (v) { if (v.fallback) FALL[v.var] = v.values[0]; });
   var LIST = (CC.brands && CC.brands.list) || [];
   var saved = function () { return CC.themes ? CC.themes.saved() : []; };
   var ONE = CC.brandChoice && CC.brandChoice.one || null;
@@ -38,12 +41,12 @@
   };
   var read = function (t) {
     if (VAL[t.k]) return VAL[t.k];
-    var names = VARS.map(function (v) { return v.var; }).concat(FACE ? [FACE] : []), out = {};
+    var names = LISTED.map(function (v) { return v.var; }).concat(FACE ? [FACE] : []), out = {};
     as(t, function () {
       MODES.forEach(function (m) {
         var el = document.createElement('span'); el.hidden = true; if (AXIS && m.value) el.setAttribute(AXIS.attr, m.value);
         sec.appendChild(el); var cs = getComputedStyle(el), o = out[m.key] = {};
-        names.forEach(function (n) { o[n] = cs.getPropertyValue(n).trim(); }); el.remove();
+        names.forEach(function (n) { o[n] = cs.getPropertyValue(n).trim() || FALL[n] || ''; }); el.remove();
       });
     });
     return (VAL[t.k] = out);
@@ -54,10 +57,10 @@
   var pending = function (t) {
     if (!t.src) return [];
     var a = read(t.src), b = read(t), sets = t.made.sets || {};
-    return VARS.map(function (v) { return { v: v, on: MODES.filter(function (m) { var s = sets[m.key === 'dark' ? 'dark' : 'light'] || {}; return s[v.var] != null && a[m.key][v.var] !== b[m.key][v.var]; }) }; }).filter(function (x) { return x.on.length; });
+    return LISTED.map(function (v) { return { v: v, on: MODES.filter(function (m) { var s = sets[m.key === 'dark' ? 'dark' : 'light'] || {}; return s[v.var] != null && a[m.key][v.var] !== b[m.key][v.var]; }) }; }).filter(function (x) { return x.on.length; });
   };
   var many = function (n) { return n + (n === 1 ? ' change' : ' changes'); };
-  var changes = function (t) { if (t.own) return []; var a = read({ k: '', brand: '' }), b = read(t); return VARS.filter(function (v) { return MODES.some(function (m) { return a[m.key][v.var] !== b[m.key][v.var]; }); }); };
+  var changes = function (t) { if (t.own) return []; var a = read({ k: '', brand: '' }), b = read(t); return LISTED.filter(function (v) { return MODES.some(function (m) { return a[m.key][v.var] !== b[m.key][v.var]; }); }); };
 
   // What a picture is made of, found by what each token is named for, in any system. A part the system has no token for is
   // left out or drawn without it: no line, no shadow and no corner is made up.
@@ -78,10 +81,12 @@
     var sh = find(/(modal|dialog|card|popover)[^/]*\/shadow\/blur$/i, /shadow(\/|-)blur$/i), at = sh && VARS.filter(function (v) { return v.var === sh; })[0].figma.replace(/blur$/i, ''), part = function (re) { var v = at && VARS.filter(function (x) { return x.figma.indexOf(at) === 0 && re.test(x.figma.slice(at.length)); })[0]; return v ? v.var : null; };
     return (ROLE = {
       main: shownMain() || find(/button-?primary\/(background|bg|fill)(\/default)?(\/colou?r)?$/i, /primary\/(background|bg|fill)/i, /^(?!.*(text|ink|icon|label|border|line|content|foreground|surface)).*(^|\/)primary(-?hue)?(\/default)?(\/colou?r)?$/i,
+        // A button's own colour named for it whole (button-primary), with no part of it said.
+        /(^|\/)(button|btn)-primary(\/default)?(\/colou?r)?$/i,
         // A system with one button and no primary one: its button's fill, then its accent. A text called primary comes last.
         /(^|\/)button\/(background|bg|fill)(\/default)?(\/colou?r)?$/i, /(^|\/)(accent|brand)(-?hue)?(\/default)?(\/colou?r)?$/i, /primary/i),
-      on: find(/button-?primary\/(icon-?text|text|label|content|foreground)(\/default)?(\/colou?r)?$/i, /on-?primary/i),
-      second: find(/(^|\/)secondary-?hue/i, /(content|brand|action|accent)\/secondary(\/default)?(\/colou?r)?$/i, /(^|\/)secondary(\/default)?(\/colou?r)?$/i),
+      on: find(/button-?primary\/(icon-?text|text|label|content|foreground)(\/default)?(\/colou?r)?$/i, /(^|[^a-z])on-?primary/i, /(^|[^a-z])on-?colou?r(\/default)?$/i),   // a word of its own: "icon-primary" ends in it too
+      second: find(/(^|\/)secondary-?hue/i, /(content|brand|action|accent)\/secondary(\/default)?(\/colou?r)?$/i, /(^|\/)secondary(\/default)?(\/colou?r)?$/i, /(^|\/)(button|btn)-secondary(\/default)?(\/colou?r)?$/i),
       ramp: ramp, good: find(/background\/(positive|success)(\/colou?r)?$/i, /(^|\/)(positive|success)(\/|$)/i), bad: find(/background\/(negative|error|danger)(\/colou?r)?$/i, /(^|\/)(negative|error|danger)(\/|$)/i),
       field: find(/(^|\/)(input|text-?field)[^/]*\/border(\/default)?(\/colou?r)?$/i), edge: find(/(^|\/)(card|modal)\/border(\/default)?(\/colou?r)?$/i), ground: find(/(^|\/)modal\/(background|surface)(\/default)?(\/colou?r)?$/i),
       rBtn: rad(/button/i) || rad(/control/i), rCard: rad(/card/i) || rad(/surface|container/i), rBox: rad(/modal|dialog/i) || rad(/card/i),
@@ -108,7 +113,7 @@
   var MORE = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><circle cx="3.5" cy="8" r="1.25"/><circle cx="8" cy="8" r="1.25"/><circle cx="12.5" cy="8" r="1.25"/></svg>';
   var PRODUCTS = CC.products || [], usedIn = function (t) { var k = t.src ? t.src.k : t.k; return t.made && !t.src ? [] : PRODUCTS.filter(function (p) { return p.usesTheme && (p.usesTheme.keys || []).indexOf(k) >= 0; }); }, KNOWN = PRODUCTS.some(function (p) { return p.usesTheme; });
   var pill = function (words, attrs) { return '<button type="button" class="cc-btn cc-btn--s cc-btn--table"' + attrs + '><span class="cc-link-words">' + esc(words) + '</span>' + CC.linkGo + '</button>'; };
-  var changed = function (t, i) { var n = changes(t).length; return t.own ? '<span class="pg-dim">Every theme starts here</span>' : !n ? '<span class="pg-dim">None</span>' : pill(n + ' of ' + VARS.length, ' data-th-changes="' + i + '" aria-haspopup="dialog" aria-label="' + esc('See the ' + n + ' tokens ' + t.name + ' changes') + '"'); };
+  var changed = function (t, i) { var n = changes(t).length; return t.own ? '<span class="pg-dim">Every theme starts here</span>' : !n ? '<span class="pg-dim">None</span>' : pill(n + ' of ' + LISTED.length, ' data-th-changes="' + i + '" aria-haspopup="dialog" aria-label="' + esc('See the ' + n + ' tokens ' + t.name + ' changes') + '"'); };
   var home = function (t) { return t.made && !t.src ? 'Control center' : t.own ? (CC.noFigma ? 'Code' : 'Figma · Code') : CC.brands && CC.brands.file ? 'Figma' : 'Code'; };
   // One of the system's own that is a mode of its colours (the theme menu's one list): the same colour, as the token says it there.
   CC.modeColour = function (label) { var v = VARS.filter(function (x) { return x.var === roles().main; })[0], at = v ? (v.modes || []).indexOf(label) : -1, c = at < 0 ? null : (v.values || [])[at]; return c && rgba(c) ? c : null; };
@@ -209,11 +214,14 @@
   // gives its tokens as files, in the formats the Tokens page gives. With the editor off, the files alone.
   var IC = function (d) { return '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; };
   var ICONS = { changes: IC('<path d="M8 2.5v6M5 5.5h6M5 12.5h6"/>'), edit: IC('<path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5Z"/><path d="M9 4l3 3"/>'), rename: IC('<path d="M5.5 3h5M8 3v10M5.5 13h5"/><path d="M3.5 5.5h-1v5h1M12.5 5.5h1v5h-1"/>'), like: IC('<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/>'), remove: IC('<path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 8.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L12 4.5"/>'), files: IC('<path d="M8 2.5v7.5m0 0L5 7m3 3 3-3M2.5 13.5h11"/>') };
+  // A theme that is one of the system's colour modes is in every file of the system's own already, beside the others, and the
+  // editor starts from the first: so the others give their files, and are not edited here.
+  var isMode = function (t) { return !!t.mode && !t.own && !t.made; };
   // The theme as the system's own files know it: one of the system's by its key, or what one made here sets.
-  var fileAsk = function (t) { return t.made ? CC.themes.asks(t.made) : { key: t.k }; };
+  var fileAsk = function (t) { return t.made ? CC.themes.asks(t.made) : { key: isMode(t) ? '' : t.k }; };
   var items = function (t) {
-    // One of the system's modes starts others. Its tokens are in the system's own files, every mode of them.
-    if (t.mode) return CC.themes ? [{ key: '-like', label: 'New theme from this', icon: ICONS.like }] : [];
+    // One of the system's modes starts others, and gives the system's own files, which hold every mode of them.
+    if (isMode(t)) return (CC.themes ? [{ key: '-like', label: 'New theme from this', icon: ICONS.like }] : []).concat((TK.exports ? TK.exports.items(null, fileAsk(t)) : []).map(function (x) { return CC.themes ? Object.assign({}, x, { fold: { name: 'Download tokens', icon: ICONS.files } }) : x; }));
     var files = TK.exports ? TK.exports.items(t.own ? null : t.name, fileAsk(t)) : []; if (!CC.themes) return files;
     return (t.src ? [{ key: '-edit', label: 'Edit', icon: ICONS.edit }, { key: '-changes', label: 'See changes', icon: ICONS.changes }] : t.made ? [{ key: '-edit', label: 'Edit', icon: ICONS.edit }, { key: '-rename', label: 'Rename', icon: ICONS.rename }] : [{ key: '-edit', label: 'Edit', icon: ICONS.edit }]).concat([{ key: '-like', label: 'New theme from this', icon: ICONS.like }],
       files.map(function (x) { return Object.assign({}, x, { fold: { name: 'Download tokens', icon: ICONS.files } }); }), t.src ? [{ key: '-discard', label: 'Discard changes', icon: ICONS.remove, tone: 'danger' }] : t.made ? [{ key: '-remove', label: 'Delete', icon: ICONS.remove, tone: 'danger' }] : []);
@@ -225,7 +233,7 @@
     if (k === '-like') return like(t, from);
     if (k === '-rename') return rename(t, from);
     if (k === '-remove') return remove(t, from);
-    TK.exports.save(k, t.own ? null : t.name, function (fn) { return as(t, fn); }, fileAsk(t));
+    TK.exports.save(k, t.own || isMode(t) ? null : t.name, function (fn) { return as(t, fn); }, fileAsk(t));
   };
   var like = function (t, from) { CC.themes.like({ name: t.name, key: t.k, base: t.brand, brief: t.made && t.made.brief, css: t.made && t.made.css }, from); };
   var focusOn = function (k) { setTimeout(function () { focusNow(k); }, 60); };   // once the list has been put in order
@@ -305,7 +313,7 @@
     return '<li><code>' + esc(v.figma) + '</code>' + (once ? on.slice(0, 1) : on).map(function (m) { return '<span>' + (m.value && !once ? '<span class="pg-dim">' + esc(m.label) + '</span> ' : '') + saidAs(a[m.key][v.var]) + ' <span aria-hidden="true">→</span><span class="cc-hidden-text"> becomes </span> ' + saidAs(b[m.key][v.var]) + '</span>'; }).join('') + '</li>';
   };
   var changesPanel = function (t, from) {
-    var a = read({ k: '', brand: '' }), b = read(t), groups = {}; changes(t).forEach(function (v) { var g = v.figma.split('/')[0].replace(/[-_ ]?\d+$/, ''); (groups[g] = groups[g] || []).push(v); });
+    var a = read({ k: '', brand: '' }), b = read(t), groups = {}; changes(t).forEach(function (v) { var g = v.group || v.figma.split('/')[0].replace(/[-_ ]?\d+$/, ''); (groups[g] = groups[g] || []).push(v); });
     CC.openPanel({ id: 'cc-th-panel', key: 'theme:' + t.k, purpose: t.name, crumbs: ['Themes', t.name], title: 'Changed tokens', from: from, body: Object.keys(groups).map(function (g) {
       return CC.panelCard(g, '<ul class="cc-th-changes">' + groups[g].map(function (v) { return changeRow(v, MODES.filter(function (m) { return a[m.key][v.var] !== b[m.key][v.var]; }), a, b); }).join('') + '</ul>');
     }).join('') });

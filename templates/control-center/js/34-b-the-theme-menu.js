@@ -172,7 +172,7 @@
       else done = false;
       if (done) e.preventDefault();
     });
-    wrap.addEventListener('focusout', function (e) { if (!panel.hidden && e.relatedTarget && !wrap.contains(e.relatedTarget)) close(false); });
+    wrap.addEventListener('focusout', function (e) { if (!panel.hidden && e.relatedTarget && !wrap.contains(e.relatedTarget) && !e.relatedTarget.closest('.pg-offstage')) close(false); });   // a component tried out of sight that takes the focus gives it back: no one left the menu
     window.addEventListener('hashchange', function () { close(false); });
     sel.addEventListener('change', sync); if (modes) modes.select.addEventListener('change', sync);
     return { wrap: wrap, sync: sync, open: open, close: close, refresh: function () { read(); stale = true; if (!panel.hidden) { draw(); fold(); } sync(); },
