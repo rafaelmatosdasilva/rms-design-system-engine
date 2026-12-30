@@ -209,6 +209,10 @@ test('the same element failing the same way in many places is one finding with a
   assert.equal(g[0].places, 4);
   assert.match(a11yItemLine('contrast', g[0]), /"a", "b", "c".*in 4 places/);
   assert.equal(g[1].places, 1);
+  // Over a picture the number differs with each example's place on it: one finding, said at its worst.
+  const p = (ratio, more = {}) => ({ ...f('Welcome'), ratio, from: 'pixels', fg: 'rgb(255, 255, 255)', bg: `on ${ratio}`, ...more });
+  const o = groupSame([p(3.1), p(1.4), p(2.2), p(1.9, { fg: 'rgb(0, 0, 0)' })]);
+  assert.deepEqual(o.map((x) => [x.ratio, x.bg, x.places]), [[1.4, 'on 1.4', 3], [1.9, 'on 1.9', 1]]);
 });
 
 test('keyboard, zoom, focus hidden or thin, and Figma annotations', { skip: HAS_CHROME ? false : 'no Chrome available' }, () => {
@@ -563,6 +567,28 @@ test('page: text over a photo of the element around it is read from the pixels, 
   catch (e) { out = e.stdout ?? ''; }
   const said = pageResult(out).issues.filter((i) => /contrast/i.test(i.issue)).map((i) => [i.selector, i.from ?? 'colours']).sort();
   assert.deepEqual(said, [['button.turns', 'pixels'], ['p.before', 'pixels'], ['p.faint', 'colours'], ['p.passed', 'pixels'], ['p.photo', 'pixels'], ['p.under', 'pixels'], ['p.veiled', 'pixels']], out);
+});
+
+// A component often puts its picture above its words in a narrow window and under them in a wide one: read at both. And
+// words in a component's slot far down the page, whose slot has no box to scroll to, are read like any other.
+test('page: words a wide window lays over a picture are read there, and words in a slot far down the page too', { skip: HAS_CHROME ? false : 'no Chrome available' }, () => {
+  const pale = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="#eeeeee"/></svg>').toString('base64')}`;
+  const page = `<!doctype html><html lang="en"><head><title>Banners</title><style>body { font: 16px sans-serif; background: #fff; color: #000; margin: 0; } p { margin: 8px; }
+    .far { height: 2400px; } .banner { position: relative; margin: 8px; } .banner img { display: block; width: 100%; height: 80px; } .banner p { color: #fff; background: #111; } .banner .ok { color: #000; background: #fff; }
+    @media (min-width: 1100px) { .banner img { position: absolute; inset: 0; height: 100%; } .banner p { position: relative; background: transparent; } }
+  </style></head><body><main><h1>Banners</h1>
+    <section class="banner"><img src="${pale}" alt=""><p class="laid">White over a pale picture</p><p class="ok">Black over a pale picture</p></section>
+    <div class="far"></div>
+    <acme-banner>Faint words in a slot</acme-banner>
+    <div class="far"></div>
+  </main><script>customElements.define('acme-banner', class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = '<style>.root { position: relative; height: 80px; color: #fff; } img { position: absolute; inset: 0; width: 100%; height: 100%; } .words { position: relative; }</style><div class="root"><img src="${pale}" alt=""><div class="words"><slot></slot></div></div>'; } });</script></body></html>`;
+  const dir = makeFixture({ 'page.html': page });
+  let out = '';
+  try { out = execFileSync(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--url', pathToFileURL(join(dir, 'page.html')).href, '--json'], { cwd: dir, encoding: 'utf8', timeout: budget(300000), env: { ...process.env, CHROME_PATH: CHROME } }); }
+  catch (e) { out = e.stdout ?? ''; }
+  const d = pageResult(out), said = d.issues.filter((i) => i.issue === 'contrast').map((i) => [i.selector.split(' in ')[0], i.from ?? 'colours']).sort();
+  assert.deepEqual(said, [['acme-banner', 'pixels'], ['p.laid', 'pixels']], out);
+  assert.ok(!d.cannotMeasure, 'nothing is left unread');
 });
 
 // Focus (WCAG 2.4.7, 1.4.11): a ring kept transparent at rest that only takes a colour on focus is a focus style (the

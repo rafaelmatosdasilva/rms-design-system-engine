@@ -239,6 +239,12 @@ The control center has a page of its own for accessibility, under Documentation 
     `::before`, or an `<img>` or a video laid under the text, seen through a scrim or not. Text on an opaque card over
     a photo is measured on the card. On one page, up to 100 texts over an image around them are read, and the rest are
     said as not measured.
+  - **In a wide window too.** Many components put the picture above the words on a narrow screen and under them on a wide
+    one. Words that gain a picture behind them at 1280 pixels are read there as well.
+  - **On a light picture and a dark one.** A component drawn from its code that takes a picture (an option such as
+    `imgSrc`) is given two sample pictures, because words that read well over one can be lost over the other. This is
+    done alike for Vue, React, Angular, Svelte and Web Components.
+  - **One line for each text and theme.** The same words over several examples are one finding, said at the worst reading.
   - **Said as a measurement.** The finding says it was read from the pixels, with the median colour and the worst.
   - **A warning, never a blocker on its own.** WCAG asks for 4.5:1 and says nothing of how a photo is read, so this is
     the engine's measurement rather than a standard's.

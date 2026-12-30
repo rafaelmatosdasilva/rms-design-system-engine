@@ -244,3 +244,34 @@ test('a prop that names one of two hundred is drawn with each of them on its pag
   const cases = variantsFromCode({ props: { scene: { type: 'string', options } } }, '', PAGE_CASES);
   for (const o of options) assert.ok(cases.some((c) => c.props.scene === o), o);
 });
+
+// An option that takes a picture's address was given its own name, which never loads: the words over it were read on the page.
+test('a component that takes a picture is drawn with a light one and a dark one, and never with a made-up address', async () => {
+  const { withPictures, takesPicture, SAMPLE_PICTURES } = await import('../lib/component-harness.mjs');
+  const text = 'class Banner { heroSrc?: string; heroAlt?: string; label?: string; }';
+  for (const [p, d, source] of [['imgSrc', { type: 'string' }], ['imageUrl', {}], ['poster-src', {}], ['srcImage', {}], ['cover', { type: 'string' }], ['backgroundImage', { type: 'string' }], ['src', {}, '<img src={src}>'], ['photo', {}, '<img :src="photo">']]) assert.equal(takesPicture(p, d, source), true, p);
+  for (const [p, d, source] of [['iconSrc', {}], ['image', { type: 'boolean' }], ['image', {}, 'image: ReactNode'], ['cover', { options: ['top', 'full'] }], ['src', {}, '<iframe src={src}>'], ['showImage', { default: false }], ['label', { type: 'string' }], ['imgAlt', { type: 'string' }]]) assert.equal(takesPicture(p, d, source), false, p);
+  const api = { props: { imgSrc: { type: 'string' }, imgAlt: { type: 'string' }, tone: { options: ['a', 'b'], default: 'a' } } };
+  const cases = withPictures(variantsFromCode(api, 'imgSrc?: string; imgAlt?: string'), api, text);
+  assert.ok(!cases.some((c) => c.props.imgSrc === 'ImgSrc'), 'no address that loads nothing');
+  assert.deepEqual(cases.slice(-2).map((c) => [c.label, c.props]), [
+    ['imgSrc=a light picture', { tone: 'a', imgSrc: SAMPLE_PICTURES.light, imgAlt: 'Sample picture' }],
+    ['imgSrc=a dark picture', { tone: 'a', imgSrc: SAMPLE_PICTURES.dark, imgAlt: 'Sample picture' }]]);
+  // One it cannot do without has a picture in every case. One that takes none is as it was.
+  const must = { props: { avatarUrl: { type: 'string', required: true }, big: { type: 'boolean', default: false } } };
+  assert.ok(withPictures(variantsFromCode(must, ''), must).every((c) => String(c.props.avatarUrl).startsWith('data:image/svg+xml,')));
+  const none = [{ label: 'default', props: {} }];
+  assert.equal(withPictures(none, { props: { label: { type: 'string' } } }), none);
+  // Every framework's drawing asks for them, for a check to look at and never for the Playground.
+  const { readFileSync } = await import('node:fs');
+  for (const f of ['lit', 'react', 'vue', 'angular']) assert.match(readFileSync(new URL(`../lib/${f}-harness.mjs`, import.meta.url), 'utf8'), /if \(!playground && !onlyCases\) cases\.splice\(0, cases\.length, \.\.\.withPictures\(cases, api, text\)\)/, f);
+  assert.match(readFileSync(new URL('../lib/svelte-harness.mjs', import.meta.url), 'utf8'), /withPictures\(/);
+});
+
+test('a file of the build that did not arrive is asked for once more, and an error of the component is said at once', async () => {
+  const { LOADED } = await import('../lib/component-harness.mjs'), load = new Function(`${LOADED} return dseLoad;`)();
+  const says = (...answers) => { const f = () => { f.n = (f.n ?? 0) + 1; const a = answers.shift(); return a instanceof Error ? Promise.reject(a) : Promise.resolve(a); }; return f; };
+  const late = says(new Error('Loading chunk src_components_Tile_jsx failed.\n(error: /static/js/tile.js)'), 'the tile'); assert.equal(await load(late), 'the tile'); assert.equal(late.n, 2);
+  const gone = says(new Error('Loading chunk 7 failed.'), new Error('Loading chunk 7 failed.'), 'never'); await assert.rejects(load(gone), /chunk 7/); assert.equal(gone.n, 2);
+  const own = says(new Error('theme is not defined'), 'never'); await assert.rejects(load(own), /theme is not defined/); assert.equal(own.n, 1);
+});
