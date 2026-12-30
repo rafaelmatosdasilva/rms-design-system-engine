@@ -244,3 +244,11 @@ test('a prop that names one of two hundred is drawn with each of them on its pag
   const cases = variantsFromCode({ props: { scene: { type: 'string', options } } }, '', PAGE_CASES);
   for (const o of options) assert.ok(cases.some((c) => c.props.scene === o), o);
 });
+
+test('a file of the build that did not arrive is asked for once more, and an error of the component is said at once', async () => {
+  const { LOADED } = await import('../lib/component-harness.mjs'), load = new Function(`${LOADED} return dseLoad;`)();
+  const says = (...answers) => { const f = () => { f.n = (f.n ?? 0) + 1; const a = answers.shift(); return a instanceof Error ? Promise.reject(a) : Promise.resolve(a); }; return f; };
+  const late = says(new Error('Loading chunk src_components_Tile_jsx failed.\n(error: /static/js/tile.js)'), 'the tile'); assert.equal(await load(late), 'the tile'); assert.equal(late.n, 2);
+  const gone = says(new Error('Loading chunk 7 failed.'), new Error('Loading chunk 7 failed.'), 'never'); await assert.rejects(load(gone), /chunk 7/); assert.equal(gone.n, 2);
+  const own = says(new Error('theme is not defined'), 'never'); await assert.rejects(load(own), /theme is not defined/); assert.equal(own.n, 1);
+});
