@@ -564,3 +564,12 @@ test('a component that looks through the document as it draws changes its own dr
   assert.match(link('acme-rail'), /tabindex="-1"/, 'what the open rail does to its own is kept'); assert.match(link('acme-rail'), /data-first/); assert.match(link('acme-rail'), /title="found"/);
   for (const c of r.cases['acme-rail'] ?? []) assert.match(c.markup, /tabindex="-1"|<acme-rail(?! open)/, c.label);
 });
+
+test('a Web Component that measures its own place keeps none of the page it is drawn on', { skip: READY, timeout: budget(120000) }, async () => {
+  const dir = acme('lit-place-'), at = (f) => join(dir, 'src', 'components', f);
+  writeFileSync(at('acme-mast.js'), "import { LitElement, html, css } from 'lit';\nexport class AcmeMast extends LitElement {\n  static properties = { wide: { type: Boolean, reflect: true } };\n  static styles = css`:host { display: block; height: 1400px }`;\n  connectedCallback() { super.connectedCallback(); this.style.setProperty('--mast-own-top', '40px'); }\n  firstUpdated() { this.style.setProperty('--mast-top', this.getBoundingClientRect().top + 'px'); }\n  render() { return html`<b>Mast</b>`; }\n}\ncustomElements.define('acme-mast', AcmeMast);");
+  const r = await renderedLit(dir, CFG, ['acme-mast'], { propsSnap: {}, locate: () => at('acme-mast.js'), cases: { 'acme-mast': [{ label: 'default', props: {} }, { label: 'wide', props: { wide: true } }] } });
+  const wide = r.cases?.['acme-mast']?.find((c) => /<acme-mast[^>]*\swide/.test(c.markup))?.markup ?? JSON.stringify(r.failed ?? r.why);
+  for (const c of r.cases['acme-mast'] ?? []) assert.ok(Math.abs(parseFloat(/--mast-top:\s*(-?[\d.]+)px/.exec(c.markup)?.[1])) < 60, c.markup.slice(0, 300));   // the first, near the top of the page, too
+  assert.match(wide, /--mast-own-top:\s*40px/);
+});

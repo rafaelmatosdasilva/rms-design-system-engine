@@ -464,7 +464,7 @@
     if (!s) { s = document.createElement('section'); s.id = 'cc-part-wait'; s.className = 'cc-section'; main.appendChild(s); }
     s.innerHTML = '<div class="cc-section-badge">Components</div><h2>' + esc(c.name) + '</h2><p class="' + (failed ? 'pg-missing' : 'pg-dim') + '" role="status">' +
       esc(failed ? 'Its details could not be loaded: ' + PARTS[c.name] + ' is not beside the page, or the connection dropped. Open the page again.' : 'Loading its details…') + '</p>';
-    Array.prototype.forEach.call(main.children, function (k) { if (k.matches('section, .cc-hr') && !beingTried(k)) k.hidden = k !== s; });
+    tryAside(s); Array.prototype.forEach.call(main.children, function (k) { if (k.matches('section, .cc-hr') && !beingTried(k)) k.hidden = k !== s; });
     pageTop();
   }
   // Where each address was left, so Back lands where the person was reading and not at the top of the page. Taken as
@@ -606,6 +606,7 @@
       // decision's (dec:<key>) the same, the Decisions page's or a component's Decisions area.
       return /^doc:/.test(panelWant) ? ((target._openKey && target._openKey(panelWant)) || !!(DOC_PAGE && DOC_PAGE.open(panelWant))) : /^row:/.test(panelWant) ? openRowKey(panelWant) : /^cx:/.test(panelWant) ? !!(RULES_PAGE && RULES_PAGE.open(panelWant)) : /^dec:/.test(panelWant) ? !!(DEC_PAGE && DEC_PAGE.open(panelWant)) : /^tke:/.test(panelWant) ? !!(tkEditOpen && tkEditOpen(panelWant)) : /^tk:/.test(panelWant) ? !!(tkPanelOpen && tkPanelOpen(panelWant)) : !!(target._openKey && target._openKey(panelWant));   // any other page's own (req:, proto:), by the page itself
     }, function () {});
+    if (!ALL) tryAside(target);
     if (!ALL) Array.prototype.forEach.call(main.children, function (k) { if (k.matches('section, .cc-hr') && !(k !== target && beingTried(k))) k.hidden = k !== target; });
     pageTop();
     links.forEach(function (a) { var on = a.getAttribute('href').slice(1) === target.id; a.classList.toggle('active', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });

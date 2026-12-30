@@ -39,14 +39,20 @@ test('an empty, cut, tight, off-centre or bare picture is named, and a good one 
     tile('Lost', '', live(SHELF, '<img src="" alt="A cover">')),
     tile('Covered', '', live(SHELF + '; position: relative', '<b style="position: absolute; left: 20px; top: 8px">Kenning</b><i style="position: absolute; left: 0; top: 0; width: 40px; height: 40px; background: #a30"></i>')),
     tile('Menu', '', live(SHELF + '; position: relative', '<b style="position: absolute; left: 20px; top: 8px">Kenning</b><i role="menu" style="position: absolute; left: 0; top: 0; width: 40px; height: 40px; background: #a30"></i>')),
+    // Nothing seen stands on these words: a bar kept closed over them, by its ink or by its shape, and words scrolled under a foot.
+    tile('Closed bar', '', live(SHELF + '; position: relative', '<b style="position: absolute; left: 20px; top: 8px">Kenning</b><div style="opacity: 0"><i style="position: absolute; left: 0; top: 0; width: 40px; height: 40px; background: #a30"></i></div><div style="position: absolute; inset: 0; clip-path: polygon(0px 0px, 100% 0px, 100% 0px, 0px 0px)"><i style="position: absolute; left: 0; top: 0; width: 40px; height: 40px; background: #a30"></i></div>')),
+    tile('Scrolled', '', live(SHELF + '; position: relative', '<div style="height: 20px; overflow: auto"><p style="margin: 0; height: 30px">Kenning</p><p style="margin: 0">Lower down</p></div><i style="position: absolute; left: 0; bottom: 0; width: 100%; height: 20px; background: #a30"></i>')),
+    // A button in its own colour that nothing says the use of, beside a colour to pick, which has its name.
+    tile('Blank', '', live('', '<button style="width: 80px; height: 48px; border: 0; background: #a30"></button>')),
+    tile('Swatch', '', live('', '<button aria-label="Rust" style="width: 80px; height: 48px; border: 0; background: #a30"></button>')),
     tile('Alone', '', '<span class="cc-thumb-none">Nothing to see on its own</span>'),
   ].join('');
   const worded = { markup: '<div>Words</div>' }, plain = { markup: '<div><span role="tooltip">Tip</span></div>' };
   const r = await read(doc(tiles, { components: [{ name: 'Wordless', renders: [plain, worded, worded, worded] }, { name: 'Good', renders: [plain, plain, worded, plain] }] },
     `document.querySelectorAll('.cc-cgrid-stage').forEach(function (s) { s.__cgridK = s.querySelector('.cc-thumb-live'); s.__cgridSize = 'set'; });`));
-  assert.equal(r.read, 12);
+  assert.equal(r.read, 16);
   assert.deepEqual(r.alone, ['Alone'], 'one that shows nothing and says so is no fault');
-  assert.deepEqual(r.findings.map((f) => [f.where, f.kind]), [['Empty', 'pictureempty'], ['Hidden', 'pictureempty'], ['Cut', 'picturecut'], ['Tight', 'picturetight'], ['Off', 'pictureoff'], ['Bare', 'picturebare'], ['Wordless', 'picturebare'], ['Lost', 'picturelost'], ['Covered', 'picturecovered']], 'a menu open over the words is no fault');
+  assert.deepEqual(r.findings.map((f) => [f.where, f.kind]), [['Empty', 'pictureempty'], ['Hidden', 'pictureempty'], ['Cut', 'picturecut'], ['Tight', 'picturetight'], ['Off', 'pictureoff'], ['Bare', 'picturebare'], ['Wordless', 'picturebare'], ['Lost', 'picturelost'], ['Covered', 'picturecovered'], ['Blank', 'picturebare']], 'a menu open over the words is no fault');
   assert.deepEqual([...new Set(r.findings.map((f) => f.kind))].sort(), [...GRID_KINDS].sort(), 'every kind has its planted fault');
   assert.match(gridLine(r.findings[2]), /Cut's picture is cut by 30px at its (top|bottom)/);
   assert.match(gridLine(r.findings[4]), /by 40px to the right/);

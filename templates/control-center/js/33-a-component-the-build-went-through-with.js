@@ -88,8 +88,9 @@ var pgSelN = 0;
     return false;
   }
   // A component's page laid out of sight while it is tried: whatever page is opened meanwhile, it stays laid out, or the
-  // rest of its try would measure something with no box.
-  function beingTried(k) { return sweeping && k.classList.contains('pg-offstage'); }
+  // rest of its try would measure something with no box. Opened itself, it is in sight at once, tried or not.
+  function beingTried(k) { return sweeping && !!k._tried; }
+  function tryAside(target) { Array.prototype.forEach.call(main.children, function (k) { if (beingTried(k)) k.classList.toggle('pg-offstage', k !== target); }); }
   function pageTrying(on) {
     var root = document.documentElement, n = Math.max(0, (Number(root.getAttribute('data-cc-trying')) || 0) + (on ? 1 : -1));
     if (n) root.setAttribute('data-cc-trying', String(n)); else root.removeAttribute('data-cc-trying');
@@ -98,19 +99,30 @@ var pgSelN = 0;
   window.__ccSweepMissed = function () { return sweepMissed.slice(); };
   // A component the sweep draws out of sight can take the focus on its own (a modal that opens, a field that focuses
   // itself): while a person is on a control of the page, any focus that lands out of sight goes straight back to them.
-  var personFocus = null;
+  var personFocus = null, restFocus = null;
   // Whether the focus a person left on the page is one a try must wait on: moving it would close their list or take
   // their typing (a field, a list, a menu or the theme menu they opened), or they touched the page a moment ago (as personBusy). Where
   // the focus only rests (a row a closed panel gave it back to, a page's title the route moved it to, a button already
-  // pressed) costs them nothing: the check moves it and the page hands it straight back (personFocus).
+  // pressed) costs them nothing: the check takes it, and the page gives it back once the component is tried, or as soon as a key is
+  // pressed, so the key acts where they were (restFocus). Given back at each step, no control being tried ever kept the
+  // focus, and every component tried after a page was opened was left out as one that could not be tried.
   var HOLDS = 'input:not([type=button]):not([type=submit]):not([type=reset]):not([type=checkbox]):not([type=radio]),select,textarea,[contenteditable=""],[contenteditable=true],[role=textbox],[role=searchbox],[role=combobox],[role=listbox],[role=menu],[aria-expanded="true"]';
   function personHolds(el) { return !!(el && el.matches && (el.matches(HOLDS) || el.closest('[role=listbox],[role=menu],[aria-expanded="true"],.cc-theme-ctl.is-open'))) || Date.now() - lastTouch < 2000; }
   document.addEventListener('focusin', function (e) {
     var t = e.target, away = t && t.closest && t.closest('.pg-offstage');
-    if (away) { if (personFocus && personFocus.isConnected && personFocus !== t && !personFocus.closest('.pg-offstage')) personFocus.focus({ preventScroll: true }); return; }
-    personFocus = t && t !== document.body ? t : null;
+    if (away) {
+      if (!personFocus || !personFocus.isConnected || personFocus === t || personFocus.closest('.pg-offstage')) return;
+      if (personHolds(personFocus)) personFocus.focus({ preventScroll: true }); else restFocus = personFocus;
+      return;
+    }
+    restFocus = null; personFocus = t && t !== document.body ? t : null;
   }, true);
   document.addEventListener('focusout', function () { setTimeout(function () { if (!document.activeElement || document.activeElement === document.body) personFocus = null; }, 0); }, true);
+  function giveBack() {
+    var to = restFocus, at = document.activeElement; restFocus = null;
+    if (to && to.isConnected && to.getClientRects().length && (!at || at === document.body || at.closest('.pg-offstage') || !at.getClientRects().length)) to.focus({ preventScroll: true });
+  }
+  document.addEventListener('keydown', function (e) { if (e.isTrusted && restFocus) giveBack(); }, true);
   // The try in this browser waits while the person uses the page (a pointer moving, a key, a tooltip open, and two
   // seconds after): each component tried draws the Status page again, which would close what they are reading.
   var lastTouch = 0;
@@ -147,9 +159,9 @@ var pgSelN = 0;
       if (partFailed[c.name]) { if (!c.__a11y) c.__a11y = { items: c.a11y ? a11yStaticItems(c) : [], live: null }; if (sweepMissed.indexOf(c.name) < 0) sweepMissed.push(c.name); return setTimeout(next, 0); }
       var sec = null, builtHere = !document.getElementById(id); try { sec = document.getElementById(id) || (BUILDERS[id] && BUILDERS[id]()); } catch (e) { setTimeout(next, 0); throw e; }
       if (!sec || !sec._a11yRun) { if (!c.__a11y) c.__a11y = { items: c.a11y ? a11yStaticItems(c) : [], live: null }; return setTimeout(next, 0); }   // nothing to try in a browser
-      sec.hidden = false; sec.classList.add('pg-offstage');
+      sec.hidden = false; sec._tried = true; sec.classList.add('pg-offstage');
       var finish = function () {
-        sec.classList.remove('pg-offstage');
+        sec._tried = false; sec.classList.remove('pg-offstage');
         // Only the page being viewed shows: the person may have moved on while this one was tried.
         var here = document.getElementById(hashParts().id || homeId()); if (!here || !here.matches('main > section')) here = document.getElementById('index');
         Array.prototype.forEach.call(main.children, function (k) { if (k.matches('section, .cc-hr')) k.hidden = k !== here; });
@@ -1302,6 +1314,7 @@ var pgSelN = 0;
       if (v === 'play') { nudge(); codeHeight(); if (inspecting) requestAnimationFrame(drawAnatomy); else drawLayers(); }   // its layers read again now it is laid out: drawn while hidden, they had no parts
       if (v === 'variants') requestAnimationFrame(drawVariants);
       if (wantAll) setTimeout(function () { vOpen(true); });   // the old address opens Select variant's list
+      if (v !== 'a11y' && tryStop) tryStop();
       if (v !== 'a11y' && wcagStop) wcagStop('left');
       if (v === 'a11y') checkLive();
       if (v === 'parts') requestAnimationFrame(function () { builtThumbs(sec); });
@@ -2186,7 +2199,7 @@ var pgSelN = 0;
       return says.join();
     };
     // Whether this component's page is being tried, counted on the page (pageTrying).
-    var setChecking = function (on) { if (checking === on) return; checking = on; pageTrying(on); if (!on) vListSoon(); };
+    var setChecking = function (on) { if (checking === on) return; checking = on; pageTrying(on); if (!on) { giveBack(); vListSoon(); } };
     // Every variant, as Parity lists everything the component has: each one tried on the live component whenever the
     // Accessibility area shows (the Playground laid out out of sight for it, one task, nothing painted), the text
     // contrast measured in each colour mode too, and what each check found said once, with the variants it holds in.
@@ -2257,9 +2270,13 @@ var pgSelN = 0;
       // roles, Tab stops, names and wiring a moment after it is drawn, as in a product, so it is never measured in the
       // same step it is drawn in. A message to the page itself is the next task without a timer's wait.
       var settle = function (fn) { var ch = new MessageChannel(); ch.port1.onmessage = function () { ch.port1.close(); fn(); }; ch.port2.postMessage(0); };
+      // Ended while its variants are measured, by the person opening another area of its page: nothing of it is kept, and
+      // it is tried another time.
+      var gone = false;
+      tryStop = function () { gone = true; tryStop = null; restore(); liveItems = []; notFinished('left'); if (bgRun) { var g = bgRun; bgRun = null; g(); } };
       var restore = function () {
         keptAttrs.forEach(function (k) { if (k[1] == null) preview.removeAttribute(k[0]); else preview.setAttribute(k[0], k[1]); });
-        play.classList.remove('pg-offstage'); play.hidden = wasPlay; preview.hidden = wasPreview; preview.classList.remove('pg-still');
+        play.classList.remove('pg-offstage'); play.hidden = gone ? !ALL && areaNow !== 'play' : wasPlay; preview.hidden = wasPreview; preview.classList.remove('pg-still');
         Object.keys(keep).forEach(function (k) { state[k] = keep[k]; });
         Object.keys(syncs).forEach(function (k) { syncs[k](); });
         refresh();
@@ -2339,6 +2356,7 @@ var pgSelN = 0;
         keptAttrs.forEach(function (k) { if (k[1] == null) preview.removeAttribute(k[0]); else preview.setAttribute(k[0], k[1]); });
       };
       (function step(i) {
+        if (gone) return;
         if (i >= plan.combos.length) { restore(); return finish(); }
         var cb = plan.combos[i];
         try {
@@ -2347,10 +2365,11 @@ var pgSelN = 0;
           refresh();
         } catch (e) { plan.combos.slice(i).forEach(function (x) { untried.push(x.name); }); restore(); return finish(); }   // drawn no further: what was tried stands, and the rest is said
         // The next variant waits while this one waits for the person to leave a control, so none is left untried.
-        var tryIt = function () { var waits = false; try { waits = measure(cb, tryIt) === false; } catch (e) { if (untried.indexOf(cb.name) < 0) untried.push(cb.name); }   /* the rest are tried */ if (!waits) step(i + 1); };
+        var tryIt = function () { if (gone) return; var waits = false; try { waits = measure(cb, tryIt) === false; } catch (e) { if (untried.indexOf(cb.name) < 0) untried.push(cb.name); }   /* the rest are tried */ if (!waits) step(i + 1); };
         settle(tryIt);
       })(0);
       function finish() {
+        tryStop = null;
         var n = plan.combos.length, scope = function (where) {
           if (where.length === n) return esc(n === 1 ? '' : plan.every ? ' In all ' + n + ' variants.' : ' In every option.');
           return ' In ' + namePills(where);   // HTML: the variants a list of pills
@@ -2379,7 +2398,7 @@ var pgSelN = 0;
     // What it does when used (WCAG 2.1, wcag-page.js interact): what shows on hover or focus, what taking the focus or
     // changing a value does, whether a press acts before the release. Tried on the first six variants, one at a time,
     // out of sight as the rest; its rows join the table and the criteria above are counted again.
-    var wcagStop = null;
+    var wcagStop = null, tryStop = null;
     // Whether what is being tried is laid out and visible. Asked of the stage, never of the component, which may be
     // hidden by its own right (a closed dialog).
     function canSee() { return !!(preview.isConnected && preview.getClientRects().length && getComputedStyle(preview).visibility !== 'hidden'); }
