@@ -764,3 +764,12 @@ test('a part that goes elsewhere late stays with its own drawing, and a switch a
   const bare = await renderedVue(dir, {}, ['deck'], { ...opts, onlyCases: true, cases: { deck: [{ label: 'code', bare: true, props: {} }] } });
   assert.match(bare.cases.deck[0].markup, /class="deck"/, 'its code is drawn in place as its preview is, never over the page');
 });
+
+test('a Vue component that measures its own place keeps none of the page it is drawn on', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = harbor('vue-place-'), C = join(dir, 'components');
+  writeFileSync(join(C, 'HbMast.vue'), "<script setup>\nimport { ref, onMounted } from 'vue';\ndefineProps({ wide: Boolean });\nconst at = ref(null);\nonMounted(() => at.value.style.setProperty('--mast-top', at.value.getBoundingClientRect().top + 'px'));\n</script><template><div ref=\"at\" :class=\"['mast', { wide }]\" style=\"height: 1400px; --mast-own-top: 40px\">Mast</div></template>");
+  const r = await renderedVue(dir, {}, ['mast'], { locate: () => join(C, 'HbMast.vue'), chromePath: CHROME, max: 4 });
+  const wide = r.cases?.mast?.find((c) => /mast wide/.test(c.markup))?.markup ?? JSON.stringify(r.failed ?? r.why);
+  for (const c of r.cases['mast'] ?? []) assert.ok(Math.abs(parseFloat(/--mast-top:\s*(-?[\d.]+)px/.exec(c.markup)?.[1])) < 60, c.markup.slice(0, 300));   // the first, near the top of the page, too
+  assert.match(wide, /--mast-own-top:\s*40px/);
+});
