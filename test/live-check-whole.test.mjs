@@ -101,8 +101,8 @@ test('a mode changed half way starts the try over, and its result is whole', { s
 
 // The page tries a component out of sight. The person who opens that one meanwhile sees its page at once, never an empty screen
 // until the try ends; it is tried whole another time.
-for (const area of ['', '&area=a11y']) test(`the page of a component being tried is in sight as soon as it is opened${area ? ', on its Accessibility too' : ''}`, { skip: SKIP, timeout: budget(240000) }, async () => {
-  const a = await undisturbed(), b = await tried(onTry(`(s) => { if (window.__opened) return; window.__opened = 1; const was = location.hash; location.hash = '#' + s.id + (${JSON.stringify(area)} ? '?' + ${JSON.stringify(area.slice(1))} : '');
+for (const [on, at] of [['', "'#' + s.id"], [', on its Accessibility too', "'#' + s.id + '?area=a11y'"]]) test(`the page of a component being tried is in sight as soon as it is opened${on}`, { skip: SKIP, timeout: budget(240000) }, async () => {
+  const a = await undisturbed(), b = await tried(onTry(`(s) => { if (window.__opened) return; window.__opened = 1; const was = location.hash; location.hash = ${at};
     const look = (n) => requestAnimationFrame(() => { const at = document.getElementById(s.id), h = at && at.querySelector('h2'), area = at && at.querySelector('.pg-area[data-area]:not([hidden]):not(.pg-offstage)'); const seen = !!h && h.getBoundingClientRect().right > 0 && !!area && area.getBoundingClientRect().right > 0 && !at.hidden; if (seen || n > 10) { window.__times = seen ? 'seen in ' + n : 'out of sight, at ' + (h && h.getBoundingClientRect().left); setTimeout(() => { location.hash = was; }, 300); } else look(n + 1); });
     look(0); }`));
   assert.match(String(b.times), /^seen in/);
