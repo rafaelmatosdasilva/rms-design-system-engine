@@ -734,6 +734,16 @@ test('a Vue component that draws nothing by itself is drawn as its own story sho
   assert.doesNotMatch(r.markup.hush ?? '', /Tools/, 'a bar of the project\'s own tools is no drawing');
 });
 
+test('a Vue component whose slots all have names is drawn with what its story puts in each', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = harbor('vue-places-'), C = join(dir, 'components');
+  writeFileSync(join(C, 'HbDock.vue'), '<script setup>defineProps({ wide: Boolean })</script><template><div :class="[\'dock\', { wide }]"><!-- once a plain <slot /> --><slot name="early" /><slot name="late" /></div></template>');
+  writeFileSync(join(C, 'HbDock.stories.js'), "import HbDock from './HbDock.vue';\nexport default { component: HbDock };\nexport const Default = { render: (args) => ({ components: { HbDock }, setup: () => ({ args }), template: '<HbDock v-bind=\"args\"><template #early>Ferry</template><template #late>Barge</template></HbDock>' }) };\n");
+  const r = await renderedVue(dir, {}, ['dock'], { locate: () => join(C, 'HbDock.vue'), chromePath: CHROME, max: 4 });
+  assert.equal(r.why, undefined, r.why); assert.deepEqual(r.failed, []);
+  assert.match(r.markup.dock, /class="dock"[\s\S]*Ferry[\s\S]*Barge/);
+  assert.match(r.cases.dock.find((c) => c.label === 'wide=true').markup, /class="dock wide"[\s\S]*Ferry/, 'with each option too');
+});
+
 test('a part that goes elsewhere late stays with its own drawing, and a switch asked for is on whatever Figma\'s state says', { skip: READY, timeout: budget(300000) }, async () => {
   // The part takes a second and a half to come, as on a busy computer (Windows on CI, 29 December 2026).
   const dir = harbor('vue-late-'), C = join(dir, 'components');

@@ -2,7 +2,7 @@
 // clean page has none, and a check that misses its planted fault is said as not proved, its findings left out.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { KINDS, DETAIL_KINDS, PLANTED, drawnFonts, prove, readScroll, renderFaults, faultLines, faultLine, faultsOf, detailsOf } from '../lib/render-faults.mjs';
+import { KINDS, DETAIL_KINDS, PLANTED, drawnFonts, unreachedFonts, prove, readScroll, renderFaults, faultLines, faultLine, faultsOf, detailsOf } from '../lib/render-faults.mjs';
 import { findChrome, launchChrome, connectCDP } from '../lib/cdp.mjs';
 
 const chrome = findChrome({ playwright: true });
@@ -339,4 +339,25 @@ test('a font is said not to have loaded only while the element still names it: o
   assert.equal((await drawnFonts(page('"Acme Sans"'), 's', read)).length, 1, 'it still names the font it is not drawn in');
   assert.deepEqual(await drawnFonts(page('"Shelf Grotesk"'), 's', read), [], 'it was given the font it is drawn in');
   assert.deepEqual(await drawnFonts(page(null), 's', read), [], 'it is gone');
+});
+
+test('a font from a service this computer cannot reach is not judged and the service is named once; one the service refuses is a fault', async () => {
+  const { createServer } = await import('node:http');
+  const refuses = createServer((q, r) => { r.statusCode = 400; r.end(); });
+  await new Promise((r) => refuses.listen(0, '127.0.0.1', r));
+  const open = `http://127.0.0.1:${refuses.address().port}/css2?family=Acme+Sans:wght@400`, shut = 'http://127.0.0.1:1/css2?family=Acme+Sans:wght@400';
+  const page = (href, named = 'Acme Sans') => async (method, params) => ({
+    'DOM.getDocument': { root: { nodeId: 1 } },
+    'DOM.querySelector': { nodeId: 2 },
+    'CSS.getPlatformFontsForNode': { fonts: [{ familyName: 'Shelf Grotesk', glyphCount: 4 }] },
+    'Runtime.evaluate': { result: { value: /stylesheet/.test(params?.expression ?? '') ? [href] : `"${named}"` } },
+  })[method] ?? {};
+  const read = [{ family: 'Acme Sans', where: '.tile', text: 'Size' }, { family: 'Acme Sans', where: '.shelf', text: 'Row' }];
+  try {
+    assert.equal((await drawnFonts(page(open), 's', read)).length, 2, 'the service answers: the fault is the page\'s');
+    assert.equal(unreachedFonts.size, 0);
+    assert.deepEqual(await drawnFonts(page(shut), 's', read), []);
+    assert.deepEqual([...unreachedFonts].map(([h, f]) => [h, [...f]]), [['127.0.0.1:1', ['Acme Sans']]]);
+    assert.equal((await drawnFonts(page(shut, 'Harbor Text'), 's', [{ family: 'Harbor Text', where: '.tile', text: 'Size' }])).length, 1, 'a font no link names is still a fault');
+  } finally { refuses.close(); unreachedFonts.clear(); }
 });

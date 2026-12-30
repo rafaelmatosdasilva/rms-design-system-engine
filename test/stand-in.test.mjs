@@ -43,7 +43,7 @@ test('the audit takes each stand-in off the page before it checks, and keeps whi
   });
 });
 
-test('in the page: a component its code could not draw has no finding and says why, a closed one says so', { skip: SKIP, timeout: budget(300000) }, async () => {
+test('in the page: a component its code could not draw has no finding and says why, a closed one opens as it is first seen', { skip: SKIP, timeout: budget(300000) }, async () => {
   const dir = tempDir('stand-in-page-');
   symlinkSync(TOOLS, join(dir, 'node_modules'), 'dir');
   const files = {
@@ -66,7 +66,17 @@ test('in the page: a component its code could not draw has no finding and says w
   const seen = {};
   for (const n of ['AcmeTile', 'AcmeShelf', 'AcmeDrawer', 'AcmeRule', 'AcmeSheet']) await open(`${pathToFileURL(page).href}#c-${n}`, async (run, wait) => {
     assert.equal(await wait(`!!(document.getElementById('c-${n}') || {})._play`), true, n);
-    if (n === 'AcmeDrawer' || n === 'AcmeSheet') assert.equal(await wait(`!!document.querySelector('#c-${n} .pg-bare:not([hidden])')`), true, 'a closed panel is said');
+    if (n === 'AcmeDrawer' || n === 'AcmeSheet') {
+      const sw = `document.querySelector('#c-${n} .pg-switch[aria-label="open"]')`, said = `!!document.querySelector('#c-${n} .pg-bare:not([hidden])')`;
+      // Closed it shows nothing, so its Playground starts with it open, and its address stays its own.
+      assert.equal(await wait(`${sw} && ${sw}.getAttribute('aria-checked') === 'true'`), true, 'a closed panel opens the first time it is seen');
+      assert.equal(await run(said), false, 'and nothing is said of an empty stage');
+      assert.equal(await run('location.hash'), `#c-${n}`);
+      await run(`${sw}.click()`);
+      assert.equal(await wait(said), true, 'closed by hand, it stays closed and says so');
+      assert.equal(await run(`${sw}.getAttribute('aria-checked')`), 'false');
+      assert.equal(await run('location.hash'), `#c-${n}?open=false`, 'and its address opens it closed');
+    }
     await run(`new Promise((done) => { const s = document.getElementById('c-${n}'); const go = () => (s._a11yRun ? s._a11yRun(() => done(true)) : setTimeout(go, 50)); go(); })`);
     seen[n] = await run(`document.querySelector('#c-${n}').textContent`);
   });
