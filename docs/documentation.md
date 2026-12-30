@@ -695,9 +695,11 @@ Rules tell an agent what to do; an example shows it. A page with none gets one, 
 
 ### Deciding a page's changes
 
-A page that asks for several things is a row for each on the Documentation page. Each row's panel asks for one answer, with one set of actions.
+The Documentation page has one row for each component. Everything its pages ask for is listed in that row, each thing on a line under its status. The most urgent status comes first: Missing, then Review, then Remove. Done shows only when nothing is open. A part's page, and a page about no component, keep a row of their own.
 
-| Row | What is in it |
+The row opens one panel. When it asks for several things, the panel has a tab for each, and each tab asks for one answer, with one set of actions and a link of its own.
+
+| Tab | What is in it |
 | --- | --- |
 | Move | A part's page, to move into its component's |
 | Text to fix | Its drafts that name something the code does not have, or could say it better |
@@ -707,8 +709,8 @@ A page that asks for several things is a row for each on the Documentation page.
 | Decisions | Its other proposals: a page to write, a name to keep, a part's page, a page or a decision to review again |
 | Other changes | What is still to write, notes no agent reads |
 
-- **One set of actions per panel.** Approve all, Change and Drop all, for everything the row proposes. Each sends its decision in plain words to your agent ([Requests for your agent](collaboration.md#requests-for-your-agent)): "Approve all 3 drafts". No item has an action of its own, and no panel has two sets. What you leave stays as it is.
-- **A line to fix is never approved as it is.** Its row's first action is Use the suggested wording, for each line the engine offers one for. A line with none offered is yours to Change.
+- **One set of actions at a time.** Approve all, Change and Drop all, for everything the tab proposes. Each sends its decision in plain words to your agent ([Requests for your agent](collaboration.md#requests-for-your-agent)): "Approve all 3 drafts". No item has an action of its own, and no tab has two sets. What you leave stays as it is.
+- **A line to fix is never approved as it is.** Its tab's first action is Use the suggested wording, for each line the engine offers one for. A line with none offered is yours to Change.
 - **A component with no page is asked about first.** While the engine still asks whether it gets a page of its own, its panel holds that question alone. What its page would say shows once you answer.
 - **One draft per section.** The engine drafts one line for each section a page lacks, never a second for the same section, and never a line the page already says.
 - **Each draft beside its source.** The props it names, as the code has them (its file and the values each takes), and the line it says again, on the page or in Figma's notes or the code's comment.
