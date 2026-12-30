@@ -368,6 +368,38 @@ test('a page of many examples read some at a time says what one go says, and is 
   } finally { browser.kill(); }
 });
 
+test('a shape drawn behind words is their background, a part put in a tried option is the pair the check made, and a menu row is one control', { skip, timeout: budget(60000) }, async () => {
+  const { contrastFindings, sweepExpression } = await import('../lib/a11y-check.mjs'), { DEEP_QUERIES } = await import('../lib/lit-harness.mjs');
+  const badge = (fill, words, svg = '') => `<div style="position:relative;width:200px;height:60px"><svg style="position:absolute;inset:0;width:100%;height:100%;${svg}"><rect width="200" height="60" fill="${fill}"></rect></svg><span style="position:relative;color:#fff;line-height:60px">${words}</span></div>`;
+  const cases = {
+    dark: badge('#003', 'on dark'), pale: badge('#eee', 'on pale'), clear: badge('none', 'on none'),
+    through: badge('#003', 'passed through', 'pointer-events:none'),
+    'tone=night': '<acme-panel tone="night"><acme-link>own colour</acme-link></acme-panel>',
+    'tone=dusk': '<acme-panel tone="night" inner></acme-panel>',
+    plain: '<acme-panel tone="night"><acme-link>always so</acme-link></acme-panel>',
+    edge: '<p style="position:relative;left:450px;width:200px;color:#111">past the edge</p>',
+    row: '<acme-row off><a href="#" style="color:#ccc">a row that is off</a></acme-row><acme-row><a href="#" style="color:#ccc">a row that is on</a></acme-row>',
+    menu: '<div role="menu"><div role="menuitem" tabindex="-1" id="row"><a href="#" role="presentation" tabindex="-1" id="inrow">One</a></div></div>',
+    lone: '<div role="listitem"><a href="#" role="presentation" tabindex="-1" id="inlone">Two</a></div>',
+    lost: '<p><a href="#" role="presentation" tabindex="-1" id="nowhere">Three</a></p><button tabindex="-1" id="offtab">Four</button>',
+  };
+  const js = `<script>const make = (tag, html) => customElements.define(tag, class extends HTMLElement { connectedCallback() { this.attachShadow({ mode: 'open' }).innerHTML = html(this); } });
+    make('acme-link', () => '<b style="color:#111"><slot></slot></b>');
+    make('acme-row', (el) => { el.disabled = el.hasAttribute('off'); return '<div><slot></slot></div>'; });
+    make('acme-hold', () => '<div><slot></slot></div>');
+    make('acme-panel', (el) => '<div style="background:#002;color:#fff;padding:8px">' + (el.hasAttribute('inner') ? '<acme-hold><acme-link>its own part</acme-link></acme-hold>' : '<slot></slot>') + '</div>');</script>`;
+  const chrome = await launchChrome(findChrome(), { tmpPrefix: 'a11y-made-' });
+  try {
+    const { send } = await connectCDP(chrome.wsUrl), { sessionId } = await openPage(send, 'about:blank');
+    const ev = async (expression) => { const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId); assert.ok(!r.exceptionDetails, JSON.stringify(r.exceptionDetails)?.slice(0, 400)); return r.result.value; };
+    await ev(`document.write(${JSON.stringify(`<body style="background:#eee;width:400px">${js}${Object.entries(cases).map(([k, h]) => `<div data-dse-case="${k}">${h}</div>`).join('')}</body>`)}); document.close()`); await ev(DEEP_QUERIES);
+    const read = await ev(sweepExpression(['[data-dse-case]'], true, {}));
+    const by = Object.fromEntries(contrastFindings(read.textEls, 'Light').map((f) => [f.text, f.cannotCompute ? 'pixels' : f.severity ?? 'fails']));
+    assert.equal(read.textEls.find((e) => e.text === 'past the edge').bgLayers.at(-1), 'rgb(238, 238, 238)', 'the page goes on past its body');
+    assert.deepEqual(by, { 'on pale': 'fails', 'on none': 'fails', 'passed through': 'pixels', 'own colour': 'advisory', 'its own part': 'fails', 'a row that is on': 'fails', 'always so': 'fails' });
+    assert.deepEqual(read.notKeyboard.map((d) => /#(\w+)/.exec(d)?.[1]).sort(), ['nowhere', 'offtab']);
+  } finally { chrome.kill(); }
+});
 test('each open dialog is asked for Escape by itself, and Tab is followed in the one on top', { skip, timeout: budget(300000) }, async () => {
   const dialog = (tag, closes) => `<script>customElements.define('${tag}', class extends HTMLElement { connectedCallback() { const r = this.attachShadow({ mode: 'open' }); r.innerHTML = '<dialog class="d" aria-label="Sale"><button>Close</button></dialog>'; const d = r.firstChild; d.showModal(); d.addEventListener('cancel', (e) => { e.preventDefault(); ${closes ? 'setTimeout(() => d.close(), 150);' : ''} }); d.addEventListener('keydown', (e) => { if (e.key === 'Escape') e.preventDefault(); ${closes ? "if (e.key === 'Escape') setTimeout(() => d.close(), 150);" : ''} }); } });</script>`;
   const shell = (body, js) => page(`<main id="dse-harness">${body}</main>${js}`);

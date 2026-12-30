@@ -419,6 +419,18 @@ customElements.define('acme-choice', AcmeChoice);`);
   assert.equal(r.given['acme-choice'].default.props.value, '', 'an empty value is no words, never on'); assert.equal(r.given['acme-choice'].default.props['data-wide'], true);
 });
 
+test("words given as text stand for the link a story writes itself, and content of another kind stays beside them", { skip: READY, timeout: budget(120000) }, async () => {
+  const dir = acme('lit-text-'), at = (f) => join(dir, 'src', 'components', f);
+  for (const [tag, cls] of [['acme-line', 'AcmeLine'], ['acme-note', 'AcmeNote']]) writeFileSync(at(`${tag}.js`), `import { LitElement, html } from 'lit';\nexport class ${cls} extends LitElement {\n  static properties = { text: {} };\n  render() { return html\`<div>\${this.text ? html\`<button>\${this.text}</button>\` : ''}<slot></slot></div>\`; }\n}\ncustomElements.define('${tag}', ${cls});`);
+  const story = (tag, inside) => writeFileSync(at(`${tag}.stories.js`), `import { html } from 'lit';\nimport './${tag}.js';\nexport default { title: '${tag}' };\nexport const Default = { render: () => html\`<${tag}>${inside}</${tag}>\` };\n`);
+  story('acme-line', '<a href="#">The link <acme-dot></acme-dot></a>'); story('acme-note', '<p>The body <acme-dot></acme-dot></p>');
+  const cases = [{ label: 'default', props: {} }, { label: 'text="text"', props: { text: 'Text' } }];
+  const r = await renderedLit(dir, CFG, ['acme-line', 'acme-note'], { propsSnap: {}, locate: (n) => at(`${n}.js`), cases: { 'acme-line': cases, 'acme-note': cases } });
+  const by = (n) => Object.fromEntries(r.cases[n].map((c) => [c.label, c.markup]));
+  assert.match(by('acme-line').default, /The link/, JSON.stringify(r.failed));
+  assert.match(by('acme-line')['text="text"'], /Text/); assert.doesNotMatch(by('acme-line')['text="text"'], /The link/);
+  assert.match(by('acme-note')['text="text"'], /The body/);
+});
 test("a switch for content the code takes whole never writes the word true", { skip: READY, timeout: budget(120000) }, async () => {
   const dir = acme('lit-contents-'), at = join(dir, 'src', 'components', 'blank.ts');
   writeFileSync(at, `import { LitElement, html, type TemplateResult } from 'lit';
