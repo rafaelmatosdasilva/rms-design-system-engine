@@ -30,6 +30,7 @@ const whole = () => (read ??= (async () => {
   const built = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--quick', '--force'], { cwd: dir, encoding: 'utf8', timeout: 600000 });
   const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   assert.ok(existsSync(page), `the control center was built\n${built.stdout}\n${built.stderr}`);
+  assert.match(built.stdout, /3 of 3 Vue components drawn as the project's own Vite renders them/, `its components were drawn by their own build, or the page's options are not what it draws\n${built.stdout}\n${built.stderr}`);
   return { dir, page, r: await checkPages(page) };
 })());
 
