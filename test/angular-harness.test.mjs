@@ -153,3 +153,12 @@ test('an Angular component that draws nothing by itself is drawn as its own stor
   assert.match(r.cases['acme-shelf'].find((c) => c.label === 'tall=true').markup, /class="shelf tall"/, 'each case sets its own option over the story');
   assert.match(r.markup['acme-notice'], /^<acme-notice[\s\S]*>Saved</, 'one that moves itself to the page is read in its own box');
 });
+
+test('an Angular component that measures its own place keeps none of the page it is drawn on', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = acme('ng-place-'), at = join(dir, 'src', 'components');
+  writeFileSync(join(at, 'acme-mast.component.ts'), "import { Component, ElementRef, inject, input, afterNextRender } from '@angular/core';\n@Component({ selector: 'acme-mast', template: '<div class=\"mast\" [class.wide]=\"wide()\" style=\"height: 1400px\">Mast</div>' })\nexport class AcmeMastComponent { wide = input(false); at = inject(ElementRef); constructor() { (this.at.nativeElement as HTMLElement).style.setProperty('--mast-own-top', '40px'); afterNextRender(() => { const e = this.at.nativeElement as HTMLElement; e.style.setProperty('--mast-top', e.getBoundingClientRect().top + 'px'); }); } }\n");
+  const r = await renderedAngular(dir, CFG, ['acme-mast'], { locate: (n) => join(at, `${n}.component.ts`), max: 4 });
+  const wide = r.cases?.['acme-mast']?.find((c) => /mast wide/.test(c.markup))?.markup ?? JSON.stringify(r.failed ?? r.why);
+  for (const c of r.cases['acme-mast'] ?? []) assert.ok(Math.abs(parseFloat(/--mast-top:\s*(-?[\d.]+)px/.exec(c.markup)?.[1])) < 60, c.markup.slice(0, 300));   // the first, near the top of the page, too
+  assert.match(wide, /--mast-own-top:\s*40px/);
+});

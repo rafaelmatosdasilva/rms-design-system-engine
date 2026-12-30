@@ -525,3 +525,12 @@ test('one that asks whether it is in view is told so wherever the page draws it'
   const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Crown'], { locate: locate(dir), chromePath: CHROME });
   assert.equal(r.markup?.Crown, '<h2>seen</h2>', JSON.stringify(r.failed ?? r.why));
 });
+
+test('a component that measures its own place keeps none of the page it is drawn on', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-place-'), at = (f, t) => writeFileSync(join(dir, 'src', 'components', f), t);
+  at('Mast.jsx', "import React from 'react';\nexport function Mast({ wide = false }) { const at = React.useRef(null); React.useLayoutEffect(() => { at.current.style.setProperty('--mast-top', at.current.getBoundingClientRect().top + 'px'); }); return <div ref={at} className={wide ? 'mast wide' : 'mast'} style={{ height: 1400, '--mast-own-top': '40px' }}>Mast</div>; }");
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Mast'], { locate: locate(dir), chromePath: CHROME, onlyCases: true, cases: { Mast: [{ label: 'default', props: {} }, { label: 'wide', props: { wide: true } }] } });
+  const wide = r.cases?.Mast?.find((c) => /mast wide/.test(c.markup))?.markup ?? JSON.stringify(r.failed ?? r.why);
+  for (const c of r.cases['Mast'] ?? []) assert.ok(Math.abs(parseFloat(/--mast-top:\s*(-?[\d.]+)px/.exec(c.markup)?.[1])) < 60, c.markup.slice(0, 300));   // the first, near the top of the page, too
+  assert.match(wide, /--mast-own-top:\s*40px/);
+});
