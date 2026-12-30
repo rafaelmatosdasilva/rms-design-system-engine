@@ -67,6 +67,10 @@ test('a system\'s themes change what is drawn from it and nothing of the control
       assert.deepEqual(await run(stage), [scheme, bg], `${name} on its stage`);
       assert.deepEqual(await run(CHROME_LOOK), light, `${name} changes no colour of the control center`);
     }
+    // The check in the browser takes the focus to a component as it tries it, and gives it back: the menu a person has open stays.
+    await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click()`);
+    assert.deepEqual(await run(`(() => { const at = document.activeElement, b = document.createElement('button'); document.querySelector('#c-chip .pg-preview').append(b); b.focus(); const away = document.activeElement === b; b.remove(); at.focus(); return [away, document.querySelector('.cc-theme-ctl .cc-select-trigger').getAttribute('aria-expanded')]; })()`), [true, 'true'], 'only a person closes it');
+    await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click()`);
     await run(press);
     const dark = await run(CHROME_LOOK); assert.equal(dark[0], 'dark'); assert.notEqual(dark[2], light[2]);
     assert.deepEqual([await run(SYSTEM), await run(stage)], [['Slate', 'dark'], ['dark', '#262626']]);

@@ -172,7 +172,9 @@
       else done = false;
       if (done) e.preventDefault();
     });
-    wrap.addEventListener('focusout', function (e) { if (!panel.hidden && e.relatedTarget && !wrap.contains(e.relatedTarget)) close(false); });
+    // Closed as a person moves on from it, a key just pressed: never as the check in the browser tries a component and takes
+    // the focus a moment, which it gives back.
+    wrap.addEventListener('focusout', function (e) { if (!panel.hidden && e.relatedTarget && !wrap.contains(e.relatedTarget) && Date.now() - lastTouch < 1000) close(false); });
     window.addEventListener('hashchange', function () { close(false); });
     sel.addEventListener('change', sync); if (modes) modes.select.addEventListener('change', sync);
     return { wrap: wrap, sync: sync, open: open, close: close, refresh: function () { read(); stale = true; if (!panel.hidden) { draw(); fold(); } sync(); },

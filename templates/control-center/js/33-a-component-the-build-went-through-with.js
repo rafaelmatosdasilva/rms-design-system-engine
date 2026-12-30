@@ -104,7 +104,7 @@ var pgSelN = 0;
   // the focus only rests (a row a closed panel gave it back to, a page's title the route moved it to, a button already
   // pressed) costs them nothing: the check moves it and the page hands it straight back (personFocus).
   var HOLDS = 'input:not([type=button]):not([type=submit]):not([type=reset]):not([type=checkbox]):not([type=radio]),select,textarea,[contenteditable=""],[contenteditable=true],[role=textbox],[role=searchbox],[role=combobox],[role=listbox],[role=menu],[aria-expanded="true"]';
-  function personHolds(el) { return !!(el && el.matches && (el.matches(HOLDS) || el.closest('[role=listbox],[role=menu],[aria-expanded="true"]'))) || Date.now() - lastTouch < 2000; }
+  function personHolds(el) { return !!(el && el.matches && (el.matches(HOLDS) || el.closest('[role=listbox],[role=menu],[aria-expanded="true"],.cc-theme-ctl.is-open'))) || Date.now() - lastTouch < 2000; }
   document.addEventListener('focusin', function (e) {
     var t = e.target, away = t && t.closest && t.closest('.pg-offstage');
     if (away) { if (personFocus && personFocus.isConnected && personFocus !== t && !personFocus.closest('.pg-offstage')) personFocus.focus({ preventScroll: true }); return; }
