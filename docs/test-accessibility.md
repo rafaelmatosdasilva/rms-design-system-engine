@@ -233,6 +233,8 @@ The control center has a page of its own for accessibility, under Documentation 
   a wide-gamut one does. The worse result counts, and the finding says so.
 - **On a shape a component draws.** Words over an SVG's filled shape are measured on that shape's colour, or on its pixels
   when it is a gradient or see-through.
+- **Another site's page is shown, then held still.** An embedded animation draws for a moment and stops, so it leaves the
+  time to check the components around it. What is inside it is that site's own and is not judged.
 - **What is put inside is told apart.** When an option changes the component around a button or a link, and the one put
   inside keeps a colour of its own, the pair is advice and no blocker: the check put them together. A component's own
   parts are always judged in full.
