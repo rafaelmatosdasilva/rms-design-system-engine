@@ -219,8 +219,13 @@
     };
     var copyBtn = function (k, head, text) { return copyAction(head, text, k, 'Sends the decision to your agent'); };
     var decideRow = function (btns) { return '<div class="cc-il-group-actions" role="group" aria-label="Decision">' + btns + SAID + '</div>'; };
+    // A rule read in Figma and in the code is two rows of the same name, each side with a status and a panel of its own.
+    // Where the Source column has no room (a phone), the side is said under the name, on those rows alone (the owner's,
+    // 29 December 2026).
+    var sideOf = function (r) { return r.side || 'figma'; }, IN = { figma: 'In Figma', code: 'In the code' };
+    var sideHTML = function (r) { return rows.some(function (x) { return x.says === r.says && sideOf(x) !== sideOf(r); }) ? ' <span class="pg-par-val cc-cx-in">' + IN[sideOf(r)] + '</span>' : ''; };
     var rowHTML = function (r, i) {
-      return '<tr class="cc-row-open" tabindex="0" data-cx-row="' + i + '" data-chip="' + r.status + '" data-f data-f-area="' + esc(AREA[r.area] || capital(r.area)) + '" data-f-source="' + esc(SIDE[r.side] || SIDE.figma) + '" data-f-status="' + esc(ST[r.status][1]) + '"><td><strong>' + esc(r.says) + '</strong>' + DEC_MARK.html(DEC_MARK.forRule(r), 'Why this rule?') + '</td><td>' + esc(AREA[r.area] || capital(r.area)) + '</td><td>' + esc(SIDE[r.side] || SIDE.figma) + '</td><td>' + followHTML(r) + '</td><td>' + esc(OWNER[r.who] || OWNER.figma) + '</td><td>' + dot(ST[r.status][0], ST[r.status][1]) + '</td><td class="cc-row-go">' + rowMark() + '</td></tr>';
+      return '<tr class="cc-row-open" tabindex="0" data-cx-row="' + i + '" data-chip="' + r.status + '" data-f data-f-area="' + esc(AREA[r.area] || capital(r.area)) + '" data-f-source="' + esc(SIDE[r.side] || SIDE.figma) + '" data-f-status="' + esc(ST[r.status][1]) + '"><td><strong>' + esc(r.says) + '</strong>' + DEC_MARK.html(DEC_MARK.forRule(r), 'Why this rule?') + sideHTML(r) + '</td><td>' + esc(AREA[r.area] || capital(r.area)) + '</td><td>' + esc(SIDE[r.side] || SIDE.figma) + '</td><td>' + followHTML(r) + '</td><td>' + esc(OWNER[r.who] || OWNER.figma) + '</td><td>' + dot(ST[r.status][0], ST[r.status][1]) + '</td><td class="cc-row-go">' + rowMark() + '</td></tr>';
     };
     // A column head sorts by it; clicked again, the other way round. A name A to Z, a share and a status with what is
     // most open first; rules of the same value keep the page's own order. A row keeps its number (data-cx-row), so it
