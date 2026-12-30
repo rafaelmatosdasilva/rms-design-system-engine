@@ -103,6 +103,21 @@ test('a system\'s themes change what is drawn from it and nothing of the control
   await withPage(url, 'dark', async ({ run }) => assert.deepEqual([await run(SYSTEM), (await run(CHROME_LOOK))[0]], [['Slate', 'dark'], 'dark'], 'each opens as this device asks'));
 });
 
+test('the theme menu a person opened stays open while the page tries the component by itself, and the try goes on once it is closed', { skip, timeout: budget(600000) }, async () => {
+  const url = themed([['Paper', 'class:t-paper', '#ffffff', '.t-paper'], ['Sand', 'class:t-sand', '#eeeeee', '.t-sand'], ['Slate', 'class:t-slate', '#262626', '.t-slate'], ['Ink', 'class:t-ink', '#111111', '.t-ink']], 'Paper stock');
+  await withPage(url, 'light', async ({ run, until, go }) => {
+    // The first try of a variant held until the menu is open: the next one is due under it, and waits for the person.
+    await run(`(() => { const real = window.__wcag21.interact; window.__under = 0; window.__held = new Promise((r) => { window.__free = r; });
+      window.__wcag21.interact = async (...a) => { window.__tries = (window.__tries || 0) + 1; if (document.querySelector('.cc-theme-ctl').classList.contains('is-open')) window.__under++; const r = await real(...a); await window.__held; return r; }; })()`);
+    await go('c-chip'); await until('window.__tries === 1');
+    await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click(); window.__free()`);
+    await run('new Promise((r) => setTimeout(r, 2500))');
+    assert.deepEqual(await run(`[document.querySelector('.cc-theme-ctl').classList.contains('is-open'), document.activeElement.closest('.cc-theme-ctl') !== null, window.__under]`), [true, true, 0], 'open, with the focus, and nothing tried under it');
+    await run(`document.querySelector('.cc-theme-ctl .cc-select-trigger').click(); document.activeElement.blur()`);
+    await until('window.__tries > 1');
+  });
+});
+
 test('a system with a light and a dark has them in a menu of its own, apart from the control center\'s', { skip, timeout: budget(600000) }, async () => {
   const url = themed([['Light', 'root', '#ffffff', ':root'], ['Dark', 'data:theme=dark', '#111111', ':root[data-theme="dark"]']]);
   await withPage(url, 'light', async ({ run, until, go, pick }) => {
