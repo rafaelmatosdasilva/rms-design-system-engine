@@ -48,7 +48,8 @@ test('words in a slot are read in the colour the component gives them, on what i
 });
 
 test('a picture laid over the window by one example is behind no other example\'s words', { skip, timeout: budget(300000) }, async () => {
-  const photo = '<canvas style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none"></canvas>';
+  assert.deepEqual(sweepGroups([1, 1, 1, 9, 2, 2], 2, 5), [[0, 2], [2, 3], [3, 4], [4, 6]]); assert.deepEqual(sweepGroups([]), []);
+  const photo = 'url(data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==)';
   const dir = makeFixture({ 'p.html': page(`<main id="dse-harness">${example('acme-note', ['default', '<p style="color:#ccc">Faint words</p>'])}${example('acme-snow', ['default', photo])}</main>`) });
   const f = (await run(dir, 'p.html')).filter((i) => i.issue === 'contrast');
   assert.deepEqual(f.map((i) => [i.text, i.from ?? null]), [['Faint words', null]], 'read against its own page, not from the pixels');
@@ -338,6 +339,32 @@ test('words and icons in a component are read against what lies under them, and 
     const where = (list) => list.map((f) => / in (.+)$/.exec(f.desc)[1]);
     assert.deepEqual(where(contrastFindings(v.textEls, 'light')), ['acme-noscrim'], JSON.stringify(v.textEls));
     assert.deepEqual(where(iconContrastFindings(v.iconEls, 'light')), ['acme-lost'], JSON.stringify(v.iconEls));
+  } finally { browser.kill(); }
+});
+
+test('a page of many examples read some at a time says what one go says, and is put back as it was', { skip, timeout: budget(60000) }, async () => {
+  const { sweepPage, sweepGroups } = await import('../lib/a11y-check.mjs'), { DEEP_QUERIES } = await import('../lib/lit-harness.mjs');
+  const photo = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/%3E\")";
+  const kinds = ['<acme-chip></acme-chip>', '<acme-chip style="--on:#ddd"></acme-chip>', `<div style='background-image:${photo}'><acme-chip></acme-chip></div>`, '<acme-go></acme-go>', '<div data-dse-case="inner"><acme-chip></acme-chip></div>'];
+  const cases = Array.from({ length: 23 }, (_, i) => `<div data-dse-case="${i}"${i % 4 ? '' : ' style="padding:4px;content-visibility:visible"'}>${kinds[i % kinds.length]}</div>`).join('');
+  const js = `<script>const make = (tag, html) => customElements.define(tag, class extends HTMLElement { connectedCallback() { this.attachShadow({ mode: 'open' }).innerHTML = html; } });
+    make('acme-chip', '<style>button{color:var(--on,#111);background:none;border:0;outline:none}button:focus{outline:1px solid #eee}</style><button>Send</button>');
+    make('acme-go', '<style>span{cursor:pointer}</style><span>Open it</span>');</script>`;
+  const browser = await launchChrome(CHROME, { tmpPrefix: 'dse-many-' });
+  try {
+    const { send } = await connectCDP(browser.wsUrl), { sessionId } = await openPage(send, 'about:blank');
+    const ev = async (expression) => (await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId)).result?.value;
+    await ev(`document.write(${JSON.stringify(`<body>${js}<main>${cases}</main><acme-chip></acme-chip></body>`)}); document.close()`); await ev(DEEP_QUERIES);
+    const before = await ev('document.querySelector("main").outerHTML'), tags = ['acme-chip', 'acme-go'];
+    const read = async (how) => (await sweepPage(send, sessionId, tags, true, {}, how)).result.value;
+    const one = await read({ many: 1000 }), some = await read({ many: 3, atOnce: 4 });
+    const said = (v) => Object.fromEntries(Object.entries(v).map(([k, x]) => [k, Array.isArray(x) ? x.map((e) => (typeof e === 'object' ? JSON.stringify({ ...e, px: e.px == null, ring: e.ring == null }) : e)).sort() : x]));
+    assert.ok(one.textEls.length > 20 && one.faintFocus.length && one.pointer, JSON.stringify(said(one)).slice(0, 600));
+    assert.deepEqual(said(some), said(one));
+    // Each number left on the page is one element's, the one that was said to hold it.
+    for (const [attr, list] of [['px', some.textEls], ['ring', some.faintFocus]]) { const ns = list.map((e) => e[attr]).filter((n) => n != null); assert.ok(ns.length > 1, attr); assert.equal(await ev(`${JSON.stringify(ns)}.filter((n) => document.querySelectorAll('[data-dse-${attr}="' + n + '"]').length !== 1).length`), 0, attr); }
+    assert.equal(await ev(`new Set([...document.querySelectorAll('[data-dse-click]')].map((e) => e.getAttribute('data-dse-click'))).size`), some.pointer);
+    assert.equal((await ev('document.querySelector("main").outerHTML')).replace(/ data-dse-(px|ring|click)="\d+"/g, ''), before);
   } finally { browser.kill(); }
 });
 
