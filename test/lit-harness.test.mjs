@@ -403,6 +403,24 @@ customElements.define('acme-choice', AcmeChoice);`);
   assert.equal(r.given['acme-choice'].default.props.value, '', 'an empty value is no words, never on'); assert.equal(r.given['acme-choice'].default.props['data-wide'], true);
 });
 
+test("a switch for content the code takes whole never writes the word true", { skip: READY, timeout: budget(120000) }, async () => {
+  const dir = acme('lit-contents-'), at = join(dir, 'src', 'components', 'blank.ts');
+  writeFileSync(at, `import { LitElement, html, type TemplateResult } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
+@customElement('acme-blank')
+export class AcmeBlank extends LitElement {
+  @property({ attribute: false }) picture?: TemplateResult;
+  @property({ type: Boolean }) wide = false;
+  render() { return html\`<div class=\${this.wide ? 'wide' : ''}>\${this.picture}<p>Nothing yet</p></div>\`; }
+}
+`);
+  const r = await renderedLit(dir, CFG, ['Blank'], { locate: () => at, cases: { Blank: [{ label: 'on', props: { picture: true, wide: true } }, { label: 'off', props: { picture: false } }] }, onlyCases: true });
+  assert.deepEqual(r.failed, [], r.why);
+  const by = Object.fromEntries(r.cases.Blank.map((c) => [c.label, c.markup]));
+  assert.doesNotMatch(by.on.replace(/<[^>]*>/g, ' '), /true|false/); assert.doesNotMatch(by.off.replace(/<[^>]*>/g, ' '), /true|false/);
+  assert.match(by.on, /class="wide"/, 'a switch the code has is still set');
+});
+
 test('one that moves itself to the page is read in its own box', { skip: READY, timeout: budget(120000) }, async () => {
   const dir = acme('lit-notice-'), at = join(dir, 'src', 'components');
   writeFileSync(join(at, 'notice.ts'), `import { LitElement, html } from 'lit';

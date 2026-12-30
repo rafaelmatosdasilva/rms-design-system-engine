@@ -3,7 +3,7 @@
 // Inspect draws of a component that lives in its shadow root.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -21,7 +21,7 @@ async function inPage(url, fn) {
     const { sessionId } = await openPage(send, url);
     await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false }, sessionId);
     const run = async (expression) => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId); assert.ok(!r.exceptionDetails, JSON.stringify(r.exceptionDetails)); return r.result.value; };
-    return await fn(run, (expression) => waitForTrue(send, sessionId, expression, { attempts: 400, intervalMs: 50, tolerateErrors: true }));
+    return await fn(run, (expression) => waitForTrue(send, sessionId, expression, { attempts: 400, intervalMs: 50, tolerateErrors: true }), (width) => send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false }, sessionId));
   } finally { close(); browser.kill(); }
 }
 
@@ -75,6 +75,16 @@ test('a copy of a component keeps what its shadow roots draw, and its parts are 
       inRing: drawnKids(ring)[0] === b, up: drawnUp(b) === ring, holds: drawnHolds(c, b), words: shownWords(rail), box: drawnBox(drawnKids(rail)[1]).width > 0, live: host.shadowRoot.querySelector('.rail') !== rail };
   })()`));
   assert.deepEqual(got, { rail: 'rail', pad: '9px', parts: ['p', 'i'], ring: 'rgb(1, 2, 3)', same: true, inRing: true, up: true, holds: true, words: 'MoorNow', box: true, live: true });
+});
+
+test('on a phone a text style\u2019s sample wraps to all its words, and on a wide screen it is one line', { skip, timeout: budget(120000) }, async () => {
+  const css = readFileSync(join(ENGINE, 'templates', 'control-center', 'css', '08-foundations.css'), 'utf8'), f = join(tempDir('cc-type-phone-'), 'page.html');
+  writeFileSync(f, `<!doctype html><meta charset="utf-8"><style>body{margin:0}table{width:100%}${css}</style><div class="cc-ty-table"><table><thead><tr><th>Style</th><th>Preview</th></tr></thead><tbody><tr><td>Tide</td><td class="cc-ty-sample"><div class="cc-ty-room"><span style="font-size:60px">The tide comes in twice a day at the harbour, and the boats wait for it</span></div></td></tr></tbody></table></div>`);
+  await inPage(pathToFileURL(f).href, async (run, until, size) => {
+    const read = `(() => { const e = document.querySelector('.cc-ty-room > span'); return [getComputedStyle(e).whiteSpace, e.scrollWidth > e.clientWidth + 1].join(); })()`;
+    await size(1280); assert.equal(await run(read), 'nowrap,true');
+    await size(360); assert.ok(await until(`${read} === 'normal,false'`), `every word of it: ${await run(read)}`);
+  });
 });
 
 test('a large sample with only its size and the row’s arrow beside it is no fault, and one with a column of values still there is', { skip, timeout: budget(60000) }, async () => {

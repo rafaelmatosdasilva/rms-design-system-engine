@@ -215,3 +215,14 @@ test('a part laid over a story\'s page is given a screen as tall as what it hold
   assert.deepEqual(got[2], [0, true], 'closed: no screen, and said');
   assert.deepEqual(got[3], [0, false]);
 });
+
+test('a component that places itself in a corner of its product is drawn in the middle of the stage', chrome, async () => {
+  const src = between('  // One that places itself in a corner of what holds it', '  function unseen(el) {');
+  const at = await inPage(`(() => {
+    ${src}
+    document.body.innerHTML = '<div style="position:relative;display:flex;align-items:center;justify-content:center;width:400px;height:600px"><i style="position:absolute;top:0;right:0;width:8px;height:8px"></i></div><div style="position:relative;display:flex;width:400px;height:600px"><b style="position:absolute;inset:0"></b></div>';
+    const read = (e) => { const p = e.parentElement.getBoundingClientRect(), r = e.getBoundingClientRect(); return [r.left - p.left, r.top - p.top, r.width, r.height]; };
+    return [...document.querySelectorAll('i, b')].map((e) => { outOfItsCorner(e); return read(e); });
+  })()`);
+  assert.deepEqual(at, [[196, 296, 8, 8], [0, 0, 400, 600]], 'the badge in the middle, a layer over its page as it was');
+});
