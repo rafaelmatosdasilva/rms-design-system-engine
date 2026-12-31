@@ -1,6 +1,7 @@
 // page-render.mjs: a prototype page in the project's own code drawn at each screen width, its words as written and
 // 40% longer. A React page here (the engine's stand-in draws it); a Vue page goes through the project's own build.
 import { test } from 'node:test';
+import { groupsExample } from '../lib/page-layout.mjs';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -268,6 +269,17 @@ test('a long page a phone wide on a wide screen is said; the same page in two co
 });
 
 test('groups with no room between them, and a title left of all of them, are said; with room and one left edge, neither is', { skip, timeout: 120000 }, async () => {
-  const said = async (room, step) => { const r = await stressPage(project(`import './docs.css';\nexport default function Docs() { return (<main><h1>Papers</h1><div className="all">{['Lease', 'Deed', 'Map'].map((n) => <section key={n}><h2>{n} papers</h2><div className="file">{n}.pdf</div></section>)}</div></main>); }`, `main{padding:32px;max-width:640px;margin:0 auto}h1,h2{margin:0}.all{display:grid;margin-top:32px;gap:${room}px;padding-left:${step}px}.file{background:#eee;padding:16px}`), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.map((f) => f.kind).filter((k) => /crammed|stepped/.test(k)); };
-  assert.deepEqual([await said(0, 16), await said(32, 0)], [['crammed', 'stepped'], []]);
+  const said = async (room, step, more = '') => { const r = await stressPage(project(`import './docs.css';\nexport default function Docs() { return (<main><h1>Papers</h1><div className="all">{['Lease', 'Deed', 'Map'].map((n) => <section key={n}><h2>{n} papers</h2><div className="file">{n}.pdf</div></section>)}</div></main>); }`, `main{padding:32px;max-width:640px;margin:0 auto}h1,h2{margin:0}.all{display:grid;margin-top:32px;gap:${room}px;padding-left:${step}px}.file{background:#eee;padding:16px}${more}`), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.map((f) => f.kind).filter((k) => /crammed|stepped/.test(k)); };
+  assert.deepEqual([await said(0, 16), await said(32, 0), await said(32, 0, '.file:last-child{margin-left:-16px}')], [['crammed', 'stepped'], [], ['stepped']]);
+});
+
+test('the frame the catalog gives for a page of groups passes the design review once filled, at every size', { skip, timeout: 120000 }, async () => {
+  const layout = { sizes: new Map([[8, ['var(--space-s)']], [16, ['var(--space-m)']], [32, ['var(--space-l)']], [48, ['var(--space-xl)']]]), vars: new Map([['--border-subtle', '#ccc']]), exports: new Map(), screens: [{ name: 'sm', px: 320 }, { name: 'md', px: 672 }] };
+  const [, ...frame] = groupsExample(layout, 'jsx');
+  const fills = ['<h1>Papers</h1><p>Add each one, up to 10 MB.</p>', '', '<h2>{n} papers</h2><p>Done</p>', '<div><p className="name">{n}</p><div className="file">{n}.pdf</div></div>', '<p>Add the map to send.</p><button type="button">Send</button>'];
+  let i = 0; const code = frame.join('\n').replace(/\{\/\*[\s\S]*?\*\/\}/g, () => fills[i++]).replace('<section', "{['Lease', 'Deed', 'Map'].map((n) => <section key={n}").replace('</section>', '</section>)}');
+  assert.equal(i, 5);
+  const r = await stressPage(project(`import './docs.css';\nexport default function Docs() { return (${code}); }`, ':root{--space-s:8px;--space-m:16px;--space-l:32px;--space-xl:48px;--border-subtle:#ccc}*{box-sizing:border-box}h1,h2,p{margin:0}h1{font-size:32px}h2{font-size:16px}.name{font-weight:600}.file{background:#eee;padding:16px}button{padding:12px;background:#024;color:#fff;border:0;font:inherit}'), {}, 'prototypes/Orders.jsx');
+  assert.ok(!r.why, r.why);
+  assert.deepEqual([r.visual.map((f) => f.message), r.findings.filter((f) => f.kind === 'wide')], [[], []]);
 });
