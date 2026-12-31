@@ -77,3 +77,48 @@ test('a composition gets the same habits', () => {
   ] };
   assert.deepEqual(kinds(habitReview(fromComposition(tree))), ['destructive', 'heading', 'nested']);
 });
+
+test('a heading level said in an option of a web component counts, whatever the option is called', () => {
+  const src = (opt) => { const tree = parseMarkup(`<acme-text ${opt}="h1">Orders</acme-text><acme-text ${opt}="h3">Open</acme-text>`, { syntax: 'html' }); for (const c of tree.children) c.system = 'AcmeText'; return habitReview(fromPageTree(tree, '')).findings.map((f) => f.kind); };
+  const said = src('level');
+  assert.ok(said.length, 'a level skipped is found');
+  for (const opt of ['tagName', 'tag-name', 'headingTagName', 'headingTag']) assert.deepEqual(src(opt), said, opt);
+});
+
+test('links in a row and a laid out grid owe no empty state, a table still does', () => {
+  const page = (...children) => ({ children });
+  const item = { name: 'Item', attrs: {}, children: [] };
+  const kinds = (root, o) => owedStates(root, { markup: '<x>', ...o }).map((x) => x.kind);
+  assert.deepEqual(kinds(page({ name: 'AcmeLinksList', attrs: {}, children: [item] })), []);
+  assert.deepEqual(kinds(page({ name: 'Grid', attrs: {}, children: [item] })), []);
+  assert.deepEqual(kinds(page({ name: 'Grid', attrs: { rows: 'orders' }, children: [] })), ['empty']);
+  assert.deepEqual(kinds(page({ name: 'DataGrid', attrs: {}, children: [item] })), ['empty']);
+  assert.deepEqual(kinds(page({ name: 'Table', attrs: {}, children: [item] })), ['empty']);
+});
+
+test('an error the page\'s script puts on the field counts, and a box to tick owes none', () => {
+  const kinds = (n, script = '') => owedStates({ children: [n] }, { markup: '<x>', script }).map((x) => x.kind);
+  const field = { name: 'TextField', attrs: {}, children: [] };
+  assert.deepEqual(kinds(field), ['error']);
+  assert.deepEqual(kinds(field, 'at("a").isError = !!said'), []);
+  assert.deepEqual(kinds(field, 'el.setAttribute("aria-invalid", "true")'), []);
+  assert.deepEqual(kinds(field, 'if (a.isError === true) go()'), ['error']);
+  const seen = (markup) => owedStates({ children: [field] }, { markup }).map((x) => x.kind);
+  assert.deepEqual(seen('<ac-card accent="error">'), ['error']);
+  assert.deepEqual(seen('<ac-alert variant="error">'), []);
+  assert.deepEqual(kinds({ name: 'AcmeCheckboxInput', attrs: {}, children: [] }), []);
+  assert.deepEqual(kinds({ name: 'AcmeCheckboxInput', attrs: { required: true }, children: [] }), ['error']);
+});
+
+test('an alert the page starts with hidden waits for its moment, and two that show at once are still said', () => {
+  const of = (markup) => { const { shape } = read('Hold.html', markup); return habitReview(shape, { templates: [] }).findings.filter((f) => f.kind === 'alerts').length; };
+  assert.equal(of('<main><h1>Orders</h1><AcmeAlert></AcmeAlert><AcmeAlert hidden></AcmeAlert><AcmePageBanner></AcmePageBanner><AcmeAlert dismissed></AcmeAlert><div hidden><AcmeAlert></AcmeAlert></div></main>'), 0);
+  assert.equal(of('<main><h1>Orders</h1><AcmeAlert></AcmeAlert><AcmeAlert></AcmeAlert></main>'), 1);
+});
+
+test('the main action of one tab is not beside the one of another, and two in one tab are', () => {
+  const of = (a, b) => { const { shape } = read('Tabs.html', `<main><h1>Orders</h1><AcmeTabs><AcmeTab>${a}</AcmeTab><AcmeTab>${b}</AcmeTab></AcmeTabs></main>`); return habitReview(shape, { templates: [] }).findings.filter((f) => f.kind === 'primary').length; };
+  const one = '<AcmeButton variant="primary">Save</AcmeButton>';
+  assert.equal(of(one, one), 0);
+  assert.equal(of(one + one, ''), 1);
+});

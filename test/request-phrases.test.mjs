@@ -86,3 +86,10 @@ test('what a person reads about a need', () => {
   assert.match(said, /Do not use the nearest as if it were the thing/);
   assert.deepEqual(needLines([]), []);
 });
+
+test('a need is said as the person wrote it, and what people do is never one', () => {
+  const comps = [{ name: 'bookCover', said: 'The cover of a book a patient reads' }, { name: 'slotList', said: 'The slots left' }];
+  assert.deepEqual(needsNothingMeets('a page where a patient books a visit: leave a note, choose the slots', comps), []);
+  assert.deepEqual(needsNothingMeets('a page of appointment slots', comps).map((n) => n.need), ['appointment slots']);
+  assert.deepEqual(needsNothingMeets('a page for a patient, slots', comps), [], 'two words either side of a comma were never together');
+});

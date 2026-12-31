@@ -446,3 +446,11 @@ test('a component the request names by its own name comes first, a family shows 
   const index = purposeLines(ctx, Object.keys(ctx.components)).join('\n');
   assert.match(index, /^  table +\(nothing written about it yet: it exists; its card gives its props, --detail table\)$/m, 'a component with nothing written is listed, never left out');
 });
+
+test('uses the code says a component is not for rule it out one whole use at a time, never on a word two of them share', () => {
+  const ctx = contextFrom({ components: { toggle: { description: 'Turns a setting on or off.', props: {}, whenNotToUse: ['For choosing several items of a list', 'for confirming a destructive action'] } } }, { components: {} });
+  const k = ctx.components.toggle;
+  assert.equal(k.notFor, 'choosing several items of a list; confirming a destructive action');
+  assert.deepEqual(ruledOut(k, 'settings page with a list of notifications', 'toggle'), [], 'one shared word is not that use');
+  assert.equal(ruledOut(k, 'confirming a destructive action', 'toggle').length, 1);
+});
