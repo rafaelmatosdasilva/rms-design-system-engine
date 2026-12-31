@@ -437,7 +437,7 @@ found:
 on each component the control center draws:
 
 - **From the page's layout.** What Tab reaches (2.1.1), whether the focus shows when it gets there (2.4.7), reflow at
-  320px (1.4.10), text spacing (1.4.12), zoom to 200% (1.4.4) and target size (2.5.8).
+  320px (1.4.10; wide content in an area of its own that scrolls sideways fits), text spacing (1.4.12), zoom to 200% (1.4.4) and target size (2.5.8).
 - **From the same Tab walk.** A focus the component never lets go of (2.1.2), a positive `tabindex` that takes a
   control out of the page's order (2.4.3; columns beside each other are read each from top to bottom), and a control hidden behind something when the focus is on it (2.4.11). A
   trap counts for a component only when it holds that component's own controls.
