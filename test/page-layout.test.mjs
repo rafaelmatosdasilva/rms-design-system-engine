@@ -88,3 +88,10 @@ test('a part of the page\'s own may be drawn with the system\'s colours; a compo
   assert.equal(said("{{ borderTop: '4px solid var(--acme-border-strong)' }}", true).length, 1); assert.equal(said("{{ boxShadow: '0 1px 2px var(--acme-border-strong)' }}", true).length, 1);
   assert.match(barExample(v), /height: var\(--acme-spacing-05\), /); assert.match(barExample(v), /var\(--acme-interactive\) for the one that matters, var\(--acme-border-strong\)/); assert.equal(barExample({ vars: new Map() }), '');
 });
+
+test('tokens set only inside a theme are said, with how the page takes it', () => {
+  const v = { vars: new Map([['--acme-interactive', '#06f']]), sizes: new Map(), screens: [], exports: new Map(), themed: { by: '.acme-light', names: ['--acme-interactive'] } };
+  assert.match(layoutLines(v).join('\n'), /only inside a theme \(var\(--acme-interactive\) among them\): put the whole page in className="acme-light"/);
+  assert.match(layoutLines(v, ['Theme']).join('\n'), /the system's Theme \(--detail Theme\)/);
+  assert.doesNotMatch(layoutLines({ ...v, themed: null }).join('\n'), /inside a theme/); assert.deepEqual(readLayout(keptLayout(v)).themed, v.themed);
+});

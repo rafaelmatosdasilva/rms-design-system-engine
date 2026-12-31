@@ -1197,6 +1197,7 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - Headings inside a page as large as its title.
 - A message narrower than the parts under it.
 - A list that starts under the first screen on a phone.
+- A part coloured by a token that has no value outside a theme.
 - Columns of a page's table out of sight, on the widest screen or the narrowest.
 - A line of body text longer than about 90 characters.
 - A drawn page whose width, padding or section spacing differs from its designed screen.

@@ -157,3 +157,9 @@ export default function Orders() { return (<main><h1>Orders</h1><div role="statu
   assert.deepEqual(await kinds('', '<div className="tall">Totals</div>'), ['late', 'short']);
   assert.deepEqual(await kinds(" style={{ maxInlineSize: '100%' }}", ''), []);
 });
+
+test('a bar coloured by a token with no value outside a theme is said to be unseen; inside it, it is not', { skip, timeout: 120000 }, async () => {
+  const page = (cls) => project(`import './orders.css';\nexport default function Orders() { return (<main className="${cls}"><h1>Orders</h1><div aria-hidden="true" style={{ height: 16, background: 'var(--acme-interactive)' }} /></main>); }`, 'main{padding:32px}.acme-light{--acme-interactive:#06f}');
+  const kinds = async (c) => { const r = await stressPage(page(c), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.map((f) => f.kind).filter((k) => k === 'unset'); };
+  assert.deepEqual([await kinds(''), await kinds('acme-light')], [['unset'], []]);
+});
