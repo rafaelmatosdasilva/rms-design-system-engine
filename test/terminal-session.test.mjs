@@ -80,7 +80,7 @@ test('a link that may be left out is left out when there is none, and what the c
   assert.equal(nothing.steps.at(-1).kind, 'stopped');
   assert.equal(nothing.asked.filter((q) => q.includes('this folder')).length, 3, 'asked again before it stops');
   assert.equal(nothing.asked.filter((q) => q.includes('Figma')).length, 1, 'one that may be left out is asked once');
-  assert.match(nothing.said.join('\n'), /Stopped: that step needs your answer\./);
+  assert.match(nothing.said.join('\n'), /Stopped: this has no answer: Where the code is/);
 });
 
 test('with no terminal to answer in, setup asks each question once, leaves the links out and stops where the code is needed', { timeout: budget(60000) }, () => {
@@ -89,9 +89,11 @@ test('with no terminal to answer in, setup asks each question once, leaves the l
     const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), 'set up this project'], { cwd: dir, encoding: 'utf8', timeout: budget(20000), ...(input === undefined ? { stdio: ['ignore', 'pipe', 'pipe'] } : { input }), env: { ...process.env, NO_COLOR: '1', DESIGN_SYSTEM_ENGINE_NO_AUTO_UPDATE: '1' } });
     assert.equal(r.signal, null, 'it ends by itself');
     assert.match(r.stdout, /The Figma link.*no terminal to ask in: left out/);
-    assert.equal(r.stdout.match(/for this folder, or the folder or repository link/g)?.length, 1, 'never asked again');
-    assert.match(r.stdout, /Stopped: that step needs your answer\./);
-    assert.doesNotMatch(r.stdout, /--init/, 'nothing ran');
+    assert.equal(r.stdout.match(/\? Where the code is/g)?.length, 1, 'never asked again');
+    assert.match(r.stdout, /Stopped: this has no answer: Where the code is/);
+    assert.equal(r.status, 2, 'an error, for a script to see');
+    assert.match(r.stdout, /Nothing was run/);
+    assert.doesNotMatch(r.stdout, /\n\$ /, 'no command ran');
   }
 });
 

@@ -203,7 +203,7 @@ test('another design system than the one set up here: its code and Figma link ar
   const names = ['Harbor Design System', '@harbor/ui', 'harbor-ds'];
   const ask = route('build the control center for buttonPrimary of the Northwind DS', { names, components: ['buttonPrimary'] });
   assert.deepEqual(route('build the style guide for buttonPrimary of the Northwind DS', { names, components: ['buttonPrimary'] }).run, route('build the control center for buttonPrimary of the Northwind DS', { names, components: ['buttonPrimary'] }).run, 'the old words reach the same answer');
-  assert.equal(ask.run[0], "rms-design-system-engine --project='<Northwind's folder or repository link>' --component buttonPrimary --control-center", 'its component, named as one, is scoped there too');
+  assert.equal(ask.run[0], "rms-design-system-engine --project='<the folder or repository link of Northwind>' --figma-url='<the Figma link; left out when there is none>' --component buttonPrimary --control-center", 'its component, named as one, is scoped there too');
   assert.match(ask.ask, /^where Northwind's code is \(this folder, another folder on this computer, or a link to its repository on GitHub or GitLab\), and the link to Northwind's Figma file/);
   assert.match(ask.notes[0], /never run this folder's system in its place/);
   const given = route("build the control center for northwind DS: the code is in '/Users/me/Work/northwind ds', Figma https://www.figma.com/design/AbC123/Northwind", { names });
