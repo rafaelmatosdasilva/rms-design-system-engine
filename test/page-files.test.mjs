@@ -104,6 +104,7 @@ test('a required event given is given, a link inside takes its address, and what
     'src/components/Tick/Tick.tsx': `import React from 'react';\nexport interface TickProps { label: string; onSelect: () => void }\nexport function Tick({ label, onSelect }: TickProps) { return <button onClick={onSelect}>{label}</button>; }\n`,
     'src/components/Way/Way.tsx': `import React from 'react';\nimport Link, { LinkProps } from './Link';\nexport type WayProps = LinkProps & { large?: boolean; tabIndex?: number };\nexport function Way({ large = false, tabIndex, ...rest }: WayProps) { const linkProps = rest as LinkProps; return <Link {...linkProps} tabIndex={tabIndex} />; }\n`,
     'src/components/Way/Link.tsx': `import React from 'react';\nexport type LinkProps = { href?: string };\nexport default function Link(props: LinkProps) { return <a {...props} />; }\n`,
+    'src/components/Entry/Entry.tsx': `import React from 'react';\nconst inputProps = ({ shared }) => ({ ...shared });\nexport interface EntryProps extends React.InputHTMLAttributes<HTMLInputElement> { label: string }\nexport function Entry({ label, ...rest }: EntryProps) { const shared = { title: label, ...rest }; return <input {...inputProps({\n  shared,\n})} />; }\n`,
     'src/components/Hold/Hold.tsx': `import React from 'react';\nexport interface HoldProps { open?: boolean; onToggle: () => void }\nexport function Hold({ open = false, ...rest }: HoldProps) { const flip = () => {}; return <Inner {...rest} onToggle={flip} />; }\n`,
   });
   const { checkPage } = await import('../lib/page-check.mjs');
@@ -115,6 +116,7 @@ test('a required event given is given, a link inside takes its address, and what
   assert.deepEqual(said('<Way href="#bills" large tabIndex={0} />'), []);
   assert.match(said('<Way hrf="#bills" />')[0], /has no prop "hrf"/);
   assert.match(said('<Tick label="Pick" onSelect={() => {}} href="#x" />')[0], /has no prop "href"/, 'only where the rest is handed on');
+  assert.deepEqual(said('<Entry label="Email" autoComplete="username" />'), [], 'the rest gathered into an object first');
   assert.deepEqual(said('<Hold open />'), [], 'it gives its own onToggle to what it draws');
 });
 

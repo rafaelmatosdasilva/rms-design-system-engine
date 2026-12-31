@@ -1151,11 +1151,11 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - A page in code that takes input and shows no error at the field.
 - A page in code that loads its data and shows nothing while it waits.
 - A rebuilt page that lost a link, field, handler, test id or looked-up part of the page it came from.
-- A page that imports a name its file does not give, so nothing on it would draw.
 - A page that gives a component a prop it does not have, or leaves out a required one.
 - A page that listens to an event the component never emits.
 - A page that binds two ways to a value the component does not hold.
 - A page that fills a slot the component does not have.
+- A page that imports a name its file does not give, so nothing on it would draw.
 - A page written in a file the check cannot read as Vue, Svelte, JSX or HTML.
 - A2UI messages that say another protocol version than the one the team declared.
 - A declared A2UI version the engine writes no catalog for, said and never rounded.
@@ -1174,7 +1174,7 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - A page element or imported component that is not one of the system's components.
 - A prop given a value that is not one of its options, or a boolean written as text.
 - A gap marked on the page that names no need, or one the system has a component for.
-- A style of the page's own, written on an element or in a style block.
+- A style of the page's own, on an element or in a style block: anything but arranging parts with the system's own spaces, widths and text styles.
 - A list or object prop given fields the component does not take, or missing ones every use gives.
 - A component that emits a new value of its own prop used with neither the value nor its event bound.
 - A page that breaks what the documentation says, such as more of a component than the guidelines allow.
@@ -1183,10 +1183,14 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - A behaviour such as filtering or sorting wired on a component when no rule describes it.
 - The parts of a column that do not start on one line.
 - One arrangement whose parts are spaced by different amounts.
-- Two parts of one of the engine's arrangements with no space between them.
+- Two parts of one of the engine's arrangements with no space between them, or a field on a page in code with none before what follows it.
+- A page in the product's own code with no heading on it when it is drawn.
 - A drawn page that uses more than four different spaces between parts.
 - More than one part styled as the primary action in view on the drawn page.
 - A main heading that is not the largest text, or a heading that looks like body text.
+- Words or a field of a page in code against the window's edge, on the widest screen or the narrowest.
+- A field of a page in code stretched past 800px.
+- Columns of a page's table out of sight, on the widest screen or the narrowest.
 - A line of body text longer than about 90 characters.
 - A drawn page whose width, padding or section spacing differs from its designed screen.
 - A part drawn further from what comes before it, or out of line with it, than on the designed screen.

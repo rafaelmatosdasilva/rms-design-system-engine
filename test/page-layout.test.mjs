@@ -1,0 +1,51 @@
+// A page may arrange itself with the system's own spaces, widths and text styles, and with nothing else.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { declarations, layoutLines, reachingVars, styleFindings } from '../lib/page-layout.mjs';
+
+const values = {
+  vars: new Map([['--acme-space-m', '16px'], ['--acme-text-quiet', '#555']]),
+  sizes: new Map([[16, ['var(--acme-space-m)']], [24, ['space06']], [8, ['--acme-tile-space']]]),
+  screens: [{ name: 'small', px: 320 }, { name: 'medium', px: 672 }],
+  exports: new Map([['space06', { value: '1.5rem', from: '@acme/layout' }], ['heading05', { value: 'text style', from: '@acme/type' }]]),
+};
+const imports = new Map([['space06', '@acme/layout'], ['heading05', '@acme/type'], ['mine', './mine.js']]);
+const said = (value, { raw = 'style', bindings = {} } = {}) => styleFindings({ raw, value }, values, { imports, bindings, scope: '@acme' });
+
+test('a style that only arranges, with the system\'s own values, is the page\'s to write in each framework', () => {
+  for (const [raw, value] of [
+    ['style', "{{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 'var(--acme-space-m)', padding: space06, margin: '0 auto', maxWidth: '672px' }}"],
+    ['style', '{{ ...heading05, maxWidth: \'70ch\', flex: 1, order: 2 }}'],
+    ['style', 'max-width: 672px; margin: 0 auto; padding: var(--acme-space-m)'],
+    [':style', "{ paddingInline: 'var(--acme-space-m)', minHeight: '100vh', color: 'var(--acme-text-quiet)' }"],
+    ['style:gap', 'var(--acme-space-m)'],
+    ['style', "{{ paddingTop: `calc(100% - ${space06})`, width: open ? '50%' : '100%' }}"],
+  ]) assert.deepEqual(said(value, { raw }), [], value);
+  assert.deepEqual(said('{column}', { bindings: { column: "{ maxWidth: '672px', margin: '0 auto' }" } }), [], 'written once in the script and used by name');
+});
+
+test('a value of its own is refused, and the system\'s nearest is said', () => {
+  assert.match(said("{{ padding: '13px' }}")[0], /13px is not a space the system has: the nearest are --acme-tile-space \(8px\) or var\(--acme-space-m\) \(16px\)/);
+  assert.match(said("{{ gap: '16px' }}")[0], /written by hand: use var\(--acme-space-m\)/);
+  assert.match(said('{{ gap: 24 }}')[0], /use space06 from @acme\/layout/);
+  assert.match(said("{{ maxWidth: '700px' }}")[0], /a width of the page's own: .*320px, 672px/);
+  assert.match(said("{{ background: 'blue' }}")[0], /may only arrange/);
+  assert.match(said("{{ color: '#123456' }}")[0], /colour tokens/);
+  assert.match(said("{{ fontSize: '2rem' }}")[0], /text tokens/);
+  assert.match(said("{{ gap: 'var(--acme-nope)' }}")[0], /no token of the system/);
+  assert.match(said("{{ padding: 'var(--acme-tile-space)' }}")[0], /only inside one of the system's components/);
+  assert.match(said('{{ padding: mine }}')[0], /mine is not a value the system names/);
+  assert.match(said('{column}', { bindings: { column: "{ width: '312px' }" } })[0], /312px/, 'read where the script wrote it');
+  assert.match(said("{{ maxWidth: '120ch' }}")[0], /90ch at most/);
+});
+
+test('a variable set inside a component does not reach a page, and one set for a theme does', () => {
+  const css = ':root{--acme-a:4px}.acme--night{--acme-b:8px}.acme--tile{--acme-c:12px}@media (min-width:1px){html{--acme-d:16px}}';
+  assert.deepEqual([...reachingVars(css, new Set(['.acme--night'])).keys()], ['--acme-a', '--acme-b', '--acme-d']);
+  assert.deepEqual(declarations('style', "{{ gap: 'a, b', ...x }}").map((d) => [d.prop, d.value]), [['gap', 'a, b'], [null, 'x']]);
+});
+
+test('the catalog names the system\'s layout components first, then its spaces and widths', () => {
+  const lines = layoutLines(values, ['Tile', 'Grid', 'Stack', 'Shelf']).join('\n');
+  assert.match(lines, /layout components, first: Grid, Stack /); assert.match(lines, /var\(--acme-space-m\) \(16px\)/); assert.match(lines, /import \{ space06 \} from '@acme\/layout'/); assert.match(lines, /small 320px, medium 672px/); assert.match(lines, /import \{ heading05 \}/);
+});

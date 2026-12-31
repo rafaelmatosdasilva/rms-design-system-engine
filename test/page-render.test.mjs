@@ -56,7 +56,7 @@ test('two pages of a project checked at once are each answered about itself, and
 test('a page in code with no title, and a field with no room before the next, are said; one with both is not', { skip, timeout: 120000 }, async () => {
   const fields = '<div><label htmlFor="e">Email</label><input id="e" /></div><div><label htmlFor="p">Password</label><input id="p" type="password" /></div><button className="go">Go in</button>';
   const css = 'label,input{display:block}input{height:40px;box-sizing:border-box}.stack{display:grid}.room{gap:24px}.fluid>div{position:relative}.fluid label{position:absolute;top:13px}.fluid input{height:64px;padding-top:30px}';
-  const page = (inner) => project(`import './orders.css';\nexport default function Orders() { return (<main>${inner}</main>); }`, css);
+  const page = (inner) => project(`import './orders.css';\nexport default function Orders() { return (<main style={{ padding: 16 }}>${inner}</main>); }`, css);
   const kinds = async (inner) => (await stressPage(page(inner), {}, 'prototypes/Orders.jsx')).visual.map((f) => f.kind);
   const bad = (await stressPage(page(`<div className="stack">${fields}</div>`), {}, 'prototypes/Orders.jsx')).visual;
   assert.deepEqual(bad.map((f) => f.kind), ['untitled', 'touching']);
@@ -98,4 +98,22 @@ export default function Orders() { return (<main className="room"><h1>Orders</h1
   const wide = r.findings.filter((f) => f.kind === 'wide');
   assert.deepEqual(wide.map((f) => [f.component, f.keeps]), [['.note', 330]]);
   assert.match(r.lines.join('\n'), /keeps it at least 330px wide/);
+});
+
+test('a form nothing handles is said to load the page again, and the rest of the page is still tried', { skip, timeout: 120000 }, async () => {
+  const dir = project(`import { useState } from 'react';
+export default function Entry() { const [open, setOpen] = useState(false); return (<main><h1>Log in</h1>
+  <form><label>Email <input name="email" /></label><button type="submit">Send</button></form>
+  <button type="button" onClick={() => setOpen(!open)}>Help</button>{open ? <p>Call us</p> : null}</main>); }`, '');
+  const r = await stressPage(dir, {}, 'prototypes/Orders.jsx');
+  assert.deepEqual(r.interactions.filter((i) => i.kind === 'acts').map((i) => [i.by, i.changed, !!i.reloads]), [['Send', false, true], ['Help', true, false]]);
+});
+
+test('a page with no margin, a field across the whole window and a table with columns out of sight are said; one laid out is not', { skip, timeout: 120000 }, async () => {
+  const table = '<div className="scroll"><table><thead><tr><th>Number</th><th>Client</th><th>Amount</th></tr></thead><tbody><tr><td>12</td><td>Shelf and sons</td><td>40</td></tr></tbody></table></div>';
+  const page = (main) => project(`import './orders.css';\nexport default function Orders() { return (<main ${main}><h1>Orders</h1><label htmlFor="e">Email</label><input id="e" />${table}</main>); }`, 'label,input{display:block}input{width:100%;height:40px;box-sizing:border-box}.scroll{overflow-x:auto}th{min-width:240px}.narrow th{min-width:0}');
+  const bad = (await stressPage(page(''), {}, 'prototypes/Orders.jsx')).visual;
+  assert.deepEqual(['edge', 'stretched', 'aside'].filter((k) => !bad.some((f) => f.kind === k)), [], JSON.stringify(bad));
+  const good = (await stressPage(page('className="narrow" style={{ maxWidth: 640, margin: "0 auto", padding: 16 }}'), {}, 'prototypes/Orders.jsx')).visual;
+  assert.deepEqual(good.filter((f) => ['edge', 'stretched', 'aside'].includes(f.kind)), []);
 });

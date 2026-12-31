@@ -381,6 +381,18 @@ export const proofs = {
     planted: async () => reviewed((f) => { f.containers[1].gaps = [0]; }),
     clean: async () => reviewed(),
   },
+  'prototype-visual.mjs:edge': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1440, edge: [{ text: 'Sign in', room: 0 }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1440, edge: [] }),
+  },
+  'prototype-visual.mjs:stretched': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], stretched: [{ text: 'Email', width: 1312 }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], stretched: [] }),
+  },
+  'prototype-visual.mjs:aside': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], aside: [{ gone: ['Amount', 'Status'], of: 5 }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], aside: [] }),
+  },
   'prototype-visual.mjs:untitled': {
     planted: async () => pageVisualFindings({ titled: false, near: [], texts: [] }),
     clean: async () => pageVisualFindings({ titled: true, near: [], texts: [] }),
