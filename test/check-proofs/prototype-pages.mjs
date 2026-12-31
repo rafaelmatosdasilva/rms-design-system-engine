@@ -9,7 +9,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { STRESS_EXPRESSION, thrownBy, threwFired } from '../../lib/page-render.mjs';
 import { habitFindings, fromComposition } from '../../lib/page-quality.mjs';
-import { visualFindings, pageVisualFindings } from '../../lib/prototype-visual.mjs';
+import { visualFindings, pageVisualFindings, sameStateFindings } from '../../lib/prototype-visual.mjs';
 import { compareWithScreen, interactionLines, interactionKind, fitFindings, FIT_EXPRESSION, INTERACT_EXPRESSION } from '../../lib/prototype-render.mjs';
 import { findChrome, launchChrome, connectCDP, openPage } from '../../lib/cdp.mjs';
 import { pageFacts, deriveConventions, consistencyFindings, CONVENTION_SAID, conventionKind } from '../../lib/product-conventions.mjs';
@@ -477,6 +477,10 @@ export const proofs = {
   'prototype-visual.mjs:ragged': {
     planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, ragged: [{ text: 'Reading overdue', short: 120 }] }),
     clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, ragged: [] }),
+  },
+  'prototype-visual.mjs:samestate': {
+    planted: async () => sameStateFindings('Orders'),
+    clean: async () => sameStateFindings(null),
   },
   'prototype-visual.mjs:crammed': {
     planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, crammed: [{ text: 'One', room: 0 }, { text: 'Two', room: 8 }] }),
