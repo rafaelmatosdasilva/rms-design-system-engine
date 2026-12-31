@@ -387,6 +387,12 @@ It is kept now: one picture a width, beside the page.
 
 The picture is taken on a fresh draw, before anything clicks the page: a control that leads somewhere takes the page with it, and a picture taken afterwards is of wherever it went.
 
+**A picture nobody has given yet is not a gap.** The system has the component for it, and only the file is missing. It is written as `<div data-to-come="a picture of the harbour"></div>` in the place it goes, drawn as a box that says so, and never listed for the design team.
+
+**A card says when an option does not do what its name promises.** An option the component takes and its code never reads is marked on the card, and a page that gives it is told which options of the same kind do work. A label that is only read out by screen readers says so too, so the page writes its own beside it. An icon component lists the names of its icons. `--detail` with no request prints those cards alone.
+
+**The request is read for what it needs, not only for its words.** An alarm leads to the alert, "asks to confirm" to the dialog, a switch to the toggle and a slider to the range field, whatever the system calls them. A use the documentation rules out counts only when one part of the request says it.
+
 ### In Firefox and WebKit too
 
 The same widths, states and longer words are tried in Firefox, and in WebKit when Playwright is here. Fonts, form controls and line breaks differ between browsers, so a label that fits in Chrome can wrap in WebKit.

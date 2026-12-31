@@ -227,3 +227,8 @@ test('words a web component writes as its slot\u2019s own are measured like any 
   assert.deepEqual(narrow.findings.map((f) => [f.kind, f.text]), [['split', 'Treatment']], JSON.stringify(narrow));
   assert.deepEqual(wide.findings, []);
 });
+
+test('a component that crops what sits in its slot is made to be given a picture', () => {
+  assert.deepEqual(dressedElements('class A { static styles = css`.pic ::slotted(*) { width: 100%; object-fit: cover }`; }'), ['img']);
+  assert.deepEqual(dressedElements('class A { static styles = css`.box ::slotted(*) { width: 100% }`; }'), []);
+});
