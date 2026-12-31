@@ -38,6 +38,19 @@ test('a page is read once it stands still', { skip: CHROME && typeof WebSocket !
   } finally { close(); browser.kill(); }
 });
 
+// A shimmer that slides across a placeholder for ever is no picture cut, and a picture its own edge cuts is named by its tile.
+test('a cut picture is read with its endless animation at rest', { skip: CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome available', timeout: budget(60000) }, async () => {
+  const browser = await launchChrome(CHROME, { tmpPrefix: 'phone-cut-' }), { send, close } = await connectCDP(browser.wsUrl);
+  try {
+    const { sessionId } = await openPage(send, 'about:blank');
+    const read = async (css, inside) => (await send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: `(() => { document.body.innerHTML = '<style>@keyframes slide { from, to { transform: translateX(40px) } } .cc-thumb-live { width: 100px; height: 20px; overflow: clip } ${css}</style><section id="p"><h2>P</h2><div class="cc-cgrid-item"><div class="cc-cgrid-stage"><div class="cc-thumb-live">${inside}</div></div><span class="cc-cgrid-name">Tile</span></div></section>';
+      return ${phoneExpression('p')}; })()` }, sessionId)).result.value.map((f) => [f.kind, f.what, f.by]);
+    const bar = '<i style="display: block; width: 100px; height: 20px"></i>';
+    assert.deepEqual(await read('.cc-thumb-live i { animation: slide 1s infinite }', bar), [], 'a shimmer');
+    assert.deepEqual(await read('.cc-thumb-live i { width: 140px !important }', bar), [['cardcut', 'Tile', 40]], 'one too wide for its box');
+  } finally { close(); browser.kill(); }
+});
+
 // Linux and Windows draw a scroll bar that takes 15px of the page. A page that grows shorter while it is read loses it.
 test('a list is held to the page\'s width as it is when the list opens', { skip: CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome available', timeout: budget(60000) }, async () => {
   const browser = await launchChrome(CHROME, { tmpPrefix: 'phone-width-' }), { send, close } = await connectCDP(browser.wsUrl);
