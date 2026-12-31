@@ -758,16 +758,20 @@
       return x.copies.filter(function (c) { return c.product === p.key || !!p.folder && c.file.indexOf(p.folder + '/') === 0; }).map(function (c) { return { component: x.component, copy: c }; });
     }));
   }
-  // The section of its panel: each one with what it stands in for, where it is, since when, and the two choices.
-  function ownVersionsCard(list) {
+  // A file of a product the engine fetched from its repository, by its place in that product: the copy it was read in is the
+  // engine's own folder, and means nothing to a reader. Any other product's stays as it is reached from the system.
+  function placeIn(p, text) { return p.fetched && p.folder ? String(text).split(p.folder + '/').join('') : String(text); }
+  // The section of its panel: each one with what it stands in for, where it is, since when, and the two choices. A fetched
+  // product has no choices: its code here is a copy the engine replaces, so there is nothing to change in it from this page
+  // (the owner's, 31 December 2026).
+  function ownVersionsCard(list, p) {
     if (!list.length) return '';
     return panelCard('Its own versions of system components (' + list.length + ')', '<p class="cc-il-line">' + esc('Built in the product and nearly the same as the system\'s, so a fix made in the system does not reach ' + (list.length === 1 ? 'it' : 'them') + '. Nobody wrote down why ' + (list.length === 1 ? 'it exists' : 'they exist') + '.') + '</p>' + kvList(list.map(function (o) {
       var c = o.copy, n = o.component;
       var record = 'Record that ' + c.file + ' is kept on purpose as the product\'s own version of the system\'s ' + n + '. Ask me why, in my own words, then run ' + ENGINE + ' --keep --component ' + n + ' --match "' + c.file + '" --reason "<my words>".';
       var swap = 'Use the system\'s ' + n + ' in place of ' + c.file + '. Show me what it does that the system\'s does not before you change anything, then remove it.';
-      return [['Own version', namePill(c.name)], ['Instead of', HAS_PAGE[n] ? namePills([n], 'data-prod-comp') : namePill(n)], ['File', '<code>' + esc(c.file) + '</code>'],
-        ['Since', esc(c.fresh ? 'Not committed yet' : c.since ? dayShort(c.since) : 'Not known')], ['Why it matches', esc(capital(c.why.join(', ')))],
-        ['Your choice', '<div class="cc-il-group-actions">' + copyAction('Record why', record, 'approve', 'Sends the request to your agent, which asks you why') + copyAction('Use the system\'s', swap, 'drop', 'Sends the request to your agent') + SAID + '</div>']];
+      return [['Own version', namePill(c.name)], ['Instead of', HAS_PAGE[n] ? namePills([n], 'data-prod-comp') : namePill(n)], ['File', '<code>' + esc(placeIn(p, c.file)) + '</code>']]
+        .concat(p.fetched && !c.since && !c.fresh ? [] : [['Since', esc(c.fresh ? 'Not committed yet' : c.since ? dayShort(c.since) : 'Not known')]], [['Why it matches', esc(capital(c.why.join(', ')))]], p.fetched ? [] : [['Your choice', '<div class="cc-il-group-actions">' + copyAction('Record why', record, 'approve', 'Sends the request to your agent, which asks you why') + copyAction('Use the system\'s', swap, 'drop', 'Sends the request to your agent') + SAID + '</div>']]);
     })), { bare: true });
   }
   // The Products page's view, its table and its grid with the switch between them, its chips, its panel and its Open
@@ -794,11 +798,11 @@
       return line(esc(r.unread ? r.read + ' of its ' + plural(all, 'file', 'files') + ' that can use a component ' + (r.read === 1 ? 'was' : 'were') + ' read, so it may use more than this.' : all === 1 ? 'Its one file that can use a component was read.' : 'All of its ' + all + ' files that can use a component were read.'));
     };
     // What to change for each reason, then the reasons with the files each one keeps out.
-    var readFixes = function (x) { return x.reading ? x.reading.causes.map(function (c) { return c.fixes.map(function (f) { return line(pillNamesIn(f.fix) + '.'); }).join(''); }).join('') : ''; };
+    var readFixes = function (x) { return x.reading ? x.reading.causes.map(function (c) { return c.fixes.map(function (f) { return line(pillNamesIn(placeIn(x, f.fix)) + '.'); }).join(''); }).join('') : ''; };
     var readCard = function (x) {
       var r = x.reading; if (!r || !r.unread) return '';
       return kvList(r.causes.map(function (c) {
-        var where = [].concat.apply([], c.fixes.map(function (f) { return f.where; }));
+        var where = [].concat.apply([], c.fixes.map(function (f) { return f.where.map(function (w) { return placeIn(x, w); }); }));
         return [['Why', esc(c.says)], ['Files', namePills(where) + (c.files > where.length ? '<br>' + esc('And ' + (c.files - where.length) + ' more.') : '')]];
       }));
     };
@@ -955,7 +959,7 @@
         + card('What the upgrade changes', upgradeLines(x))
         + card('Components', (comps.length ? namePills(comps.map(function (c) { return c.name; }), 'data-prod-comp') + line(esc(comps.some(function (c) { return c.copied; }) ? 'Most used first. Those copied from the system\'s files are in the list too.' : 'Most used first, by the places its code puts each.')) : x.upgrade && (x.upgrade.touched || x.upgrade.unsure) ? '' : line(esc(unreadOf(x) ? 'None found in the files that were read.' : 'Its code uses none of the system\'s components.'))) + readLine(x))
         + card('Files not read' + (unreadOf(x) ? ' (' + x.reading.unread + ')' : ''), readCard(x))
-        + ownVersionsCard(ownVersions(x))
+        + ownVersionsCard(ownVersions(x), x)
         + card('Copy of the system', copyLines(x))
         + card('Theme', usesThemeLine(x) + themeLines(x))
         + card('Built by hand', byHand.length ? namePills(byHand.map(function (c) { return c.name; }), 'data-prod-comp') + line(esc('Its screens use these in Figma, but its code draws its own.')) : '')

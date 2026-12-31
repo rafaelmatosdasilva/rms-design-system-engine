@@ -76,6 +76,9 @@ test('control center: a finding in the code goes to the component its file or it
   assert.deepEqual(Object.keys(out).sort(), ['searchBox', 'toast']);
   assert.deepEqual(out.toast.map((f) => f.kind), ['timing']);
   assert.deepEqual(out.searchBox.map((f) => f.line), [9]);
+  // A product's file of the same name is the product's own.
+  const shop = [{ kind: 'timing', file: '../shop/src/toast.js', line: 3, desc: 'a' }, { kind: 'timing', file: 'src/toast.js', line: 7, desc: 'a' }];
+  assert.deepEqual(wcagStatics(shop, comps, { ofProduct: (f) => f.startsWith('../shop/') }).toast.map((f) => f.line), [7]);
 });
 
 async function inPage(fn) {
