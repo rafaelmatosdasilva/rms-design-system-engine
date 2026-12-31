@@ -95,6 +95,10 @@ export default function Orders({ loading = false }) { return (<main><header clas
   const height = (f) => readFileSync(f).readUInt32BE(20), alone = await stressPage(project('export default function Orders() { return (<main style={{ height: 1500 }}><h1>Orders</h1></main>); }'), {}, 'prototypes/Orders.jsx');
   const both = await stressPage(project('export default function Orders({ loading = false }) { return (<main style={{ height: 1500 }}><h1>{loading ? "Wait" : "Orders"}</h1></main>); }'), {}, 'prototypes/Orders.jsx');
   assert.equal(height(both.pictures[0]), height(alone.pictures[0]));
+  // Radio buttons of one name are one group in a document: a copy drawn beside it took the choice off the page pictured.
+  const chosen = (given) => stressPage(project(`export default function Orders(${given}) { return (<main><h1>Orders</h1><label><input type="radio" name="how" defaultChecked /> By post</label><label><input type="radio" name="how" /> By hand</label></main>); }`), {}, 'prototypes/Orders.jsx');
+  const [one, two] = await Promise.all([chosen(''), chosen('{ loading = false }')]);
+  assert.ok(readFileSync(two.pictures[0]).equals(readFileSync(one.pictures[0])), 'the choice is pictured made');
 });
 
 test('a part that keeps a width of its own is the one said to run past a phone, with the width it keeps', { skip, timeout: 120000 }, async () => {

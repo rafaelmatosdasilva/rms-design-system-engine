@@ -81,6 +81,11 @@ test('a row and a list-wide checkbox are driven too, which say nothing about the
   assert.match(interactionLines(found).join('\n'), /"Name" changes nothing on the page when it is clicked/);
 });
 
+test('a step the component keeps off the keyboard\'s way is only shown, and a tab that does nothing is still said', { skip: NO_BROWSER, timeout: budget(60000) }, async () => {
+  const found = await drive('<div id="page"><ul><li><button type="button" tabindex="-1">Packed</button></li></ul><button role="tab" tabindex="-1">Orders</button></div>');
+  assert.deepEqual(found.filter((i) => i.kind === 'acts').map((i) => i.by), ['Orders']);
+});
+
 test('a page the root does not match is no findings, never a crash', { skip: NO_BROWSER, timeout: budget(60000) }, async () => {
   assert.deepEqual(await drive('<div id="somewhere-else"><button>Go</button></div>'), []);
 });

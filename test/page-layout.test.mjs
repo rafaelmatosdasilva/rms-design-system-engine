@@ -101,6 +101,8 @@ test('what a choice asks is no value of the page: only what it picks is held to 
   const said = (value) => styleFindings({ raw: 'style', value }, v, { imports, bindings: { phone: "useMedia('x')", small: "useMedia('y')", own: "'13px'" } });
   assert.deepEqual(said("{{ padding: phone ? spacing05 : small ? spacing05 : 0, width: phone && !small ? '100%' : '50%' }}"), []);
   assert.equal(said('{{ padding: phone ? own : spacing05 }}').length, 1);
+  assert.deepEqual(said("{late ? { padding: spacing05 } : undefined}"), []);
+  assert.equal(said("{late ? { padding: '13px' } : { padding: spacing05 }}").length, 1, 'each of the two is read');
 });
 
 test('the frame is written with the spaces of the system, never one a component keeps for itself', () => {

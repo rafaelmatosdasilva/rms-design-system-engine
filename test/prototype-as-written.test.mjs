@@ -49,6 +49,22 @@ export default function Home() { return <ShelfV2 label="A">x</ShelfV2>; }
 const find = (page, tag) => Object.values(page.components).find((c) => c.tag === tag || c.name === tag);
 const errors = (page, imports, jsx) => checkPage('prototypes/T.jsx', `${imports}\nexport default function T() { return (<main>${jsx}</main>) }`, page, {}).findings.filter((f) => f.level === 'error').map((f) => f.message);
 
+test('what a group hands each of its options is not asked of them again, and is when the group was not given it', async () => {
+  const root = system(), put = (f, t) => { mkdirSync(dirname(join(root, f)), { recursive: true }); writeFileSync(join(root, f), t); };
+  put('src/components/Pick/Pick.tsx', `import React, { Children, cloneElement } from 'react';
+export interface PickProps { name?: string; children: React.ReactNode }
+export function Pick({ name, children }: PickProps) { return <fieldset>{Children.map(children, (c) => cloneElement(c, { name: name }))}</fieldset>; }
+`);
+  put('src/components/PickOne/PickOne.tsx', `import React from 'react';
+export interface PickOneProps { name: string; label: string }
+export function PickOne({ name, label }: PickOneProps) { return <label><input type="radio" name={name} />{label}</label>; }
+`);
+  const page = await pageSystem(root, {}), imp = "import { Pick } from '../src/components/Pick/Pick';\nimport { PickOne } from '../src/components/PickOne/PickOne'";
+  assert.deepEqual(errors(page, imp, '<Pick name="how"><PickOne label="By post" /></Pick>'), []);
+  assert.match(errors(page, imp, '<Pick><PickOne label="By post" /></Pick>').join(), /PickOne needs "name"/);
+  assert.match(errors(page, imp, '<PickOne label="By post" />').join(), /PickOne needs "name"/);
+});
+
 test('components that share a file each have a card, and only those their folder hands on', async () => {
   const page = await pageSystem(system(), {});
   assert.deepEqual(Object.keys(find(page, 'InlineNote').props).sort(), ['kind', 'title']);
