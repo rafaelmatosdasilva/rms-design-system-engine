@@ -1170,6 +1170,7 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - A heading outline with two main headings, a skipped level or a first heading too deep.
 - A field labelled only by its placeholder, which goes once someone types.
 - Several alerts or banners competing for attention on one page.
+- A place to give a file that nothing on the page hears.
 - An action written off for good, with nothing that turns it on.
 - Three or more sections and no heading to lead them, every part at one weight.
 - A page element or imported component that is not one of the system's components.

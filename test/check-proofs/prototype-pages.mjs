@@ -291,7 +291,11 @@ export const proofs = {
   },
   'page-quality.mjs:off': {
     planted: async () => habitFindings(fromComposition({ component: 'Page', children: [btn('Send', 'primary', { disabled: true })] }), { script: 'const all = [];' }),
-    clean: async () => habitFindings(fromComposition({ component: 'Page', children: [btn('Send', 'primary', { disabled: '{!all}' })] }), { script: 'const all = [];' }),
+    clean: async () => habitFindings(fromComposition({ component: 'Page', children: [btn('Send', 'primary', { disabled: '{!all}' })] }), { script: 'const [all, setAll] = useState(false);' }),
+  },
+  'page-quality.mjs:deaf': {
+    planted: async () => habitFindings(fromComposition({ component: 'Page', children: [{ component: 'AcmeUpload', props: {} }] }), { script: 'const all = [];' }),
+    clean: async () => habitFindings(fromComposition({ component: 'Page', children: [{ component: 'AcmeUpload', props: { onChange: '{take}' } }] }), { script: 'const all = [];' }),
   },
   'page-quality.mjs:primary': {
     planted: async () => habits(btn('Save', 'primary'), btn('Send', 'primary')),
