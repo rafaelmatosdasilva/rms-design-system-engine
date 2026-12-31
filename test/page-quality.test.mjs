@@ -84,3 +84,28 @@ test('a heading level said in an option of a web component counts, whatever the 
   assert.ok(said.length, 'a level skipped is found');
   for (const opt of ['tagName', 'tag-name', 'headingTagName', 'headingTag']) assert.deepEqual(src(opt), said, opt);
 });
+
+test('links in a row and a laid out grid owe no empty state, a table still does', () => {
+  const page = (...children) => ({ children });
+  const item = { name: 'Item', attrs: {}, children: [] };
+  const kinds = (root, o) => owedStates(root, { markup: '<x>', ...o }).map((x) => x.kind);
+  assert.deepEqual(kinds(page({ name: 'AcmeLinksList', attrs: {}, children: [item] })), []);
+  assert.deepEqual(kinds(page({ name: 'Grid', attrs: {}, children: [item] })), []);
+  assert.deepEqual(kinds(page({ name: 'Grid', attrs: { rows: 'orders' }, children: [] })), ['empty']);
+  assert.deepEqual(kinds(page({ name: 'DataGrid', attrs: {}, children: [item] })), ['empty']);
+  assert.deepEqual(kinds(page({ name: 'Table', attrs: {}, children: [item] })), ['empty']);
+});
+
+test('an error the page\'s script puts on the field counts, and a box to tick owes none', () => {
+  const kinds = (n, script = '') => owedStates({ children: [n] }, { markup: '<x>', script }).map((x) => x.kind);
+  const field = { name: 'TextField', attrs: {}, children: [] };
+  assert.deepEqual(kinds(field), ['error']);
+  assert.deepEqual(kinds(field, 'at("a").isError = !!said'), []);
+  assert.deepEqual(kinds(field, 'el.setAttribute("aria-invalid", "true")'), []);
+  assert.deepEqual(kinds(field, 'if (a.isError === true) go()'), ['error']);
+  const seen = (markup) => owedStates({ children: [field] }, { markup }).map((x) => x.kind);
+  assert.deepEqual(seen('<ac-card accent="error">'), ['error']);
+  assert.deepEqual(seen('<ac-alert variant="error">'), []);
+  assert.deepEqual(kinds({ name: 'AcmeCheckboxInput', attrs: {}, children: [] }), []);
+  assert.deepEqual(kinds({ name: 'AcmeCheckboxInput', attrs: { required: true }, children: [] }), ['error']);
+});
