@@ -103,3 +103,19 @@ test('a family on no font service but on Fontsource is written in from there', a
   assert.equal(r.faces.length, 2);
   assert.ok(r.faces.every((f) => /url\(data:font\/woff2;base64,/.test(f)));
 });
+
+test('the fonts at hand are the system\'s own files and what an earlier build kept: nothing is fetched', async () => {
+  const { facesAtHand } = await import('../lib/font-embed.mjs');
+  const { mkdirSync, writeFileSync } = await import('node:fs');
+  const root = tempDir('at-hand-'), was = globalThis.fetch;
+  mkdirSync(join(root, 'fonts/Acme'), { recursive: true });
+  writeFileSync(join(root, 'fonts/Acme/Acme-Regular.woff2'), 'r');
+  let asked = 0;
+  globalThis.fetch = async () => { asked++; throw new Error('no'); };
+  try {
+    const r = await facesAtHand(['Acme', 'Harbor'], [root], { cacheDir: join(root, 'cache') });
+    assert.deepEqual([r.found, r.missing, asked], [['Acme'], ['Harbor'], 0]);
+    assert.match(r.css, /font-family: "Acme"/);
+    assert.equal((await facesAtHand(['Harbor'], [root])).css, '');
+  } finally { globalThis.fetch = was; }
+});
