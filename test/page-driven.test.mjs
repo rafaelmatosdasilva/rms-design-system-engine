@@ -48,7 +48,7 @@ test('a control that changes nothing when clicked is named, and one that changes
   assert.equal(acts.length, 2, 'both buttons were clicked');
   assert.equal(acts.find((a) => /name/.test(a.by))?.changed, false, 'the one that does nothing');
   assert.equal(acts.find((a) => /date/.test(a.by))?.changed, true, 'the one that does something');
-  assert.deepEqual(interactionLines(found), ['⚠️  "Sort by name" changes nothing on the page when it is clicked']);
+  assert.deepEqual(interactionLines(found), ['⚠️  "Sort by name" changes nothing on the page when it is clicked: show what the person meets next (a message, an error state, the details)']);
 });
 
 test('the checks that read what a control says about itself still run, and nothing is clicked twice', { skip: NO_BROWSER, timeout: budget(60000) }, async () => {
@@ -87,5 +87,13 @@ test('a page the root does not match is no findings, never a crash', { skip: NO_
 
 test('the line for a control that does nothing', () => {
   assert.deepEqual(interactionLines([{ kind: 'acts', by: 'Load more', changed: false }, { kind: 'acts', by: 'Next', changed: true }]),
-    ['⚠️  "Load more" changes nothing on the page when it is clicked']);
+    ['⚠️  "Load more" changes nothing on the page when it is clicked: show what the person meets next (a message, an error state, the details)']);
+});
+
+test('a dialog\'s second way out is not called dead while the first one is still closing it; one that never closes it is', { skip: NO_BROWSER, timeout: budget(60000) }, async () => {
+  const dialog = (cancel) => drive(`<style>#d{transition:visibility 0s linear .24s}#d.shut{visibility:hidden}</style>
+    <div id="page"><div id="d" role="dialog"><button onclick="document.getElementById('d').classList.add('shut')">Close</button><button onclick="${cancel}">Cancel</button></div></div>`);
+  assert.deepEqual((await dialog("document.getElementById('d').classList.add('shut')")).map((i) => [i.by, i.changed]), [['Close', true]]);
+  const dead = await drive('<div id="page"><div role="dialog"><button>Cancel</button></div></div>');
+  assert.deepEqual(dead.map((i) => [i.by, i.changed]), [['Cancel', false]]);
 });

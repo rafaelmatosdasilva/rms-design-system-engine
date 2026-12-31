@@ -183,6 +183,8 @@ test('a "never" in the documentation rules a use out by the words after it, not 
   // The words as the engine reads them: one stem a word, so confirmation and confirm are one (prototype-context.mjs).
   assert.deepEqual(ruledOut(tag, 'confirmation message', 'tag').map((r) => r.words), [['confirm', 'messag'], ['messag']]);
   assert.deepEqual(ruledOut(tag, 'New', 'tag'), []);
+  const pager = { never: [{ sentence: 'Do not stack the pager above the data table.', clause: 'the data table', min: 1 }] };
+  assert.deepEqual(ruledOut(pager, 'a data table of orders', 'pager'), [], 'where it may not stand is not a use it is ruled out for');
 });
 
 test('the request: a component its documentation rules out is named as ruled out, never as one its words point to; as a stand-in it is an error', () => {

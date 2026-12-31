@@ -164,7 +164,7 @@ test('a control that moved the page it was drawn in has acted; one whose handler
     { kind: 'acts', by: 'Print', changed: false },
   ]), [
     '\u26a0\ufe0f  "Next" is wired and threw where it was tried (No match for {"name":"Step2"}): it needs something this page was drawn without, so whether it works is unproven here',
-    '\u26a0\ufe0f  "Print" changes nothing on the page when it is clicked',
+    '\u26a0\ufe0f  "Print" changes nothing on the page when it is clicked: show what the person meets next (a message, an error state, the details)',
   ]);
 });
 

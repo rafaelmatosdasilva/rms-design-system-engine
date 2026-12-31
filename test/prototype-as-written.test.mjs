@@ -2,8 +2,8 @@
 // engine's words, where a word was wrong. Invented system, one folder per component.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { tempDir } from './helpers.mjs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
@@ -16,7 +16,7 @@ import { INTERACT_EXPRESSION } from '../lib/prototype-render.mjs';
 import { STRESS_EXPRESSION } from '../lib/page-render.mjs';
 
 function system() {
-  const root = mkdtempSync(join(tmpdir(), 'acme-written-'));
+  const root = tempDir('acme-written-');
   const put = (f, t) => { mkdirSync(dirname(join(root, f)), { recursive: true }); writeFileSync(join(root, f), t); };
   put('package.json', JSON.stringify({ name: '@acme/ds', version: '1.0.0', dependencies: { react: '19' } }));
   put('src/components/Shelf/Shelf.tsx', `import React from 'react';

@@ -68,3 +68,10 @@ test('without templates anywhere, only what the page is for is asked', () => {
   assert.deepEqual(requestFocus(ctx, 'a page to manage subscriptions').ask.map((q) => q.kind), ['purpose']);
   assert.deepEqual(askFirst(ctx, null), []);
 });
+
+test('what a request calls by another name than the system is found: a top bar is its Header, a side menu its SideNav', () => {
+  const c = (name, purpose) => [name, { purpose, options: [], notes: [], whenToUse: [], dos: [] }];
+  const ctx = { components: Object.fromEntries([c('Header', 'What leads every page.'), c('SideNav', 'Where a person goes next.'), c('Shelf', 'Holds what is stacked.')]), rules: [] };
+  const names = requestFocus(ctx, 'a page with the top bar and a side menu').components.map((x) => x.name);
+  assert.deepEqual(names.sort(), ['Header', 'SideNav']);
+});

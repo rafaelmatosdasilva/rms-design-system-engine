@@ -143,6 +143,8 @@ export default function Orders() { return (<main><h1>Orders</h1>
   const kinds = async (...a) => { const r = await stressPage(project(page(...a), css), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.map((f) => f.kind).filter((k) => ['uneven', 'figures', 'flat'].includes(k)).sort(); };
   assert.deepEqual(await kinds('start', '', ''), ['figures', 'flat', 'uneven']);
   assert.deepEqual(await kinds('stretch', ' className="end"', ' className="name"'), []);
+  const under = page('stretch', ' className="end"', ' className="name"').replace('<th className="end">Total', '<th>Total'), r = await stressPage(project(under, css + 'th{text-align:left}'), {}, 'prototypes/Orders.jsx');
+  assert.deepEqual(r.visual.map((f) => f.kind).filter((k) => k === 'figures'), ['figures'], 'a title at the other side of its column');
 });
 
 test('headings inside a page as large as its title are said; smaller ones are not', { skip, timeout: 120000 }, async () => {
@@ -188,4 +190,10 @@ test('a dark message on a light page and words said twice are said; the light ki
   const page = (cls, label) => project(`import './orders.css';\nexport default function Orders() { return (<main className="${cls}"><h1>Orders</h1><div role="alert" className="note"><p>The file is too big</p></div><h2>Bank statement</h2><p>${label}</p></main>); }`, 'main{padding:32px;background:#fff}h2{font-size:20px}.note{background:#333;color:#fff;padding:16px;width:400px}.right .note{background:#fee;color:#000}');
   const kinds = async (c, l) => { const r = await stressPage(page(c, l), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.map((f) => f.kind).filter((k) => /^(?:blunt|twice)$/.test(k)).sort(); };
   assert.deepEqual([await kinds('', 'Bank statement'), await kinds('right', 'PDF, up to 10 MB')], [['blunt', 'twice'], []]);
+});
+
+test('a card title as large as its figure and a bare product shell are said; put right, neither is', { skip, timeout: 120000 }, async () => {
+  const page = (cls, icon, end) => project(`import './orders.css';\nexport default function Orders() { return (<div className="${cls}"><header><span>Acme</span>${end}</header><nav>{['Home', 'Orders', 'Shelves'].map((n) => <a href="#x" key={n}>${icon}{n}</a>)}</nav><main><h1>Orders</h1><div className="cards"><div className="card"><h2>This month</h2><p className="big">312 kg</p></div></div></main></div>); }`, 'body{margin:0}header{position:absolute;top:0;left:0;right:0;height:48px;display:flex;justify-content:space-between}nav{position:absolute;top:48px;left:0;width:200px;height:400px;display:grid}main{padding:80px 32px 32px 232px}h1{font-size:40px}h2{font-size:28px}.card{background:#eee;padding:16px;width:400px;height:200px}.big{font-size:28px}.right h2{font-size:14px}');
+  const kinds = async (...a) => { const r = await stressPage(page(...a), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.map((f) => f.kind).filter((k) => /^(?:muted|shell)$/.test(k)).sort(); };
+  assert.deepEqual([await kinds('', '', ''), await kinds('right', '<svg width="16" height="16" />', '<button onClick={() => { document.title = "a"; }}>Account</button>')], [['muted', 'shell'], []]);
 });

@@ -433,6 +433,14 @@ export const proofs = {
     planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, twice: ['Too big'] }),
     clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, twice: [] }),
   },
+  'prototype-visual.mjs:muted': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, muted: [{ title: 'Usage', figure: '312 kWh' }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, muted: [] }),
+  },
+  'prototype-visual.mjs:shell': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, shell: { bar: true, icons: false } }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, shell: { bar: false, icons: false } }),
+  },
   'prototype-visual.mjs:pulled': {
     planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, pulled: ['Done'] }),
     clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, pulled: [] }),
