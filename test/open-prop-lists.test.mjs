@@ -155,6 +155,8 @@ test('with no type, what a component hands on goes to the element or the compone
 });
 
 test('a Vue component takes what its root takes, and one whose root is a library\'s asks the compiler about it', { skip: SKIP }, async () => {
+  // A tag in a comment is no root, in one that is never closed too.
+  for (const end of ['', ' -->']) assert.deepEqual((await read(vue('defineProps<{ label?: string }>();', `<section>{{ label }}</section><!-- <button v-bind="$attrs">${end}`))).propList.elements, ['section']);
   const plain = await read(vue('defineProps<{ label?: string }>();', '<button>{{ label }}</button>'));
   assert.deepEqual(listOfProps(plain), { props: ['label'], whole: true, elements: ['button'] });
   const code = vue("import { LibPanel } from '@acme/panel';\ndefineProps<{ label?: string }>();", '<LibPanel>{{ label }}</LibPanel>');
