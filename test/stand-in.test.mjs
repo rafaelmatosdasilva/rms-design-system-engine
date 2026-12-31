@@ -82,7 +82,9 @@ test('in the page: a component its code could not draw has no finding and says w
     }
     if (n === 'AcmeNotice') assert.equal(await wait(`(document.querySelector('#c-AcmeNotice .pg-switch[aria-label="open"]') || document.body).getAttribute('aria-checked') === 'true'`), true, 'one still fading away as its page opens is opened too');
     if (n === 'AcmeMenu') {
-      const [off, tall] = await run(`(() => { const v = document.querySelector('#c-AcmeMenu .pg-preview'), g = getComputedStyle(v), n = (k) => parseFloat(g[k]) || 0, p = v.getBoundingClientRect(), m = v.querySelector('ul').getBoundingClientRect(); return [Math.round(Math.abs(m.left + m.width / 2 - (p.left + n('paddingLeft') + p.right - n('paddingRight')) / 2)), Math.round(v.firstElementChild.getBoundingClientRect().height)]; })()`);
+      // The room it has is what a scrollbar leaves: one that takes a place of its own (Linux, Windows) is not the stage's.
+      await run("document.head.appendChild(document.createElement('style')).textContent = '.pg-preview::-webkit-scrollbar { width: 16px; }'; new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))");
+      const [off, tall] = await run(`(() => { const v = document.querySelector('#c-AcmeMenu .pg-preview'), g = getComputedStyle(v), n = (k) => parseFloat(g[k]) || 0, p = v.getBoundingClientRect(), m = v.querySelector('ul').getBoundingClientRect(); return [Math.round(Math.abs(m.left + m.width / 2 - (p.left + v.clientLeft + (n('paddingLeft') + v.clientWidth - n('paddingRight')) / 2))), Math.round(v.firstElementChild.getBoundingClientRect().height)]; })()`);
       assert.ok(off <= 2, `a layer whose own tag has no size stands in the middle, not ${off}px from it`);
       assert.equal(tall, 120, 'and the stage keeps room for all of it');
     }
