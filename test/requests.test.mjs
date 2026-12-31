@@ -11,6 +11,7 @@ import { tempDir } from './helpers.mjs';
 import { requestKey, requestsFrom, decideRequest, exportRequests, readDecisions, requestLines } from '../lib/requests.mjs';
 import { decisionsFrom } from '../lib/decisions.mjs';
 import { mergeGaps } from '../lib/prototype-pieces.mjs';
+import { lostGaps } from '../lib/lost-values.mjs';
 
 const ENGINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const merged = mergeGaps({
@@ -113,4 +114,19 @@ test('a request that names a component shows on that component\'s page, in the R
   assert.match(tpl, /REQ_PAGE\.tableHTML\(compReq\)/);
   assert.match(tpl, /requests: 'requests', decisions: 'decisions', log: 'history'/, 'its own address, #c-<name>/requests');
   assert.match(tpl, /REQ_PAGE\.wire\(sec\.querySelector\('\.pg-area\[data-area="requests"\] \.pg-doc'\), compReq\)/);
+});
+
+test('a request keeps why each prototype asks, what it looked at and the style values it lacks', () => {
+  const lost = lostGaps([{ where: '.bar', property: 'margin', variable: '--bar-gap' }, { where: '.bar', property: 'color', variable: '--bar-ink' }, { where: '.loose', property: 'border', variable: '--loose-line' }],
+    [{ name: 'Bar', text: '.bar { margin: var(--bar-gap); color: var(--bar-ink) }' }, { name: 'Wide', text: 'a { margin: var(--bar-gap-wide) }' }]);
+  assert.deepEqual(lost.map((g) => [g.need, g.kind, g.used, g.values]), [['The style values Bar asks for', 'token', 'Bar', ['--bar-gap', '--bar-ink']], ['The style values .loose asks for', 'token', null, ['--loose-line']]]);
+  const rows = requestsFrom({ merged: mergeGaps({
+    Orders: [lost[0], { need: 'Two columns', kind: 'component', why: 'every part takes the whole row', searched: 'Stack, Card' }],
+    Signup: [{ ...lost[0], values: ['--bar-gap', '--bar-line'] }, { need: 'two columns', kind: 'component', why: 'the form is long' }],
+  }) });
+  const bar = rows.find((r) => r.used === 'Bar'), columns = rows.find((r) => r.kind === 'component');
+  assert.deepEqual([bar.count, bar.values], [2, ['--bar-gap', '--bar-ink', '--bar-line']], 'one request however many prototypes meet it');
+  assert.deepEqual([columns.reasons, columns.searched], [['every part takes the whole row', 'the form is long'], ['Stack, Card']]);
+  const dir = tempDir('requests-');
+  assert.deepEqual(JSON.parse(readFileSync(exportRequests(dir, rows).file, 'utf8')).requests.find((r) => r.key === bar.key).values, bar.values, 'a team\'s tracker gets them too');
 });

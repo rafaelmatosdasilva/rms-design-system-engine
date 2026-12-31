@@ -1187,6 +1187,9 @@
         + card('Asked by', x.asked && x.asked.length ? '<p class="cc-il-line">' + namePills(x.asked) + '</p>' : line('No prototype asks for it now'))
         + card('Decision', decided)
         + card('Status', status)
+        + card('Why', (x.reasons || []).map(function (t) { return line(capital(t)); }).join(''))
+        + card('Looked at', (x.searched || []).map(line).join(''))
+        + card(x.values && x.values.length === 1 ? 'Missing value' : 'Missing values' + (x.values ? ' (' + x.values.length + ')' : ''), x.values ? x.values.map(function (v) { return '<p class="cc-il-line"><code>' + esc(v) + '</code></p>'; }).join('') : '')
         + card('Nearest in the system', x.closest ? '<p class="cc-il-line">' + namePills([x.closest]) + '</p>' : '')
         + card('In the team\'s tracker', ticket)
         + card('Its key', '<p class="cc-il-line"><code>' + esc(x.key) + '</code></p>');
