@@ -77,3 +77,10 @@ test('a composition gets the same habits', () => {
   ] };
   assert.deepEqual(kinds(habitReview(fromComposition(tree))), ['destructive', 'heading', 'nested']);
 });
+
+test('a list of data made on the way to the page is not a list the page shows', () => {
+  const owed = (markup) => owedStates({ kids: [] }, { markup, script: '' }).map((s) => s.kind);
+  assert.deepEqual(owed("const rows = ['A', 'B'].map((name) => ({ name, late: false })); export default () => <Orders rows={rows} />;"), []);
+  assert.deepEqual(owed("const rows = ['A'].map(({ name, late }) => ({ name })); export default () => <Orders rows={rows} />;"), []);
+  assert.deepEqual(owed('<AcmePage>{rows.map((r) => <AcmeRow key={r.id} />)}</AcmePage>'), ['empty']);
+});

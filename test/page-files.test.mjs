@@ -117,3 +117,17 @@ test('a required event given is given, a link inside takes its address, and what
   assert.match(said('<Tick label="Pick" onSelect={() => {}} href="#x" />')[0], /has no prop "href"/, 'only where the rest is handed on');
   assert.deepEqual(said('<Hold open />'), [], 'it gives its own onToggle to what it draws');
 });
+
+test('a page may show another one in a state, and what that one writes of its own is still said', async () => {
+  const root = project();
+  const { checkPage } = await import('../lib/page-check.mjs');
+  mkdirSync(join(root, 'prototypes'), { recursive: true });
+  const write = (body) => writeFileSync(join(root, 'prototypes', 'Orders.jsx'), `import { Tile } from '../src/components/Tile/Tile';\nexport default function Orders({ empty }) { return ${body}; }\n`);
+  const sys = await pageSystem(root, {}, { components: {} });
+  const run = () => checkPage('prototypes/OrdersEmpty.jsx', "import Orders from './Orders';\nexport default function OrdersEmpty() { return <Orders empty />; }\n", sys, {});
+  write('<Tile label="None yet" />');
+  assert.deepEqual(run().findings.filter((f) => f.level === 'error'), []);
+  assert.deepEqual(run().used, { Tile: 1 });
+  write('<Tile colour="red" />');
+  assert.match(run().findings.filter((f) => f.level === 'error')[0].message, /prototypes\/Orders\.jsx:2 {2}Tile has no prop "colour"/);
+});

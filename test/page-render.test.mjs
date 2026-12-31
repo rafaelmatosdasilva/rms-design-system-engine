@@ -72,7 +72,7 @@ import './orders.css';
 export default function Orders() {
   const [tab, setTab] = useState(0);
   return (<main><h1>Orders</h1>
-    <nav className="shut"><span>Menu words</span></nav><div className="away"><button>Clear the selection</button></div>
+    <nav className="shut"><span>Menu words</span></nav><input aria-label="Find an order" /><div className="away"><button>Clear the selection</button></div>
     <div role="tablist">{['All of them', 'Only late'].map((t, i) => <button key={t} role="tab" aria-selected={tab === i} onClick={() => setTab(i)}>{t}</button>)}</div>
     <div className="cuts">Truly cut words here</div></main>);
 }`, 'body{margin:0}.shut{width:0;overflow:hidden;white-space:nowrap}.away{width:900px;clip-path:polygon(0 0,100% 0,100% 0,0 0)}.cuts{width:40px;overflow:hidden;white-space:nowrap}');
@@ -80,6 +80,7 @@ export default function Orders() {
   assert.ok(!r.why, r.why);
   assert.deepEqual([...new Set(r.findings.filter((f) => f.asWritten && f.kind !== 'target').map((f) => `${f.kind} ${f.text}`))], ['cut Truly cut words here']);
   assert.deepEqual(r.interactions.filter((i) => i.kind === 'acts' && !i.changed), []);
+  assert.deepEqual(r.visual.filter((f) => f.kind === 'touching').map((f) => f.message), [], 'the bar clipped away is not what the field touches');
 });
 
 test('a page drawn loaded and loading, its bar fixed to the top in both, is not said to be written over itself', { skip, timeout: 120000 }, async () => {
@@ -88,4 +89,13 @@ export default function Orders({ loading = false }) { return (<main><header clas
   const r = await stressPage(dir, {}, 'prototypes/Orders.jsx');
   assert.ok(!r.why, r.why);
   assert.deepEqual(r.faults.lines.filter((l) => /drawn over/.test(l)), []);
+});
+
+test('a part that keeps a width of its own is the one said to run past a phone, with the width it keeps', { skip, timeout: 120000 }, async () => {
+  const dir = project(`import './orders.css';
+export default function Orders() { return (<main className="room"><h1>Orders</h1><div className="stack"><p>Late</p><div className="note">Two orders are late</div></div></main>); }`, '.room{padding:0 60px}.stack{display:grid}.note{min-width:330px}');
+  const r = await stressPage(dir, {}, 'prototypes/Orders.jsx');
+  const wide = r.findings.filter((f) => f.kind === 'wide');
+  assert.deepEqual(wide.map((f) => [f.component, f.keeps]), [['.note', 330]]);
+  assert.match(r.lines.join('\n'), /keeps it at least 330px wide/);
 });
