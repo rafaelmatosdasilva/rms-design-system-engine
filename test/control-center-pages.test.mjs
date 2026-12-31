@@ -145,10 +145,10 @@ test('out of time or with an answer lost, the control center\'s pages left are n
   await checkPages(page, { ...some, themes: [], sends: (send) => (method, ...rest) => { if (method === 'Emulation.setDeviceMetricsOverride') sizes++; return send(method, ...rest); } });
   // The first is the planted page's, the second the page's own.
   const loseReading = (send) => { let n = 0; return (method, params, ...rest) => method === 'Runtime.evaluate' && /4242/.test(params.expression) && ++n === 2 ? Promise.reject(new Error(`${method}: no answer within 30s`)) : send(method, params, ...rest); };
-  const [still, once, theme] = await Promise.all([
-    checkPages(page, { ...some, themes: [], sends: loseReading }),
-    checkPages(page, { ...some, sends: lose(sizes + 1, 1) }),
-    checkPages(page, { ...some, sends: lose(sizes + 1, 2) })]);
+  // One after the other here too: beside two more browsers, a busy runner lost an answer of its own in the page itself.
+  const still = await checkPages(page, { ...some, themes: [], sends: loseReading });
+  const once = await checkPages(page, { ...some, sends: lose(sizes + 1, 1) });
+  const theme = await checkPages(page, { ...some, sends: lose(sizes + 1, 2) });
   assert.deepEqual([still.why, still.pages.length, still.unread, still.slow], [undefined, 1, [], ['status']]);
   assert.match((await pageFaultLines(still)).join('\n'), /Too slow to answer, so not read for what is see-through or has no value: #status\./);
   assert.deepEqual([once.why, once.themes], [undefined, { read: ['dune'], left: [] }], 'lost once in another theme, the page is read again');

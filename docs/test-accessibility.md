@@ -113,7 +113,7 @@ The check is against WCAG 2.2 at level A and AA. axe-core's rules run in the sam
 - **The keyboard.** The Tab key is followed through the page. It finds an element a mouse can click that Tab never reaches, a keyboard trap, focus that jumps back up the page and focus that lands where no one can see it. A modal dialog must keep the focus inside.
 - **Reading order.** On each variant, the words, images and controls come in the code in the order they are seen, with one control or none as well as many (WCAG 1.3.2). Content hidden from screen readers is left out.
 - **A control by what it does.** A `<div>` that answers a click with no role and no tab stop is a control no keyboard reaches, on its component's page too, not a part that needs no focus.
-- **Screen readers.** Each press that shows something is heard as a screen reader hears it, so a toast or an error that appears with nothing said is found. The report prints what a screen reader says for each component (`checkbox, Remember me, not checked`), so you can judge the words without opening VoiceOver or NVDA.
+- **Screen readers.** Each press that shows something is heard as a screen reader hears it, so a toast or an error that appears with nothing said is found. A tag or a badge that names a state (`Ready`, `Draft`) is a label, not a message, so it is not asked to be announced. The report prints what a screen reader says for each component (`checkbox, Remember me, not checked`), so you can judge the words without opening VoiceOver or NVDA.
 - **Contrast.** Measured against what is really painted behind the text, see-through text and colours in `oklch()` included. An icon that carries meaning and a control's edge are held to 3:1 in every colour mode. Each colour mode is measured on its own page background: when a mode is switched by a class or an attribute (a dark theme), the system's page background token is painted behind the components, on the control center's stages and on a page that paints none, so a dark theme is never read on a white page. The page background is the variable the system's own CSS paints its page with (`html { background: var(--…) }`), whatever it is called, else the one named for the page (`--surface-page`, `--background`). The control center's own check in each component's page measures the same way: a text on a stage is read on that page colour in the mode being tried, never on the stage behind it, and a change to how it measures tries every component again.
 - **Touch and small screens.** Target size is measured in every mode, at the page's width and again on a 320 pixel screen. Each tip is tapped with a touch screen emulated. A control under the comfortable 44 pixels gets advice.
 - **Reading needs.** Wider text spacing, zoom, Windows high-contrast mode and colour blindness. Two variants told apart only by red and green are found.
@@ -437,9 +437,9 @@ found:
 on each component the control center draws:
 
 - **From the page's layout.** What Tab reaches (2.1.1), whether the focus shows when it gets there (2.4.7), reflow at
-  320px (1.4.10), text spacing (1.4.12), zoom to 200% (1.4.4) and target size (2.5.8).
+  320px (1.4.10; wide content in an area of its own that scrolls sideways fits), text spacing (1.4.12), zoom to 200% (1.4.4) and target size (2.5.8).
 - **From the same Tab walk.** A focus the component never lets go of (2.1.2), a positive `tabindex` that takes a
-  control out of the page's order (2.4.3), and a control hidden behind something when the focus is on it (2.4.11). A
+  control out of the page's order (2.4.3; columns beside each other are read each from top to bottom), and a control hidden behind something when the focus is on it (2.4.11). A
   trap counts for a component only when it holds that component's own controls.
 - **From using it.** What shows on hover or focus (1.4.13), a control that acts as soon as it is pressed (2.5.2),
   something moved only by dragging (2.5.7), what taking the focus or changing a value changes (3.2.1, 3.2.2), and a

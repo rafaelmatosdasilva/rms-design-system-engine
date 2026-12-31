@@ -210,17 +210,24 @@ test('each component on a 320px screen: one that cannot be narrower is named, on
   const page = `<!doctype html><html lang="en"><head><title>Narrow</title><style>
     body { font: 14px sans-serif; } .wrap { width: 700px; } button { min-width: 44px; min-height: 44px; white-space: nowrap; padding: 8px 16px; }
     .bar { display: flex; gap: 8px; } .fits { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+    .board { width: 100%; } .board .track { display: flex; gap: 8px; overflow-x: auto; } .board .track > * , .fixed > * { flex: none; width: 260px; }
+    .fixed { display: flex; } .row { display: flex; } .grows { flex: 1; }
   </style></head><body><main><h1>Narrow</h1><div class="wrap">
+    <div class="board"><div class="track" tabindex="0" role="group" aria-label="Columns"><p>One</p><p>Two</p><p>Three</p></div></div>
+    <div class="fixed"><p>One</p><p>Two</p></div>
+    <div class="row"><div class="grows">Grows with its row</div></div>
     <div class="bar"><button>First action</button><button>Second action</button><button>Third action</button><button>Fourth action</button></div>
     <div class="fits"><button>One</button><button>Two</button><button>Three</button></div>
   </div></main></body></html>`;
-  const dir = makeFixture({ 'page.html': page, 'ds-config.json': { componentSelectors: { bar: '.bar', fits: '.fits' } } });
-  const d = json(run(dir, ['--json', '--component', 'bar,fits']));
-  const reflow = d.issues.filter((i) => i.issue === 'reflow').map((i) => i.selector);
-  assert.equal(reflow.length, 1, JSON.stringify(reflow));
+  const dir = makeFixture({ 'page.html': page, 'ds-config.json': { componentSelectors: { bar: '.bar', fits: '.fits', board: '.board', fixed: '.fixed', grows: '.grows' } } });
+  const d = json(run(dir, ['--json', '--component', 'bar,fits,board,fixed,grows']));
+  const reflow = d.issues.filter((i) => i.issue === 'reflow').map((i) => i.selector).sort();
+  // Columns in an area that scrolls sideways fit the screen; the same columns with no such area do not.
+  assert.equal(reflow.length, 2, JSON.stringify(reflow));
+  assert.match(reflow[1], /^div\.fixed /);
   assert.match(reflow[0], /^div\.bar \(it cannot be narrower than \d+px, wider than a 320px screen\) in \.bar$/);
   assert.ok(d.ran.includes('reflow'));
-  assert.deepEqual(Object.keys(d.heard).sort(), ['bar', 'fits']);
+  assert.deepEqual(Object.keys(d.heard).sort(), ['bar', 'board', 'fits', 'fixed', 'grows']);
 });
 
 // A check that runs out of time writes its report with what the pages it finished found: the page it was on and the

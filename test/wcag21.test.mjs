@@ -180,6 +180,31 @@ test('page: words a screen reader reads in another order than they are seen fail
   });
 });
 
+test('page: columns beside each other are tabbed each from top to bottom, and a tag that names a state is no message', { skip: HAS_CHROME ? false : 'no Chrome available', timeout: budget(120000) }, async () => {
+  await inPage(async (ev) => {
+    const r = await ev(`(() => {
+      const mk = (html) => { const d = document.createElement('div'); d.innerHTML = html; document.body.appendChild(d); return d.firstElementChild; };
+      const run = (el, kind) => { const a = window.__wcag21.check(el, { name: 'x' }); el.parentElement.remove(); return a.findings.filter((x) => x.kind === kind).map((x) => x.desc); };
+      const col = (n, dir) => '<div style="display:flex;flex-direction:' + dir + ';gap:40px"><button id="a' + n + '">Top</button><button id="b' + n + '">Foot</button></div>';
+      return {
+        board: run(mk('<div style="display:flex;gap:20px">' + col(1, 'column') + col(2, 'column') + '</div>'), 'order'),
+        upsideDown: run(mk('<div style="display:flex;gap:20px">' + col(1, 'column') + col(2, 'column-reverse') + '</div>'), 'order'),
+        swapped: run(mk('<div style="display:flex;flex-direction:row-reverse;gap:20px">' + col(1, 'column') + col(2, 'column') + '</div>'), 'order'),
+        closeLast: run(mk('<div style="position:relative;width:300px;padding-top:60px"><div><button>Send</button></div><button id="shut" style="position:absolute;top:0;right:0">Shut</button></div>'), 'order'),
+        tag: run(mk('<div><x-tag class="col__status">Ready</x-tag><span class="status-badge">Draft</span></div>'), 'status'),
+        message: run(mk('<div><p class="form__status">Sent</p></div>'), 'status'),
+        toast: run(mk('<div><p class="toast toast-tag">Saved</p></div>'), 'status'),
+      };
+    })()`);
+    assert.deepEqual(r.board, [], 'the top of the next column after the foot of this one');
+    assert.equal(r.upsideDown.length, 1, JSON.stringify(r));
+    assert.equal(r.swapped.length, 1, 'the column on the left reached after the one on its right');
+    assert.equal(r.closeLast.length, 1, 'a button over the content, reached after it');
+    assert.deepEqual(r.tag, []);
+    assert.equal(r.message.length + r.toast.length, 2, JSON.stringify(r));
+  });
+});
+
 test('page: each WCAG 2.1 problem the page breaks once is found, and the part that is fine is left alone', { skip: HAS_CHROME ? false : 'no Chrome available', timeout: budget(120000) }, async () => {
   await inPage(async (ev) => {
     const good = await ev(`(async () => { const r = document.getElementById('good'); const a = window.__wcag21.check(r, { name: 'x' }); const b = await window.__wcag21.interact(r); return { f: a.findings.concat(b.findings), ran: a.ran.concat(b.ran) }; })()`);
