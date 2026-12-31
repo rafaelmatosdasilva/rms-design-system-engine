@@ -62,3 +62,8 @@ test('a label is printed as given, trimmed, and several are joined the system\'s
   assert.equal(notRunLine('  📱 EVERY SIZE  ', 'why'), '⏭  📱 EVERY SIZE  Not run: why');
   assert.equal(notRunLine(['a', 'b'], 'why'), '⏭  a · b  Not run: why');
 });
+
+test('clicks that stopped are not said as a page with nothing to click', async () => {
+  const { unclicked } = await import('../lib/prototype.mjs');
+  assert.match(unclicked([]), /nothing on this page can be clicked/); assert.match(unclicked(null), /was not read/);
+});

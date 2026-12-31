@@ -82,7 +82,7 @@ test('a row and a list-wide checkbox are driven too, which say nothing about the
 });
 
 test('a step the component keeps off the keyboard\'s way is only shown, and a tab that does nothing is still said', { skip: NO_BROWSER, timeout: budget(60000) }, async () => {
-  const found = await drive('<div id="page"><ul><li><button type="button" tabindex="-1">Packed</button></li></ul><button role="tab" tabindex="-1">Orders</button></div>');
+  const found = await drive('<div id="page"><ul><li><button type="button" tabindex="-1">Packed</button></li><li><button type="button" class="step step--unpressed-only">Sorted</button></li></ul><button role="tab" tabindex="-1">Orders</button></div>');
   assert.deepEqual(found.filter((i) => i.kind === 'acts').map((i) => i.by), ['Orders']);
 });
 
