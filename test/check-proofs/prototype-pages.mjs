@@ -473,6 +473,10 @@ export const proofs = {
     planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, ragged: [{ text: 'Reading overdue', short: 120 }] }),
     clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, ragged: [] }),
   },
+  'prototype-visual.mjs:between': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, between: [{ text: 'One', above: 8, below: 8 }, { text: 'Two', above: 8, below: 8 }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, between: [] }),
+  },
   'prototype-visual.mjs:halfway': {
     planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, halfway: [{ text: 'One', short: 300 }, { text: 'Two', short: 300 }] }),
     clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, halfway: [] }),

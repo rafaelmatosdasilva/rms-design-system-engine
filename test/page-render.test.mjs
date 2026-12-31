@@ -254,3 +254,9 @@ test('a page with room on the left and none on the right is said to be too wide,
   const r = await stressPage(project(`import './docs.css';\nexport default function Docs() { return (<main><h1>Papers</h1><p className="wide">Lease, deed and map</p></main>); }`, 'main{padding:32px}.wide{width:310px;text-align:right}'), {}, 'prototypes/Orders.jsx');
   assert.match(r.visual.find((f) => f.kind === 'edge')?.message ?? '', /wider than its room/);
 });
+
+test('names as near the item before them as their own are said; nearer their own, they are not', { skip, timeout: 120000 }, async () => {
+  const page = (gap) => project(`import './docs.css';\nexport default function Docs() { return (<main><h1>Papers</h1><div className="list">{['Lease', 'Deed', 'Map'].flatMap((n) => [<p key={n}>{n}</p>, <div key={n + 1} className="file">{n}.pdf</div>])}</div></main>); }`, `main{padding:32px;max-width:640px}.list{display:grid;gap:8px}p{margin:${gap}px 0 0}.file{background:#eee;padding:16px}`);
+  const said = async (g) => { const r = await stressPage(page(g), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.filter((f) => f.kind === 'between').length; };
+  assert.deepEqual([await said(0), await said(16)], [1, 0]);
+});
