@@ -52,7 +52,10 @@ test('in the page: a component its code could not draw has no finding and says w
     'src/components/AcmeDrawer.jsx': "import './acme.css';\nexport function AcmeDrawer({ open = false }) { return <div className={'acmeDrawer' + (open ? ' acmeDrawer--open' : '')}><p>Words</p></div>; }",
     'src/components/AcmeRule.jsx': "import './acme.css';\nexport function AcmeRule({ wide = false }) { return <div className={'acmeRule' + (wide ? ' acmeRule--wide' : '')} />; }",
     'src/components/AcmeSheet.jsx': "import './acme.css';\nexport function AcmeSheet({ open = false }) { return <div className={'acmeSheet' + (open ? ' acmeSheet--open' : '')}><div className=\"acmeSheetIn\"><p>Words</p></div></div>; }",
-    'src/components/acme.css': '.acmeRule { height: 1px; width: 200px; background: #888; } .acmeSheet { width: 200px; height: 120px; } .acmeSheetIn { width: 0; overflow: hidden; } .acmeSheet--open .acmeSheetIn { width: auto; } .acmeTile, .acmeShelf { padding: 8px; } .acmeDrawer { height: 0; overflow: hidden; } .acmeDrawer--open { height: 80px; }',
+    // Closed, it fades away as its page opens. The menu's own tag has no size: its list is a layer that starts there.
+    'src/components/AcmeNotice.jsx': "import './acme.css';\nexport function AcmeNotice({ open = false }) { return <div className={'acmeNotice' + (open ? ' acmeNotice--open' : '')}><p>Words</p></div>; }",
+    'src/components/AcmeMenu.jsx': "import './acme.css';\nexport function AcmeMenu({ dense = false }) { return <div className={'acmeMenu' + (dense ? ' acmeMenu--dense' : '')}><ul><li>First</li><li>Second</li></ul></div>; }",
+    'src/components/acme.css': '.acmeNotice { width: 200px; height: 80px; background: #eee; opacity: 0; animation: acmeAway 600ms; } .acmeNotice--open { opacity: 1; animation: none; } @keyframes acmeAway { from { opacity: 1; } to { opacity: 0; } } .acmeMenu { position: relative; width: 0; height: 0; } .acmeMenu ul { position: absolute; top: 0; left: 0; margin: 0; padding: 0; width: 160px; height: 120px; background: #eee; } .acmeRule { height: 1px; width: 200px; background: #888; } .acmeSheet { width: 200px; height: 120px; } .acmeSheetIn { width: 0; overflow: hidden; } .acmeSheet--open .acmeSheetIn { width: auto; } .acmeTile, .acmeShelf { padding: 8px; } .acmeDrawer { height: 0; overflow: hidden; } .acmeDrawer--open { height: 80px; }',
     'src/styles/tokens.css': ':root { --acme-space: 8px; }\n',
     'vite.config.js': "import react from '@vitejs/plugin-react';\nexport default { plugins: [react()] };\n",
     'package.json': JSON.stringify({ name: 'acme-react', private: true, type: 'module', dependencies: { react: '19', 'react-dom': '19' }, devDependencies: { vite: '8', '@vitejs/plugin-react': '5' } }),
@@ -64,7 +67,7 @@ test('in the page: a component its code could not draw has no finding and says w
   const page = join(dir, '.design-system-engine-out', 'control-center', 'index.html');
   assert.ok(existsSync(page), r.stdout + r.stderr);
   const seen = {};
-  for (const n of ['AcmeTile', 'AcmeShelf', 'AcmeDrawer', 'AcmeRule', 'AcmeSheet']) await open(`${pathToFileURL(page).href}#c-${n}`, async (run, wait) => {
+  for (const n of ['AcmeTile', 'AcmeShelf', 'AcmeDrawer', 'AcmeRule', 'AcmeSheet', 'AcmeNotice', 'AcmeMenu']) await open(`${pathToFileURL(page).href}#c-${n}`, async (run, wait) => {
     assert.equal(await wait(`!!(document.getElementById('c-${n}') || {})._play`), true, n);
     if (n === 'AcmeDrawer' || n === 'AcmeSheet') {
       const sw = `document.querySelector('#c-${n} .pg-switch[aria-label="open"]')`, said = `!!document.querySelector('#c-${n} .pg-bare:not([hidden])')`;
@@ -76,6 +79,12 @@ test('in the page: a component its code could not draw has no finding and says w
       assert.equal(await wait(said), true, 'closed by hand, it stays closed and says so');
       assert.equal(await run(`${sw}.getAttribute('aria-checked')`), 'false');
       assert.equal(await run('location.hash'), `#c-${n}?open=false`, 'and its address opens it closed');
+    }
+    if (n === 'AcmeNotice') assert.equal(await wait(`(document.querySelector('#c-AcmeNotice .pg-switch[aria-label="open"]') || document.body).getAttribute('aria-checked') === 'true'`), true, 'one still fading away as its page opens is opened too');
+    if (n === 'AcmeMenu') {
+      const [off, tall] = await run(`(() => { const v = document.querySelector('#c-AcmeMenu .pg-preview'), g = getComputedStyle(v), n = (k) => parseFloat(g[k]) || 0, p = v.getBoundingClientRect(), m = v.querySelector('ul').getBoundingClientRect(); return [Math.round(Math.abs(m.left + m.width / 2 - (p.left + n('paddingLeft') + p.right - n('paddingRight')) / 2)), Math.round(v.firstElementChild.getBoundingClientRect().height)]; })()`);
+      assert.ok(off <= 2, `a layer whose own tag has no size stands in the middle, not ${off}px from it`);
+      assert.equal(tall, 120, 'and the stage keeps room for all of it');
     }
     await run(`new Promise((done) => { const s = document.getElementById('c-${n}'); const go = () => (s._a11yRun ? s._a11yRun(() => done(true)) : setTimeout(go, 50)); go(); })`);
     seen[n] = await run(`document.querySelector('#c-${n}').textContent`);

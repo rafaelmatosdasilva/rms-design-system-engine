@@ -461,6 +461,15 @@ var pgSelN = 0;
     e.style.position = 'relative'; e.style.inset = 'auto';
     var now = e.getBoundingClientRect(); if (Math.abs(now.width - was.width) > 1 || Math.abs(now.height - was.height) > 1) { e.style.position = position; e.style.inset = inset; }
   }
+  // One whose own tag has no size, all it draws in a layer that starts there (a menu held open): given that layer's size, or
+  // the stage would put the tag in the middle and the menu below it and to its right.
+  // Its own opacity is the one read: the page around it may still be fading in.
+  function roomOfItsLayer(e) {
+    var at = e.getBoundingClientRect(); if (at.width >= 1 || at.height >= 1) return;
+    var layer = deepAll(e).filter(function (k) { var cs = getComputedStyle(k); return /^(absolute|fixed)$/.test(cs.position) && cs.opacity !== '0' && k.checkVisibility({ checkVisibilityCSS: true }); }).filter(function (k) { return k.offsetWidth > 2 && k.offsetHeight > 2; })[0], box = layer && layer.getBoundingClientRect();
+    if (!layer || Math.abs(box.left - at.left) > 1 || Math.abs(box.top - at.top) > 1) return;
+    e.style.width = layer.offsetWidth + 'px'; e.style.height = layer.offsetHeight + 'px'; e.style.flex = 'none';
+  }
   function unseen(el) { var cs = getComputedStyle(el); if (cs.position === 'absolute' && parseFloat(cs.width) <= 1) return; el.style.cssText += ';position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;border:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important'; }
   // What a switch turned off takes away, when its part is a guess by its name ([class*="label"], [class*="text"], span):
   // the first of the guesses that holds words, never what another switch names as its own, and only the innermost, so a
@@ -2695,6 +2704,7 @@ var pgSelN = 0;
         var given = k.getAttribute('aria-label'), shown = (k.textContent || '').replace(/\s+/g, ' ').trim();
         if (given && shown && /^(BUTTON|A)$/.test(k.tagName) && given.toLowerCase().indexOf(shown.toLowerCase()) < 0) k.removeAttribute('aria-label');
       });
+      if (!(c.motion && c.motion.overlay)) { roomOfItsLayer(e); requestAnimationFrame(function () { if (cur === e && e.isConnected) roomOfItsLayer(e); }); }   // again once laid out: drawn while its page was still hidden, nothing has a size
       inspect(e);
       drawSlots();
       drawnWidth = (preview.firstElementChild && preview.firstElementChild.getBoundingClientRect().width / anatZoom) || drawnWidth;
@@ -2864,6 +2874,14 @@ var pgSelN = 0;
       var p = props.filter(function (x) { return x.type === 'BOOLEAN' && !byDefault(x) && /^(is[\s_-]*)?open(ed)?$/i.test(x.label) && renderedWith(c, x, true); })[0]; if (!p) return false;
       startsOn = p.label; state[p.label] = true; if (syncs[p.label]) syncs[p.label](); refresh(); return true;
     }
+    var goingOut = false;
+    function goneFrom(root) {
+      if (goingOut) return;
+      var moves = [root].concat(deepAll(root)).reduce(function (l, n) { return l.concat(n.getAnimations ? n.getAnimations() : []); }, []).filter(function (m) { var t = m.effect && m.effect.getComputedTiming(); return m.playState === 'running' && t && isFinite(t.endTime); });
+      if (!moves.length) return;
+      goingOut = true;
+      Promise.all(moves.map(function (m) { return m.finished.catch(function () { /* drawn again meanwhile */ }); })).then(function () { goingOut = false; sayBare(true); });
+    }
     function sayBare(again) {
       // At a width it is seen in the width's frame, and the live preview under it is put away: the one on screen is read.
       var framed = !!frame && !frame.hidden && !(STORY && !FAR), ifr = framed && frame.querySelector('iframe'), at = ifr && ifr.contentDocument && ifr.contentDocument.querySelector('.pg-frame-stage');
@@ -2874,6 +2892,8 @@ var pgSelN = 0;
       if (on && opensFirst()) return;
       // Read while the page was still coming in, everything is unseen for a moment: asked again before it stands.
       if (again !== true) bareAgain = 0;
+      // Still on its way out (a closed panel that fades as its page opens) it is seen for a moment: read once it has gone.
+      if (!on && !openedOnce) goneFrom(shown);
       if (on && bareAgain++ < 4) setTimeout(function () { sayBare(true); }, 250);
       if (!on && !bareEl) return;
       if (!bareEl) { bareEl = document.createElement('p'); bareEl.className = 'pg-ctl-none pg-bare'; bareEl.setAttribute('role', 'status'); preview.parentNode.appendChild(bareEl); }   // on the empty stage itself, where the eye is
@@ -2889,7 +2909,7 @@ var pgSelN = 0;
       if (preview.scrollWidth - end >= 12 || end > preview.scrollWidth + 1) return;
       preview.style.setProperty('--pg-end', Math.ceil(end) + 'px'); preview.classList.add('pg-preview--past');
     }
-    if (window.ResizeObserver) { var seenRO = new ResizeObserver(function () { sayBare(); roomPast(); vListSoon(); }); seenRO.observe(preview); if (frame) seenRO.observe(frame); }   // once its page is opened, the first time it is laid out
+    if (window.ResizeObserver) { var seenRO = new ResizeObserver(function () { if (cur && !(c.motion && c.motion.overlay)) roomOfItsLayer(cur); sayBare(); roomPast(); vListSoon(); }); seenRO.observe(preview); if (frame) seenRO.observe(frame); }   // once its page is opened, the first time it is laid out
     // A component that draws in its shadow root wears its look on the element inside it, never on its own tag, which is
     // drawn with nothing of its own: that element is the one read, unless the tag has a look of its own.
     function drawnIn(e) {
