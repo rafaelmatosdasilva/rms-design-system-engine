@@ -60,7 +60,12 @@ test('in a real browser: in forced colours, an error shown only by its border co
     <div><input class="f" aria-invalid="true" aria-describedby="m"><span id="m">Too short</span></div>
   </body></html>`, async ({ send, sessionId, ev }) => {
     await send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] }, sessionId);
-    return ev(forcedStateExpression(null));
+    const alone = await ev(forcedStateExpression(null));
+    // One fault drawn in many examples is said once, with the innermost component it stands in.
+    await ev(`(() => { const one = (bad) => '<div class="form"><div class="field"><input class="f"' + (bad ? ' aria-invalid="true"' : '') + '></div></div>'; document.body.innerHTML = one(1) + one(1) + one(1) + one(0); return true; })()`);
+    assert.deepEqual(await ev(forcedStateExpression(['.form', '.field'])), ['input.f (invalid) in .field']);
+    return alone;
   });
   assert.equal(got.filter((d) => /\(invalid\)/.test(d)).length, 1, JSON.stringify(got));
 });
+
