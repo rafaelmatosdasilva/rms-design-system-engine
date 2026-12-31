@@ -1,7 +1,7 @@
 // route.mjs: the request routed to a recipe and the exact command by the engine, the same on any model.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { route, routeText, namedComponents, otherSystem, themeFolderSaid, addProductAsked } from '../lib/route.mjs';
+import { route, routeText, namedComponents, otherSystem, themeFolderSaid, addProductAsked, tellsAScreen } from '../lib/route.mjs';
 
 const P = { hasConfig: true, components: ['button', 'chip', 'field', 'statusBar'] };
 const r = (text, p = P) => route(text, p);
@@ -521,8 +521,11 @@ test('a product added by its repository: the Products page\'s request, or said i
 });
 
 test('a screen asked for in plain words is a prototype; one of the product\'s own code, or of the engine\'s, is not', () => {
-  for (const ask of ['Preciso de um ecrã para ver as faturas: procurar, filtrar por estado, escolher várias', 'Design the home page a customer sees after signing in: a top bar and a button to pay', 'I need a screen to see invoices, with hover states', 'Quero uma página para gerir clientes', 'Faz um ecrã de contacto', 'Show me a dashboard for operations'])
+  for (const ask of ['Preciso de um ecrã para ver as faturas: procurar, filtrar por estado, escolher várias', 'Design the home page a customer sees after signing in: a top bar and a button to pay', 'I need a screen to see invoices, with hover states', 'Quero uma página para gerir clientes', 'Faz um ecrã de contacto', 'Show me a dashboard for operations',
+    'I need the screen a support agent uses to handle one request: the conversation, a reply button, its status and priority', 'Preciso do ecrã de detalhe de uma encomenda', 'Quero a página onde o cliente muda de tarifário'])
     assert.equal(route(ask, P).recipe, 'prototype', ask);
-  for (const ask of ['add a confirmation to the settings page', 'I want the audit page', 'show me the control center', 'check the hover state of the button', 'design tokens are out of date', 'a página está errada, corrige'])
+  assert.ok(tellsAScreen('I need the screen a clerk uses', ['Screen']), 'a system with a component called Screen');
+  assert.ok(!tellsAScreen('I need the screen for the Shelf', ['Shelf']));
+  for (const ask of ['I need the screen that uses the button', 'I need the page for button', 'I want the page to load faster', 'add a confirmation to the settings page', 'I want the audit page', 'show me the control center', 'check the hover state of the button', 'design tokens are out of date', 'a página está errada, corrige'])
     assert.notEqual(route(ask, P).recipe, 'prototype', ask);
 });
