@@ -91,3 +91,8 @@ test('a search, a filter and what pages a list owe no error; a field in a form d
   assert.deepEqual(owed('<form><select aria-label="Status" /></form>'), ['error']);
   assert.deepEqual(owed('<label>Name<input /></label>'), ['error']);
 });
+
+test('an action that is off with nothing to turn it on is said; one that waits for something is not', () => {
+  const said = (d) => { const { shape, markup, script } = read('Send.jsx', `export default function Send() { const [all] = useState(false); return (<AcmePage><h1>Send</h1><AcmeButton ${d}>Send all</AcmeButton></AcmePage>); }`); return habitReview(shape, { markup, script }).findings.map((f) => f.kind); };
+  assert.deepEqual([said('disabled'), said('disabled={true}'), said('disabled={!all}'), said('')], [['off'], ['off'], [], []]);
+});

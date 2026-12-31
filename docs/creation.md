@@ -1170,6 +1170,7 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - A heading outline with two main headings, a skipped level or a first heading too deep.
 - A field labelled only by its placeholder, which goes once someone types.
 - Several alerts or banners competing for attention on one page.
+- An action written off for good, with nothing that turns it on.
 - Three or more sections and no heading to lead them, every part at one weight.
 - A page element or imported component that is not one of the system's components.
 - A prop given a value that is not one of its options, or a boolean written as text.
@@ -1204,6 +1205,8 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - Several heavy buttons on one page.
 - A table with empty room where columns were.
 - A bar drawn against the words that name it.
+- A message drawn dark on a light page.
+- The same words said twice, one close under the other.
 - Columns of a page's table out of sight, on the widest screen or the narrowest.
 - A line of body text longer than about 90 characters.
 - A drawn page whose width, padding or section spacing differs from its designed screen.

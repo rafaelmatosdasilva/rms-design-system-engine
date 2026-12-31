@@ -289,6 +289,10 @@ export const proofs = {
     planted: async () => habits({ component: 'AcmeCard', children: [{ component: 'AcmeCard', children: [h('p', 'Inner')] }] }),
     clean: async () => habits({ component: 'AcmeCard', children: [h('p', 'Inner')] }),
   },
+  'page-quality.mjs:off': {
+    planted: async () => habitFindings(fromComposition({ component: 'Page', children: [btn('Send', 'primary', { disabled: true })] }), { script: 'const all = [];' }),
+    clean: async () => habitFindings(fromComposition({ component: 'Page', children: [btn('Send', 'primary', { disabled: '{!all}' })] }), { script: 'const all = [];' }),
+  },
   'page-quality.mjs:primary': {
     planted: async () => habits(btn('Save', 'primary'), btn('Send', 'primary')),
     clean: async () => habits(btn('Save', 'primary'), btn('Send')),
@@ -420,6 +424,14 @@ export const proofs = {
   'prototype-visual.mjs:against': {
     planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, against: [{ text: 'This month', gap: 0 }] }),
     clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, against: [] }),
+  },
+  'prototype-visual.mjs:blunt': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, blunt: ['Too big'] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, blunt: [] }),
+  },
+  'prototype-visual.mjs:twice': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, twice: ['Too big'] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, twice: [] }),
   },
   'prototype-visual.mjs:pulled': {
     planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, pulled: ['Done'] }),

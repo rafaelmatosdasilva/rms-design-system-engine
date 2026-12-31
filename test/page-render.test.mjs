@@ -183,3 +183,9 @@ test('several heavy buttons, a table left half empty, a bar against its words an
   const kinds = async (c) => { const r = await stressPage(page(c), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.map((f) => f.kind).filter((k) => /^(?:heavy|hollow|against|shout)$/.test(k)).sort(); };
   assert.deepEqual([await kinds(''), await kinds('right')], [['against', 'heavy', 'hollow', 'shout'], []]);
 });
+
+test('a dark message on a light page and words said twice are said; the light kind, said once, is not', { skip, timeout: 120000 }, async () => {
+  const page = (cls, label) => project(`import './orders.css';\nexport default function Orders() { return (<main className="${cls}"><h1>Orders</h1><div role="alert" className="note"><p>The file is too big</p></div><h2>Bank statement</h2><p>${label}</p></main>); }`, 'main{padding:32px;background:#fff}h2{font-size:20px}.note{background:#333;color:#fff;padding:16px;width:400px}.right .note{background:#fee;color:#000}');
+  const kinds = async (c, l) => { const r = await stressPage(page(c, l), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.map((f) => f.kind).filter((k) => /^(?:blunt|twice)$/.test(k)).sort(); };
+  assert.deepEqual([await kinds('', 'Bank statement'), await kinds('right', 'PDF, up to 10 MB')], [['blunt', 'twice'], []]);
+});
