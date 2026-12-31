@@ -114,27 +114,27 @@ const ELEMENTS = `<script>
   make('ds-card', '<style>:host { display: block; padding: 21px; } ::slotted(h2) { padding: 9px; }</style><slot></slot>');
 </script>`;
 const SYSTEMS = [
-  { name: 'plain classes', head: PLAIN, button: '<button class="ds-button"><span class="ds-button__icon">i</span><b>Buy</b></button>', card: (x) => `<div class="ds-card">${x}</div>`, sels: selectorsOf(['button', 'card'], { classes: { button: '.ds-button', card: '.ds-card' } }) },
-  { name: 'web components', head: ELEMENTS, button: '<ds-button>Buy</ds-button>', card: (x) => `<ds-card>${x}</ds-card>`, sels: selectorsOf(['Button', 'card'], { classes: { Button: '.button' }, tags: { Button: 'ds-button', card: 'ds-card' } }) },
+  { name: 'plain classes', head: PLAIN, button: (set = '') => `<button class="ds-button"${set}><span class="ds-button__icon">i</span><b>Buy</b></button>`, card: (x) => `<div class="ds-card">${x}</div>`, sels: selectorsOf(['button', 'card'], { classes: { button: '.ds-button', card: '.ds-card' } }) },
+  { name: 'web components', head: ELEMENTS, button: (set = '') => `<ds-button${set}>Buy</ds-button>`, card: (x) => `<ds-card>${x}</ds-card>`, sels: selectorsOf(['Button', 'card'], { classes: { Button: '.button' }, tags: { Button: 'ds-button', card: 'ds-card' } }) },
 ];
 
 for (const s of SYSTEMS) {
   test(`a system in ${s.name}: what its components draw is counted apart, so using more of them never moves the share`, { skip, timeout: 120000 }, async () => {
     const button = s.sels[0][0];
     for (const times of [1, 10]) {
-      const none = await readPage(s.head + s.button.repeat(times), s);
+      const none = await readPage(s.head + s.button().repeat(times), s);
       assert.equal(none.w.components[button], times);
       assert.deepEqual([none.w.values.system, none.w.values.byHand, none.w.top], [0, 0, []], `${times}: the product set nothing`);
       assert.ok(none.w.values.inside.system >= times && none.w.values.inside.byHand >= times, JSON.stringify(none.w.values.inside));
       assert.equal(none.cmp.share.page, null, 'no value of its own, so no share');
       assert.match(runningLines({ product: 'shop', pages: none.pages, code: null, compare: none.cmp }).join('\n'), /no share of its pages \(the product sets no value of its own on these pages, and all they show is drawn by the system's components\)/);
-      const some = await readPage(s.head + OWN + s.button.repeat(times), s);
+      const some = await readPage(s.head + OWN + s.button().repeat(times), s);
       assert.equal(some.cmp.share.page, 50, `${times}: the product's own two values`);
     }
   });
 
   test(`a system in ${s.name}: what the product puts inside a component, or sets on it, is still the product's`, { skip, timeout: 120000 }, async () => {
-    const { w } = await readPage(`${s.head}<style>.promo { color: #123456; } .shelf > * { margin-top: 13px; }</style>${s.card('<p class="promo" style="margin: 0">Sale</p>')}<div class="shelf">${s.button}</div>${s.button.replace('>', ' style="margin-left: 17px">')}`, s);
+    const { w } = await readPage(`${s.head}<style>.promo { color: #123456; } .shelf > * { margin-top: 13px; }</style>${s.card('<p class="promo" style="margin: 0">Sale</p>')}<div class="shelf">${s.button()}</div>${s.button(' style="margin-left: 17px"')}`, s);
     assert.deepEqual(handOf(w), ['color rgb(18, 52, 86) ×1', 'margin 13px ×1', 'margin 17px ×1']);
     assert.equal(w.values.onElement, 1);
   });
