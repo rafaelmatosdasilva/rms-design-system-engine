@@ -321,7 +321,7 @@ export default function Docs() { return (<main><h1>Plans</h1><p>Choose another p
   assert.deepEqual(r.findings.filter((f) => /wide|wraps/.test(f.kind)), []);
   // The words beside a box to tick run on like any text; a field's own label still keeps to one line.
   const form = await stressPage(project(`import './docs.css';
-export default function Docs() { return (<main><h1>Plans</h1><div className="narrow"><input type="checkbox" id="a" /><label htmlFor="a">Send me the news of the week by post</label><label htmlFor="b">How should we call you when we write</label><input id="b" /></div></main>); }`, 'main{padding:16px}.narrow{width:160px}label{display:inline-block}'), {}, 'prototypes/Orders.jsx');
+export default function Docs() { return (<main><h1>Plans</h1><div className="narrow"><input type="checkbox" id="a" /><label htmlFor="a">Send me the news of the week by post</label><label htmlFor="b">How should we call you when we write</label><input id="b" /><table><thead><tr><th><button type="button">Day we were paid on</button></th></tr></thead><tbody><tr><td>Monday</td></tr></tbody></table></div></main>); }`, 'main{padding:16px}.narrow{width:160px}label{display:inline-block}'), {}, 'prototypes/Orders.jsx');
   assert.ok(!form.why, form.why);
   assert.deepEqual([...new Set(form.findings.filter((f) => f.kind === 'wraps').map((f) => f.text.slice(0, 10)))], ['How should']);
 });
