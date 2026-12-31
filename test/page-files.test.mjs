@@ -1,0 +1,70 @@
+// Whose each file is that uses the system's components, and what an agent is told where there is no product at all.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { join, dirname } from 'node:path';
+import { pageFileKinds, ownExamples, examplesFor } from '../lib/page-files.mjs';
+import { pageSystem, pageContext, pageConventions } from '../lib/page-check.mjs';
+import { tempDir } from './helpers.mjs';
+
+const comp = (n) => `import React from 'react';\nexport function ${n}({ label }: { label?: string }) { return <section>{label}</section>; }\n`;
+const use = (n, from, attrs = 'label="A"') => `import React from 'react';\nimport { useSpot } from '../tools/spot';\nimport { ${n} } from '${from}';\nexport default function V() { return <${n} ${attrs} />; }\n`;
+function project(more = {}) {
+  const root = tempDir('page-files-');
+  const files = { 'package.json': JSON.stringify({ name: '@acme/ds', version: '1.0.0', dependencies: { react: '19' } }),
+    ...Object.fromEntries(['Shelf', 'Tile', 'Chip'].map((n) => [`src/components/${n}/${n}.tsx`, comp(n)])),
+    'src/components/Shelf/Shelf.stories.tsx': use('Shelf', './Shelf', 'label="Story" data-a="1"'),
+    'src/components/Tray/parts/Bit.tsx': use('Shelf', '../../Shelf/Shelf', 'label="Inside" data-a="1" data-b="2"'),
+    'src/examples/EmptyShelf/preview/Default.tsx': use('Shelf', '../../../components/Shelf/Shelf', 'label="Example"'), ...more };
+  for (const [f, t] of Object.entries(files)) { mkdirSync(dirname(join(root, f)), { recursive: true }); writeFileSync(join(root, f), t); }
+  return root;
+}
+
+test('a file is a product\'s page, the system\'s example, a story or its own inside', () => {
+  const at = ['src/components/Shelf/Shelf.tsx', 'src/components/Tile/Tile.tsx', 'src/components/Chip/Chip.tsx'];
+  const files = [...at, 'src/components/Shelf/Shelf.stories.tsx', 'src/components/Shelf/Row.tsx', 'src/components/Tray/Tray.tsx', 'src/internal/Box.tsx', 'src/examples/Empty/A.tsx', 'src/examples/Empty/A.stories.tsx', 'docs/shelf.mdx', 'src/views/Home.tsx', '../shop/src/App.tsx'].map((file) => ({ file }));
+  const kinds = pageFileKinds(files, at.map((f) => join('/acme', f)), { ROOT: '/acme' });
+  assert.deepEqual(files.map((f) => kinds.get(f)), ['system', 'system', 'system', 'story', 'system', 'system', 'system', 'example', 'example', 'story', 'product', 'product']);
+  assert.deepEqual(ownExamples(files, kinds), [{ name: 'Empty', files: ['src/examples/Empty/A.tsx', 'src/examples/Empty/A.stories.tsx'] }]);
+  // Components at the top of the source, with no folder of their own: a page beside them is still a page.
+  const flat = [{ file: 'src/Shelf.tsx' }, { file: 'src/views/Home.tsx' }];
+  assert.deepEqual([...pageFileKinds(flat, ['/acme/src/Shelf.tsx'], { ROOT: '/acme' }).values()], ['system', 'product']);
+});
+
+test('an example is near a request that says its name, in any number', () => {
+  const all = [{ name: 'EmptyState', files: [] }, { name: 'DeleteAndRemove', files: [] }];
+  assert.deepEqual(examplesFor(all, ['a list of shelves', 'Empty states (patterns)']).map((e) => e.name), ['EmptyState']);
+  assert.deepEqual(examplesFor(all, ['a list']), []);
+});
+
+test('with no product the engine says so, and shows each component as the system\'s own example writes it', async () => {
+  const root = project(), page = await pageSystem(root, {}), ctx = await pageContext(root, {}, page);
+  assert.equal(page.seen.product, 0);
+  assert.match(page.firstUse[Object.keys(page.firstUse).find((n) => /shelf/i.test(n))].code, /Example/);
+  const said = ctx.sources.map((s) => s.what);
+  assert.ok(said.includes('no product') && !said.includes('the product'), said.join());
+  const how = pageConventions(page, { cmd: 'x' }).join('\n');
+  assert.match(how, /there is no product here to follow/); assert.doesNotMatch(how, /useSpot/, 'the inside of the system is not what a page imports');
+});
+
+test('with a product its pages come first', async () => {
+  const root = project({ 'src/views/Home.tsx': use('Shelf', '../components/Shelf/Shelf', 'label="Page"') }), page = await pageSystem(root, {}), ctx = await pageContext(root, {}, page);
+  assert.equal(page.seen.product, 1);
+  assert.match(Object.values(page.firstUse)[0].code, /Page/);
+  assert.match(ctx.sources.find((s) => s.what === 'the product').detail, /^1 page/);
+  assert.match(pageConventions(page, { cmd: 'x' }).join('\n'), /as the product's own pages are[\s\S]*useSpot/);
+});
+
+test('an app\'s shell and the code that ties a component to its design are no page', async () => {
+  const root = project({ 'src/App.tsx': "export default function App() { return <div id=\"app\" />; }\n", 'src/links/Shelf.figma.tsx': use('Shelf', '../components/Shelf/Shelf') });
+  assert.equal((await pageSystem(root, {})).seen.product, 0);
+});
+
+test('a system with nothing but its code answers a request at once, without waiting for the whole audit', () => {
+  const root = project({ 'ds-config.json': '{}' }), CLI = join(dirname(fileURLToPath(import.meta.url)), '..', 'lib', 'prototype.mjs');
+  const said = execFileSync(process.execPath, [CLI, '--prototype', '--catalog', '--for', 'a page that shows a shelf'], { cwd: root, encoding: 'utf8', timeout: 60000 });
+  assert.match(said, /no product: nothing here makes a page/); assert.match(said, /comes from the cards alone/); assert.match(said, /EmptyShelf/);
+  assert.ok(!existsSync(join(root, 'contracts', 'catalog.json')));
+});

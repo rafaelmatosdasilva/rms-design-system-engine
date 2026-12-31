@@ -309,7 +309,7 @@ test('--prototype --catalog lists the system\'s components, the engine\'s pieces
   const r = run(dir, '--prototype', '--catalog');
   assert.equal(r.status, 0, r.stdout);
   // No intent layer here: the system is its code's own component files, each read from its file, Figma never read.
-  assert.match(r.stdout, /Button {2}import \{ Button \} from '@\/components\/Button';\n\s+props: Label text = Save · Disabled boolean = false/);
+  assert.match(r.stdout, /Button {2}import \{ Button \} from '\.\.\/src\/components\/Button';\n\s+props: Label text = Save · Disabled boolean = false/);
   assert.doesNotMatch(r.stdout, /Figma/);
   assert.match(r.stdout, /NEXT: write prototypes\/<Name>\.jsx from the cards above/);
   // A system whose components are not code (frameworkComponents: false) composes its prototype from the engine's pieces.
