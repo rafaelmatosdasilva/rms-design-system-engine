@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
 import { pageFileKinds, ownExamples, examplesFor } from '../lib/page-files.mjs';
 import { checkPage, pageSystem, pageContext, pageConventions } from '../lib/page-check.mjs';
-import { notShownBeside } from '../lib/prototype.mjs';
+import { notShownBeside, pagesToFix } from '../lib/prototype.mjs';
 import { tempDir } from './helpers.mjs';
 
 const comp = (n) => `import React from 'react';\nexport function ${n}({ label }: { label?: string }) { return <section>{label}</section>; }\n`;
@@ -133,6 +133,8 @@ test('a page may show another one in a state, and what that one writes of its ow
   assert.deepEqual(run().used, { Tile: 1 });
   write('<Tile colour="red" />');
   assert.match(run().findings.filter((f) => f.level === 'error')[0].message, /prototypes\/Orders\.jsx:2 {2}Tile has no prop "colour"/);
+  assert.equal(pagesToFix('prototypes/OrdersEmpty.jsx', run().findings), 'prototypes/Orders.jsx', 'the page with the error is the one to fix');
+  assert.equal(pagesToFix('prototypes/OrdersEmpty.jsx', [{ level: 'error', message: 'Tile has no prop "colour"' }]), 'prototypes/OrdersEmpty.jsx');
 });
 
 test('what a prop is given to draw is read like the rest of the page, and the system\'s own icons are its own', async () => {
