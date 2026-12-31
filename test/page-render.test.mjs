@@ -65,7 +65,7 @@ test('a page in code with no title, and a field with no room before the next, ar
   assert.match(bad[1].message, /"Email" and "Password"/);
   assert.deepEqual(await kinds(`<h1>Go in</h1><div className="stack room">${fields}</div>`), []);
   // Fields drawn edge to edge on purpose hold their label inside their own box, with its own room.
-  assert.deepEqual(await kinds(`<h1>Go in</h1><div className="fluid">${fields.replace(/<button.*/, '')}</div>`), []);
+  assert.deepEqual(await kinds(`<div style={{ width: 400, margin: '0 auto' }}><h1>Go in</h1><div className="fluid">${fields.replace(/<button.*/, '')}</div></div>`), []);
 });
 
 test('what a page keeps out of sight is neither cut nor past the edge, and the tab already chosen owes nothing when clicked', { skip, timeout: 120000 }, async () => {

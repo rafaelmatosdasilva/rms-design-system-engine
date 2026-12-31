@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { declarations, keptLayout, layoutLines, reachingVars, readLayout, styleFindings } from '../lib/page-layout.mjs';
 import { lookLines, warnedIn } from '../lib/prototype.mjs';
-import { columnExample, namesExample, barExample } from '../lib/page-layout.mjs';
+import { columnExample, namesExample, barExample, groupsExample, generalSpace } from '../lib/page-layout.mjs';
 
 const values = {
   vars: new Map([['--acme-space-m', '16px'], ['--acme-text-quiet', '#555']]),
@@ -101,4 +101,14 @@ test('what a choice asks is no value of the page: only what it picks is held to 
   const said = (value) => styleFindings({ raw: 'style', value }, v, { imports, bindings: { phone: "useMedia('x')", small: "useMedia('y')", own: "'13px'" } });
   assert.deepEqual(said("{{ padding: phone ? spacing05 : small ? spacing05 : 0, width: phone && !small ? '100%' : '50%' }}"), []);
   assert.equal(said('{{ padding: phone ? own : spacing05 }}').length, 1);
+});
+
+test('the frame is written with the spaces of the system, never one a component keeps for itself', () => {
+  const vars = new Map([['--tile-gap', '8px'], ['--space-s', '8px'], ['--form-gap', '48px'], ['--space-m', '16px'], ['--space-l', '32px'], ['--tile-divider-border', '#ccc']]);
+  const layout = { vars, exports: new Map(), sizes: new Map([[8, ['var(--tile-gap)', 'var(--space-s)']], [16, ['var(--space-m)']], [32, ['var(--space-l)']], [48, ['var(--form-gap)']]]), screens: [{ name: 'a', px: 360 }, { name: 'b', px: 768 }] };
+  const said = groupsExample(layout, 'vue').join('\n');
+  assert.match(said, /var\(--space-s\)/); assert.match(said, /max-width: 768px/); assert.match(said, /minmax\(min\(100%, 360px\), 1fr\)/);
+  assert.doesNotMatch(said, /tile-gap|form-gap/);
+  const own = generalSpace(new Map([['--ac-space-1', ''], ['--ac-tile-gap', ''], ['--ac-text', ''], ['--ac-link', '']]));
+  assert.deepEqual([own('--ac-space-1'), own('--ac-tile-gap')], [true, false]);
 });
