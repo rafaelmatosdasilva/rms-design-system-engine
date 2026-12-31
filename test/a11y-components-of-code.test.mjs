@@ -8,7 +8,7 @@ import { readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { makeFixture, budget } from './helpers.mjs';
-import { findChrome, launchChrome, connectCDP, openPage } from '../lib/cdp.mjs';
+import { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } from '../lib/cdp.mjs';
 import { settledInModal, steadyDesc, a11yFindingRecord, SET_ALONE, axeFindings } from '../lib/a11y-check.mjs';
 import { inkBeside, inverseBeside } from '../lib/theme-page.mjs';
 import { codeGrammarOf } from '../lib/code-grammar.mjs';
@@ -280,6 +280,7 @@ test('a dialog that opens without taking the focus is said, and one that takes i
   const browser = await launchChrome(CHROME, { tmpPrefix: 'dse-open-' });
   try {
     const { send } = await connectCDP(browser.wsUrl), { sessionId } = await openPage(send, pathToFileURL(join(dir, 'p.html')).href);
+    await waitForTrue(send, sessionId, FILE_PAGE_LOADED);   // read half loaded, it lacks whatever its file ends with
     const r = await send('Runtime.evaluate', { expression: OPENS_WITHOUT_FOCUS, awaitPromise: true, returnByValue: true }, sessionId);
     assert.deepEqual(r.result.value, { out: ['div.sheet in acme-sheet: opens (isOpen) and the focus stays on the page behind it'], tried: 2 }, JSON.stringify(r));
   } finally { browser.kill(); }
@@ -305,6 +306,7 @@ test('with less motion asked for, what moves is said, and a colour or an opacity
   const browser = await launchChrome(CHROME, { tmpPrefix: 'dse-still-' });
   try {
     const { send } = await connectCDP(browser.wsUrl), { sessionId } = await openPage(send, pathToFileURL(join(dir, 'p.html')).href);
+    await waitForTrue(send, sessionId, FILE_PAGE_LOADED);   // read half loaded, it lacks whatever its file ends with
     const r = await send('Runtime.evaluate', { expression: deepSweepExpression(null, 'moving'), awaitPromise: true, returnByValue: true }, sessionId);
     assert.deepEqual(r.result.value?.map((d) => d.replace(/^button\./, '')), ['grow (transition)', 'sheet (transition)', 'slide (transition)', 'spin (animation)'], JSON.stringify(r).slice(0, 600));
   } finally { browser.kill(); }
@@ -331,6 +333,7 @@ test('words and icons in a component are read against what lies under them, and 
   const browser = await launchChrome(CHROME, { tmpPrefix: 'dse-under-' });
   try {
     const { send } = await connectCDP(browser.wsUrl), { sessionId } = await openPage(send, pathToFileURL(join(dir, 'p.html')).href);
+    await waitForTrue(send, sessionId, FILE_PAGE_LOADED);   // read half loaded, it lacks whatever its file ends with
     await send('Runtime.evaluate', { expression: DEEP_QUERIES }, sessionId);
     const tags = ['acme-scrim', 'acme-noscrim', 'acme-off', 'acme-tip', 'acme-date', 'acme-lost', 'acme-shut', 'acme-up', 'acme-mark'];
     const r = await send('Runtime.evaluate', { expression: sweepExpression(tags, false, {}), awaitPromise: true, returnByValue: true }, sessionId);
