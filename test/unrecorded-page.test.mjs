@@ -52,6 +52,20 @@ test('in Chrome: own versions of a component are said on the product and on the 
     assert.doesNotMatch(panel.text, /;/);
     assert.deepEqual(panel.asks.map((x) => x[0]), ['Record why', 'Use the system\'s', 'Record why', 'Use the system\'s']);
     assert.match(panel.asks[0][1], /--keep --component Card --match "[^",]+\.vue" --reason "<my words>"/, 'one version at a time');
+    // A product the engine fetched from its repository: its files by their place in it, and nothing to choose, since its code
+    // here is only the engine's copy. The same panel, from the same page with that product read as a fetched one.
+    const files = await import('../lib/control-center-files.mjs'), home = join(sys, '.design-system-engine-out', 'control-center'), away = join(base, 'away');
+    cpSync(home, join(away, '.design-system-engine-out', 'control-center'), { recursive: true });
+    const awayPage = join(away, '.design-system-engine-out', 'control-center', 'index.html'), read = files.pageData(awayPage), copyAt = '.design-system-engine-out/products/shop', from = read.productList[0].folder;
+    Object.assign(read.productList[0], { fetched: true, folder: copyAt, reading: { read: 1, unread: 1, causes: [{ cause: 'package', says: 'It imports a package', files: 1, fixes: [{ fix: `Install the packages of \`${copyAt}/package.json\``, files: 1, where: [`${copyAt}/src/App.vue`] }] }] } });
+    for (const x of read.unrecorded) for (const k of x.copies) { k.file = k.file.replace(from, copyAt); k.since = null; }
+    files.writeControlCenter(awayPage, files.withData(files.readPage(awayPage), read));
+    const far = await open(away, '#products');
+    await far.run(`document.querySelector('#products tr[data-prod-row]').click()`);
+    assert.equal(await waitForTrue(send, far.sessionId, `!!document.querySelector('#cc-prod-panel.is-open .cc-kv-list')`, { attempts: 100 }), true, 'the fetched product opens its panel');
+    const farText = await far.run(`document.querySelector('#cc-prod-panel').textContent`);
+    assert.match(farText, /own versions of system components \(2\)/); assert.match(farText, /src\/promo\/Card\.vue/);
+    assert.doesNotMatch(farText, /design-system-engine-out|Your choice|Record why|Not known yet/);
     // The component's own page names them, though the product uses none of the system's.
     const own = await open(sys, '#c-Card/used-in');
     assert.equal(await waitForTrue(send, own.sessionId, `/Has its own: (ShopCard, Card|Card, ShopCard)/.test(document.querySelector('#c-Card .pg-area[data-area="used"]')?.textContent ?? '')`, { attempts: 300 }), true, 'the component says which product has its own');

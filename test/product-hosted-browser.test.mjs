@@ -73,6 +73,17 @@ test('in the browser: a product panel opens with no console error, with a hosted
     const thumbs = await run(`JSON.stringify([...document.querySelectorAll('[data-prod-card]')].map(function (x) { return [x.getAttribute('data-name'), x.querySelectorAll('img.cc-prod-shot, .cc-prod-thumb img').length > 0]; }))`);
     const byName = Object.fromEntries(JSON.parse(thumbs));
     assert.deepEqual([byName['acme live'], byName['acme down'], byName['acme web'], byName['acme nolink']].map(Boolean), [true, true, true, false], thumbs);
+    // The ground behind a picture is the control center's own light or dark, whatever the mode chosen for the system.
+    const grounds = JSON.parse(await run(`(function () {
+      var html = document.documentElement, was = [html.style.colorScheme, html.style.getPropertyValue('--cc-content-scheme')], out = [], t = document.querySelector('[data-prod-card] .cc-prod-stage');
+      var bare = document.querySelector('[data-prod-card] .cc-prod-thumb:not(.cc-prod-stage)');
+      [['dark', 'light'], ['dark', 'dark'], ['light', 'dark'], ['light', 'light']].forEach(function (m) { html.style.colorScheme = m[0]; html.style.setProperty('--cc-content-scheme', m[1]); out.push([getComputedStyle(t).backgroundColor, getComputedStyle(bare).backgroundColor]); });
+      html.style.colorScheme = was[0]; html.style.setProperty('--cc-content-scheme', was[1]);
+      return JSON.stringify(out);
+    })()`));
+    assert.deepEqual([grounds[0], grounds[2]], [grounds[1], grounds[3]], 'the mode chosen for the system does not change it');
+    assert.notEqual(grounds[0][0], grounds[2][0], 'dark on a dark page, light on a light one');
+    assert.notEqual(grounds[0][1], grounds[2][1], 'the same with no picture');
     // Each row opened by a script written out in full here, never one put together from a value.
     const OPEN = {
       'Acme Live': `(function () { var r = [...document.querySelectorAll('[data-prod-row]')].find(function (x) { return x.textContent.indexOf('Acme Live') >= 0; }); r.click(); })()`,

@@ -52,8 +52,10 @@ async function visuals(ramps, css = '', { typeInFigma = true, tag = 0, type = nu
     const a = await send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: `(async () => {
       const kit = document.querySelector('#identity [data-bk-block]').parentElement, hex = /#[0-9a-f]{6}/gi;
       const pill = kit.querySelector('.cc-bk-tick-pill');
-      const px = () => [...kit.querySelectorAll('.cc-tm-px')].map((e) => Number(e.textContent)), sizes = px();
-      const bps = [...kit.querySelectorAll('.cc-bk-tm-bps i')], last = bps[bps.length - 1]; if (last) last.click();
+      const px = () => [...kit.querySelectorAll('.cc-tm-px')].map((e) => Number(e.textContent));
+      // The scale walks through the sizes by itself: choosing one holds it, so a slow computer reads the first and not the next.
+      const bps = [...kit.querySelectorAll('.cc-bk-tm-bps i')]; if (bps[0]) bps[0].click();
+      const sizes = px(), last = bps[bps.length - 1]; if (last) last.click();
       const wide = px();
       await new Promise((ok) => setTimeout(ok, 900));   // the sizes eased to where they stand
       const scale = [...kit.querySelectorAll('.cc-bk-tm-row')].map((r) => { const e = r.querySelector('.cc-bk-tm-say'); return { say: e.textContent, at: parseFloat(getComputedStyle(e).fontSize), css: e.style.fontSize, font: getComputedStyle(e).fontFamily.split(',')[0].replace(/["']/g, ''), cut: e.scrollWidth > e.clientWidth + 1, shown: (r.querySelector('.cc-tm-shown:not([hidden])') || {}).textContent || '' }; });
