@@ -1172,7 +1172,8 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - A page element or imported component that is not one of the system's components.
 - A prop given a value that is not one of its options, or a boolean written as text.
 - A gap marked on the page that names no need, or one the system has a component for.
-- A style of the page's own, written on an element or in a style block.
+- A style of the page's own, written on an element or in a style block, set by the page's script, or brought by a style sheet it links.
+- An element or markup a page's script makes, which draws the same as one written in the page.
 - A list or object prop given fields the component does not take, or missing ones every use gives.
 - A component that emits a new value of its own prop used with neither the value nor its event bound.
 - A page that breaks what the documentation says, such as more of a component than the guidelines allow.
