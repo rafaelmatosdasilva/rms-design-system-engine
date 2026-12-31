@@ -407,15 +407,21 @@ The same widths, states and longer words are tried in Firefox, and in WebKit whe
    ⚠️  "Send the report" in button wraps onto two lines at tablet, in WebKit only
 ```
 
+### Only what the code has
+
+A prototype written in code uses the design system in your codebase. Figma is not read for it: no size, no value, no screen and no guidance about Figma reaches the agent or the check. The screen widths come from your code too.
+
+- **What the code lacks is flagged.** It is marked on the page and listed as a request to the system's team. Nothing is made up in its place.
+- **Give a Figma screen to build from it.** Put its link in the request, or in a comment on the page, and Figma is read again: the check then says where the design and the code differ.
+
 ### Values the stylesheets lack
 
 A component can ask for a variable that none of the system's stylesheets declares. The part then draws without its margin, border or shadow, and it reads as the page's mistake. The engine names each one and the part it is on.
 
-- **When Figma has the value**, the line gives it, and the page is drawn with it. The value is found by the variable's exact name in the last read of Figma, in every mode. What the stylesheets declare always wins.
-- **When Figma has none**, the part stays without it. Nothing is made up.
-- **Your product still goes without** until its stylesheets have the value: export the tokens again, or tell the system's team.
+- **The page is your code and nothing else.** No value is added in its place. The line is a request to the system's team.
+- **Built from a Figma screen**, the line also says which values exist in Figma and not in the code.
 
-A system that gives each width its own values under an attribute, such as `data-size="phone"`, leaves setting it to the product. The engine sets it from the window's width, so a phone is drawn with the phone's values.
+A system can keep each width's values under an attribute in its stylesheets, such as `:root[data-size="phone"]`, and leave setting it to the product. The engine sets it from the window's width, so a phone is drawn with the values your code has for a phone.
 
 ### Each width really drawn
 

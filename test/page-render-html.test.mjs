@@ -233,16 +233,16 @@ test('a component that crops what sits in its slot is made to be given a picture
   assert.deepEqual(dressedElements('class A { static styles = css`.box ::slotted(*) { width: 100% }`; }'), []);
 });
 
-test('a value the stylesheets lack is drawn with the one the design has, at each width, and named with it', { skip: READY, timeout: budget(180000) }, async () => {
-  const dir = system(PAGE.replace('<h1>', '<div class="bar" style="height:20px"></div><style>.bar{width:var(--bar-wide);color:var(--bar-ink)}</style><h1>'));
+test('a page is drawn from the code alone: what it lacks is asked for and never added, and each width has the values the code gives it', { skip: READY, timeout: budget(180000) }, async () => {
+  const dir = system(PAGE.replace('<h1>', '<div class="bar" style="height:20px"></div><div class="lane" style="height:20px"></div><style>:root{--viewport-width:1280px;--lane-wide:100px}:root[data-size="phone"]{--viewport-width:320px;--lane-wide:900px}.bar{width:var(--bar-wide)}.lane{width:var(--lane-wide)}</style><h1>'));
   mkdirSync(join(dir, 'src'), { recursive: true });
-  writeFileSync(join(dir, 'src', 'figma-vars.snapshot.json'), JSON.stringify({
-    modeVariants: { Size: { modes: [{ name: 'Desktop', snapshotKey: 'desktop', cssSelector: 'root' }, { name: 'Phone', snapshotKey: 'phone', cssSelector: 'data:size=phone' }], vars: { 'viewport/width': { values: { desktop: '1280px', phone: '320px' } } } } },
-    figmaTokens: { tokens: [{ name: 'bar/wide', collection: 'Size', values: { Desktop: '1200px', Phone: '900px' } }] },
-  }));
+  writeFileSync(join(dir, 'src', 'figma-vars.snapshot.json'), JSON.stringify({ figmaTokens: { tokens: [{ name: 'bar/wide', values: { Desktop: '5000px' } }] } }));
   const r = await stressPage(dir, {}, 'prototypes/Settings.html', { components: FILES });
   assert.ok(!r.why, r.why);
-  assert.match(r.lostLines.join('\n'), /--bar-wide: 1200px/);
-  assert.match(r.lostLines.join('\n'), /--bar-ink\).*Figma has 1 of them/);
-  assert.ok(r.findings.some((f) => f.kind === 'wide'), `a phone is drawn with the phone's own value, wider than the screen: ${JSON.stringify(r.findings)}`);
+  assert.match(r.lostLines.join('\n'), /--bar-wide\).*ask the system's team for it/);
+  assert.doesNotMatch(r.lostLines.join('\n'), /Figma/, 'no screen was given, so Figma is not read');
+  assert.match((await stressPage(dir, {}, 'prototypes/Settings.html', { components: FILES, fromScreen: true })).lostLines.join('\n'), /It exists in Figma and not in the code/);
+  const wide = r.findings.filter((f) => f.kind === 'wide');
+  assert.ok(wide.length, `a phone has the phone's own value: ${JSON.stringify(r.findings)}`);
+  assert.ok(wide.every((f) => !f.widths.some((w) => /1280/.test(w))), `the design's 5000px is nowhere on the page: ${JSON.stringify(wide)}`);
 });
