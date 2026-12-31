@@ -231,6 +231,14 @@ The control center has a page of its own for accessibility, under Documentation 
 - **In any colour space.** Colours are read however the browser writes them (`oklch()`, `lab()`, `color(display-p3 …)`).
   One outside sRGB looks different from screen to screen, so it is measured both as an ordinary screen draws it and as
   a wide-gamut one does. The worse result counts, and the finding says so.
+- **On a shape a component draws.** Words over an SVG's filled shape are measured on that shape's colour, or on its pixels
+  when it is a gradient or see-through.
+- **Another site's page is shown, then held still.** An embedded animation draws for a moment and stops, so it leaves the
+  time to check the components around it. What is inside it is that site's own and is not judged.
+- **What is put inside is told apart.** When an option changes the component around a button or a link, and the one put
+  inside keeps a colour of its own, the pair is advice and no blocker: the check put them together. A component's own
+  parts are always judged in full. It is read the same way in web
+  components, React, Vue and Angular. Where both look the same, the fault and the advice are listed apart.
 - **Over an image, read from the pixels.** Text on a photo or a pattern has no one colour behind it. The engine hides
   only that text, captures the box its letters sit in as the browser draws it, and measures against the worst stretch
   of those pixels (the 10th or 90th percentile of brightness, whichever reads worse). A dark corner counts, and a stray
