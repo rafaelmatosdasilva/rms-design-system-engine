@@ -122,3 +122,14 @@ test('the main action of one tab is not beside the one of another, and two in on
   assert.equal(of(one, one), 0);
   assert.equal(of(one + one, ''), 1);
 });
+
+test('a main action the page keeps hidden or in a template is not in view, and waiting for the page itself loads nothing', () => {
+  const of = (inside) => { const { shape } = read('Pay.html', `<main><h1>Orders</h1><AcmeButton variant="primary">Pay</AcmeButton>${inside}</main>`); return habitReview(shape, { templates: [] }).findings.filter((f) => f.kind === 'primary').length; };
+  assert.equal(of('<div hidden><AcmeButton variant="primary">Print</AcmeButton></div>'), 0);
+  assert.equal(of('<AcmeButton variant="primary" hidden>Print</AcmeButton>'), 0);
+  assert.equal(of('<AcmeButton variant="primary">Print</AcmeButton>'), 1);
+  const loads = (script) => owedStates({ children: [] }, { markup: '<x>', script }).some((x) => x.kind === 'loading');
+  assert.equal(loads('await customElements.whenDefined("acme-list")'), false);
+  assert.equal(loads('await new Promise((r) => setTimeout(r, 200))'), false);
+  assert.equal(loads('const rows = await orders.list()'), true);
+});

@@ -74,3 +74,41 @@ test('a web component with no event of its own says what the browser lets throug
   assert.match(of('acme-frame'), /sends no event: listen to what is put inside it/);
   assert.match(of('acme-bar'), /heard on it: \S*click/, 'made of another of the system');
 });
+
+test('a part the system has under another name is not told as lacking, and a longer name of something else still is', () => {
+  const has = (...names) => ({ components: Object.fromEntries(names.map((n) => [n, {}])) });
+  assert.deepEqual(kindsLacking(has('range'), 'a slider for the volume'), []);
+  assert.deepEqual(kindsLacking(has('range-field'), 'a slider for the volume'), []);
+  assert.deepEqual(kindsLacking(has('datepicker-range'), 'a slider for the volume'), ['slider']);
+  assert.deepEqual(kindsLacking(has('modal'), 'a dialog that asks to confirm'), []);
+  assert.deepEqual(kindsLacking(has('range'), 'a switch for the lights'), ['switch']);
+  assert.deepEqual(kindsLacking(has('toggle'), 'a switch for the lights'), []);
+});
+
+test('the parts a request needs without naming them are said: an alarm, a yes before going on, one number, rows', () => {
+  const ctx = { components: Object.fromEntries(['alert', 'modal', 'toggle', 'stat-card', 'table', 'sales-chart', 'button'].map((n) => [n, {}])) };
+  const of = (r) => impliedParts(ctx, r).flatMap((x) => x.names);
+  assert.deepEqual(of('an alarm that must be acknowledged'), ['alert']);
+  assert.deepEqual(of('an emergency stop that asks to confirm'), ['modal']);
+  assert.deepEqual(of('switches for the lights'), ['toggle']);
+  assert.deepEqual(of('a ledger of who ordered what'), ['table']);
+  assert.deepEqual(of('how it moved over the year'), ['sales-chart']);
+  assert.deepEqual(of('a page about the sea'), []);
+});
+
+test('a component only the script makes is loaded with the page', async () => {
+  const { htmlPageElement } = await import('../lib/page-render.mjs');
+  const code = htmlPageElement(`<!doctype html><html><body><acme-list id="l"></acme-list><script type="module">
+    const make = (tag) => document.createElement(tag); l.append(make('acme-row')); l.innerHTML += '<acme-cell></acme-cell>'; l.addEventListener('click', go);
+  </script></body></html>`);
+  const line = code.split('\n')[1];
+  for (const tag of ['acme-list', 'acme-row', 'acme-cell']) assert.ok(line.includes(`<${tag}>`), tag);
+  assert.ok(!line.includes('<click>'));
+});
+
+test('a use the documentation rules out has to be said in one part of the request, not pieced together from all of it', async () => {
+  const { ruledOut } = await import('../lib/prototype-context.mjs');
+  const k = { never: [{ clause: 'the order in time is the point', sentence: 'Not for the order in time is the point: use acme-timeline', min: 2 }] };
+  assert.equal(ruledOut(k, 'cards in order of time', 'card').length, 1);
+  assert.deepEqual(ruledOut(k, 'set the stirring time, a shelf of jars, a ledger of every order', 'card'), []);
+});
