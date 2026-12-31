@@ -401,6 +401,18 @@ export const proofs = {
     planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, flat: { pairs: 5, like: 'Order one' } }),
     clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, flat: null }),
   },
+  'prototype-visual.mjs:short': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, short: [{ of: 'Order late', off: 190 }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, short: [] }),
+  },
+  'prototype-visual.mjs:late': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 375, late: { at: 790 } }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 375, late: null }),
+  },
+  'prototype-visual.mjs:shout': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, shout: { of: 4, like: 'Order one', title: 'Orders' } }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, shout: null }),
+  },
   'prototype-visual.mjs:aslant': {
     planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1584, aslant: { left: 40, right: 1000 } }),
     clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1584, aslant: null }),

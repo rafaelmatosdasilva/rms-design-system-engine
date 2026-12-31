@@ -111,6 +111,10 @@ export default function Entry() { const [open, setOpen] = useState(false); retur
   <button type="button" onClick={() => setOpen(!open)}>Help</button>{open ? <p>Call us</p> : null}</main>); }`, '');
   const r = await stressPage(dir, {}, 'prototypes/Orders.jsx');
   assert.deepEqual(r.interactions.filter((i) => i.kind === 'acts').map((i) => [i.by, i.changed, !!i.reloads]), [['Send', false, true], ['Help', true, false]]);
+  // Drawn with its error already shown, a second try that says the same is its answer; with no error shown it is not.
+  const again = (wrong) => project(`export default function Entry() { return (<main><h1>Log in</h1><form onSubmit={(e) => e.preventDefault()}><label>Email <input aria-invalid={${wrong}} /></label><button type="submit">Send</button></form></main>); }`);
+  const acts = async (w) => (await stressPage(again(w), {}, 'prototypes/Orders.jsx')).interactions.filter((i) => i.kind === 'acts').map((i) => i.changed);
+  assert.deepEqual([await acts(true), await acts(false)], [[], [false]]);
 });
 
 test('a page with no margin, a field across the whole window and a table with columns out of sight are said; one laid out is not', { skip, timeout: 120000 }, async () => {
@@ -135,4 +139,19 @@ export default function Orders() { return (<main><h1>Orders</h1>
   const kinds = async (...a) => { const r = await stressPage(project(page(...a), css), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.map((f) => f.kind).filter((k) => ['uneven', 'figures', 'flat'].includes(k)).sort(); };
   assert.deepEqual(await kinds('start', '', ''), ['figures', 'flat', 'uneven']);
   assert.deepEqual(await kinds('stretch', ' className="end"', ' className="name"'), []);
+});
+
+test('headings inside a page as large as its title are said; smaller ones are not', { skip, timeout: 120000 }, async () => {
+  const page = (px) => project(`import './orders.css';\nexport default function Orders() { return (<main><h1>Orders</h1>{['One', 'Two', 'Three'].map((n) => <div key={n}><h2>{n}</h2><p>What it holds and why it is here for you</p></div>)}</main>); }`, `main{padding:32px}h1{font-size:40px}h2{font-size:${px}px}`);
+  const kinds = async (px) => (await stressPage(page(px), {}, 'prototypes/Orders.jsx')).visual.map((f) => f.kind);
+  assert.ok((await kinds(40)).includes('shout')); assert.ok(!(await kinds(20)).includes('shout'));
+});
+
+test('a message short of the cards under it, and on a phone a list under the first screen, are said; put right, neither is', { skip, timeout: 120000 }, async () => {
+  const page = (wide, before) => project(`import './orders.css';
+export default function Orders() { return (<main><h1>Orders</h1><div role="status" className="say"${wide}>Order 12 is late</div>
+  <section className="card">Next order, tomorrow</section>${before}<table><tbody>{[1, 2, 3, 4].map((n) => <tr key={n}><td>Order {n}</td></tr>)}</tbody></table></main>); }`, 'main{padding:16px}.say{background:#fe9;max-width:200px;padding:8px}.card{background:#eee;height:60px;margin-top:16px}.tall{height:600px}');
+  const kinds = async (...a) => { const r = await stressPage(page(...a), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.map((f) => f.kind).filter((k) => /^(?:short|late)$/.test(k)).sort(); };
+  assert.deepEqual(await kinds('', '<div className="tall">Totals</div>'), ['late', 'short']);
+  assert.deepEqual(await kinds(" style={{ maxInlineSize: '100%' }}", ''), []);
 });

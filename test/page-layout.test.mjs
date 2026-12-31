@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { declarations, keptLayout, layoutLines, reachingVars, readLayout, styleFindings } from '../lib/page-layout.mjs';
 import { lookLines, warnedIn } from '../lib/prototype.mjs';
-import { columnExample } from '../lib/page-layout.mjs';
+import { columnExample, namesExample, barExample } from '../lib/page-layout.mjs';
 
 const values = {
   vars: new Map([['--acme-space-m', '16px'], ['--acme-text-quiet', '#555']]),
@@ -70,4 +70,21 @@ test('a page told to stand in the middle is shown how, in the system\'s own valu
   assert.equal(columnExample(v), "<main style={{ maxWidth: '60ch', margin: '0 auto', padding: `${space9} ${space4}` }}>, with import { space9, space4 } from '@acme/sizes'");
   assert.equal(columnExample(v, 'vue'), '<main style="max-width: 60ch; margin: 0 auto; padding: var(--space-l) var(--space-m)">');
   assert.equal(columnExample(null), '');
+});
+
+test('a name and its explanation are shown in the system\'s own text styles', () => {
+  const style = (from) => ({ value: 'text style', from });
+  const v = { vars: new Map([['--acme-text-quiet-secondary', '#555']]), sizes: new Map(), screens: [], exports: new Map([['heading05', style('@acme/type')], ['headingCompact01', style('@acme/type')], ['helperText01', style('@acme/type')]]) };
+  assert.equal(namesExample(v), "<div style={{ ...headingCompact01 }}>Name</div> <div style={{ ...helperText01, color: 'var(--acme-text-quiet-secondary)' }}>What explains it</div>, with import { headingCompact01, helperText01 } from '@acme/type'");
+  assert.equal(namesExample(v, 'vue'), ''); assert.equal(namesExample({ ...v, exports: new Map() }), '');
+});
+
+test('a part of the page\'s own may be drawn with the system\'s colours; a component, or a colour of its own, may not', () => {
+  const v = { vars: new Map([['--acme-interactive', '#06f'], ['--acme-border-strong', '#888'], ['--acme-spacing-05', '1rem']]), sizes: new Map([[16, ['var(--acme-spacing-05)']]]), screens: [], exports: new Map() };
+  const said = (value, own) => styleFindings({ raw: 'style', value }, v, { own });
+  assert.deepEqual(said("{{ background: 'var(--acme-interactive)', borderTop: '1px solid var(--acme-border-strong)', width: '72%' }}", true), []);
+  assert.equal(said("{{ background: 'var(--acme-interactive)' }}", false).length, 1, 'never on a component');
+  assert.match(said("{{ background: '#f0f' }}", true)[0], /the page's own/); assert.match(said("{{ background: 'var(--acme-lost)' }}", true)[0], /no token/);
+  assert.equal(said("{{ borderTop: '4px solid var(--acme-border-strong)' }}", true).length, 1); assert.equal(said("{{ boxShadow: '0 1px 2px var(--acme-border-strong)' }}", true).length, 1);
+  assert.match(barExample(v), /var\(--acme-interactive\) for the one that matters, var\(--acme-border-strong\)/); assert.equal(barExample({ vars: new Map() }), '');
 });
