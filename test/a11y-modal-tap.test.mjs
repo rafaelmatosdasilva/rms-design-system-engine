@@ -110,7 +110,7 @@ test('in the browser: red and green variants, and a selected tab drawn only by i
   const of = (k) => d.issues.filter((i) => i.issue === k).map((i) => i.selector);
   const all = JSON.stringify(d.issues.map((i) => [i.issue, i.selector]));
   assert.deepEqual(of('cvdvariant'), ['badge: badge--success and badge--error differ only by colour, and look alike to people who do not see green (deuteranopia)'], all);
-  assert.deepEqual(of('forcedstate'), ['button.tab "One" (selected)'], all);
+  assert.deepEqual(of('forcedstate'), ['button.tab "One" (selected) in .tabs'], all);
   // It says which row it belongs to, and names no criterion at all.
   const state = d.issues.find((i) => i.issue === 'forcedstate');
   assert.equal(state.beyond, 'Forced colours');

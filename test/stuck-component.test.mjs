@@ -11,7 +11,9 @@ import { budget, tempDir } from './helpers.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const CHROME = findChrome({ playwright: true });
-process.env.DESIGN_SYSTEM_ENGINE_LOOK_MS = '2500';   // three looks unanswered are enough here: nothing else is this slow
+// Three looks unanswered are enough here. A GitHub runner gets longer ones: Angular's page left 2.5 seconds ones unanswered while
+// it was only busy, twice in a row, and was given up for a page that never ends (Windows, 31 December 2026).
+process.env.DESIGN_SYSTEM_ENGINE_LOOK_MS = process.env.CI ? '10000' : '2500';
 
 const KINDS = [
   { kind: 'React', fixture: null, tools: '.react-tools', needs: 'vite', file: 'src/components/Shelf.jsx', name: 'Shelf', draw: async (...a) => (await import('../lib/react-harness.mjs')).renderedReact(...a),
