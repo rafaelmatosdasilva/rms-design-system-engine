@@ -267,7 +267,7 @@ It needs no project and no setup. Questions the engine has a written answer for 
 With the engine's own command:
 
 - **The same road as in Claude Code.** The request is routed to the same recipe and the same command an agent would run.
-- **It asks what it needs**, one question at a time, with the default shown, and puts your answer where the command needs it (a Figma link, a folder).
+- **It asks what it needs**, one question at a time, with the default shown, and puts your answer where the command needs it (a Figma link, a folder). A link you do not have is left out: press Enter and it moves on, and setup says how to add Figma later. A question it needs answered is asked again before it stops.
 - **It follows each next step by itself**: when a command's next step is another of the engine's commands, it runs it.
 - **A question gets an answer, not an audit.** "How many components are there?" is answered by the control center's Ask, from the page already built. When it does not know, it says so and starts nothing.
 - **It stops where you decide**: a commit, an approval, a fix to make, or a step in Figma, said in plain words.
@@ -276,7 +276,7 @@ With the engine's own command:
 - **New code written from words goes to your agent.** Building a component from Figma or a page from a sentence needs a model, and the engine has none. So that step is handed to the agent you set up with the engine (Claude Code, then Codex, then Cursor), on your yes, or with your request as the yes when it asked for that code (a build, a prototype, a file to write). The engine then checks what the agent wrote. A file your request asks to have written is written before the step that checks it. It never installs an agent. Claude Code there needs a login of its own the first time (`claude setup-token`). With none set up, it says what to build and how to check it. `DESIGN_SYSTEM_ENGINE_AGENT=claude|codex|cursor|none` picks one, or none.
 - **Words to write go to your agent too.** A request to write a component's usage guidelines or its documentation runs the engine's check, then hands the writing to your agent the same way. With none set up, it says so, and names what the engine drafts on its own: `--pages-to-write` lists the pages still to write, and `--prop-descriptions` drafts a line for each prop that says nothing.
 - **It says what is left.** A request it cannot finish without an agent ends by saying so, never on a check as if that were the answer. A step that needs Figma names the ways a terminal reaches it (figma-cli, Figma Console MCP or `FIGMA_TOKEN` in `.env`), and a check of one component hands back a patch for that component only.
-- With no terminal to answer in (a script, CI), it takes each default and stops at the first question that has none.
+- With no terminal to answer in (a script, CI), it takes each default, leaves out a link that is optional, and stops at the first question that has neither.
 
 The same requests as terminal commands, for scripts and CI.
 
