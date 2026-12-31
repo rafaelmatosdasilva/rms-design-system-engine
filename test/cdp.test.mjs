@@ -7,7 +7,7 @@ import { writeFileSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { budget, tempDir, standIn } from './helpers.mjs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import { findChrome, playwrightChromium, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED, sweepDeadProfiles, evaluateLarge, SLICE_CHARS, stillRunning, forceEnd } from '../lib/cdp.mjs';
+import { findChrome, playwrightChromium, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED, sweepDeadProfiles, evaluateLarge, SLICE_CHARS, stillRunning, forceEnd, holdEmbeds, EMBED_PLAYS_MS } from '../lib/cdp.mjs';
 
 const none = () => null;
 
@@ -249,4 +249,23 @@ test('on Windows a browser is force-ended by its id only while it is still runni
   assert.equal(calls.length, 1, 'an id no longer the browser\'s is never ended');
   // Both browsers go through it: no taskkill of their own.
   for (const f of ['cdp.mjs', 'bidi.mjs']) assert.equal(readFileSync(new URL(`../lib/${f}`, import.meta.url), 'utf8').split("'taskkill'").length - 1, f === 'cdp.mjs' ? 1 : 0, f);
+});
+
+test("another site's page inside the one read draws, then holds still until its size changes, and the page's own frames play on", { skip: !CHROME, timeout: budget(60000) }, async () => {
+  const { createServer } = await import('node:http');
+  const plays = (who) => `<script>let n = 0; const f = () => { n++; parent.postMessage(['${who}', n], '*'); requestAnimationFrame(f); }; requestAnimationFrame(f)</script>`;
+  let port; const server = createServer((q, a) => { a.setHeader('content-type', 'text/html'); a.end(q.url === '/' ? `<script>const seen = {}; onmessage = (e) => { seen[e.data[0]] = e.data[1]; }</script><iframe id="away" src="http://localhost:${port}/away"></iframe><iframe src="/near"></iframe>` : plays(q.url.slice(1))); });
+  await new Promise((r) => server.listen(0, r)); port = server.address().port;
+  const chrome = await launchChrome(CHROME, { tmpPrefix: 'dse-embeds-' });
+  try {
+    const { send, on } = await connectCDP(chrome.wsUrl), { sessionId } = await openPage(send, 'about:blank');
+    await holdEmbeds(send, on, sessionId); await send('Page.navigate', { url: `http://127.0.0.1:${port}/` }, sessionId);
+    const read = async () => JSON.parse((await send('Runtime.evaluate', { expression: 'JSON.stringify(seen)', returnByValue: true }, sessionId)).result.value);
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    assert.ok(await waitForTrue(send, sessionId, 'typeof seen === "object" && seen.away > 0 && seen.near > 0', { attempts: 400 }), 'both draw');
+    await wait(EMBED_PLAYS_MS + 700); const held = await read(); await wait(500); const later = await read();
+    assert.equal(later.away, held.away, 'held still'); assert.ok(later.near > held.near, 'the page\'s own plays on');
+    await send('Runtime.evaluate', { expression: "document.getElementById('away').style.width = '400px'" }, sessionId); await wait(400);
+    assert.ok((await read()).away > later.away, 'drawn again at its new size');
+  } finally { chrome.kill(); server.close(); }
 });
