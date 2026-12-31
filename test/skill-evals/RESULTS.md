@@ -2,6 +2,26 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2026-12: A page is reviewed as one, and arranged with the system's own spaces (continuous evaluation)
+
+What changed since the entry below (engine fbe21834): The prototype recipe says how a finished page is arranged with the system's own spaces and widths, that the ready frames are the start, that what is missing goes in the reply and not on the page, and when the quick check is enough. The guide changed in `cookbook/prototype.md`.
+
+Guide set measured: `d9183d45d8bb` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md 624ce695` `cookbook/ask-the-system.md c6db276e` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 7b2e89ae` `cookbook/burndown.md ccfabd38` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md ce2604ed` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 5fa37e02` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md c7b635be` `cookbook/prototype.md 2bc33e50` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md 1987c2eb` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md 9e43da9e` `reference/gates.md d76676f0` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md d0b8706d` `rms-design-system-engine.md 33fef675`
+
+**The agent changed.** The runs of this evaluation did not all have the same bundled skills: a change in the results may come from them, not from the guide.
+
+| Haiku, engine 677cf7b3 | Entry below | This version |
+|---|---|---|
+| The 26 guide tasks (`new-ui-saved` at 10 runs) | 85/85 | 84/85 |
+| Mean cost a run | 0.054 | 0.050 |
+| Input a run | 96k | 80k |
+| Turns a run | 3.4 | 3.2 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: 1 of 85 runs failed, fewer passes than the entry below. Failed: figma-add-option #0: puts the question to the person. no task changed state; 1 run moved inside tasks that pass sometimes, which is noise, not a difference. Records: `records/2026-12-31-a-page-s-times-agree`.
+
 ## 2026-12: A task says where it is fixed (continuous evaluation)
 
 What changed since the entry below (engine 9684f9b3): The usage and configuration references say where a task is fixed (In Figma, In the code, By hand), never who fixes it. The guide changed in `reference/config.md`, `reference/usage.md`.
