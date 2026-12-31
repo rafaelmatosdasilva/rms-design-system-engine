@@ -93,7 +93,7 @@ test('the line for a control that does nothing', () => {
 test('a dialog\'s second way out is not called dead while the first one is still closing it; one that never closes it is', { skip: NO_BROWSER, timeout: budget(60000) }, async () => {
   const dialog = (cancel) => drive(`<style>#d{transition:visibility 0s linear .24s}#d.shut{visibility:hidden}</style>
     <div id="page"><div id="d" role="dialog"><button onclick="document.getElementById('d').classList.add('shut')">Close</button><button onclick="${cancel}">Cancel</button></div></div>`);
-  assert.deepEqual((await dialog("document.getElementById('d').classList.add('shut')")).map((i) => [i.by, i.changed]), [['Close', true]]);
+  assert.deepEqual((await dialog("const d = document.getElementById('d'); if (!d.classList.contains('shut')) d.classList.add('shut')")).map((i) => [i.by, i.changed]), [['Close', true]]);
   const dead = await drive('<div id="page"><div role="dialog"><button>Cancel</button></div></div>');
   assert.deepEqual(dead.map((i) => [i.by, i.changed]), [['Cancel', false]]);
 });
