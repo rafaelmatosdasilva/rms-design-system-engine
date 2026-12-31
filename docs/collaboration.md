@@ -697,6 +697,7 @@ Each of these is said when the control center is built, gives the same answer ev
 - Two options set together that the Playground does not show as the component itself draws them.
 - A component that Inspect draws otherwise than the preview does, its parts or its styles left out.
 - Code the Playground shows that, drawn by the component, is not what the preview beside it shows.
+- A preview that says NaN, [object Object] or Invalid Date, where the component was given a value of another kind than its code reads.
 - A token the Playground lists behind its drawing that, given another value, moves nothing the drawing shows.
 - A value the Playground lists as bare that a token sets, so changing that token changes it.
 
