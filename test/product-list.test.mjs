@@ -55,6 +55,7 @@ test('a product listed by the system: its name, folder, release against the newe
   assert.equal(x.key, 'acme-lab');
   assert.equal(x.name, 'Acme Lab', 'a name made from its package, as people say it');
   assert.equal(x.folder, 'products/acme-lab');
+  assert.equal(x.fetched, undefined, 'a product of the system\'s own folders is not one the engine fetched');
   assert.deepEqual([x.uses, x.latest, x.behind], ['2.0.3', '2.1.0', true]);
   assert.deepEqual(x.components.map((c) => c.name), ['Card', 'Button', 'Chip'], 'most used first, the ones only in Figma last');
   assert.equal(x.picture, true);
