@@ -272,6 +272,11 @@
       if (row > 0) extra = Math.min(extra, row - k.offsetWidth);
       if (extra <= 1) break; k.style.width = (k.offsetWidth + extra) + 'px';
     }
+    // One that cuts what runs past its own edge, when a wider box shows all of it: as wide as that takes, drawn smaller.
+    if (tile && !sized && getComputedStyle(k).overflowX !== 'visible') {
+      var past = k.scrollWidth - k.clientWidth, had = k.style.width;
+      if (past > 1) { k.style.width = own(k.offsetWidth + past) + 'px'; if (k.scrollWidth > k.clientWidth + 1) k.style.width = had; }
+    }
     // As tall as the stage by its own rule (height: 100%): as tall as what it holds, so there is room round it here too.
     if (tile && !canvas && !sized) {
       var tall = function () { var h = k.offsetHeight, was = view.style.height; view.style.height = (view.clientHeight + 100) + 'px'; var up = k.offsetHeight > h + 50; view.style.height = was; return up; };

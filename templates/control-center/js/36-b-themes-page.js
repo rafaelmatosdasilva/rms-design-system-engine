@@ -11,11 +11,13 @@
   var LIST = (CC.brands && CC.brands.list) || [];
   var saved = function () { return CC.themes ? CC.themes.saved() : []; };
   var ONE = CC.brandChoice && CC.brandChoice.one || null;
+  // What the system's own theme is called: Standard, unless its themes are colour modes, each with a name of its own.
+  var OWN = ONE && (ONE.list.filter(function (x) { return !x.k; })[0] || {}).name || 'Standard';
   // Which of the system's own a theme is drawn over: itself, or the one a theme made here starts from.
   var modeOf = function (t) { var l = saved(), k = t.mode || t.made && t.made.fromKey || '', n = 0; while (/^ts:/.test(k) && n++ < 20) { var u = l.filter(function (x) { return 'ts:' + x.id === k; })[0]; k = u && u.fromKey || ''; } var v = ONE && (ONE.list.filter(function (x) { return x.k === k; })[0] || ONE.list.filter(function (x) { return !x.k; })[0]); return v ? v.value : ''; };
   // key: '' the system's own, a brand's key, 'ts:<id>' one made here.
   var all = function () {
-    var nameOf = LIST.length ? CC.brands.nameOf : function () { return 'Standard'; }, order = [];
+    var nameOf = LIST.length ? CC.brands.nameOf : function () { return OWN; }, order = [];
     // In the order the choice beside the title has them: each brand with its themes, then what is of no brand.
     ((CC.brands && CC.brands.tree && CC.brands.tree.brands) || []).forEach(function (g) { if (g.pick) order.push(g.key); g.themes.forEach(function (t) { order.push(t.key); }); });
     LIST.forEach(function (b) { if (order.indexOf(b.key) < 0) order.push(b.key); });
@@ -23,7 +25,7 @@
     var here = function (x) { var m = saved().filter(function (t) { return t.of === x.k; })[0]; return m ? Object.assign({}, x, { k: 'ts:' + m.id, made: m, src: x }) : x; };
     // Colour modes that are themes themselves are listed as the menu lists them, the one the page starts from first.
     return (ONE ? ONE.list.filter(function (v) { return !v.off; }).map(function (v) { return v.k ? { k: v.k, name: v.name, brand: '', mode: v.k } : here({ k: '', name: v.name, own: true }); }).sort(function (a, b) { return (b.own ? 1 : 0) - (a.own ? 1 : 0); }) : [here({ k: '', name: nameOf(''), own: true })]).concat(order.map(function (k) { return here({ k: k, name: nameOf(k), brand: k }); }),
-      saved().filter(function (t) { return t.of == null; }).map(function (t) { return { k: 'ts:' + t.id, name: t.name, brand: t.base || '', made: t, from: t.from || nameOf(t.base || '') }; }));
+      saved().filter(function (t) { return t.of == null; }).map(function (t) { return { k: 'ts:' + t.id, name: t.name, brand: t.base || '', made: t, from: t.from && (t.from !== 'Standard' || t.fromKey) ? t.from : nameOf(t.base || '') }; }));
   };
 
   // What every token is in a theme, in each mode: read from the page's own CSS on a hidden element, with the theme put on
@@ -123,7 +125,7 @@
   var MORE = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><circle cx="3.5" cy="8" r="1.25"/><circle cx="8" cy="8" r="1.25"/><circle cx="12.5" cy="8" r="1.25"/></svg>';
   var PRODUCTS = CC.products || [], usedIn = function (t) { var k = t.src ? t.src.k : t.k; return t.made && !t.src ? [] : PRODUCTS.filter(function (p) { return p.usesTheme && (p.usesTheme.keys || []).indexOf(k) >= 0; }); }, KNOWN = PRODUCTS.some(function (p) { return p.usesTheme; });
   var pill = function (words, attrs) { return '<button type="button" class="cc-btn cc-btn--s cc-btn--table"' + attrs + '><span class="cc-link-words">' + esc(words) + '</span>' + CC.linkGo + '</button>'; };
-  var changed = function (t, i) { var n = changes(t).length; return t.own ? '<span class="pg-dim">Every theme starts here</span>' : !n ? '<span class="pg-dim">None</span>' : pill(n + ' of ' + LISTED.length, ' data-th-changes="' + i + '" aria-haspopup="dialog" aria-label="' + esc('See the ' + n + ' tokens ' + t.name + ' changes') + '"'); };
+  var changed = function (t, i) { var n = changes(t).length; return t.own ? '<span class="pg-dim">' + (TOPS.length > 1 ? 'The others compare to it' : 'Every theme starts here') + '</span>' : !n ? '<span class="pg-dim">None</span>' : pill(n + ' of ' + LISTED.length, ' data-th-changes="' + i + '" aria-haspopup="dialog" aria-label="' + esc('See the ' + n + ' tokens ' + t.name + ' changes') + '"'); };
   var home = function (t) { return t.made && !t.src ? 'Control center' : t.own ? (CC.noFigma ? 'Code' : 'Figma · Code') : CC.brands && CC.brands.file ? 'Figma' : 'Code'; };
   // One of the system's own that is a mode of its colours (the theme menu's one list): the same colour, as the token says it there.
   CC.modeColour = function (label) { var v = VARS.filter(function (x) { return x.var === roles().main; })[0], at = v ? (v.modes || []).indexOf(label) : -1, c = at < 0 ? null : (v.values || [])[at]; return c && rgba(c) ? c : null; };
@@ -133,17 +135,18 @@
 
   // The table is the same tree as the theme menu's (34-b-the-theme-menu.js): a theme under the one it extends, at any depth,
   // the same step in, the same arrow and the same branches folded as it opens. FOLDS: what a person folded or opened here.
-  var UP = {}, KIDS = {}, FOLDS = {}, keyOf = function (t) { return t.src ? t.src.k : t.k; };
+  // TOPS: the ones that extend none. The system's own alone, or every one of its themes where they stand side by side.
+  var UP = {}, KIDS = {}, TOPS = [], FOLDS = {}, keyOf = function (t) { return t.src ? t.src.k : t.k; };
   var plant = function () {
-    var tree = CC.brandChoice && CC.brandChoice.tree && CC.brandChoice.tree(), at = {}; UP = {}; KIDS = {}; THEMES.forEach(function (t) { at[keyOf(t)] = t; });
-    THEMES.forEach(function (t) { var k = keyOf(t); if (t.own) return; UP[k] = ((tree ? tree.above(k) : []).filter(function (x) { return at[x]; })[0]) || ''; (KIDS[UP[k]] = KIDS[UP[k]] || []).push(k); });   // the nearest one over it that is a theme: a brand with no values of its own is no row
+    var tree = CC.brandChoice && CC.brandChoice.tree && CC.brandChoice.tree(), at = {}; UP = {}; KIDS = {}; TOPS = []; THEMES.forEach(function (t) { at[keyOf(t)] = t; });
+    THEMES.forEach(function (t) { var k = keyOf(t); if (t.own || isMode(t)) { UP[k] = null; TOPS.push(k); return; } UP[k] = ((tree ? tree.above(k) : []).filter(function (x) { return at[x]; })[0]) || ''; (KIDS[UP[k]] = KIDS[UP[k]] || []).push(k); });   // the nearest one over it that is a theme: a brand with no values of its own is no row
     THEMES.forEach(function (t) { var k = keyOf(t); if (KIDS[k] && !(k in FOLDS)) FOLDS[k] = !!tree && tree.shutFirst(k); });
-    var out = [], put = function (k) { out.push(at[k]); (KIDS[k] || []).forEach(put); }; put(''); return out;
+    var out = [], put = function (k) { out.push(at[k]); (KIDS[k] || []).forEach(put); }; TOPS.forEach(put); return out;
   };
-  var above = function (k) { var l = []; while (k) { k = UP[k]; l.push(k); } return l; };
+  var above = function (k) { var l = []; for (k = UP[k]; k != null; k = UP[k]) l.push(k); return l; };
   var rowKey = function (tr) { return keyOf(THEMES[+tr.getAttribute('data-th-row')]); };
   // Sorted, a theme stays under the one it extends, and only those that extend the same one change places.
-  var regroup = function (rows) { var kids = {}, first = null, out = []; rows.forEach(function (tr) { var k = rowKey(tr); if (!k) first = tr; else (kids[UP[k]] = kids[UP[k]] || []).push(tr); }); var put = function (tr) { out.push(tr); (kids[rowKey(tr)] || []).forEach(put); }; put(first); out.forEach(function (tr, i) { rows[i] = tr; }); };
+  var regroup = function (rows) { var kids = {}, tops = [], out = []; rows.forEach(function (tr) { var k = rowKey(tr); if (UP[k] == null) tops.push(tr); else (kids[UP[k]] = kids[UP[k]] || []).push(tr); }); var put = function (tr) { out.push(tr); (kids[rowKey(tr)] || []).forEach(put); }; tops.forEach(put); out.forEach(function (tr, i) { rows[i] = tr; }); };
   // What is in view: a folded theme's own put away (never hidden, which is the filter's and takes its picture too), and with
   // a filter on, everything a match extends shown over it, every branch open. Then each row's lines, to the last one shown.
   var shape = function () {
@@ -156,8 +159,7 @@
     });
     var on = rows.filter(function (tr) { return (!tr.hidden || tr.classList.contains('is-way')) && !tr.classList.contains('is-folded'); }).map(function (tr) { return { tr: tr, k: rowKey(tr) }; });
     on.forEach(function (x, at) {
-      var more = function (k) { return on.some(function (y, i) { return i > at && y.k && UP[y.k] === k; }); }, path = [x.k].concat(above(x.k)).filter(function (k, i) { return i || k; }).reverse(), d = path.length - 1, line = function (l, cls) { return '<i class="cc-th-line' + cls + '" style="--tm-l:' + l + '"></i>'; };
-      if (!x.k) { path = ['']; d = 0; }
+      var more = function (k) { return on.some(function (y, i) { return i > at && UP[y.k] === k; }); }, path = [x.k].concat(above(x.k)).reverse(), d = path.length - 1, line = function (l, cls) { return '<i class="cc-th-line' + cls + '" style="--tm-l:' + l + '"></i>'; };
       var inBox = x.tr.querySelector('.cc-th-lines'), lines = path.slice(1).map(function (k, i) { var goes = more(path[i]); return (goes ? line(i, '') : '') + (i === d - 1 ? line(i, ' is-elbow' + (KIDS[x.k] ? '' : ' is-leaf')) : ''); }).join('') + (KIDS[x.k] && more(x.k) ? line(d, ' is-start') : '');
       // Its own line starts at its colour, while something of its branch goes on past its foot. The last of a group closes it:
       // its line starts where that group's branch is, just past the ones that go on, and the last of all has the whole width.
