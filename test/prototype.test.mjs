@@ -264,11 +264,11 @@ test('a prototype request routes to the prototype recipe and its catalog, in Eng
   for (const p of ['prototype a notification settings page with our components', 'mock up a checkout screen', 'faz um protótipo do ecrã de perfil', 'create a wireframe for the login']) {
     const r = route(p, s);
     assert.equal(r.recipe, 'prototype', p);
-    assert.deepEqual(r.run, ['rms-design-system-engine --prototype --catalog'], p);
+    assert.deepEqual(r.run, [`rms-design-system-engine --prototype --catalog --for '${p}'`], p);
   }
   assert.equal(route('how do I prototype with the engine?', s).run.length, 0, 'a how-to question runs nothing');
   assert.deepEqual(route('are our prototype pages consistent?', s).run, ['rms-design-system-engine --prototype --consistency']);
-  assert.deepEqual(route('prototype a settings page that matches the others', s).run, ['rms-design-system-engine --prototype --catalog'], 'making a page reads the catalog, which holds the product\'s arrangement');
+  assert.deepEqual(route('prototype a settings page that matches the others', s).run, ["rms-design-system-engine --prototype --catalog --for 'prototype a settings page that matches the others'"], 'making a page reads the catalog, which holds the product\'s arrangement');
   assert.notEqual(route('change the prototype frame in figma to 8px', s).recipe, 'prototype');
 });
 
@@ -309,7 +309,7 @@ test('--prototype --catalog lists the system\'s components, the engine\'s pieces
   const r = run(dir, '--prototype', '--catalog');
   assert.equal(r.status, 0, r.stdout);
   // No intent layer here: the system is its code's own component files, each read from its file, Figma never read.
-  assert.match(r.stdout, /Button {2}import \{ Button \} from '@\/components\/Button';\n\s+props: Label text = Save · Disabled boolean = false/);
+  assert.match(r.stdout, /Button {2}import \{ Button \} from '\.\.\/src\/components\/Button';\n\s+props: Label text = Save · Disabled boolean = false/);
   assert.doesNotMatch(r.stdout, /Figma/);
   assert.match(r.stdout, /NEXT: write prototypes\/<Name>\.jsx from the cards above/);
   // A system whose components are not code (frameworkComponents: false) composes its prototype from the engine's pieces.

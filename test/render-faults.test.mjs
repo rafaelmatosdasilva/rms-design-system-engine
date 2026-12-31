@@ -247,6 +247,15 @@ test('an open tooltip covers what is under it: its words are over none, unless i
   assert.deepEqual(await Promise.all([over('background:#111;color:#fff'), over(''), over('background:rgba(0,0,0,.3)')]), [0, 1, 1]);
 });
 
+test('an open dialog on its own ground covers the page, and a menu that slides away as the screen narrows is read once it is away', { skip, timeout: 120000 }, async () => {
+  const over = async (html, widths) => { let n; await withPage(html, async (send, sessionId) => { n = (await renderFaults(send, sessionId, { widths, schemes: ['light'] })).findings.filter((f) => f.kind === 'textovertext').length; }); return n; };
+  const words = '<p style="margin:20px;width:200px">Words of the page</p>', one = [{ name: 'Desktop', px: 800 }];
+  const dialog = (ground) => `${words}<div role="dialog" style="position:fixed;left:16px;top:16px;width:220px;${ground}"><b>Pay the bill</b></div>`;
+  const menu = (away) => `<style>.menu{position:fixed;left:16px;top:16px;width:220px;transition:transform 2s}@media (max-width:600px){.menu{${away}}}</style><p style="margin:20px 20px 20px 300px;width:200px" class="page">Words of the page</p><style>@media (max-width:600px){.page{margin-left:20px!important}}</style><nav class="menu"><b>Orders list</b></nav>`;
+  const both = [{ name: 'Desktop', px: 800 }, { name: 'Phone', px: 375 }];
+  assert.deepEqual(await Promise.all([over(dialog('background:#fff'), one), over(dialog(''), one), over(menu('transform:translateX(-400px)'), both), over(menu(''), both)]), [0, 1, 0, 1]);
+});
+
 test('a check that misses its planted fault is said, and what it found is left out', { skip, timeout: 120000 }, async () => {
   await withPage(PLANTED, async (send, sessionId) => {
     const proof = { proved: new Set(KINDS.filter((k) => k !== 'textovertext')), missed: ['textovertext'] };

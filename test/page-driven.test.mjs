@@ -48,7 +48,7 @@ test('a control that changes nothing when clicked is named, and one that changes
   assert.equal(acts.length, 2, 'both buttons were clicked');
   assert.equal(acts.find((a) => /name/.test(a.by))?.changed, false, 'the one that does nothing');
   assert.equal(acts.find((a) => /date/.test(a.by))?.changed, true, 'the one that does something');
-  assert.deepEqual(interactionLines(found), ['⚠️  "Sort by name" changes nothing on the page when it is clicked']);
+  assert.deepEqual(interactionLines(found), ['⚠️  "Sort by name" changes nothing on the page when it is clicked: show what the person meets next (a message, an error state, the details)']);
 });
 
 test('the option already chosen has nothing to do, and a button that empties a field did something', { skip: NO_BROWSER, timeout: budget(60000) }, async () => {
@@ -58,7 +58,7 @@ test('the option already chosen has nothing to do, and a button that empties a f
       <div><button class="option">North</button><button class="option">South</button></div>
       <p><input id="q" value="salt" aria-label="Search"><button onclick="document.getElementById('q').value = ''">Clear</button></p>
     </div>`);
-  assert.deepEqual(interactionLines(found), ['⚠️  "North" changes nothing on the page when it is clicked', '⚠️  "South" changes nothing on the page when it is clicked']);
+  assert.deepEqual(interactionLines(found).map((l) => /^⚠️  ("\w+" changes nothing on the page when it is clicked)/.exec(l)?.[1]), ['"North" changes nothing on the page when it is clicked', '"South" changes nothing on the page when it is clicked']);
 });
 
 test('the checks that read what a control says about itself still run, and nothing is clicked twice', { skip: NO_BROWSER, timeout: budget(60000) }, async () => {
@@ -91,13 +91,32 @@ test('a row and a list-wide checkbox are driven too, which say nothing about the
   assert.match(interactionLines(found).join('\n'), /"Name" changes nothing on the page when it is clicked/);
 });
 
+test('a step the component keeps off the keyboard\'s way is only shown, and a tab that does nothing is still said', { skip: NO_BROWSER, timeout: budget(60000) }, async () => {
+  const found = await drive('<div id="page"><ul><li><button type="button" tabindex="-1">Packed</button></li><li><button type="button" class="step step--unpressed-only">Sorted</button></li></ul><button role="tab" tabindex="-1">Orders</button></div>');
+  assert.deepEqual(found.filter((i) => i.kind === 'acts').map((i) => i.by), ['Orders']);
+});
+
 test('a page the root does not match is no findings, never a crash', { skip: NO_BROWSER, timeout: budget(60000) }, async () => {
   assert.deepEqual(await drive('<div id="somewhere-else"><button>Go</button></div>'), []);
 });
 
 test('the line for a control that does nothing', () => {
   assert.deepEqual(interactionLines([{ kind: 'acts', by: 'Load more', changed: false }, { kind: 'acts', by: 'Next', changed: true }]),
-    ['⚠️  "Load more" changes nothing on the page when it is clicked']);
+    ['⚠️  "Load more" changes nothing on the page when it is clicked: show what the person meets next (a message, an error state, the details)']);
+});
+
+test('a dialog\'s second way out is not called dead while the first one is still closing it; one that never closes it is', { skip: NO_BROWSER, timeout: budget(60000) }, async () => {
+  const dialog = (cancel) => drive(`<style>#d{transition:visibility 0s linear .24s}#d.shut{visibility:hidden}</style>
+    <div id="page"><div id="d" role="dialog"><button onclick="document.getElementById('d').classList.add('shut')">Close</button><button onclick="${cancel}">Cancel</button></div></div>`);
+  assert.deepEqual((await dialog("const d = document.getElementById('d'); if (!d.classList.contains('shut')) d.classList.add('shut')")).map((i) => [i.by, i.changed]), [['Close', true]]);
+  const dead = await drive('<div id="page"><div role="dialog"><button>Cancel</button></div></div>');
+  assert.deepEqual(dead.map((i) => [i.by, i.changed]), [['Cancel', false]]);
+});
+
+test('the link of a message that leads nowhere is named; one that opens something, and a plain link of the page, are not', { skip: NO_BROWSER, timeout: budget(60000) }, async () => {
+  const found = await drive(`<div id="page"><div role="status"><a href="#reading">Send your reading</a></div>
+    <div role="alert"><a href="#pay" onclick="document.getElementById('form').textContent = 'How much?'">Pay now</a></div><p><a href="#history">See history</a></p><p id="form"></p></div>`);
+  assert.deepEqual(found.map((i) => [i.by, i.changed]), [['Send your reading', false], ['Pay now', true]]);
 });
 
 test('one choice of several is held to giving way to another, and a control that sends the person to a field answered', { skip: NO_BROWSER, timeout: budget(60000) }, async () => {
