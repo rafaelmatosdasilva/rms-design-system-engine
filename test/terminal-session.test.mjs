@@ -58,6 +58,43 @@ test('a session asks what the command marks, runs it, follows a NEXT command, an
   assert.match(said.join('\n'), /Your call: Commit ds-config\.json when you asks?/i);
 });
 
+test('a link that may be left out is left out when there is none, and what the command needs still stops it', async () => {
+  const { route } = await import('../lib/route.mjs');
+  const setUp = async (answers) => {
+    const asked = [], ran = [], said = [];
+    const steps = await runSession({
+      text: 'set up this project', state: { cmd: 'rms-design-system-engine', hasConfig: false }, route,
+      ask: async (q) => { asked.push(q); return Object.entries(answers).find(([k]) => q.includes(k))?.[1] ?? ''; },
+      run: async (args) => { ran.push(args); return { code: 0, out: 'set up\nNEXT: none' }; },
+      print: (l) => said.push(l),
+    });
+    return { asked, ran, said, steps };
+  };
+  const codeOnly = await setUp({ 'this folder': '.' });
+  assert.equal(codeOnly.asked.length, 3, 'the Figma link, where the code is, the documentation link');
+  assert.deepEqual(codeOnly.ran, [['--init', '--project=.']], 'neither link is in the command');
+  const docs = await setUp({ 'this folder': '.', documentation: 'docs/' });
+  assert.deepEqual(docs.ran, [['--init', '--project=.', '--documentation=docs/']]);
+  const nothing = await setUp({});
+  assert.deepEqual(nothing.ran, [], 'where the code is has no default');
+  assert.equal(nothing.steps.at(-1).kind, 'stopped');
+  assert.equal(nothing.asked.filter((q) => q.includes('this folder')).length, 3, 'asked again before it stops');
+  assert.equal(nothing.asked.filter((q) => q.includes('Figma')).length, 1, 'one that may be left out is asked once');
+  assert.match(nothing.said.join('\n'), /Stopped: that step needs your answer\./);
+});
+
+test('with no terminal to answer in, setup asks each question once, leaves the links out and stops where the code is needed', { timeout: budget(60000) }, () => {
+  const dir = tempDir('setup-piped-');
+  for (const input of [undefined, '', '\n\n\n']) {   // closed, empty, and lines nobody typed
+    const r = spawnSync(process.execPath, [join(ENGINE, 'audit.mjs'), 'set up this project'], { cwd: dir, encoding: 'utf8', timeout: budget(20000), ...(input === undefined ? { stdio: ['ignore', 'pipe', 'pipe'] } : { input }), env: { ...process.env, NO_COLOR: '1', DESIGN_SYSTEM_ENGINE_NO_AUTO_UPDATE: '1' } });
+    assert.equal(r.signal, null, 'it ends by itself');
+    assert.match(r.stdout, /The Figma link.*no terminal to ask in: left out/);
+    assert.equal(r.stdout.match(/for this folder, or the folder or repository link/g)?.length, 1, 'never asked again');
+    assert.match(r.stdout, /Stopped: that step needs your answer\./);
+    assert.doesNotMatch(r.stdout, /--init/, 'nothing ran');
+  }
+});
+
 test('a question is asked of the control center, never answered with an audit nobody asked for', async () => {
   const audit = { recipe: 'full-audit', run: ['rms-design-system-engine'], notes: [] }, one = { recipe: 'audit-component', run: ['rms-design-system-engine --component button'], notes: [] }, look = { recipe: 'ask-the-system', run: ['rms-design-system-engine --query button'], notes: [] };
   for (const q of ['how many components are there?', 'which component do I use to pick a date', 'quantos componentes há?', 'what changed since the last check', 'can you list the tokens']) assert.equal(isForAsk(q, audit), true, q);
