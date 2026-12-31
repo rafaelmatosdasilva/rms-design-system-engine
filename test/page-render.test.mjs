@@ -144,7 +144,7 @@ test('cards of different heights, amounts that do not line up and names like the
 const docs = ['Acme one', 'Acme two', 'Acme three', 'Acme four'];
 export default function Orders() { return (<main><h1>Orders</h1>
   <div className="grid" style={{ '--a': '${align}' }}><section className="card"><h2>Next order</h2><p>Tomorrow</p></section><section className="card"><h2>This month</h2><p>Twelve</p><p style={{ marginTop: 90 }}>Two more than last month</p></section></div>
-  <table><thead><tr><th>Order</th><th${end}>Total</th></tr></thead><tbody>{['9,50 €', '1 240,00 €', '86,00 €'].map((v, i) => <tr key={i}><td>{'A' + i}</td><td${end}>{v}</td></tr>)}</tbody></table>
+  <table><thead><tr><th>Order</th><th>Address</th><th${end}>Total</th></tr></thead><tbody>{['9,50 €', '1 240,00 €', '86,00 €'].map((v, i) => <tr key={i}><td>{'A' + i}</td><td>{['192.0.2.1', '198.51.100.24', '203.0.113.107'][i]}</td><td${end}>{v}</td></tr>)}</tbody></table>
   {docs.map((d) => <div key={d} className="top"><div${name}>{d}</div><div>What it is for</div></div>)}</main>); }`;
   const kinds = async (...a) => { const r = await stressPage(project(page(...a), css), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.map((f) => f.kind).filter((k) => ['uneven', 'figures', 'flat'].includes(k)).sort(); };
   assert.deepEqual(await kinds('start', '', ''), ['figures', 'flat', 'uneven']);
