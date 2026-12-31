@@ -1208,6 +1208,9 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - A bar drawn against the words that name it.
 - A message drawn dark on a light page.
 - The same words said twice, one close under the other.
+- A message that stops short of the cards under it.
+- A control drawn in the browser's own look.
+- The same bordered button repeated on item after item.
 - Several buttons that all say one bare word.
 - Words and links among the shapes of what is still loading.
 - Column titles over a table with no rows.

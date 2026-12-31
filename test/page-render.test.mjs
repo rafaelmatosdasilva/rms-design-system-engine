@@ -207,3 +207,19 @@ test('bare buttons, a half-loaded part, titles over no rows and tall phone rows 
   assert.deepEqual(await kinds('<table><thead><tr><th>Order</th><th>Total</th></tr></thead><tbody></tbody></table><p>Nothing found</p>'), ['headless']);
   assert.deepEqual(await kinds(`<button>Add an order</button><p>One</p><button>Add a shelf</button><div className="card">${bones}</div>${rows('40px')}`), []);
 });
+
+test('a control in the browser\'s own look and one bordered action repeated item after item are said; a file name is not lengthened as words are', { skip, timeout: 120000 }, async () => {
+  const page = (cls, extra) => project(`import './orders.css';\nexport default function Orders() { return (<main><h1>Orders</h1>{['one', 'two', 'three'].map((n) => <p key={n}><button className="${cls}">Replace {n}</button></p>)}${extra}</main>); }`, 'main{padding:32px}.line{border:1px solid #06c;background:#fff;color:#06c;height:32px}.quiet{border:0;background:none;color:#06c;height:32px}.file{display:flex;width:150px;white-space:nowrap}');
+  const run = async (...a) => { const r = await stressPage(page(...a), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r; };
+  const kinds = (r) => r.visual.map((f) => f.kind).filter((k) => /^(?:raw|echo)$/.test(k)).sort();
+  assert.deepEqual(kinds(await run('line', '<button>x</button>')), ['echo', 'raw']);
+  const good = await run('quiet', '<p className="file">order-list-of-may.pdf</p>');
+  assert.deepEqual(kinds(good), []);
+  assert.ok(!(good.findings ?? []).some((f) => /order-list/.test(JSON.stringify(f))), 'a file name keeps its length');
+});
+
+test('a message that stops short of the cards under it is said; one as wide as they are is not', { skip, timeout: 120000 }, async () => {
+  const page = (w) => project(`import './orders.css';\nexport default function Orders() { return (<main><h1>Orders</h1><div className="note" role="status" style={{ width: '${w}' }}>A shelf is late today, and we will write to you</div><div className="cards"><section><h2>One</h2><p>9 kg</p></section><section><h2>Two</h2><p>8 kg</p></section></div></main>); }`, 'main{padding:32px;max-width:900px}.note{background:#ffd;padding:16px;margin:16px 0}.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}section{background:#eee;padding:16px;min-height:80px}');
+  const kinds = async (w) => { const r = await stressPage(page(w), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.map((f) => f.kind).filter((k) => k === 'ragged'); };
+  assert.deepEqual([await kinds('420px'), await kinds('auto')], [['ragged'], []]);
+});

@@ -461,6 +461,18 @@ export const proofs = {
     planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, tall: [96] }),
     clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, tall: [] }),
   },
+  'prototype-visual.mjs:raw': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, raw: ['Remove'] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, raw: [] }),
+  },
+  'prototype-visual.mjs:echo': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, echo: ['Replace one', 'Replace two', 'Replace three'] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, echo: [] }),
+  },
+  'prototype-visual.mjs:ragged': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, ragged: [{ text: 'Reading overdue', short: 120 }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, ragged: [] }),
+  },
   'prototype-visual.mjs:pulled': {
     planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, pulled: ['Done'] }),
     clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, pulled: [] }),
