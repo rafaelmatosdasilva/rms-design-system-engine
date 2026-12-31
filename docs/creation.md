@@ -1208,6 +1208,7 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - A bar drawn against the words that name it.
 - A message drawn dark on a light page.
 - The same words said twice, one close under the other.
+- Boxes that stop short of the line above them.
 - What a table row holds touching the row's lines.
 - A side panel that starts below the top with nothing above it.
 - A state's page that draws the same as the page it is made from.

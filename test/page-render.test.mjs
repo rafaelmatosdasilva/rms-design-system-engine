@@ -237,3 +237,9 @@ test('a state that draws the same pictures as the page it is made from is the sa
   assert.equal(sameAsBase(file, [pic('OrdersEmpty@sm.png', 'one')]), 'Orders');
   assert.equal(sameAsBase(file, [pic('OrdersEmpty@sm.png', 'two')]), null);
 });
+
+test('boxes that stop halfway under a line running to the far edge are said; as wide as the line, they are not', { skip, timeout: 120000 }, async () => {
+  const page = (w) => project(`import './docs.css';\nexport default function Docs() { return (<main><h1>Papers</h1>{['Lease', 'Deed', 'Map'].map((n) => <section key={n}><div className="line"><h2>{n}</h2><b>In</b></div><div className="file">{n}.pdf</div></section>)}</main>); }`, `main{padding:32px;max-width:640px}section{margin-top:32px}.line{display:flex;justify-content:space-between}.file{background:#eee;padding:16px;box-sizing:border-box;max-width:${w}}`);
+  const said = async (w) => { const r = await stressPage(page(w), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.filter((f) => f.kind === 'halfway').length; };
+  assert.deepEqual([await said('320px'), await said('100%')], [1, 0]);
+});
