@@ -379,3 +379,14 @@ test('a control that belongs in a field, a menu over the page and a fixed bar co
     assert.deepEqual(r.findings.filter((f) => f.kind === 'controlcover').map(faultLine), []);
   });
 });
+
+test('a chip that scrolls clear of the button over its row is not covered, and one no scroll brings clear is', { skip, timeout: 120000 }, async () => {
+  const row = (pad, own = '') => `<div style="position:relative;width:320px;height:32px"><div style="display:flex;gap:8px;overflow-x:auto;box-sizing:border-box;height:32px;width:320px"><button class="first" style="flex:none;width:200px;height:32px">First</button><button class="chip" style="flex:none;width:${pad ? 200 : 130}px;height:32px">Chip</button>${pad ? '<span style="flex:none;width:60px"></span>' : ''}</div><button class="more" ${own} aria-label="More" style="position:absolute;right:0;top:0;width:44px;height:32px"></button></div>`;
+  const read = (html) => new Promise((done, fail) => { withPage(`<!doctype html><body style="margin:0">${html}</body>`, async (send, sessionId) => {
+    const r = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'] });
+    done(r.findings.filter((f) => f.kind === 'controlcover').map((f) => f.text));
+  }).catch(fail); });
+  assert.deepEqual(await read(row(true)), []);
+  assert.deepEqual(await read(row(false)), ['Chip']);
+  assert.deepEqual(await read(row(false, 'aria-hidden="true" tabindex="-1"')), [], 'the arrow that moves the row leaves at its end');
+});
