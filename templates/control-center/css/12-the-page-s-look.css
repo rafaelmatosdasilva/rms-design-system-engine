@@ -1129,6 +1129,9 @@ html.cc-panel-open:not(#cc-none) { scrollbar-gutter: auto; }
    in the control center's own (the owner's, 25 December 2026). A stage inside another takes that one's. */
 :is(.pg-preview-col, .pg-preview, .pg-frame, .pg-story, .pg-compare-stage, .pg-variant-stage, .pg-example-stage, .pg-offstage, .cc-wi-view, .cc-cgrid-stage, .cc-thumb, .cc-row-thumb, .cc-scope) { color-scheme: var(--cc-content-scheme, light dark); }
 :is(.pg-preview-col, .pg-preview, .pg-frame, .pg-story, .pg-compare-stage, .pg-variant-stage, .pg-example-stage, .pg-offstage, .cc-wi-view, .cc-cgrid-stage, .cc-thumb, .cc-row-thumb, .cc-scope) :is(.pg-preview-col, .pg-preview, .pg-frame, .pg-story, .pg-compare-stage, .pg-variant-stage, .pg-example-stage, .pg-offstage, .cc-wi-view, .cc-cgrid-stage, .cc-thumb, .cc-row-thumb, .cc-scope) { color-scheme: inherit; }
+/* A product's picture is not drawn from the system: its stage is the control center's own, dark on a dark page whatever
+   the theme chosen (the owner's, 31 December 2026). The picture on it is still the one of the mode chosen. */
+.cc-cgrid-stage.cc-prod-thumb:not(#cc-none) { color-scheme: inherit; }
 /* Its scroll bars are the control center's own too, never the ones the system draws (its tokens turn with its modes). */
 html:not(#cc-none) { scrollbar-color: color-mix(in srgb, var(--cc-text) 40%, var(--cc-bg)) var(--cc-bg); }
 :is(.pg-preview, .pg-frame, .pg-story, .cc-wi-view, .cc-cgrid-stage, .cc-thumb, .cc-scope) { scrollbar-color: auto; }

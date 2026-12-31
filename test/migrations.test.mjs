@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { retired, usesOf, migrationSteps, migrationPatches, migrationsMarkdown, migrationView, projectMigrations } from '../lib/migrations.mjs';
+import { retired, usesOf, migrationSteps, migrationPatches, migrationsMarkdown, migrationView, projectMigrations, rootOf } from '../lib/migrations.mjs';
 import { budget, tempDir } from './helpers.mjs';
 
 test('what is retired: a deprecated component, a deprecated token with its replacement, an old name a rename kept', () => {
@@ -107,4 +107,17 @@ test('the audit writes the steps beside its other hand-back files and says so in
     assert.match(md, /## The button component \(\.button\)\n\nUse chip \(\.chip\) instead\./);
     assert.match(md, /- src\/pages\/Home\.jsx:2 {2}`export const Home = \(\) => <Button Label="Save" \/>;`/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a product fetched from its repository is that product, and a property of the same name is no use of a class', () => {
+  const comp = { kind: 'component', name: 'tag', from: '.tag' }, shop = '.design-system-engine-out/products/shop';
+  assert.equal(rootOf(`${shop}/src/app.mjs`), shop);
+  assert.equal(rootOf('.design-system-engine-out/notes.md'), '.');
+  const files = [
+    { file: 'src/tile.ts', text: "import x from 'x';\nconst a = 'one ' + page.tag + ' two';\nconst b = `${page.tag}.html`;\nroot.querySelector('.box .tag');\nconst css = `\n  .tag {\n    margin: 0;\n  }`;" },
+    { file: `${shop}/src/app.mjs`, text: "go(page.tag);\nel.closest('.tag');" },
+  ];
+  const [step] = migrationSteps([comp], files);
+  assert.deepEqual(Object.entries(step.uses).map(([root, l]) => [root, l.map((u) => u.line)]), [['.', [4, 6]], [shop, [2]]]);
+  assert.deepEqual(migrationView([step]).components.tag.products, [{ name: 'This system', count: 2, at: ['src/tile.ts:4', 'src/tile.ts:6'] }, { name: 'shop', count: 1, at: ['src/app.mjs:2'] }]);
 });
