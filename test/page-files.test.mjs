@@ -68,3 +68,29 @@ test('a system with nothing but its code answers a request at once, without wait
   assert.match(said, /no product: nothing here makes a page/); assert.match(said, /comes from the cards alone/); assert.match(said, /EmptyShelf/);
   assert.ok(!existsSync(join(root, 'contracts', 'catalog.json')));
 });
+
+test('components of one name in two folders are each on offer, by the folder that tells them apart', async () => {
+  const vue = (t) => `<template>${t}</template>\n<script setup>\ndefineProps({ label: String });\n</script>\n`;
+  const root = tempDir('page-same-name-');
+  for (const [f, t] of Object.entries({ 'package.json': JSON.stringify({ name: '@acme/ds', dependencies: { vue: '3' } }), 'src/components/buttons/Primary.vue': vue('<button class="b">{{ label }}</button>'),
+    'src/components/tabs/Primary.vue': vue('<div class="t">{{ label }}</div>'), 'src/site/components/buttons/Primary.vue': vue('<button class="s">{{ label }}</button>'), 'src/components/tiles/Tile.vue': vue('<div class="tile">{{ label }}</div>'),
+    'src/components/fields/TextArea.vue': vue('<component :is="base">{{ label }}</component>') })) { mkdirSync(dirname(join(root, f)), { recursive: true }); writeFileSync(join(root, f), t); }
+  const page = await pageSystem(root, {});
+  assert.deepEqual(Object.fromEntries(Object.entries(page.components).map(([n, c]) => [n, c.file])), { ButtonsPrimary: 'src/components/buttons/Primary.vue', SiteButtonsPrimary: 'src/site/components/buttons/Primary.vue',
+    TabsPrimary: 'src/components/tabs/Primary.vue', TextArea: 'src/components/fields/TextArea.vue', Tile: 'src/components/tiles/Tile.vue' });
+  assert.equal(page.components.TabsPrimary.tag, 'TabsPrimary');
+});
+
+test('widths of one name are told apart by their size, so no picture is saved over another', async () => {
+  const { screenWidths, widthSaid } = await import('../lib/prototype-render.mjs');
+  const w = screenWidths([{ name: 'minWidth', px: 360 }, { name: 'minWidth', px: 768 }, { name: 'Wide', px: 1280 }]);
+  assert.deepEqual(w.map((x) => x.name), ['360px', '768px', 'Wide']);
+  assert.deepEqual(w.map(widthSaid), ['360px', '768px', 'Wide (1280px)']);
+});
+
+test('a page led by the title in its header\'s own object is not told it has no heading', async () => {
+  const { habitFindings } = await import('../lib/page-quality.mjs');
+  const sections = Array.from({ length: 3 }, () => ({ name: 'Section', attrs: {}, children: [] }));
+  const flat = (attrs) => habitFindings({ name: null, tag: 'main', attrs: {}, children: [{ name: 'Template', attrs, children: sections }] }).some((f) => /no heading/.test(f.message));
+  assert.equal(flat({}), true); assert.equal(flat({ headerParams: 'headerParams' }), false);
+});
