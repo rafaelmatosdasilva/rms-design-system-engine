@@ -107,11 +107,11 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** The token layer is where a system ages badly, and shortcuts in products pile up. Both are cheapest to put right early.
 
-[51 deterministic checks](audit.md#what-it-finds)
+[52 deterministic checks](audit.md#what-it-finds)
 
 [How it works](audit.md#lint-your-codebase-rules)
 
-*Today: everything here is advice and fails no run, except values written by hand, whose count may only go down, a push whose change uses something with a finding, a story that sets a value its component no longer takes, a rule every component once followed, and a deprecation past its one release of grace.*
+*Today: everything here is advice and fails no run, except values written by hand, whose count may only go down, a push whose change uses something with a finding, a story that sets a value its component no longer takes, a rule every component once followed, a deprecation past its one release of grace, and a token removed or its deprecation changed without warning since your last release.*
 
 **In your tokens and themes**
 
@@ -126,6 +126,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - How far a change to the tokens reaches before it merges: how many brand and mode combinations it moves, and whether it adds a name, moves a value every variation inherits or touches one variation's own.
 - Holds the token files your team wrote to the W3C token format they are written in, each break with its file, its line and the section of the specification.
 - Finds the token files your build writes that were edited by hand, each value with its line, the value the source gives and the source line to change instead.
+- Holds a token removed since your last release without being marked deprecated first, with the products that still use it and where, and a deprecation set in one mode only, taken back without a word, or given to a new token.
 - A health number per area on the control center's Status page.
 
 **In your apps' code**

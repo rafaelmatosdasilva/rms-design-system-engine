@@ -131,6 +131,23 @@
    "pin"
   ]
  },
+ "docs/audit.md#a-token-removed-without-warning": {
+  "q": [
+   "What happens when a token is removed without being deprecated first?",
+   "Which products still use a token we removed?",
+   "How long is a deprecated token kept?",
+   "Does it compare our tokens with the last release?",
+   "What if a token is deprecated in light mode only?"
+  ],
+  "syn": [
+   "deleted token",
+   "breaking change",
+   "deprecation period",
+   "grace period",
+   "retired token",
+   "release tag"
+  ]
+ },
  "docs/audit.md#check-your-figma-library-rules": {
   "q": [
    "Can I turn off the Figma file checks?",

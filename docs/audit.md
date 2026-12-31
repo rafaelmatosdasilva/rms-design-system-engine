@@ -340,6 +340,7 @@ Each of these runs today and gives the same answer every time. What is still to 
 - How far a change to the tokens reaches before it merges: how many brand and mode combinations it moves, and whether it adds a name, moves a value every variation inherits or touches one variation's own.
 - Holds the token files your team wrote to the W3C token format they are written in, each break with its file, its line and the section of the specification.
 - Finds the token files your build writes that were edited by hand, each value with its line, the value the source gives and the source line to change instead.
+- Holds a token removed since your last release without being marked deprecated first, with the products that still use it and where, and a deprecation set in one mode only, taken back without a word, or given to a new token.
 - A health number per area on the control center's Status page.
 - Writes down the rules your code already follows and lists what breaks them, on the control center's Construction page, beside Figma's.
 - Lists each story and example that still sets a value its component no longer takes, such as a size the system dropped.
@@ -385,7 +386,7 @@ A control center or a Storybook build kept in your project is passed over, whate
 
 ### Each value, patch, loop, token file and behaviour check
 
-Five of the lines above are many checks, each tested on its own with a mistake planted on purpose: the values written by hand, the patches handed back, the CSS variables that loop or borrow another job's colour, your own token files against the token format, and behaviour an installed library gives.
+Five of the lines above are many checks, each tested on its own with a mistake planted on purpose: the values written by hand, the patches handed back, the CSS variables that loop or borrow another job's colour, your own token files against the token format and against your last release, and behaviour an installed library gives.
 
 A colour that borrows another job's on purpose (a badge's icon drawn in the badge's own background) can be kept as it is, with the reason in your words: **Keep them as they are** on its rule in the control center. From then on it no longer counts, and it opens again once it points at something else.
 
@@ -412,6 +413,12 @@ A colour that borrows another job's on purpose (a badge's icon drawn in the badg
 - A token in a token file with no type, a type the format lacks, or a reference to a token of another type.
 - A token in a token file whose value has another shape than its type, such as a colour written as text.
 - A token in a token file marked deprecated with nothing named to use instead.
+- A token gone since the last release that no release said was deprecated, with the products that still use it and where.
+- A deprecated token taken out before the time the team said it would be kept.
+- A token marked deprecated in the file of one mode and not in the file of another.
+- A token deprecated in the last release and not now, with nothing that says it is back.
+- A token new since the last release that is already deprecated.
+- A token only a deprecated component uses that is not marked deprecated with it.
 - A value in a token file a build writes that its source does not give, so the next build erases it.
 - A component that keeps the focus inside itself on Tab by hand where a library the project installs gives it.
 - A component that closes itself on a click outside by hand where a library the project installs gives it.
@@ -833,6 +840,24 @@ A build turns your token source into files for each platform: CSS custom propert
 - **Left alone.** A name no source token has, a value the build computed, a composite such as a typography, an alias built as an alias (the token it names is said on its own line), and a value any of the source's files gives, since a theme's file gives a mode's value.
 - **Where it shows.** Every full check gives the total as advice, and `--token-files` lists each line. It fails no run. `"tokenFiles": false` leaves both out.
 - **The engine's own exports.** When `--export-tokens` finds a file it wrote changed by hand since, it still writes nothing, and now names each value changed with its line and the value the export writes there.
+
+#### A token removed without warning
+
+A product finds out that a token is gone on its next upgrade. So your token files are compared with the ones in your last release, before the next one goes out. A token your last release had marked deprecated had its warning, and taking it out is fine.
+
+- **What is held.**
+  - A token that is gone and was never marked deprecated, with each product that still uses it, by file and line.
+  - A deprecated token removed before the time your team says it is kept.
+  - A token deprecated in one mode's file and not in another's.
+  - A token that was deprecated and no longer is, with nothing that says so. A line in your changelog or a changeset that names it is enough, or `"$deprecated": false` on the token.
+  - A new token that is already deprecated.
+- **What is only offered.** When a component is deprecated, each token nothing else uses is offered for deprecation with it.
+- **What passes.** A token renamed with its old name kept, one announced and then removed in time, and one that only moved to another file.
+- **How long a name is kept.** Say it in `ds-config.json`, as `"deprecatedFor": "90 days"` (or `"6 months"`, `"2 releases"`, `"1 minor"`, `"1 major"`). A deprecation can say it too: "removed in 4.0.0" or "until 2027-03-01". Where nothing is said, no time is made up.
+- **Your last release** is the newest version tag of your branch: `v1.2.0`, or `@acme/tokens@1.2.0` in a repository with several packages. On the release's own commit, it is the release before.
+- **Which tokens.** The token files above, your system's own and never a product's. With none, the custom properties of your theme's stylesheet are read, each deprecated when a comment on its line, or alone on the line above, says so, or when its Figma description did.
+- **Nothing to compare with.** With no version tag, or a file that cannot be read, it says so and never counts as passed. In a pipeline, fetch the tags and the whole history.
+- **Where it shows.** A full check fails while one is held. `--token-removals` lists every one: it ends with 1 when one is held, and with 2 when not everything could be compared. Keep one that is on purpose with `--keep --match <the token> --reason "<why>"`. `"tokenRemovals": false` leaves it out of the full check.
 
 #### The package you publish, as a product receives it
 
