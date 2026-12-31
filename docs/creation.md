@@ -217,6 +217,10 @@ An agent building generative UI with [A2UI](https://a2ui.org) may place only the
 
 A prototype page is written the way your own components are, and drawn and measured the same way whichever framework that is.
 
+You do not have to say "prototype". "I need a screen to see invoices" or "design the home page a customer sees" is read as one. "Add a page to the app" is not: that is your product's own code.
+
+A page in code is read the way a person meets it. The check says when nothing on it is a heading, when a field has no room before the next one, and when a line of text is too long to read. What the page keeps out of sight, such as a closed menu, is left out. Two pages of one project can be checked at the same time: the second waits for the first, so each answer is about its own page.
+
 - **Vue, React, Angular, Lit or plain Web Components.** A Vue page is drawn by your own build, a React page by your own React, an Angular page compiled and drawn by your own Angular, and a Lit page or a custom element by your own Lit.
 - **Named in your framework.** The route tells the agent to write `<name>.component.ts` in an Angular system and `<name>.ts` or `<name>.js` in a Lit one, as your components are, never a `.jsx` page.
 - **Its template is what is checked.** An Angular page's inline template or its `templateUrl` file, with `[prop]`, `(event)` and `[(model)]` read as Angular writes them, and a Lit page's `html` templates or a custom element's shadow root markup, with `.prop` and `@event`.

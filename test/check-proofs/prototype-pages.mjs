@@ -8,7 +8,7 @@ import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { habitFindings, fromComposition } from '../../lib/page-quality.mjs';
-import { visualFindings } from '../../lib/prototype-visual.mjs';
+import { visualFindings, pageVisualFindings } from '../../lib/prototype-visual.mjs';
 import { compareWithScreen, interactionLines, interactionKind, fitFindings, FIT_EXPRESSION, INTERACT_EXPRESSION } from '../../lib/prototype-render.mjs';
 import { findChrome, launchChrome, connectCDP, openPage } from '../../lib/cdp.mjs';
 import { pageFacts, deriveConventions, consistencyFindings, CONVENTION_SAID, conventionKind } from '../../lib/product-conventions.mjs';
@@ -380,6 +380,10 @@ export const proofs = {
   'prototype-visual.mjs:touching': {
     planted: async () => reviewed((f) => { f.containers[1].gaps = [0]; }),
     clean: async () => reviewed(),
+  },
+  'prototype-visual.mjs:untitled': {
+    planted: async () => pageVisualFindings({ titled: false, near: [], texts: [] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [] }),
   },
   'prototype-visual.mjs:spacings': {
     planted: async () => reviewed((f) => { for (const [i, g] of [4, 6, 10, 14, 18].entries()) f.containers.push({ path: `0.${i + 3}`, name: 'Stack', engine: true, row: false, grid: false, align: 'flex-start', kids: [], gaps: [g] }); }),
