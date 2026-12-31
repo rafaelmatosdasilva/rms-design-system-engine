@@ -407,6 +407,16 @@ The same widths, states and longer words are tried in Firefox, and in WebKit whe
    ⚠️  "Send the report" in button wraps onto two lines at tablet, in WebKit only
 ```
 
+### Values the stylesheets lack
+
+A component can ask for a variable that none of the system's stylesheets declares. The part then draws without its margin, border or shadow, and it reads as the page's mistake. The engine names each one and the part it is on.
+
+- **When Figma has the value**, the line gives it, and the page is drawn with it. The value is found by the variable's exact name in the last read of Figma, in every mode. What the stylesheets declare always wins.
+- **When Figma has none**, the part stays without it. Nothing is made up.
+- **Your product still goes without** until its stylesheets have the value: export the tokens again, or tell the system's team.
+
+A system that gives each width its own values under an attribute, such as `data-size="phone"`, leaves setting it to the product. The engine sets it from the window's width, so a phone is drawn with the phone's values.
+
 ### Each width really drawn
 
 Each width is drawn at the browser's own width, never in a box inside a wider window. A media query reads the window, so a box alone would leave every width drawn as the widest, and every check passing.
@@ -1206,7 +1216,7 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - A control whose label breaks onto two lines.
 - Two groups of choices one under the other where both would fit on one row.
 - A word broken in its middle, where the box it is in is narrower than the word.
-- A control smaller than 24 by 24 pixels to tap on a phone.
+- A control smaller than 24 by 24 pixels to tap on a phone, with another too close beside it.
 - A part that is meant to open an overlay and opens nothing when clicked.
 - An overlay that opens without the focus inside it.
 - An overlay that does not close when Escape is pressed.

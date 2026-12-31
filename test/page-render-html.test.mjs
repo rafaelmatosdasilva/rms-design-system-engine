@@ -232,3 +232,17 @@ test('a component that crops what sits in its slot is made to be given a picture
   assert.deepEqual(dressedElements('class A { static styles = css`.pic ::slotted(*) { width: 100%; object-fit: cover }`; }'), ['img']);
   assert.deepEqual(dressedElements('class A { static styles = css`.box ::slotted(*) { width: 100% }`; }'), []);
 });
+
+test('a value the stylesheets lack is drawn with the one the design has, at each width, and named with it', { skip: READY, timeout: budget(180000) }, async () => {
+  const dir = system(PAGE.replace('<h1>', '<div class="bar" style="height:20px"></div><style>.bar{width:var(--bar-wide);color:var(--bar-ink)}</style><h1>'));
+  mkdirSync(join(dir, 'src'), { recursive: true });
+  writeFileSync(join(dir, 'src', 'figma-vars.snapshot.json'), JSON.stringify({
+    modeVariants: { Size: { modes: [{ name: 'Desktop', snapshotKey: 'desktop', cssSelector: 'root' }, { name: 'Phone', snapshotKey: 'phone', cssSelector: 'data:size=phone' }], vars: { 'viewport/width': { values: { desktop: '1280px', phone: '320px' } } } } },
+    figmaTokens: { tokens: [{ name: 'bar/wide', collection: 'Size', values: { Desktop: '1200px', Phone: '900px' } }] },
+  }));
+  const r = await stressPage(dir, {}, 'prototypes/Settings.html', { components: FILES });
+  assert.ok(!r.why, r.why);
+  assert.match(r.lostLines.join('\n'), /--bar-wide: 1200px/);
+  assert.match(r.lostLines.join('\n'), /--bar-ink\).*Figma has 1 of them/);
+  assert.ok(r.findings.some((f) => f.kind === 'wide'), `a phone is drawn with the phone's own value, wider than the screen: ${JSON.stringify(r.findings)}`);
+});

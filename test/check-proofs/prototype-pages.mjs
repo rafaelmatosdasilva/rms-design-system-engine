@@ -445,8 +445,8 @@ export const proofs = {
     clean: async () => threwOf(),
   },
   'prototype-render.mjs:target': {
-    planted: async () => fit('<button data-pt-path="0.0" style="width:16px;height:16px;padding:0">x</button>', { phone: true }),
-    clean: async () => fit('<button data-pt-path="0.0" style="width:44px;height:44px;padding:0">x</button>', { phone: true }),
+    planted: async () => fit('<button data-pt-path="0.0" style="width:16px;height:16px;padding:0">x</button><button data-pt-path="0.1" style="width:16px;height:16px;padding:0">y</button>', { phone: true }),
+    clean: async () => fit('<button data-pt-path="0.0" style="width:44px;height:44px;padding:0">x</button><p style="padding:40px"><button data-pt-path="0.1" style="width:16px;height:16px;padding:0">y</button></p>', { phone: true }),
   },
 
   // prototype-render.mjs in Chrome: how the drawn page works when it is used
