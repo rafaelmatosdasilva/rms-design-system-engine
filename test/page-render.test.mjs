@@ -123,3 +123,16 @@ test('a page with no margin, a field across the whole window and a table with co
   const good = (await stressPage(page('className="narrow" style={{ maxWidth: 640, margin: "0 auto", padding: 16 }}'), {}, 'prototypes/Orders.jsx')).visual;
   assert.deepEqual(good.filter((f) => ['edge', 'stretched', 'aslant', 'aside'].includes(f.kind)), []);
 });
+
+test('cards of different heights, amounts that do not line up and names like their explanations are said; put right, none is', { skip, timeout: 120000 }, async () => {
+  const css = '.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:var(--a)}.card{background:#eee;padding:16px}main{padding:32px}table{width:600px}.end{text-align:right}.name{font-weight:700}.top{margin-top:32px}';
+  const page = (align, end, name) => `import './orders.css';
+const docs = ['Acme one', 'Acme two', 'Acme three', 'Acme four'];
+export default function Orders() { return (<main><h1>Orders</h1>
+  <div className="grid" style={{ '--a': '${align}' }}><section className="card"><h2>Next order</h2><p>Tomorrow</p></section><section className="card"><h2>This month</h2><p>Twelve</p><p style={{ marginTop: 90 }}>Two more than last month</p></section></div>
+  <table><thead><tr><th>Order</th><th${end}>Total</th></tr></thead><tbody>{['9,50 €', '1 240,00 €', '86,00 €'].map((v, i) => <tr key={i}><td>{'A' + i}</td><td${end}>{v}</td></tr>)}</tbody></table>
+  {docs.map((d) => <div key={d} className="top"><div${name}>{d}</div><div>What it is for</div></div>)}</main>); }`;
+  const kinds = async (...a) => { const r = await stressPage(project(page(...a), css), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.map((f) => f.kind).filter((k) => ['uneven', 'figures', 'flat'].includes(k)).sort(); };
+  assert.deepEqual(await kinds('start', '', ''), ['figures', 'flat', 'uneven']);
+  assert.deepEqual(await kinds('stretch', ' className="end"', ' className="name"'), []);
+});

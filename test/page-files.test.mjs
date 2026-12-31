@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
 import { pageFileKinds, ownExamples, examplesFor } from '../lib/page-files.mjs';
 import { checkPage, pageSystem, pageContext, pageConventions } from '../lib/page-check.mjs';
+import { notShownBeside } from '../lib/prototype.mjs';
 import { tempDir } from './helpers.mjs';
 
 const comp = (n) => `import React from 'react';\nexport function ${n}({ label }: { label?: string }) { return <section>{label}</section>; }\n`;
@@ -150,4 +151,21 @@ export default function Orders() { return (
   const said = r.findings.filter((f) => f.level === 'error').map((f) => `${f.line} ${f.message}`);
   assert.ok(said.some((m) => /^8 <h1> is the page's own element/.test(m)) && said.some((m) => /^8 <Lens> is a component of its own/.test(m)), said.join('\n'));
   assert.ok(!said.some((m) => /<Search>/.test(m)), said.join('\n'));
+});
+
+test('a page shown in another state is its own, in its file or beside it, and that state is not owed again', async () => {
+  const root = project(), page = await pageSystem(root, {});
+  const text = `import { Shelf } from '../src/components/Shelf/Shelf';
+export default function Orders({ empty = false }) { return (<main><Shelf label={empty ? 'None' : 'Orders'} /></main>); }
+export const Empty = () => <Orders empty />;
+export const Other = () => <Invoices empty />;`;
+  const said = checkPage('prototypes/Orders.jsx', text, page, {}).findings.filter((f) => f.level === 'error').map((f) => f.message);
+  assert.equal(said.length, 1, said.join('\n')); assert.match(said[0], /<Invoices>/);
+  mkdirSync(join(root, 'prototypes'), { recursive: true });
+  const at = join(root, 'prototypes', 'SignIn.jsx'), owed = [{ kind: 'error' }, { kind: 'loading' }];
+  assert.equal(notShownBeside(at, owed).length, 2);
+  writeFileSync(join(root, 'prototypes', 'SignInWrongPassword.jsx'), 'export default () => null;');
+  assert.deepEqual(notShownBeside(at, owed).map((o) => o.kind), ['loading']);
+  writeFileSync(join(root, 'prototypes', 'Waiting.jsx'), "import SignIn from './SignIn'; export default () => <SignIn loading />;");
+  assert.deepEqual(notShownBeside(at, owed), []);
 });

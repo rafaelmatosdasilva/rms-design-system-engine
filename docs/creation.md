@@ -1191,6 +1191,9 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - Words or a field of a page in code against the window's edge, on the widest screen or the narrowest.
 - A field of a page in code stretched past 800px.
 - A whole page of code on one side of a wide screen.
+- Cards side by side that end at different heights.
+- Amounts in a table column that do not line up.
+- Names and the words that explain them looking the same.
 - Columns of a page's table out of sight, on the widest screen or the narrowest.
 - A line of body text longer than about 90 characters.
 - A drawn page whose width, padding or section spacing differs from its designed screen.
