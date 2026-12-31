@@ -43,11 +43,13 @@ test('a cut picture is read with its endless animation at rest', { skip: CHROME 
   const browser = await launchChrome(CHROME, { tmpPrefix: 'phone-cut-' }), { send, close } = await connectCDP(browser.wsUrl);
   try {
     const { sessionId } = await openPage(send, 'about:blank');
-    const read = async (css, inside) => (await send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: `(() => { document.body.innerHTML = '<style>@keyframes slide { from, to { transform: translateX(40px) } } .cc-thumb-live { width: 100px; height: 20px; overflow: clip } ${css}</style><section id="p"><h2>P</h2><div class="cc-cgrid-item"><div class="cc-cgrid-stage"><div class="cc-thumb-live">${inside}</div></div><span class="cc-cgrid-name">Tile</span></div></section>';
-      return ${phoneExpression('p')}; })()` }, sessionId)).result.value.map((f) => [f.kind, f.what, f.by]);
-    const bar = '<i style="display: block; width: 100px; height: 20px"></i>';
-    assert.deepEqual(await read('.cc-thumb-live i { animation: slide 1s infinite }', bar), [], 'a shimmer');
-    assert.deepEqual(await read('.cc-thumb-live i { width: 140px !important }', bar), [['cardcut', 'Tile', 40]], 'one too wide for its box');
+    const read = async (css) => {
+      const { frameTree } = await send('Page.getFrameTree', {}, sessionId);
+      await send('Page.setDocumentContent', { frameId: frameTree.frame.id, html: `<!doctype html><style>@keyframes slide { from, to { transform: translateX(40px) } } .cc-thumb-live { width: 100px; height: 20px; overflow: clip } i { display: block; width: 100px; height: 20px } ${css}</style><section id="p"><h2>P</h2><div class="cc-cgrid-item"><div class="cc-cgrid-stage"><div class="cc-thumb-live"><i></i></div></div><span class="cc-cgrid-name">Tile</span></div></section>` }, sessionId);
+      return (await send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: phoneExpression('p') }, sessionId)).result.value.map((f) => [f.kind, f.what, f.by]);
+    };
+    assert.deepEqual(await read('i { animation: slide 1s infinite }'), [], 'a shimmer');
+    assert.deepEqual(await read('.cc-thumb-live i { width: 140px }'), [['cardcut', 'Tile', 40]], 'one too wide for its box');
   } finally { close(); browser.kill(); }
 });
 
