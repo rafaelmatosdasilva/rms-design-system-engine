@@ -246,3 +246,11 @@ test('a page is drawn from the code alone: what it lacks is asked for and never 
   assert.ok(wide.length, `a phone has the phone's own value: ${JSON.stringify(r.findings)}`);
   assert.ok(wide.every((f) => !f.widths.some((w) => /1280/.test(w))), `the design's 5000px is nowhere on the page: ${JSON.stringify(wide)}`);
 });
+
+test('a placeholder kept hidden for its room is not words that are cut', { skip: READY, timeout: budget(180000) }, async () => {
+  const box = (more) => `<p style="width:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis${more}">Placeholder</p>`;
+  const draw = (more) => stressPage(system(PAGE.replace('<h1>', `${box(more)}<h1>`)), {}, 'prototypes/Settings.html', { components: FILES });
+  const [seen, hidden] = await Promise.all([draw(''), draw(';visibility:hidden')]);
+  assert.ok(seen.findings.some((f) => f.kind === 'cut' && f.text === 'Placeholder'), JSON.stringify(seen));
+  assert.ok(!hidden.findings.some((f) => f.text === 'Placeholder'), JSON.stringify(hidden.findings));
+});
