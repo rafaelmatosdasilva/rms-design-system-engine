@@ -121,3 +121,8 @@ test('one choice of several is held to giving way to another, and a control that
   assert.deepEqual(found.filter((i) => i.kind === 'toggle').map((i) => [i.by, i.flips]), [['4 May', true], ['5 May', true], ['6 May', true], ['Bold', false], ['Italic', false]]);
   assert.equal(found.find((i) => i.by === 'Send it')?.changed, true);
 });
+
+test('the choice already made is no dead control: clicking it again rightly changes nothing', { skip: NO_BROWSER, timeout: budget(60000) }, async () => {
+  const found = await drive('<div id="page"><label><input type="radio" name="s" checked>Standard</label><label><input type="radio" name="s">First</label></div>');
+  assert.deepEqual(found.filter((i) => i.kind === 'acts' && !i.changed), []);
+});

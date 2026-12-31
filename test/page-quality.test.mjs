@@ -147,3 +147,14 @@ test('words a script puts together are never quoted as its code', () => {
   const said = habitReview(shape, { templates: [] }).findings.map((f) => f.message ?? f.text ?? '').join(' ');
   assert.match(said, /inside a card/); assert.doesNotMatch(said, /[`$]/);
 });
+
+test('a main action the page keeps hidden or in a template is not in view, and waiting for the page itself loads nothing', () => {
+  const of = (inside) => { const { shape } = read('Pay.html', `<main><h1>Orders</h1><AcmeButton variant="primary">Pay</AcmeButton>${inside}</main>`); return habitReview(shape, { templates: [] }).findings.filter((f) => f.kind === 'primary').length; };
+  assert.equal(of('<div hidden><AcmeButton variant="primary">Print</AcmeButton></div>'), 0);
+  assert.equal(of('<AcmeButton variant="primary" hidden>Print</AcmeButton>'), 0);
+  assert.equal(of('<AcmeButton variant="primary">Print</AcmeButton>'), 1);
+  const loads = (script) => owedStates({ children: [] }, { markup: '<x>', script }).some((x) => x.kind === 'loading');
+  assert.equal(loads('await customElements.whenDefined("acme-list")'), false);
+  assert.equal(loads('await new Promise((r) => setTimeout(r, 200))'), false);
+  assert.equal(loads('const rows = await orders.list()'), true);
+});
