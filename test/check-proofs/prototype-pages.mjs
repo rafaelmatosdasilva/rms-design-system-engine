@@ -7,6 +7,7 @@
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { STRESS_EXPRESSION, thrownBy, threwFired } from '../../lib/page-render.mjs';
 import { habitFindings, fromComposition } from '../../lib/page-quality.mjs';
 import { visualFindings, pageVisualFindings } from '../../lib/prototype-visual.mjs';
 import { compareWithScreen, interactionLines, interactionKind, fitFindings, FIT_EXPRESSION, INTERACT_EXPRESSION } from '../../lib/prototype-render.mjs';
@@ -158,13 +159,14 @@ const drawnAs = (change = () => {}) => {
 
 // ── prototype-render.mjs in Chrome: a page shaped as the engine draws one (#pt-canvas, data-pt-path) ────────────
 // One browser a run, closed before it returns: a proof leaves nothing open behind it.
-async function inChrome(html, expression) {
+async function inChrome(html, expression, { width = null } = {}) {
   const chrome = findChrome({ playwright: true });
   if (!chrome) throw new Error('these proofs run in Chrome: set CHROME_PATH');
   const b = await launchChrome(chrome, { tmpPrefix: 'proof-render-' });
   try {
     const { send } = await connectCDP(b.wsUrl);
     const { sessionId } = await openPage(send, 'about:blank');
+    if (width) await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false }, sessionId);
     await send('Page.navigate', { url: `data:text/html,${encodeURIComponent(html)}` }, sessionId);
     await new Promise((r) => setTimeout(r, 300));
     const got = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId);
@@ -175,6 +177,9 @@ async function inChrome(html, expression) {
 const fitPage = (inner) => `<!doctype html><html><body style="margin:0"><script>window.__ptShow = () => {}</script><div id="pt-canvas"><div data-pt-path="0">${inner}</div></div></body></html>`;
 // Read as a run reads it: what the page measured, gathered by fitFindings.
 const fit = async (inner, { phone = false } = {}) => fitFindings([{ state: 'default', width: 'Desktop', longer: false, issues: await inChrome(fitPage(inner), FIT_EXPRESSION('default', false, phone)) }]);
+const asPage = async (inner) => fitFindings([{ state: 'default', width: 'Desktop', longer: false, issues: (await inChrome(`<!doctype html><html><body><div data-dse-component="page"><div data-dse-case>${inner}</div></div></body></html>`, STRESS_EXPRESSION('page', false, false), { width: 1280 })).issues }]);
+const threwOf = (...details) => threwFired(details.map((d) => ({ kind: 'threw', ...thrownBy(d) })));
+const choices = (name) => `<section style="min-height:140px"><h2>${name}</h2>${'<label style="display:block"><input type="radio"> One</label>'.repeat(3)}</section>`;
 const tried = async (inner, script = '') => interactionLines(await inChrome(`<!doctype html><html><body><div id="pt-canvas">${inner}</div><script>${script}</script></body></html>`, INTERACT_EXPRESSION()))
   .map((l) => interactionKind(l) ?? l);
 // An opener and its overlay, each part of how it should behave switched on or off.
@@ -473,6 +478,10 @@ export const proofs = {
     planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, ragged: [{ text: 'Reading overdue', short: 120 }] }),
     clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, ragged: [] }),
   },
+  'prototype-visual.mjs:slim': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, slim: { width: 290, long: 900 } }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, slim: null }),
+  },
   'prototype-visual.mjs:between': {
     planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, between: [{ text: 'One', above: 8, below: 8 }, { text: 'Two', above: 8, below: 8 }] }),
     clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, between: [] }),
@@ -572,6 +581,19 @@ export const proofs = {
   'prototype-render.mjs:wraps': {
     planted: async () => fit('<button data-pt-path="0.0" data-pt-component="button" style="width:40px">Save all changes</button>'),
     clean: async () => fit('<button data-pt-path="0.0" data-pt-component="button" style="width:300px">Save all changes</button>'),
+  },
+  // page-render.mjs, a page written in the product's own code: a word whole, groups side by side, nothing thrown
+  'prototype-render.mjs:split': {
+    planted: async () => asPage('<p style="width:40px;overflow-wrap:anywhere">Treatment</p>'),
+    clean: async () => asPage('<p style="width:400px;overflow-wrap:anywhere">Treatment</p>'),
+  },
+  'prototype-render.mjs:empty': {
+    planted: async () => asPage(`<div style="width:1000px">${choices('Size')}${choices('Colour')}</div>`),
+    clean: async () => asPage(`<div style="width:1000px;display:grid;grid-template-columns:1fr 1fr">${choices('Size')}${choices('Colour')}</div>`),
+  },
+  'prototype-render.mjs:threw': {
+    planted: async () => threwOf({ exception: { description: 'TypeError: no rows' } }),
+    clean: async () => threwOf(),
   },
   'prototype-render.mjs:target': {
     planted: async () => fit('<button data-pt-path="0.0" style="width:16px;height:16px;padding:0">x</button>', { phone: true }),

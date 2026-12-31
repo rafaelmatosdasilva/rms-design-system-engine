@@ -50,6 +50,20 @@ const page = (data = DATA) => `<!doctype html><html><head></head><body>
 <script type="application/json" id="cc-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
 </body></html>`;
 
+test('an agent is given each tag as the code writes it, the values an option takes, and every token by name', () => {
+  const tile = { name: 'tile', note: 'One thing in a list.', api: { tag: 'x-tile', syntax: 'html', props: [{ name: 'tone' }, { name: 'open' }, { name: 'cols' }] },
+    controls: [{ prop: 'tone', options: [{ label: 'calm' }, { label: 'loud' }] }, { prop: 'open', options: ['no', 'yes'] }, { prop: 'cols', options: Array.from({ length: 31 }, (_, i) => String(i + 1)) }] };
+  const vars = [{ var: '--x-blue-500', type: 'colour', values: ['#0000ff'] }, { var: '--x-text', type: 'colour', modes: ['Day', 'Night'], values: ['#0000ff', '#ffffff'], aliases: ['x-blue-500', 'x-white'] }, { var: '--x-gap', type: 'spacing', values: ['8px'] }];
+  const files = machineFiles({ title: 'Acme', components: [tile], allVars: vars }), index = files.get(MACHINE_INDEX), tokens = files.get('tokens.md');
+  assert.match(index, /- \[tile\]\(\.\/c\/tile\.md\) - One thing in a list\. · written `<x-tile>` · props: tone \(calm, loud\), open, cols \(one of 31 values, in its file\)/);
+  assert.match(index, /its token is in `\.\/tokens\.md`/);
+  assert.match(index, /- \[Every token\]\(\.\/tokens\.md\), by kind: 2 colour, 1 spacing\./);
+  assert.match(tokens, /Values are Day's/);
+  assert.match(tokens, /\| --x-text \| #0000ff \| x-blue-500 \|\n\| --x-blue-500 \| #0000ff \|  \|/, 'the one made for a use first');
+  assert.ok(isMachineFile('tokens.md'));
+  assert.ok(!machineFiles({ components: [tile] }).has('tokens.md'), 'a page with no token names has no file of them');
+});
+
 test('the index lists every component whole, each pointing at its own file, and says what the system holds', () => {
   const text = machineIndex(DATA);
   assert.match(text, /^# Acme - machine-readable index$/m);
@@ -57,7 +71,7 @@ test('the index lists every component whole, each pointing at its own file, and 
   assert.match(text, /From code abc1234567, Figma 41, engine 0123456789, built 2026-01-02\./);
   assert.match(text, /2 components, 4 variables\./);   // the part is not a component to choose
   // One line a component, its file beside it, its props as the code takes them.
-  assert.match(text, /- \[cardTile\]\(\.\/c\/cardTile\.md\) - One thing in a list\. · props: size, flat, rows/);
+  assert.match(text, /^- \[(\w+)\]\(\.\/c\/\1\.md\) - One thing in a list\. · written `<[A-Z]\w+>` · props: size \(s, m, l\), flat, rows/m);
   assert.match(text, /- \[bareThing\]\(\.\/c\/bareThing\.md\)$/m);
   assert.match(text, /    - avoid: For one thing on its own\./);
   assert.match(text, /    - parts \(placed only inside it, never on their own\): cardTileLabel/);

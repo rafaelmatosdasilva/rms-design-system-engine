@@ -51,6 +51,7 @@ test("the page an agent is told to write is named in the system's framework, nev
   assert.equal(pageFileName([{ syntax: 'html', file: 'src/components/acme-button.ts' }]), '<name>.ts');
   assert.equal(pageFileName([{ syntax: 'html', file: 'src/components/acme-chip.js' }]), '<name>.js');
   assert.equal(pageFileName([{ syntax: 'html', file: 'elements/acme-chip.html' }]), '<Name>.html');
+  assert.equal(pageFileName([{ syntax: 'html', file: 'packages/web/acme-chip.js', published: true }]), '<Name>.html', 'a published package is used by its tags');
   assert.equal(pageFileName([{ syntax: 'vue', file: 'src/Chip.vue' }]), '<Name>.vue');
   assert.equal(pageFileName([{ syntax: 'jsx', file: 'src/Chip.jsx' }]), '<Name>.jsx');
 });

@@ -260,3 +260,9 @@ test('names as near the item before them as their own are said; nearer their own
   const said = async (g) => { const r = await stressPage(page(g), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.filter((f) => f.kind === 'between').length; };
   assert.deepEqual([await said(0), await said(16)], [1, 0]);
 });
+
+test('a long page a phone wide on a wide screen is said; the same page in two columns, and a short form, are not', { skip, timeout: 120000 }, async () => {
+  const said = async (names, css) => { const r = await stressPage(project(`import './docs.css';\nexport default function Docs() { return (<main><h1>Papers</h1>{${JSON.stringify(names)}.map((n) => <section key={n} className="group"><p>{n}</p><div className="file">{n}.pdf</div></section>)}</main>); }`, `main{padding:32px;margin:0 auto}.group{margin-top:48px}.file{background:#eee;padding:16px}${css}`), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.filter((f) => f.kind === 'slim').length; };
+  const many = ['Lease', 'Deed', 'Map', 'Plan', 'Letter', 'Permit', 'Survey'], one = 'main{max-width:300px}';
+  assert.deepEqual([await said(many, one), await said(many, 'main{max-width:800px}.group{display:grid;grid-template-columns:1fr 1fr}'), await said(['Lease'], one)], [1, 0, 0]);
+});

@@ -91,3 +91,10 @@ test('small words of Portuguese are never searched on, and a name said in full m
   assert.deepEqual(wordsOf('Preciso de um ecrã para ver as faturas, e que fica com uma lista'), ['fatura', 'lista']);
   assert.deepEqual(needsNothingMeets('a side navigation', [{ name: 'SideNav', said: '' }, { name: 'SideTray', said: 'a side tray' }]), []);
 });
+
+test('a need is said as the person wrote it, and what people do is never one', () => {
+  const comps = [{ name: 'bookCover', said: 'The cover of a book a patient reads' }, { name: 'slotList', said: 'The slots left' }];
+  assert.deepEqual(needsNothingMeets('a page where a patient books a visit: leave a note, choose the slots', comps), []);
+  assert.deepEqual(needsNothingMeets('a page of appointment slots', comps).map((n) => n.need), ['appointment slots']);
+  assert.deepEqual(needsNothingMeets('a page for a patient, slots', comps), [], 'two words either side of a comma were never together');
+});

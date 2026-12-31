@@ -103,3 +103,16 @@ test('the link of a message that leads nowhere is named; one that opens somethin
     <div role="alert"><a href="#pay" onclick="document.getElementById('form').textContent = 'How much?'">Pay now</a></div><p><a href="#history">See history</a></p><p id="form"></p></div>`);
   assert.deepEqual(found.map((i) => [i.by, i.changed]), [['Send your reading', false], ['Pay now', true]]);
 });
+
+test('one choice of several is held to giving way to another, and a control that sends the person to a field answered', { skip: NO_BROWSER, timeout: budget(60000) }, async () => {
+  const day = (n, on = false) => `<button aria-pressed="${on}" onclick="for (const b of this.parentNode.children) b.setAttribute('aria-pressed', b === this)">${n} May</button>`;
+  const found = await drive(`
+    <div id="page">
+      <div role="group">${day(4)}${day(5)}${day(6)}</div>
+      <div><button aria-pressed="false" onclick="this.setAttribute('aria-pressed', 'true')">Bold</button><button aria-pressed="false" onclick="this.setAttribute('aria-pressed', 'true')">Italic</button></div>
+      <button onclick="document.getElementById('f').focus()">Send it</button>
+      <input id="f" aria-label="Name">
+    </div>`);
+  assert.deepEqual(found.filter((i) => i.kind === 'toggle').map((i) => [i.by, i.flips]), [['4 May', true], ['5 May', true], ['6 May', true], ['Bold', false], ['Italic', false]]);
+  assert.equal(found.find((i) => i.by === 'Send it')?.changed, true);
+});

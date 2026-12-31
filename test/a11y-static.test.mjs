@@ -57,6 +57,10 @@ test('a page has one main heading; an app shell its scripts fill and a component
   assert.match(markupFindings(page('<h1>Orders</h1>\n<h1>Again</h1>'))[0].desc, /2 main headings/);
   assert.deepEqual(kinds(markupFindings(page('<h1 class="sr-only">Orders</h1><p>x</p>'))), []);
   assert.deepEqual(kinds(markupFindings(page('<div role="heading" aria-level="1">Orders</div>'))), []);
+  // A web component may draw it: told to, or named for it. One that says neither draws none.
+  assert.deepEqual(kinds(markupFindings(page('<acme-text tag-name="h1">Orders</acme-text>'))), []);
+  assert.deepEqual(kinds(markupFindings(page('<acme-page-header heading="Orders"></acme-page-header>'))), []);
+  assert.deepEqual(kinds(markupFindings(page('<acme-card>Orders</acme-card>'))), [[2, 'heading']]);
   assert.deepEqual(kinds(markupFindings(page('<div id="root"></div>\n<script type="module" src="/main.js"></script>'))), []);   // an app shell
   assert.deepEqual(kinds(markupFindings(page('<nav>Home</nav>\n{% block content %}{% endblock %}'))), []);                        // a template: its content comes from elsewhere
   assert.deepEqual(kinds(markupFindings('<button>Save</button>')), []);                                                          // a component
