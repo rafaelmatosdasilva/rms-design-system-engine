@@ -86,5 +86,5 @@ test('a part of the page\'s own may be drawn with the system\'s colours; a compo
   assert.equal(said("{{ background: 'var(--acme-interactive)' }}", false).length, 1, 'never on a component');
   assert.match(said("{{ background: '#f0f' }}", true)[0], /the page's own/); assert.match(said("{{ background: 'var(--acme-lost)' }}", true)[0], /no token/);
   assert.equal(said("{{ borderTop: '4px solid var(--acme-border-strong)' }}", true).length, 1); assert.equal(said("{{ boxShadow: '0 1px 2px var(--acme-border-strong)' }}", true).length, 1);
-  assert.match(barExample(v), /var\(--acme-interactive\) for the one that matters, var\(--acme-border-strong\)/); assert.equal(barExample({ vars: new Map() }), '');
+  assert.match(barExample(v), /height: var\(--acme-spacing-05\), /); assert.match(barExample(v), /var\(--acme-interactive\) for the one that matters, var\(--acme-border-strong\)/); assert.equal(barExample({ vars: new Map() }), '');
 });
