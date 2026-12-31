@@ -1147,6 +1147,7 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - A page in code that takes input and shows no error at the field.
 - A page in code that loads its data and shows nothing while it waits.
 - A rebuilt page that lost a link, field, handler, test id or looked-up part of the page it came from.
+- A page that imports a name its file does not give, so nothing on it would draw.
 - A page that gives a component a prop it does not have, or leaves out a required one.
 - A page that listens to an event the component never emits.
 - A page that binds two ways to a value the component does not hold.

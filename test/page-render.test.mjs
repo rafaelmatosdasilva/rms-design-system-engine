@@ -35,3 +35,11 @@ test('a page that fits says nothing; one it cannot draw says why', { skip, timeo
   assert.deepEqual(ok.findings, []);
   assert.match((await stressPage(project(''), {}, 'prototypes/Orders.svelte')).why, /not built yet/);
 });
+
+test('a page that throws as it draws is said to be the page\'s to fix, and its words for a screen reader alone are never cut', { skip, timeout: 120000 }, async () => {
+  const thrown = await stressPage(project('export default function Orders() { const o = undefined; return (<main>{o.length}</main>); }'), {}, 'prototypes/Orders.jsx');
+  assert.equal(thrown.threw, true); assert.match(thrown.why, /threw as it drew/);
+  const r = await stressPage(project(`import './orders.css';
+export default function Orders() { return (<main><h1>Orders</h1><label className="acme-hidden" htmlFor="q">Search every order</label><input id="q" /></main>); }`, '.acme-hidden{position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap}#q{height:40px}'), {}, 'prototypes/Orders.jsx');
+  assert.ok(!r.why, r.why); assert.ok(!r.findings.some((f) => /Search every order/.test(f.text ?? '')), JSON.stringify(r.findings));
+});

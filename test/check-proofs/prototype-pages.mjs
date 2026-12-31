@@ -53,6 +53,15 @@ const planted = {
   'need-answer': { need: 'chip as a stand-in' },
 };
 
+// A React component handed on by name alone, and a page that asks its file for a name.
+const importing = async (names) => {
+  const root = tempDir('proof-acme-import-');
+  const put = (rel, text) => { const p = join(root, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, text); };
+  put('package.json', JSON.stringify({ name: '@acme/ds', version: '1.0.0', dependencies: { react: '19' } }));
+  put('src/components/Shelf/Shelf.tsx', "import React from 'react';\nexport function Shelf({ label }: { label?: string }) { return <section>{label}</section>; }\n");
+  const page = `import ${names} from '../src/components/Shelf/Shelf';\nexport default function P() { return (<main>${'<' + names.replace(/[{} ]/g, '')} /></main>); }`;
+  return checkPage('prototypes/P.jsx', page, await pageSystem(root, {}), {}).findings.filter((f) => f.kind === 'import');
+};
 // ── page-check.mjs: a small Acme system in Vue, read once ────────────────────────────────────────────────────────
 let acme = null;
 const acmeSystem = () => (acme ??= (async () => {
@@ -233,6 +242,10 @@ export const proofs = {
   'page-wiring.mjs:wiring': {
     planted: async () => wiringFindings(rebuilt(false), wiring),
     clean: async () => wiringFindings(rebuilt(true), wiring),
+  },
+  'page-check.mjs:import': {
+    planted: async () => importing('{ Shelves }'),
+    clean: async () => importing('{ Shelf }'),
   },
   'page-check.mjs:prop': {
     planted: async () => checked('<search-field plaecholder="Find"/>'),
