@@ -141,3 +141,9 @@ test('the main action of one tab is not beside the one of another, and two in on
   assert.equal(of(one, one), 0);
   assert.equal(of(one + one, ''), 1);
 });
+
+test('words a script puts together are never quoted as its code', () => {
+  const { shape } = read('Plans.jsx', 'export default function Plans({ n }) { return (<main><h1>Plans</h1><AcmeCard><AcmeCard>{n ? `Saves ${n} a year` : `Pay ${n}`}</AcmeCard></AcmeCard></main>); }');
+  const said = habitReview(shape, { templates: [] }).findings.map((f) => f.message ?? f.text ?? '').join(' ');
+  assert.match(said, /inside a card/); assert.doesNotMatch(said, /[`$]/);
+});

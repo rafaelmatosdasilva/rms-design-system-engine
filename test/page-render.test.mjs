@@ -319,4 +319,9 @@ test('a sentence made longer is longer by words, never by one no screen could ho
 export default function Docs() { return (<main><h1>Plans</h1><p>Choose another plan, or yearly prices to change how you pay from the first of the month on.</p><label className="tile"><input type="radio" name="p" /><b>Lite plan</b><span>Pay by the year and save thirty a year</span><span>Calls and texts</span><span>Unlimited wherever you happen to be</span></label></main>); }`, 'main{padding:16px}.tile{display:grid;width:200px;padding:16px;background:#eee}'), {}, 'prototypes/Orders.jsx');
   assert.ok(!r.why, r.why);
   assert.deepEqual(r.findings.filter((f) => /wide|wraps/.test(f.kind)), []);
+  // The words beside a box to tick run on like any text; a field's own label still keeps to one line.
+  const form = await stressPage(project(`import './docs.css';
+export default function Docs() { return (<main><h1>Plans</h1><div className="narrow"><input type="checkbox" id="a" /><label htmlFor="a">Send me the news of the week by post</label><label htmlFor="b">How should we call you when we write</label><input id="b" /></div></main>); }`, 'main{padding:16px}.narrow{width:160px}label{display:inline-block}'), {}, 'prototypes/Orders.jsx');
+  assert.ok(!form.why, form.why);
+  assert.deepEqual([...new Set(form.findings.filter((f) => f.kind === 'wraps').map((f) => f.text.slice(0, 10)))], ['How should']);
 });
