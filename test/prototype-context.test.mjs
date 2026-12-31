@@ -454,3 +454,12 @@ test('uses the code says a component is not for rule it out one whole use at a t
   assert.deepEqual(ruledOut(k, 'settings page with a list of notifications', 'toggle'), [], 'one shared word is not that use');
   assert.equal(ruledOut(k, 'confirming a destructive action', 'toggle').length, 1);
 });
+
+test('a rule written for a whole family is printed once, and each of the others says whose rules hold for it too', () => {
+  const k = (purpose, own) => ({ purpose, notes: [], options: [], whenToUse: ['the action belongs to the current screen', 'it changes data'], mistakes: [own] });
+  const ctx = { components: { ButtonA: k('The main action.', 'two in one view'), ButtonB: k('The second action.', 'used alone') }, rules: [] };
+  const lines = purposeLines(ctx, ['ButtonA', 'ButtonB']);
+  assert.equal(lines.filter((l) => /belongs to the current screen/.test(l)).length, 1);
+  assert.ok(lines.some((l) => /mistake used alone/.test(l)));
+  assert.equal(lines.at(-1).trim(), 'and 2 lines said under ButtonA hold here too');
+});
