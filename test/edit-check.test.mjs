@@ -309,3 +309,10 @@ test('an edit that pairs a colour with the wrong surface is told so, with the co
   // A rule that sets only the text colour pairs nothing: what is under it is whatever the page puts there.
   assert.deepEqual(editFindings(['  color: var(--content-on-interactive);'], '.x {\n  color: var(--content-on-interactive);\n}', only, { sheet: true }).filter((f) => f.kind === 'pair'), []);
 });
+
+test('a prop the component\'s own file leaves open takes any value, whatever another component lists for one of that name', () => {
+  const said = (props) => editFindings(['<Chip size="day" />'], '<Chip size="day" />', { ...ctx, truth: { ...ctx.truth, ownCode: () => ({ props }) } }).map((f) => f.text);
+  assert.deepEqual(said({ size: { required: false } }), []);
+  assert.deepEqual([said({ size: { type: 'string' } }).length, said({ size: { type: 'TileSize' } }).length], [0, 1], 'a type of its own is not open');
+  assert.match(said({ size: { options: ['S', 'M'] } })[0], /it takes S, M/);
+});

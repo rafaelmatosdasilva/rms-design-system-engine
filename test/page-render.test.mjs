@@ -1,7 +1,7 @@
 // page-render.mjs: a prototype page in the project's own code drawn at each screen width, its words as written and
 // 40% longer. A React page here (the engine's stand-in draws it); a Vue page goes through the project's own build.
 import { test } from 'node:test';
-import { besideExample, choicesExample, groupsExample, styleFindings } from '../lib/page-layout.mjs';
+import { besideExample, choicesExample, followExample, groupsExample, styleFindings } from '../lib/page-layout.mjs';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -291,6 +291,7 @@ test('the frames for things to choose between and for one thing with its facts b
   const talk = "{[['Ada, Monday', 'I was charged twice for the same crate.'], ['Support, Tuesday', 'Both charges are here. One goes back today.']].map(([w, t]) => <div key={w}><p className=\"quiet\">{w}</p><p>{t}</p></div>)}<div><label htmlFor=\"r\">Answer to Ada</label><textarea id=\"r\" /></div><div><button type=\"button\">Send the answer</button></div>";
   const cases = [[choicesExample, ['<h1>Change your plan</h1><p>You have Even, 18 a month.</p>', '<p>Prices by the month</p>', card, '<p>Full starts on 1 May.</p><button type="button">Change to Full</button>', '']],
     [besideExample, ['<h1>Charged twice</h1><p>Request 41, open since Monday</p>', talk, '<h2>Customer</h2><div><p className="quiet">Name</p><p>Ada Moss</p></div><div><p className="quiet">Plan</p><p>Even, since March</p></div>', '']]];
+  cases.push([followExample, ['<p className="quiet">Crate 41 from Acme</p><h1>On its way</h1><p>On the van, 6 stops before yours.</p>', '<div className="card"><p className="quiet">Arrives today</p><p className="price">14:00 to 16:00</p><p className="quiet">Going to</p><p>14 Alder Road</p></div><div><h2>Change the delivery</h2><p>Until 12:00 today</p></div><div><button type="button">Choose another day</button></div>', '<h2>Steps so far</h2><p>Left the depot, today at 08:12</p><p>Packed, Monday at 16:03</p>']]);
   for (const [frame, fills] of cases) {
     const [, ...lines] = frame(layout, 'jsx'), said = lines.join('\n');
     for (const m of said.matchAll(/style=\{(\{[^}]*\})\}/g)) assert.deepEqual(styleFindings({ raw: 'style', value: m[1] }, layout, { own: true }), [], m[1]);
@@ -307,4 +308,11 @@ export default function Docs() { return (<main><h1>Plans</h1><div role="table"><
   {['Lite', 'Full'].map((n) => <section key={n}><h2>{n}</h2><ul><li>Unlimited calls and texts</li><li>{n} roaming</li><li>{n} support</li></ul></section>)}</main>); }`, 'main{padding:32px;max-width:640px;margin:0 auto}ul{margin:0}'), {}, 'prototypes/Orders.jsx');
   assert.ok(!r.why, r.why);
   assert.deepEqual([r.visual.map((f) => f.kind).filter((k) => /twice|flat/.test(k)), r.interactions.filter((i) => i.kind === 'acts' && !i.changed)], [[], []]);
+});
+
+test('a sentence made longer is longer by words, never by one no screen could hold, and what a card to choose says is no label', { skip, timeout: 120000 }, async () => {
+  const r = await stressPage(project(`import './docs.css';
+export default function Docs() { return (<main><h1>Plans</h1><p>Choose another plan, or yearly prices to change how you pay from the first of the month on.</p><label className="tile"><input type="radio" name="p" /><b>Lite plan</b><span>Pay by the year and save thirty a year</span><span>Calls and texts</span><span>Unlimited wherever you happen to be</span></label></main>); }`, 'main{padding:16px}.tile{display:grid;width:200px;padding:16px;background:#eee}'), {}, 'prototypes/Orders.jsx');
+  assert.ok(!r.why, r.why);
+  assert.deepEqual(r.findings.filter((f) => /wide|wraps/.test(f.kind)), []);
 });
