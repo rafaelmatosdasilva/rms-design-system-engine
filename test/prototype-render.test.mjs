@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { fixtureProject, budget } from './helpers.mjs';
 import { findChrome } from '../lib/cdp.mjs';
-import { screenBoxes, screenInstances, screenFor, compareWithScreen, compositionPaths, owedFromScreen, interactionLines } from '../lib/prototype-render.mjs';
+import { fitFindings, screenBoxes, screenInstances, screenFor, compareWithScreen, compositionPaths, owedFromScreen, interactionLines } from '../lib/prototype-render.mjs';
 
 const ENGINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TIDEPOOL = join(ENGINE, 'test', 'fixtures', 'tidepool-figma');
@@ -164,7 +164,7 @@ test('a control that moved the page it was drawn in has acted; one whose handler
     { kind: 'acts', by: 'Print', changed: false },
   ]), [
     '\u26a0\ufe0f  "Next" is wired and threw where it was tried (No match for {"name":"Step2"}): it needs something this page was drawn without, so whether it works is unproven here',
-    '\u26a0\ufe0f  "Print" changes nothing on the page when it is clicked',
+    '\u26a0\ufe0f  "Print" changes nothing on the page when it is clicked: show what the person meets next (a message, an error state, the details)',
   ]);
 });
 
@@ -216,4 +216,10 @@ test('a control is named by what it says, carries, or is - never undefined', asy
     assert.ok(names.some((n) => /arrow-left/.test(n)), `then the icon it carries: ${said}`);
     assert.ok(names.some((n) => /unnamed button/.test(n)), `and one with nothing at all is said plainly: ${said}`);
   } finally { b.kill(); }
+});
+
+test('a part that wraps as written at one width, and at others only with longer words, is said at that one', () => {
+  const run = (width, longer, over) => ({ state: 'default', width, longer, issues: [{ kind: 'wraps', path: '.acme-push', text: 'Send', ...(over ? { over } : {}) }] });
+  assert.deepEqual(fitFindings([run('sm', true), run('md', false), run('md', true), run('lg', true)]).map((f) => [f.widths, f.asWritten]), [[['md'], true]]);
+  assert.deepEqual(fitFindings([run('sm', true), run('lg', true)]).map((f) => [f.widths, f.asWritten]), [[['sm', 'lg'], false]]);
 });

@@ -415,5 +415,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `2026-12-27-activity-one-documentation-source` | The 26 guide tasks on Haiku (engine 452721e9) | "Activity's Documentation is one source" |
 | `2026-12-27-opacity-variable` | The 2 guide tasks on Haiku (engine 9684f9b3) | "A colour whose opacity is a variable" |
 | `2026-12-28-where-the-work-happens` | The 26 guide tasks on Haiku (engine fbe21834) | "A task says where it is fixed" |
+| `2026-12-31-a-page-s-times-agree` | The 26 guide tasks on Haiku (engine 677cf7b3) | "A page is reviewed as one, and arranged with the system's own spaces" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.

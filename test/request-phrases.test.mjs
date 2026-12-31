@@ -87,6 +87,11 @@ test('what a person reads about a need', () => {
   assert.deepEqual(needLines([]), []);
 });
 
+test('small words of Portuguese are never searched on, and a name said in full meets its short one', () => {
+  assert.deepEqual(wordsOf('Preciso de um ecrã para ver as faturas, e que fica com uma lista'), ['fatura', 'lista']);
+  assert.deepEqual(needsNothingMeets('a side navigation', [{ name: 'SideNav', said: '' }, { name: 'SideTray', said: 'a side tray' }]), []);
+});
+
 test('a need is said as the person wrote it, and what people do is never one', () => {
   const comps = [{ name: 'bookCover', said: 'The cover of a book a patient reads' }, { name: 'slotList', said: 'The slots left' }];
   assert.deepEqual(needsNothingMeets('a page where a patient books a visit: leave a note, choose the slots', comps), []);

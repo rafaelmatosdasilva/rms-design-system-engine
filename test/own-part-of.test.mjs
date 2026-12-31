@@ -43,3 +43,13 @@ test('a type of names alone never takes in the object after it', () => {
   assert.equal(textComponentApi('Note.tsx', text).props.error?.required, undefined);
   assert.deepEqual(props(text, 'Note'), ['title']);
 });
+
+test('a type a component only asks of its children is no type of its own', () => {
+  const file = `export interface ShelfProps { vertical?: boolean }
+function Shelf({ children, vertical }: ShelfProps) { return children.map((c) => (isValidElement<BookProps>(c) ? cloneElement(c, { index: 1 }) : null)); }
+export interface BookProps { label: string }
+const Book = ({ label }: BookProps) => <li>{label}</li>;
+Book.propTypes = { label: PropTypes.string.isRequired };
+export { Shelf, Book };`;
+  assert.ok(!props(file, 'Shelf').includes('label')); assert.deepEqual(props(file, 'Book'), ['label']);
+});

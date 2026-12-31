@@ -10,7 +10,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { STRESS_EXPRESSION, thrownBy, threwFired } from '../../lib/page-render.mjs';
 import { habitFindings, fromComposition } from '../../lib/page-quality.mjs';
-import { visualFindings } from '../../lib/prototype-visual.mjs';
+import { visualFindings, pageVisualFindings, sameStateFindings } from '../../lib/prototype-visual.mjs';
 import { compareWithScreen, interactionLines, interactionKind, fitFindings, FIT_EXPRESSION, INTERACT_EXPRESSION } from '../../lib/prototype-render.mjs';
 import { findChrome, launchChrome, connectCDP, openPage } from '../../lib/cdp.mjs';
 import { pageFacts, deriveConventions, consistencyFindings, CONVENTION_SAID, conventionKind } from '../../lib/product-conventions.mjs';
@@ -55,6 +55,15 @@ const planted = {
   'need-answer': { need: 'chip as a stand-in' },
 };
 
+// A React component handed on by name alone, and a page that asks its file for a name.
+const importing = async (names) => {
+  const root = tempDir('proof-acme-import-');
+  const put = (rel, text) => { const p = join(root, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, text); };
+  put('package.json', JSON.stringify({ name: '@acme/ds', version: '1.0.0', dependencies: { react: '19' } }));
+  put('src/components/Shelf/Shelf.tsx', "import React from 'react';\nexport function Shelf({ label }: { label?: string }) { return <section>{label}</section>; }\n");
+  const page = `import ${names} from '../src/components/Shelf/Shelf';\nexport default function P() { return (<main>${'<' + names.replace(/[{} ]/g, '')} /></main>); }`;
+  return checkPage('prototypes/P.jsx', page, await pageSystem(root, {}), {}).findings.filter((f) => f.kind === 'import');
+};
 // ── page-check.mjs: a small Acme system in Vue, read once ────────────────────────────────────────────────────────
 let acme = null;
 const acmeSystem = () => (acme ??= (async () => {
@@ -241,6 +250,10 @@ export const proofs = {
     planted: async () => wiringFindings(rebuilt(false), wiring),
     clean: async () => wiringFindings(rebuilt(true), wiring),
   },
+  'page-check.mjs:import': {
+    planted: async () => importing('{ Shelves }'),
+    clean: async () => importing('{ Shelf }'),
+  },
   'page-check.mjs:prop': {
     planted: async () => checked('<search-field plaecholder="Find"/>'),
     clean: async () => checked('<search-field placeholder="Find"/>'),
@@ -282,6 +295,14 @@ export const proofs = {
   'page-quality.mjs:nested': {
     planted: async () => habits({ component: 'AcmeCard', children: [{ component: 'AcmeCard', children: [h('p', 'Inner')] }] }),
     clean: async () => habits({ component: 'AcmeCard', children: [h('p', 'Inner')] }),
+  },
+  'page-quality.mjs:off': {
+    planted: async () => habitFindings(fromComposition({ component: 'Page', children: [btn('Send', 'primary', { disabled: true })] }), { script: 'const all = [];' }),
+    clean: async () => habitFindings(fromComposition({ component: 'Page', children: [btn('Send', 'primary', { disabled: '{!all}' })] }), { script: 'const [all, setAll] = useState(false);' }),
+  },
+  'page-quality.mjs:deaf': {
+    planted: async () => habitFindings(fromComposition({ component: 'Page', children: [{ component: 'AcmeUpload', props: {} }] }), { script: 'const all = [];' }),
+    clean: async () => habitFindings(fromComposition({ component: 'Page', children: [{ component: 'AcmeUpload', props: { onChange: '{take}' } }] }), { script: 'const all = [];' }),
   },
   'page-quality.mjs:primary': {
     planted: async () => habits(btn('Save', 'primary'), btn('Send', 'primary')),
@@ -374,6 +395,154 @@ export const proofs = {
   'prototype-visual.mjs:touching': {
     planted: async () => reviewed((f) => { f.containers[1].gaps = [0]; }),
     clean: async () => reviewed(),
+  },
+  'prototype-visual.mjs:edge': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1440, edge: [{ text: 'Sign in', room: 0 }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1440, edge: [] }),
+  },
+  'prototype-visual.mjs:stretched': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], stretched: [{ text: 'Email', width: 1312 }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], stretched: [] }),
+  },
+  'prototype-visual.mjs:uneven': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, uneven: [{ a: 'Next order', b: 'This month', off: 75 }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, uneven: [] }),
+  },
+  'prototype-visual.mjs:figures': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, figures: ['Total'] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, figures: [] }),
+  },
+  'prototype-visual.mjs:flat': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, flat: { pairs: 5, like: 'Order one' } }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, flat: null }),
+  },
+  'prototype-visual.mjs:short': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, short: [{ of: 'Order late', off: 190 }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, short: [] }),
+  },
+  'prototype-visual.mjs:joined': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, joined: [{ a: 'Order one', b: 'Done' }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, joined: [] }),
+  },
+  'prototype-visual.mjs:heavy': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, heavy: ['Choose file', 'Replace file'] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, heavy: [] }),
+  },
+  'prototype-visual.mjs:hollow': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, hollow: [{ room: 280, columns: 2 }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, hollow: [] }),
+  },
+  'prototype-visual.mjs:against': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, against: [{ text: 'This month', gap: 0 }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, against: [] }),
+  },
+  'prototype-visual.mjs:blunt': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, blunt: ['Too big'] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, blunt: [] }),
+  },
+  'prototype-visual.mjs:twice': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, twice: ['Too big'] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, twice: [] }),
+  },
+  'prototype-visual.mjs:muted': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, muted: [{ title: 'Usage', figure: '312 kWh' }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, muted: [] }),
+  },
+  'prototype-visual.mjs:shell': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, shell: { bar: true, icons: false } }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, shell: { bar: false, icons: false } }),
+  },
+  'prototype-visual.mjs:vague': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, vague: [{ word: 'Add', times: 3 }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, vague: [] }),
+  },
+  'prototype-visual.mjs:half': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, half: ['View bill'] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, half: [] }),
+  },
+  'prototype-visual.mjs:headless': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, headless: [['Order', 'Total']] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, headless: [] }),
+  },
+  'prototype-visual.mjs:tall': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, tall: [96] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, tall: [] }),
+  },
+  'prototype-visual.mjs:raw': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, raw: ['Remove'] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, raw: [] }),
+  },
+  'prototype-visual.mjs:echo': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, echo: ['Replace one', 'Replace two', 'Replace three'] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, echo: [] }),
+  },
+  'prototype-visual.mjs:ragged': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, ragged: [{ text: 'Reading overdue', short: 120 }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, ragged: [] }),
+  },
+  'prototype-visual.mjs:samestate': {
+    planted: async () => sameStateFindings('Orders'),
+    clean: async () => sameStateFindings(null),
+  },
+  'prototype-visual.mjs:crammed': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, crammed: [{ text: 'One', room: 0 }, { text: 'Two', room: 8 }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, crammed: [] }),
+  },
+  'prototype-visual.mjs:stepped': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, stepped: { step: 16 } }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, stepped: null }),
+  },
+  'prototype-visual.mjs:slim': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, slim: { width: 290, long: 900 } }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, slim: null }),
+  },
+  'prototype-visual.mjs:between': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, between: [{ text: 'One', above: 8, below: 8 }, { text: 'Two', above: 8, below: 8 }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, between: [] }),
+  },
+  'prototype-visual.mjs:halfway': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, halfway: [{ text: 'One', short: 300 }, { text: 'Two', short: 300 }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, halfway: [] }),
+  },
+  'prototype-visual.mjs:packed': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, packed: ['Order 12'] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, packed: [] }),
+  },
+  'prototype-visual.mjs:adrift': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, adrift: [48] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, adrift: [] }),
+  },
+  'prototype-visual.mjs:pulled': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, pulled: ['Done'] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, pulled: [] }),
+  },
+  'prototype-visual.mjs:tight': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, tight: [{ text: 'What the order holds' }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, tight: [] }),
+  },
+  'prototype-visual.mjs:unset': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, unset: ['--acme-interactive'] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, unset: [] }),
+  },
+  'prototype-visual.mjs:late': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 375, late: { at: 790 } }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 375, late: null }),
+  },
+  'prototype-visual.mjs:shout': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, shout: { of: 4, like: 'Order one', title: 'Orders' } }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, shout: null }),
+  },
+  'prototype-visual.mjs:aslant': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1584, aslant: { left: 40, right: 1000 } }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1584, aslant: null }),
+  },
+  'prototype-visual.mjs:aside': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], aside: [{ gone: ['Amount', 'Status'], of: 5 }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], aside: [] }),
+  },
+  'prototype-visual.mjs:untitled': {
+    planted: async () => pageVisualFindings({ titled: false, near: [], texts: [] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [] }),
   },
   'prototype-visual.mjs:spacings': {
     planted: async () => reviewed((f) => { for (const [i, g] of [4, 6, 10, 14, 18].entries()) f.containers.push({ path: `0.${i + 3}`, name: 'Stack', engine: true, row: false, grid: false, align: 'flex-start', kids: [], gaps: [g] }); }),
