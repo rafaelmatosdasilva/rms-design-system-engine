@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { docFields, readLiteral, literalBindings, shapeFindings, requiredKeys, UNKNOWN } from '../lib/prop-shapes.mjs';
-import { parseMarkup, splitSource, pageSystem, checkPage, usageCards, boxLine, pageConventions, pageCache, pageHookCheck, importedComponents, importsOf, exportsOf, recordInventions } from '../lib/page-check.mjs';
+import { parseMarkup, splitSource, pageSystem, checkPage, partOf, usageCards, boxLine, pageConventions, pageCache, pageHookCheck, importedComponents, importsOf, exportsOf, recordInventions } from '../lib/page-check.mjs';
 import { tempDir } from './helpers.mjs';
 
 const put = (root, rel, text) => { const p = join(root, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, text); };
@@ -566,4 +566,14 @@ test('a card points to the stories where the system itself puts the component to
   assert.match(card, /put together by the system itself[^\n]*Shelf-paged\.stories\.jsx/);
   assert.match(card, /put together[^\n]*src\/components\/Shelf\/stories\/Shelf-search\.stories\.js/);
   assert.doesNotMatch(card, /put together[^\n]*Shelf-basic/);
+});
+
+test('a part the whole ones beside it draw is said as a part; a piece named after its whole is not', async () => {
+  const ROOT = tempDir('acme-part-'), put = (f, t) => { mkdirSync(dirname(join(ROOT, f)), { recursive: true }); writeFileSync(join(ROOT, f), t); };
+  put('package.json', '{"name":"@acme/ds"}');
+  const made = (n, uses) => put(`src/components/Shelf/${n}.jsx`, `${uses.map((u) => `import ${u} from './${u}';`).join('\n')}\nexport default function ${n}({ label }) { return <div>${uses.map((u) => `<${u} />`).join('')}{label}</div>; }`);
+  made('Label', []); made('ShelfRow', []); made('Shelf', ['Label', 'ShelfRow']); made('ShelfItem', ['Label', 'ShelfRow']);
+  const page = await pageSystem(ROOT, {});
+  assert.deepEqual([partOf(page, 'Label'), partOf(page, 'ShelfRow'), partOf(page, 'Shelf')], [['ShelfItem', 'Shelf'], [], []]);
+  assert.match(usageCards(page, ['Label']).join('\n'), /a part ShelfItem and Shelf are made of: use the whole one/);
 });

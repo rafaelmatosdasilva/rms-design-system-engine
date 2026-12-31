@@ -148,3 +148,11 @@ test('--prototype --catalog: the page has nothing of its own, and a need the cod
   assert.doesNotMatch(out, /wrapper may use|var\(--surface-page\)|var\(--stroke-default\)/);
   assert.match(out, /a need the system has nothing for is <div data-missing=[^\n]*never a component, a colour or a size of its own/);
 });
+
+test('a button nothing on the page can ever turn on is not finished, and nobody is asked yet where to keep the page', { timeout: budget(300000) }, () => {
+  const dir = project(), page = join(dir, 'prototypes', 'SignIn.jsx');
+  writeFileSync(page, readFileSync(page, 'utf8').replace('<Field label="Email" />', '<Field label="Email" data-no-error="the form only opens a link, it never submits" />').replace(/<Button(?=[ >])/, '<Button disabled'));
+  const out = run(dir, '--prototype', 'prototypes/SignIn.jsx', '--no-browser').stdout;
+  assert.match(out, /🟠 Not finished: 1 thing[\s\S]*is off for good/, out.slice(-900));
+  assert.doesNotMatch(out, /^✅ Ready|repository their team keeps prototypes in/m);
+});
