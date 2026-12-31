@@ -381,6 +381,8 @@ It is kept now: one picture a width, beside the page.
    the page, as a person sees it: .design-system-engine-out/prototypes/ApproveOrder@phone.png, …@tablet.png, …@desktop.png
 ```
 
+**With no product to copy from.** Where no product's page is found, the catalog says so and offers what the system alone tells: for each need a request implies without naming it (someone types, a day is chosen, an amount against a goal), the components for it, and on each card the fields a list or an object takes, read from its type. A page whose script or component throws as it draws is not ready, and the report names the component.
+
 **A gap is drawn where you can see it.** A need your system has nothing for is written as an empty `div` carrying `data-missing`, which is exactly nothing on screen: the engine's own canvas drew it as a labelled box, and a page running in your product drew air. A prototype shown to a client then hid the one thing your design team has to decide. The box is drawn for the picture only, in the page the engine is holding — nothing of your code is touched, and the words come from the need you already wrote.
 
 The picture is taken on a fresh draw, before anything clicks the page: a control that leads somewhere takes the page with it, and a picture taken afterwards is of wherever it went.
@@ -1172,14 +1174,14 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - A page element or imported component that is not one of the system's components.
 - A prop given a value that is not one of its options, or a boolean written as text.
 - A gap marked on the page that names no need, or one the system has a component for.
-- A style of the page's own, written on an element or in a style block, set by the page's script, or brought by a style sheet it links.
-- An element or markup a page's script makes, which draws the same as one written in the page.
+- A style of the page's own or an element its script makes, whether written in the page, set by its script or brought by a style sheet it links.
 - A list or object prop given fields the component does not take, or missing ones every use gives.
 - A component that emits a new value of its own prop used with neither the value nor its event bound.
 - A page that breaks what the documentation says, such as more of a component than the guidelines allow.
 - An icon the page names that the code does not have, so it draws nothing.
 - A component whose least or most width in the design differs from what its code gives.
 - A behaviour such as filtering or sorting wired on a component when no rule describes it.
+- A component or a script that throws as the page draws, which leaves a part of it missing or empty.
 - The parts of a column that do not start on one line.
 - One arrangement whose parts are spaced by different amounts.
 - Two parts of one of the engine's arrangements with no space between them.

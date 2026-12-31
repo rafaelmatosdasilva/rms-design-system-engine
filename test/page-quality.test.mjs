@@ -109,3 +109,16 @@ test('an error the page\'s script puts on the field counts, and a box to tick ow
   assert.deepEqual(kinds({ name: 'AcmeCheckboxInput', attrs: {}, children: [] }), []);
   assert.deepEqual(kinds({ name: 'AcmeCheckboxInput', attrs: { required: true }, children: [] }), ['error']);
 });
+
+test('an alert the page starts with hidden waits for its moment, and two that show at once are still said', () => {
+  const of = (markup) => { const { shape } = read('Hold.html', markup); return habitReview(shape, { templates: [] }).findings.filter((f) => f.kind === 'alerts').length; };
+  assert.equal(of('<main><h1>Orders</h1><AcmeAlert></AcmeAlert><AcmeAlert hidden></AcmeAlert><AcmePageBanner></AcmePageBanner><AcmeAlert dismissed></AcmeAlert><div hidden><AcmeAlert></AcmeAlert></div></main>'), 0);
+  assert.equal(of('<main><h1>Orders</h1><AcmeAlert></AcmeAlert><AcmeAlert></AcmeAlert></main>'), 1);
+});
+
+test('the main action of one tab is not beside the one of another, and two in one tab are', () => {
+  const of = (a, b) => { const { shape } = read('Tabs.html', `<main><h1>Orders</h1><AcmeTabs><AcmeTab>${a}</AcmeTab><AcmeTab>${b}</AcmeTab></AcmeTabs></main>`); return habitReview(shape, { templates: [] }).findings.filter((f) => f.kind === 'primary').length; };
+  const one = '<AcmeButton variant="primary">Save</AcmeButton>';
+  assert.equal(of(one, one), 0);
+  assert.equal(of(one + one, ''), 1);
+});

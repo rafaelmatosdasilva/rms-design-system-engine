@@ -174,3 +174,24 @@ test('what a component dresses is read from its own styles: what its slot is giv
   assert.deepEqual(dressedElements('<template><div class="acme"><p>{{ text }}</p></div></template><style scoped>.acme p{margin:0}</style>'), [], 'its own paragraph is not one it is given');
   assert.deepEqual(dressedElements(''), []);
 });
+
+test('what a component threw as the page drew is said with the component, and numbers are not made longer', { skip: READY, timeout: budget(180000) }, async () => {
+  const plot = `export class AcmePlot extends HTMLElement {
+  set data(d) { this.d = d; Promise.resolve().then(() => { this.textContent = d.days.map((x) => x).join(' '); }); }
+}
+customElements.define('acme-plot', AcmePlot);`;
+  const page = (data) => `<!doctype html><html lang="en"><body><main><h1>Use</h1><acme-plot id="p"></acme-plot><p style="width:3ch;white-space:nowrap">128</p></main>
+<script type="module">document.getElementById('p').data = ${data};</script></body></html>`;
+  const draw = async (data) => {
+    const dir = system(page(data)), at = join(dir, 'packages', 'web', 'acme-plot');
+    mkdirSync(at); writeFileSync(join(at, 'acme-plot.js'), plot); writeFileSync(join(at, 'acme-plot.d.ts'), 'export {};\n');
+    return stressPage(dir, {}, 'prototypes/Settings.html', { components: { ...FILES, 'acme-plot': 'packages/web/acme-plot/acme-plot.js' } });
+  };
+  const [wrong, right] = await Promise.all([draw('{ labels: ["Mon"] }'), draw('{ days: ["Mon"] }')]);
+  assert.equal(wrong.thrown.length, 1, JSON.stringify(wrong.thrown));
+  assert.equal(wrong.thrown[0].kind, 'threw');
+  assert.equal(wrong.thrown[0].component, 'acme-plot');
+  assert.match(wrong.thrown[0].said, /TypeError/);
+  assert.deepEqual(right.thrown, []);
+  assert.deepEqual(right.findings.filter((f) => /128/.test(JSON.stringify(f))), []);
+});
