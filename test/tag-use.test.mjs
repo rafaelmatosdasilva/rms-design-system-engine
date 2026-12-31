@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { factsOf, optionWords, tagFacts, tagFindings, tagsIn } from '../lib/tag-use.mjs';
+import { contractsByFile } from '../lib/sign-off.mjs';
 import { evalConformance, usesComponent } from '../lib/eval-check.mjs';
 import { editTruth, editFindings } from '../lib/edit-check.mjs';
 import { errorOrGap } from '../lib/error-or-gap.mjs';
@@ -65,7 +66,7 @@ test('an edit to a product is told, with the options the component takes', () =>
   put('contracts/row.contract.json', { name: 'row', source: { code: { tag: 'x-row', file: 'lib/row.js' } } });
   put('contracts/catalog.json', { components: { tile: { props: { tone: { type: 'enum', values: ['calm', 'loud'] } } }, row: { props: { tone: { type: 'enum', values: ['wide'] } } } } });
   put('ds-config.json', {});
-  assert.deepEqual([...factsOf(root, {}).keys()].sort(), ['x-row', 'x-tile']);
+  assert.deepEqual([...factsOf(root, {}, contractsByFile(root, {})).keys()].sort(), ['x-row', 'x-tile']);
   const truth = editTruth(root, {}), text = '<x-tyle></x-tyle>\n<x-row tone="calm"></x-row>\n<x-tile caption="a"></x-tile>\n<x-own></x-own>';
   const got = editFindings(text.split('\n'), text, { truth: truth.truth ?? truth, ...truth, file: 'page.html' }).filter((f) => /tag|prop/.test(f.kind ?? ''));
   assert.deepEqual(got.map((f) => [f.line, f.kind]), [[1, 'unknown-tag'], [2, 'prop-value'], [3, 'prop-name']]);
