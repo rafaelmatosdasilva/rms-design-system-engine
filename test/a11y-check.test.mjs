@@ -315,6 +315,27 @@ test('[modes] a part that takes its colour from the one around it, and one insid
   } finally { browser.kill(); }
 });
 
+test('[modes] the fields of every component are settled in one pass: each one\'s placeholder at its end, nothing left behind', { skip: !CHROME || typeof WebSocket === 'undefined' ? 'no Chrome available' : false }, async () => {
+  const dir = tempDir('settle-fields-test-');
+  const page = join(dir, 'p.html');
+  writeFileSync(page, '<!doctype html><input placeholder="Page"><acme-field></acme-field><acme-field></acme-field><acme-field></acme-field>'
+    + '<script>customElements.define("acme-field", class extends HTMLElement { connectedCallback() { this.attachShadow({ mode: "open" }).innerHTML = "<style>input::placeholder{color:#111;transition:color 5s 60s}:host-context([data-c=dark]) input::placeholder{color:#eee}</style><input placeholder=Name>"; } })</script>');
+  const browser = await launchChrome(CHROME, { tmpPrefix: 'settle-fields-test-' });
+  try {
+    const { send, close } = await connectCDP(browser.wsUrl);
+    const { sessionId } = await openPage(send, pathToFileURL(page).href);
+    assert.equal(await waitForTrue(send, sessionId, FILE_PAGE_LOADED), true);
+    const read = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
+    // One root at a time made the browser work the whole page out again for each: the first read finds every root's rule.
+    await read(`window.roots = [document, ...[...document.querySelectorAll('acme-field')].map((e) => e.shadowRoot)]; window.off = () => roots.filter((r) => [...r.querySelectorAll('style')].some((s) => /placeholder \\{ transition: none/.test(s.textContent))).length;
+      window.colours = () => roots.slice(1).map((r) => getComputedStyle(r.querySelector('input'), '::placeholder').color); colours(); document.documentElement.setAttribute('data-c', 'dark'); colours();
+      const real = window.getComputedStyle; window.getComputedStyle = (e, part) => { if (part && window.first == null) window.first = off(); return real(e, part); }; 0`);
+    await send('Runtime.evaluate', { expression: SETTLE_TRANSITIONS }, sessionId);
+    assert.deepEqual(await read('[first, off(), ...colours()]'), [4, 0, 'rgb(238, 238, 238)', 'rgb(238, 238, 238)', 'rgb(238, 238, 238)']);
+    close();
+  } finally { browser.kill(); }
+});
+
 test('[fill] a number on a coloured badge in a dark page is measured on the badge, not the page, even laid over a control', { skip: !CHROME || typeof WebSocket === 'undefined' ? 'no Chrome available' : false }, async () => {
   const dir = tempDir('fill-test-');
   const page = join(dir, 'p.html');
