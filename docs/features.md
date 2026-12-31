@@ -402,7 +402,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** Anyone can try a component in each of its options and themes before using it, with no code to write.
 
-[9 deterministic checks](collaboration.md#what-the-playground-is-checked-for)
+[10 deterministic checks](collaboration.md#what-the-playground-is-checked-for)
 
 [How it works](collaboration.md#try-components-in-a-playground)
 

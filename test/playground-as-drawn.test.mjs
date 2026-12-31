@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { findChrome, launchChrome, connectCDP, openPage } from '../lib/cdp.mjs';
-import { AT_THE_TOP, codeCases } from '../lib/component-harness.mjs';
+import { AT_THE_TOP, asCode, codeCases } from '../lib/component-harness.mjs';
 import { parseConnectFile } from '../lib/code-connect-map.mjs';
 import { READERS, compareExpression, drawnExpression, drawnLine } from '../lib/playground-drawn.mjs';
 import { propMapOf } from '../lib/component-api.mjs';
@@ -148,8 +148,8 @@ test('a code that leaves a web component’s content to its writer is drawn hold
   const codes = await inPage(`(() => {
     const host = (inside, shadow) => { const e = document.createElement('acme-shelf'); if (shadow) e.attachShadow({ mode: 'open' }).innerHTML = '<slot></slot>'; e.innerHTML = inside; return e; };
     const holding = ${/const holding = (\(now\) => \{.*\});\n/.exec(drawnExpression('x'))[1]};
-    return [holding({ el: host('<b slot="end">Now</b>Tools', true), code: '<acme-shelf wide>…</acme-shelf>' }), holding({ el: host('Tools', true), code: '<acme-shelf>Mine</acme-shelf>' }), holding({ el: host('Tools', false), code: '<acme-shelf>…</acme-shelf>' }), holding({ el: host('', true), code: '<acme-shelf>…</acme-shelf>' })]; })()`);
-  assert.deepEqual(codes, ['<acme-shelf wide><b slot="end">Now</b>Tools</acme-shelf>', '<acme-shelf>Mine</acme-shelf>', '<acme-shelf>Tools</acme-shelf>', '<acme-shelf>…</acme-shelf>']);
+    return [holding({ el: host('<b slot="end">Now</b>Tools', true), code: '<acme-shelf wide>…</acme-shelf>' }), holding({ el: host('Tools', true), code: '<acme-shelf>Mine</acme-shelf>' }), holding({ el: host('Tools', false), code: '<acme-shelf>…</acme-shelf>' }), holding({ el: host('', true), code: '<acme-shelf>…</acme-shelf>' }), holding({ el: host('<b slot="end">Now</b>', true), code: '<acme-shelf><b slot="end">Now</b>…</acme-shelf>' })]; })()`);
+  assert.deepEqual(codes, ['<acme-shelf wide><b slot="end">Now</b>Tools</acme-shelf>', '<acme-shelf>Mine</acme-shelf>', '<acme-shelf>Tools</acme-shelf>', '<acme-shelf>…</acme-shelf>', '<acme-shelf><b slot="end">Now</b>…</acme-shelf>'], 'and what the code writes itself is written once');
 });
 
 test('what goes inside a web component is no part of what its code is held to, what it draws around that is', chrome, async () => {
@@ -225,4 +225,10 @@ test('a component that places itself in a corner of its product is drawn in the 
     return [...document.querySelectorAll('i, b')].map((e) => { outOfItsCorner(e); return read(e); });
   })()`);
   assert.deepEqual(at, [[196, 296, 8, 8], [0, 0, 400, 600]], 'the badge in the middle, a layer over its page as it was');
+});
+
+test('a prop that takes a number is given none of Figma\'s words, and keeps a number written as one', () => {
+  const api = { props: { totalItems: { type: 'number' }, page: { type: 'number' }, title: { type: 'string' } } };
+  assert.deepEqual(asCode({ 'Total items': '1–10 of 40 items', Page: '3', Title: 'Shelves' }, api), { page: '3', title: 'Shelves' });
+  assert.deepEqual(asCode({ Items: '40 items', Page: '3' }, api, [{ figma: 'Items', code: 'totalItems', role: 'value', kind: 'string' }]), { page: '3' }, 'nor where its Code Connect file hands them over');
 });

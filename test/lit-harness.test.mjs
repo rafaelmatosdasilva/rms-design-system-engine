@@ -573,3 +573,12 @@ test('a Web Component that measures its own place keeps none of the page it is d
   for (const c of r.cases['acme-mast'] ?? []) assert.ok(Math.abs(parseFloat(/--mast-top:\s*(-?[\d.]+)px/.exec(c.markup)?.[1])) < 60, c.markup.slice(0, 300));   // the first, near the top of the page, too
   assert.match(wide, /--mast-own-top:\s*40px/);
 });
+
+test('a part only its story brings is ready before the whole that looks for it, as on a page', { skip: READY, timeout: budget(180000) }, async () => {
+  const dir = acme('lit-parts-'), at = join(dir, 'src', 'components');
+  writeFileSync(join(at, 'acme-picker.ts'), "import { LitElement, html } from 'lit';\nexport class AcmePicker extends LitElement {\n  static properties = { value: {} };\n  declare value: string;\n  chosen = '';\n  shouldUpdate(c: Map<string, unknown>) { if (c.has('value')) this.chosen = [...this.querySelectorAll('acme-pick')].find((x: any) => x.named === this.value)?.textContent ?? ''; return true; }\n  render() { return html`<p>${this.chosen || 'Choose one'}</p><slot></slot>`; }\n}\ncustomElements.define('acme-picker', AcmePicker);\n");
+  writeFileSync(join(at, 'acme-pick.ts'), "import { LitElement, html } from 'lit';\nexport class AcmePick extends LitElement {\n  get named() { return this.getAttribute('value'); }\n  render() { return html`<slot></slot>`; }\n}\ncustomElements.define('acme-pick', AcmePick);\n");
+  writeFileSync(join(at, 'acme-picker.stories.ts'), "import { html } from 'lit';\nimport './acme-picker';\nimport './acme-pick';\nexport default { title: 'Picker', component: 'acme-picker' };\nexport const Default = { render: () => html`<acme-picker value=\"oak\"><acme-pick value=\"oak\">Oak shelf</acme-pick></acme-picker>` };\n");
+  const r = await renderedLit(dir, CFG, ['acme-picker'], { locate: () => join(at, 'acme-picker.ts'), onlyCases: true, cases: { 'acme-picker': [{ label: 'as written', props: { value: 'oak' }, slots: { default: '<acme-pick value="oak">Oak shelf</acme-pick>' }, bare: true }] } });
+  assert.match(r.cases?.['acme-picker']?.[0]?.markup ?? r.why ?? JSON.stringify(r.failed), /<p>(<!--.*?-->)?Oak shelf/);
+});
