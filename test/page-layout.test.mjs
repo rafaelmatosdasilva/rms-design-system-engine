@@ -95,3 +95,10 @@ test('tokens set only inside a theme are said, with how the page takes it', () =
   assert.match(layoutLines(v, ['Theme']).join('\n'), /the system's Theme \(--detail Theme\)/);
   assert.doesNotMatch(layoutLines({ ...v, themed: null }).join('\n'), /inside a theme/); assert.deepEqual(readLayout(keptLayout(v)).themed, v.themed);
 });
+
+test('what a choice asks is no value of the page: only what it picks is held to the system', () => {
+  const v = { vars: new Map(), sizes: new Map(), screens: [], exports: new Map([['spacing05', { value: '1rem', from: '@acme/layout' }]]) }, imports = new Map([['spacing05', '@acme/layout']]);
+  const said = (value) => styleFindings({ raw: 'style', value }, v, { imports, bindings: { phone: "useMedia('x')", small: "useMedia('y')", own: "'13px'" } });
+  assert.deepEqual(said("{{ padding: phone ? spacing05 : small ? spacing05 : 0, width: phone && !small ? '100%' : '50%' }}"), []);
+  assert.equal(said('{{ padding: phone ? own : spacing05 }}').length, 1);
+});

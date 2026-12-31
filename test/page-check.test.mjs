@@ -546,3 +546,8 @@ test('a page in code is checked, and its catalog given, without building the con
   assert.match(sys, /inCode \? \{ view/, 'what a composition is drawn with is not built for a page in code');
   assert.match(src, /inCode: codeSystem && \(ofCode \|\| args\.includes\('--catalog'\)\)/);
 });
+
+test('a comment between two attributes of a tag is no attribute', () => {
+  const [tag] = parseMarkup(`<Shelf\n  // the shelf's own amounts, on the right\n  label="Orders" /* said > once */ open\n/>`, { syntax: 'jsx' }).children;
+  assert.deepEqual(tag.attrs.map((a) => a.raw), ['label', 'open']);
+});
