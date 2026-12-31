@@ -84,3 +84,10 @@ test('a list of data made on the way to the page is not a list the page shows', 
   assert.deepEqual(owed("const rows = ['A'].map(({ name, late }) => ({ name })); export default () => <Orders rows={rows} />;"), []);
   assert.deepEqual(owed('<AcmePage>{rows.map((r) => <AcmeRow key={r.id} />)}</AcmePage>'), ['empty']);
 });
+
+test('a search, a filter and what pages a list owe no error; a field in a form does', () => {
+  const owed = (inside) => { const { shape, markup, script } = read('List.jsx', `export default function List() { return (<AcmePage><h1>Orders</h1>${inside}</AcmePage>); }`); return owedStates(shape, { markup, script, components: SYSTEM, templates: ['AcmePage'] }).map((s) => s.kind); };
+  assert.deepEqual(owed('<input type="search" aria-label="Orders" /><select aria-label="Status" />'), []);
+  assert.deepEqual(owed('<form><select aria-label="Status" /></form>'), ['error']);
+  assert.deepEqual(owed('<label>Name<input /></label>'), ['error']);
+});
