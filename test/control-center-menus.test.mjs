@@ -112,7 +112,7 @@ test('the control center\'s menus, lists and table buttons are one', { timeout: 
             if (i >= await run(`${opener}.length`)) break;
             const name = `${id}, ${await said(i)}`; if (names.includes(name)) continue; names.push(name);
             await run(`(async () => { ${opener}[${i}].scrollIntoView({ block: 'center', behavior: 'instant' }); let y; do { y = scrollY; await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); } while (y !== scrollY); })()`);   // where it stays
-            const at = await run(`T.mid(${opener}[${i}])`); await run(`(() => { window.PLACES = []; let n = 0; const f = () => { const l = T.list(); if (l) { const r = l.getBoundingClientRect(); PLACES.push([Math.round(r.left), Math.round(r.top)].join()); } if (n++ < 600 && PLACES.length < 5) requestAnimationFrame(f); }; f(); })()`);
+            const at = await run(`T.mid(${opener}[${i}])`); await run(`(() => { const mine = window.PLACES = []; const f = () => { const l = T.list(); if (l) { const r = l.getBoundingClientRect(); PLACES.push([Math.round(r.left), Math.round(r.top)].join()); } if (window.PLACES === mine && mine.length < 5) requestAnimationFrame(f); }; f(); })()`);
             if (!await run(`${opener}[${i}].contains(document.elementFromPoint(${at}))`)) continue;   // under something else at this size
             await click(at);
             if (!await run(`!!T.list() && T.items().length > 1`)) { await key('Escape'); continue; }   // a calendar, or one choice
@@ -120,7 +120,7 @@ test('the control center\'s menus, lists and table buttons are one', { timeout: 
             try {
             const lit = async () => (await run(`T.lit()`)).join(), bad = (what) => wrong.push(`${name}: ${what}`);
             const drawn = () => run(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))`);   // what the pointer is over is known once the page is drawn
-            await until(`PLACES.length >= 5`); const places = await run(`[...new Set(PLACES)]`); if (places.length > 1) bad(`it opens in one place and moves to another: ${places.join(' then ')}`);
+            await until(`PLACES.length >= 5 || !T.list()`); if (!await run(`!!T.list()`)) { bad('it closes by itself once open'); continue; } const places = await run(`[...new Set(PLACES)]`); if (places.length > 1) bad(`it opens in one place and moves to another: ${places.join(' then ')}`);
             const under = `T.items().findIndex((x) => x.contains(document.elementFromPoint(${at})))`;
             if (await lit() !== '' && await lit() !== String(await run(under))) bad(`opened with the pointer, lit ${await lit()}`);
             const count = await run(`T.items().filter((x) => { const l = (x.closest('.cc-tm-list') || T.list()).getBoundingClientRect(), r = x.getBoundingClientRect(); return r.top >= l.top && r.bottom <= Math.min(l.bottom, innerHeight); }).length`);
