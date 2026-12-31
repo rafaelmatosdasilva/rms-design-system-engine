@@ -2,7 +2,7 @@
 // 40% longer. A React page here (the engine's stand-in draws it); a Vue page goes through the project's own build.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { findChrome } from '../lib/cdp.mjs';
 import { loadTypeScript } from '../lib/component-harness.mjs';
@@ -89,6 +89,10 @@ export default function Orders({ loading = false }) { return (<main><header clas
   const r = await stressPage(dir, {}, 'prototypes/Orders.jsx');
   assert.ok(!r.why, r.why);
   assert.deepEqual(r.faults.lines.filter((l) => /drawn over/.test(l)), []);
+  // Measured in both, pictured as one page: no taller than the page drawn alone.
+  const height = (f) => readFileSync(f).readUInt32BE(20), alone = await stressPage(project('export default function Orders() { return (<main style={{ height: 1500 }}><h1>Orders</h1></main>); }'), {}, 'prototypes/Orders.jsx');
+  const both = await stressPage(project('export default function Orders({ loading = false }) { return (<main style={{ height: 1500 }}><h1>{loading ? "Wait" : "Orders"}</h1></main>); }'), {}, 'prototypes/Orders.jsx');
+  assert.equal(height(both.pictures[0]), height(alone.pictures[0]));
 });
 
 test('a part that keeps a width of its own is the one said to run past a phone, with the width it keeps', { skip, timeout: 120000 }, async () => {

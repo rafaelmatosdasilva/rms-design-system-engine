@@ -146,5 +146,5 @@ test('--prototype --catalog: the page has nothing of its own, and a need the cod
   assert.match(out, /How to lay the page out [^\n]*:\n  spaces: var\(--gap-s\) \(4px\)/);
   assert.match(out, /Nothing else of the page's own: no <style>, no colour or size the system does not have, no element that draws/);
   assert.doesNotMatch(out, /wrapper may use|var\(--surface-page\)|var\(--stroke-default\)/);
-  assert.match(out, /is a need the system lacks: write the data-missing div for it, never a value of your own/);
+  assert.match(out, /a need the system has nothing for is <div data-missing=[^\n]*never a component, a colour or a size of its own/);
 });

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { declarations, keptLayout, layoutLines, reachingVars, readLayout, styleFindings } from '../lib/page-layout.mjs';
 import { lookLines, warnedIn } from '../lib/prototype.mjs';
+import { columnExample } from '../lib/page-layout.mjs';
 
 const values = {
   vars: new Map([['--acme-space-m', '16px'], ['--acme-text-quiet', '#555']]),
@@ -62,4 +63,11 @@ test('a page that passes is still looked at, on the widest screen and the phone,
   const lines = lookLines(['out/Orders@small.png', 'out/Orders@large.png', 'out/Orders-gaps@large.png']).join('\n');
   assert.match(lines, /open out\/Orders@large\.png and out\/Orders@small\.png/); assert.deepEqual(lookLines([]), []);
   assert.deepEqual(warnedIn({ findings: [] }, { lines: [], visual: [{ kind: 'edge' }] }).where, ['🎨']);
+});
+
+test('a page told to stand in the middle is shown how, in the system\'s own values and in its own language', () => {
+  const v = { vars: new Map([['--gap-l', '48px']]), sizes: new Map([[16, ['space4', 'var(--space-m)']], [48, ['space9', 'var(--space-l)']]]), screens: [], exports: new Map([['space4', { value: '1rem', from: '@acme/sizes' }], ['space9', { value: '3rem', from: '@acme/sizes' }]]) };
+  assert.equal(columnExample(v), "<main style={{ maxWidth: '60ch', margin: '0 auto', padding: `${space9} ${space4}` }}>, with import { space9, space4 } from '@acme/sizes'");
+  assert.equal(columnExample(v, 'vue'), '<main style="max-width: 60ch; margin: 0 auto; padding: var(--space-l) var(--space-m)">');
+  assert.equal(columnExample(null), '');
 });
