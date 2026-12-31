@@ -79,6 +79,10 @@ test('components of one name in two folders are each on offer, by the folder tha
   assert.deepEqual(Object.fromEntries(Object.entries(page.components).map(([n, c]) => [n, c.file])), { ButtonsPrimary: 'src/components/buttons/Primary.vue', SiteButtonsPrimary: 'src/site/components/buttons/Primary.vue',
     TabsPrimary: 'src/components/tabs/Primary.vue', TextArea: 'src/components/fields/TextArea.vue', Tile: 'src/components/tiles/Tile.vue' });
   assert.equal(page.components.TabsPrimary.tag, 'TabsPrimary');
+  // React's own folder index, which hands the component on, is not a second one; another version in a folder of its own is.
+  const { apartByFolder, codeComponents } = await import('../lib/component-source.mjs');
+  const react = project({ 'src/components/Tile/index.tsx': comp('Tile'), 'src/components/Tile/next/Tile.tsx': comp('Tile') });
+  assert.deepEqual(apartByFolder(codeComponents(react)).map((k) => [k.name, k.file]).filter(([n]) => /Tile/.test(n)), [['Tile', 'src/components/Tile/Tile.tsx'], ['NextTile', 'src/components/Tile/next/Tile.tsx']]);
 });
 
 test('widths of one name are told apart by their size, so no picture is saved over another', async () => {

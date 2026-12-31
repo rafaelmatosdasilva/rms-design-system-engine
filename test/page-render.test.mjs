@@ -43,3 +43,12 @@ test('a page that throws as it draws is said to be the page\'s to fix, and its w
 export default function Orders() { return (<main><h1>Orders</h1><label className="acme-hidden" htmlFor="q">Search every order</label><input id="q" /></main>); }`, '.acme-hidden{position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap}#q{height:40px}'), {}, 'prototypes/Orders.jsx');
   assert.ok(!r.why, r.why); assert.ok(!r.findings.some((f) => /Search every order/.test(f.text ?? '')), JSON.stringify(r.findings));
 });
+
+test('two pages of a project checked at once are each answered about itself, and a tick box that fills when clicked does something', { skip, timeout: 120000 }, async () => {
+  const dir = project('export default function Orders() { return (<main><h1>Orders</h1><button className="orders-only">Inert order</button></main>); }');
+  writeFileSync(join(dir, 'prototypes', 'Tiles.jsx'), 'export default function Tiles() { return (<main><h1>Tiles</h1><label><input type="checkbox" /> Pick a tile</label><label><input type="radio" name="r" /> Only one</label></main>); }');
+  const [a, b] = await Promise.all(['Orders', 'Tiles'].map((n) => stressPage(dir, {}, `prototypes/${n}.jsx`)));
+  assert.ok(!a.why && !b.why, `${a.why} ${b.why}`);
+  assert.deepEqual(a.interactions.filter((i) => i.kind === 'acts').map((i) => [i.by, i.changed]), [['Inert order', false]]);
+  assert.deepEqual(b.interactions.filter((i) => i.kind === 'acts').map((i) => [i.by, i.changed]), [['Pick a tile', true], ['Only one', true]]);
+});
