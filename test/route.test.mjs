@@ -245,7 +245,7 @@ test('a component named loosely is found, and a word several components share is
   assert.ok(q("check the button's padding").which && q('accept the button radius as known debt').which);
   // A question about props names each of them; a prototype, a word for an aspect of the check and the whole system are left alone.
   assert.deepEqual(q('which props does the button take?').run, ['rms-design-system-engine --query buttonPrimary buttonSecondary iconButton']);
-  assert.deepEqual(q('prototype a page with a button').run, ['rms-design-system-engine --prototype --catalog']);
+  assert.deepEqual(q('prototype a page with a button').run, ["rms-design-system-engine --prototype --catalog --for 'prototype a page with a button'"]);
   for (const text of ['check the text contrast', 'check the icons', 'check everything']) assert.deepEqual([q(text).run, q(text).which], [['rms-design-system-engine'], undefined], text);
   // A name written as the system writes it is unchanged.
   assert.deepEqual(q('run the accessibility on button primary').run, ['rms-design-system-engine --component buttonPrimary --only accessibility']);
@@ -518,4 +518,11 @@ test('a product added by its repository: the Products page\'s request, or said i
   assert.equal(none.ask, "the product's repository link, on GitHub or GitLab", 'no link: asked for before anything runs');
   assert.equal(addProductAsked('how do I add a product from a repository?'), null, 'a question is answered, not run');
   assert.equal(addProductAsked('add a product card to the page'), null, 'a product named without a repository is another request');
+});
+
+test('a screen asked for in plain words is a prototype; one of the product\'s own code, or of the engine\'s, is not', () => {
+  for (const ask of ['Preciso de um ecrã para ver as faturas: procurar, filtrar por estado, escolher várias', 'Design the home page a customer sees after signing in: a top bar and a button to pay', 'I need a screen to see invoices, with hover states', 'Quero uma página para gerir clientes', 'Faz um ecrã de contacto', 'Show me a dashboard for operations'])
+    assert.equal(route(ask, P).recipe, 'prototype', ask);
+  for (const ask of ['add a confirmation to the settings page', 'I want the audit page', 'show me the control center', 'check the hover state of the button', 'design tokens are out of date', 'a página está errada, corrige'])
+    assert.notEqual(route(ask, P).recipe, 'prototype', ask);
 });

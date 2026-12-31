@@ -86,3 +86,8 @@ test('what a person reads about a need', () => {
   assert.match(said, /Do not use the nearest as if it were the thing/);
   assert.deepEqual(needLines([]), []);
 });
+
+test('small words of Portuguese are never searched on, and a name said in full meets its short one', () => {
+  assert.deepEqual(wordsOf('Preciso de um ecrã para ver as faturas, e que fica com uma lista'), ['fatura', 'lista']);
+  assert.deepEqual(needsNothingMeets('a side navigation', [{ name: 'SideNav', said: '' }, { name: 'SideTray', said: 'a side tray' }]), []);
+});

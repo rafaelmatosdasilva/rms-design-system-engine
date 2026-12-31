@@ -52,3 +52,40 @@ test('two pages of a project checked at once are each answered about itself, and
   assert.deepEqual(a.interactions.filter((i) => i.kind === 'acts').map((i) => [i.by, i.changed]), [['Inert order', false]]);
   assert.deepEqual(b.interactions.filter((i) => i.kind === 'acts').map((i) => [i.by, i.changed]), [['Pick a tile', true], ['Only one', true]]);
 });
+
+test('a page in code with no title, and a field with no room before the next, are said; one with both is not', { skip, timeout: 120000 }, async () => {
+  const fields = '<div><label htmlFor="e">Email</label><input id="e" /></div><div><label htmlFor="p">Password</label><input id="p" type="password" /></div><button className="go">Go in</button>';
+  const css = 'label,input{display:block}input{height:40px;box-sizing:border-box}.stack{display:grid}.room{gap:24px}.fluid>div{position:relative}.fluid label{position:absolute;top:13px}.fluid input{height:64px;padding-top:30px}';
+  const page = (inner) => project(`import './orders.css';\nexport default function Orders() { return (<main>${inner}</main>); }`, css);
+  const kinds = async (inner) => (await stressPage(page(inner), {}, 'prototypes/Orders.jsx')).visual.map((f) => f.kind);
+  const bad = (await stressPage(page(`<div className="stack">${fields}</div>`), {}, 'prototypes/Orders.jsx')).visual;
+  assert.deepEqual(bad.map((f) => f.kind), ['untitled', 'touching']);
+  assert.match(bad[1].message, /"Email" and "Password"/);
+  assert.deepEqual(await kinds(`<h1>Go in</h1><div className="stack room">${fields}</div>`), []);
+  // Fields drawn edge to edge on purpose hold their label inside their own box, with its own room.
+  assert.deepEqual(await kinds(`<h1>Go in</h1><div className="fluid">${fields.replace(/<button.*/, '')}</div>`), []);
+});
+
+test('what a page keeps out of sight is neither cut nor past the edge, and the tab already chosen owes nothing when clicked', { skip, timeout: 120000 }, async () => {
+  const dir = project(`import { useState } from 'react';
+import './orders.css';
+export default function Orders() {
+  const [tab, setTab] = useState(0);
+  return (<main><h1>Orders</h1>
+    <nav className="shut"><span>Menu words</span></nav><div className="away"><button>Clear the selection</button></div>
+    <div role="tablist">{['All of them', 'Only late'].map((t, i) => <button key={t} role="tab" aria-selected={tab === i} onClick={() => setTab(i)}>{t}</button>)}</div>
+    <div className="cuts">Truly cut words here</div></main>);
+}`, 'body{margin:0}.shut{width:0;overflow:hidden;white-space:nowrap}.away{width:900px;clip-path:polygon(0 0,100% 0,100% 0,0 0)}.cuts{width:40px;overflow:hidden;white-space:nowrap}');
+  const r = await stressPage(dir, {}, 'prototypes/Orders.jsx');
+  assert.ok(!r.why, r.why);
+  assert.deepEqual([...new Set(r.findings.filter((f) => f.asWritten && f.kind !== 'target').map((f) => `${f.kind} ${f.text}`))], ['cut Truly cut words here']);
+  assert.deepEqual(r.interactions.filter((i) => i.kind === 'acts' && !i.changed), []);
+});
+
+test('a page drawn loaded and loading, its bar fixed to the top in both, is not said to be written over itself', { skip, timeout: 120000 }, async () => {
+  const dir = project(`import './orders.css';
+export default function Orders({ loading = false }) { return (<main><header className="bar">Acme orders</header><h1>Orders</h1><p>{loading ? 'Wait a moment' : 'Three orders'}</p></main>); }`, '.bar{position:fixed;top:0;left:0;height:40px}main{padding-top:60px}');
+  const r = await stressPage(dir, {}, 'prototypes/Orders.jsx');
+  assert.ok(!r.why, r.why);
+  assert.deepEqual(r.faults.lines.filter((l) => /drawn over/.test(l)), []);
+});

@@ -98,3 +98,22 @@ test('a page led by the title in its header\'s own object is not told it has no 
   const flat = (attrs) => habitFindings({ name: null, tag: 'main', attrs: {}, children: [{ name: 'Template', attrs, children: sections }] }).some((f) => /no heading/.test(f.message));
   assert.equal(flat({}), true); assert.equal(flat({ headerParams: 'headerParams' }), false);
 });
+
+test('a required event given is given, a link inside takes its address, and what a component sets itself is not asked for', async () => {
+  const root = project({
+    'src/components/Tick/Tick.tsx': `import React from 'react';\nexport interface TickProps { label: string; onSelect: () => void }\nexport function Tick({ label, onSelect }: TickProps) { return <button onClick={onSelect}>{label}</button>; }\n`,
+    'src/components/Way/Way.tsx': `import React from 'react';\nimport Link, { LinkProps } from './Link';\nexport type WayProps = LinkProps & { large?: boolean; tabIndex?: number };\nexport function Way({ large = false, tabIndex, ...rest }: WayProps) { const linkProps = rest as LinkProps; return <Link {...linkProps} tabIndex={tabIndex} />; }\n`,
+    'src/components/Way/Link.tsx': `import React from 'react';\nexport type LinkProps = { href?: string };\nexport default function Link(props: LinkProps) { return <a {...props} />; }\n`,
+    'src/components/Hold/Hold.tsx': `import React from 'react';\nexport interface HoldProps { open?: boolean; onToggle: () => void }\nexport function Hold({ open = false, ...rest }: HoldProps) { const flip = () => {}; return <Inner {...rest} onToggle={flip} />; }\n`,
+  });
+  const { checkPage } = await import('../lib/page-check.mjs');
+  const sys = await pageSystem(root, {}, { components: {} });
+  const said = (tag, dir = tag.match(/\w+/)[0]) => checkPage('prototypes/P.jsx', `import { ${dir} } from '../src/components/${dir}/${dir}';\nexport default function P() { const all = {}; return ${tag}; }\n`, sys, {}).findings.filter((f) => f.level === 'error').map((f) => f.message);
+  assert.deepEqual(said('<Tick label="Pick" onSelect={() => {}} />'), []);
+  assert.deepEqual(said('<Tick label="Pick" />'), ['Tick needs "onSelect" (required)']);
+  assert.deepEqual(said('<Tick label="Pick" {...all} />'), [], 'what a spread holds is not known');
+  assert.deepEqual(said('<Way href="#bills" large tabIndex={0} />'), []);
+  assert.match(said('<Way hrf="#bills" />')[0], /has no prop "hrf"/);
+  assert.match(said('<Tick label="Pick" onSelect={() => {}} href="#x" />')[0], /has no prop "href"/, 'only where the rest is handed on');
+  assert.deepEqual(said('<Hold open />'), [], 'it gives its own onToggle to what it draws');
+});
