@@ -217,6 +217,10 @@ An agent building generative UI with [A2UI](https://a2ui.org) may place only the
 
 A prototype page is written the way your own components are, and drawn and measured the same way whichever framework that is.
 
+You do not have to say "prototype". "I need a screen to see invoices" or "design the home page a customer sees" is read as one. "Add a page to the app" is not: that is your product's own code.
+
+A page in code is read the way a person meets it. The check says when nothing on it is a heading, when a field has no room before the next one, and when a line of text is too long to read. What the page keeps out of sight, such as a closed menu, is left out. Two pages of one project can be checked at the same time: the second waits for the first, so each answer is about its own page.
+
 - **Vue, React, Angular, Lit or plain Web Components.** A Vue page is drawn by your own build, a React page by your own React, an Angular page compiled and drawn by your own Angular, and a Lit page or a custom element by your own Lit.
 - **Named in your framework.** The route tells the agent to write `<name>.component.ts` in an Angular system and `<name>.ts` or `<name>.js` in a Lit one, as your components are, never a `.jsx` page. When your web components arrive already built, from a published package, the page is a plain `.html` file that uses their tags: it is drawn with the package's own code and its own scripts run. The fonts its components name are put on the page from the system's own files, or from those an earlier control center build kept, and a font neither has is named. A paragraph or a link goes inside a component whose own styles dress it.
 - **Its template is what is checked.** An Angular page's inline template or its `templateUrl` file, with `[prop]`, `(event)` and `[(model)]` read as Angular writes them, and a Lit page's `html` templates or a custom element's shadow root markup, with `.prop` and `@event`.
@@ -1162,6 +1166,7 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - A page that listens to an event the component never emits.
 - A page that binds two ways to a value the component does not hold.
 - A page that fills a slot the component does not have.
+- A page that imports a name its file does not give, so nothing on it would draw.
 - A page written in a file the check cannot read as Vue, Svelte, JSX or HTML.
 - A2UI messages that say another protocol version than the one the team declared.
 - A declared A2UI version the engine writes no catalog for, said and never rounded.
@@ -1176,11 +1181,13 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - A heading outline with two main headings, a skipped level or a first heading too deep.
 - A field labelled only by its placeholder, which goes once someone types.
 - Several alerts or banners competing for attention on one page.
+- A place to give a file that nothing on the page hears.
+- An action written off for good, with nothing that turns it on.
 - Three or more sections and no heading to lead them, every part at one weight.
 - A page element or imported component that is not one of the system's components.
 - A prop given a value that is not one of its options, or a boolean written as text.
 - A gap marked on the page that names no need, or one the system has a component for.
-- A style of the page's own or an element its script makes, whether written in the page, set by its script or brought by a style sheet it links.
+- A style of the page's own or an element its script makes, whether written in the page, set by its script or brought by a style sheet it links: anything but arranging parts with the system's own spaces, widths and text styles.
 - A list or object prop given fields the component does not take, or missing ones every use gives.
 - A component that emits a new value of its own prop used with neither the value nor its event bound.
 - A page that breaks what the documentation says, such as more of a component than the guidelines allow.
@@ -1190,10 +1197,47 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - A component or a script that throws as the page draws, which leaves a part of it missing or empty.
 - The parts of a column that do not start on one line.
 - One arrangement whose parts are spaced by different amounts.
-- Two parts of one of the engine's arrangements with no space between them.
+- Two parts of one of the engine's arrangements with no space between them, or a field on a page in code with none before what follows it.
+- A page in the product's own code with no heading on it when it is drawn.
 - A drawn page that uses more than four different spaces between parts.
 - More than one part styled as the primary action in view on the drawn page.
 - A main heading that is not the largest text, or a heading that looks like body text.
+- Words or a field of a page in code against the window's edge, on the widest screen or the narrowest.
+- A field of a page in code stretched past 800px.
+- A whole page of code on one side of a wide screen.
+- Cards side by side that end at different heights.
+- Amounts in a table column that do not line up.
+- Names and the words that explain them looking the same.
+- Headings inside a page as large as its title.
+- A message narrower than the parts under it.
+- A list that starts under the first screen on a phone.
+- A part coloured by a token that has no value outside a theme.
+- Words with a tag drawn right against them.
+- The lines of a wrapped text drawn into one another.
+- A tag stretched across its column.
+- Several heavy buttons on one page.
+- A table with empty room where columns were.
+- A bar drawn against the words that name it.
+- A message drawn dark on a light page.
+- The same words said twice, one close under the other.
+- Groups with no room between them.
+- A page title that starts left of everything under it.
+- A long page a phone wide on a wide screen.
+- Names as near the item before them as their own.
+- Boxes that stop short of the line above them.
+- What a table row holds touching the row's lines.
+- A side panel that starts below the top with nothing above it.
+- A state's page that draws the same as the page it is made from.
+- A message that stops short of the cards under it.
+- A control drawn in the browser's own look.
+- The same bordered button repeated on item after item.
+- Several buttons that all say one bare word.
+- Words and links among the shapes of what is still loading.
+- Column titles over a table with no rows.
+- Table rows on a phone so tall that few are seen at once.
+- A card whose title is as large as its figure.
+- A product's shell with an empty top bar or a navigation of words alone.
+- Columns of a page's table out of sight, on the widest screen or the narrowest.
 - A line of body text longer than about 90 characters.
 - A drawn page whose width, padding or section spacing differs from its designed screen.
 - A part drawn further from what comes before it, or out of line with it, than on the designed screen.

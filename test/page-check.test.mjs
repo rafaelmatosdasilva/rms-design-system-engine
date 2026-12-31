@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { docFields, readLiteral, literalBindings, shapeFindings, requiredKeys, UNKNOWN } from '../lib/prop-shapes.mjs';
-import { parseMarkup, splitSource, pageSystem, checkPage, usageCards, boxLine, pageConventions, pageCache, pageHookCheck, importedComponents, importsOf, recordInventions } from '../lib/page-check.mjs';
+import { parseMarkup, splitSource, pageSystem, checkPage, partOf, usageCards, boxLine, pageConventions, pageCache, pageHookCheck, importedComponents, importsOf, exportsOf, recordInventions } from '../lib/page-check.mjs';
 import { tempDir } from './helpers.mjs';
 
 const put = (root, rel, text) => { const p = join(root, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, text); };
@@ -489,4 +489,91 @@ const props = defineProps({ label: { type: String, default: '' } })
   const noBox = await pageSystem(bare, {}, { components: { filterChip: { props: {} } } });
   assert.equal(noBox.components.FilterChip.box, null);
   assert.ok(!/width:/.test([usageCards(noBox, ['FilterChip'])].flat().join('\n')));
+});
+
+test('what a file gives by name is read apart from its types, and a file handing on another whole says its names are not all known', () => {
+  const e = exportsOf(`// export const Ghost = 1
+export type TileProps = {};
+export const kinds = ['a'];
+const Shown = Tile as Typed;
+export { Shown as Tile, type TileKind };
+`);
+  assert.deepEqual([...e.values].sort(), ['Tile', 'kinds']);
+  assert.deepEqual([...e.types].sort(), ['TileKind', 'TileProps']);
+  assert.equal(e.open, false);
+  assert.ok(exportsOf('export default Tile;').values.has('default') && exportsOf("export { default } from './Tile';").values.has('default'));
+  assert.equal(exportsOf("export * from './Tile';").open, true);
+});
+
+test('a card gives the import the file really has, never the type beside it, and a page importing what a file does not give is refused', async () => {
+  const { root } = acme();
+  // Named only at its end, under another name than it is declared with; and a default export with its types beside it.
+  put(root, 'src/components/library/shelf/Shelf.tsx', `const Shelf = ({ label }) => <div className="shelf">{label}</div>;
+const TypedShelf = Shelf as ShelfComponent;
+export { TypedShelf as Shelf };
+`);
+  put(root, 'src/components/library/tile/Tile.tsx', `export type TileProps = { label?: string };
+const Tile = ({ label = '' }: TileProps) => <div className="tile">{label}</div>;
+export default Tile;
+`);
+  put(root, 'src/views/Stock.tsx', `import { type TileProps } from '../components/library/tile/Tile';
+import { TileProps as Given } from '../components/library/tile/Tile';
+export default function Stock(p: TileProps) { return <main />; }
+`);
+  const page = await pageSystem(root, {});
+  const name = (tag) => Object.values(page.components).find((c) => c.tag === tag)?.name;
+  assert.ok(name('Shelf') && name('Tile'), Object.keys(page.components).join(', '));
+  assert.equal(page.importSeen[name('Tile')], undefined, 'the import of a type is not the component\'s');
+  const { importOf } = await import('../lib/control-center-data.mjs');
+  const { readFileSync } = await import('node:fs');
+  const line = (tag) => { const c = page.components[name(tag)]; return importOf({ tag, syntax: c.syntax, file: c.file, text: readFileSync(join(root, c.file), 'utf8') }).line; };
+  assert.equal(line('Shelf'), "import { Shelf } from '@/components/library/shelf/Shelf';");
+  assert.equal(line('Tile'), "import Tile from '@/components/library/tile/Tile';");
+  const check = (imports) => checkPage('prototypes/Stock.tsx', `${imports}\nexport default function P() {\n  return (<Shelf label="A" />)\n}`, page, {}).findings.filter((f) => f.kind === 'import');
+  const bad = check("import React from 'react'\nimport Shelf from '@/components/library/shelf/Shelf'");
+  assert.equal(bad.length, 1);
+  assert.equal(bad[0].level, 'error');
+  assert.equal(bad[0].line, 2);
+  assert.match(bad[0].message, /does not give it, so the page would not draw; write import \{ Shelf \} from '@\/components\/library\/shelf\/Shelf'/);
+  assert.match(check("import { Tile } from '@/components/library/tile/Tile'")[0].message, /write import Tile from/);
+  assert.deepEqual(check("import { Shelf } from '@/components/library/shelf/Shelf'\nimport { type TileProps } from '@/components/library/tile/Tile'"), []);
+});
+
+test('a page in code is checked, and its catalog given, without building the control center', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../lib/prototype.mjs', import.meta.url), 'utf8');
+  const sys = src.slice(src.indexOf('async function systemFor('), src.indexOf('export const prototypeSystem'));
+  assert.match(sys, /inCode \? \{ view/, 'what a composition is drawn with is not built for a page in code');
+  assert.match(src, /inCode: codeSystem && \(ofCode \|\| args\.includes\('--catalog'\)\)/);
+});
+
+test('a comment between two attributes of a tag is no attribute', () => {
+  const [tag] = parseMarkup(`<Shelf\n  // the shelf's own amounts, on the right\n  label="Orders" /* said > once */ open\n/>`, { syntax: 'jsx' }).children;
+  assert.deepEqual(tag.attrs.map((a) => a.raw), ['label', 'open']);
+});
+
+test('a card points to the stories where the system itself puts the component together, the fullest first', async () => {
+  const ROOT = tempDir('acme-whole-'), put = (f, t) => { mkdirSync(dirname(join(ROOT, f)), { recursive: true }); writeFileSync(join(ROOT, f), t); };
+  put('package.json', '{"name":"@acme/ds"}');
+  for (const n of ['Shelf', 'Tile', 'Label', 'Search', 'Pager']) put(`src/components/${n}/${n}.jsx`, `export default function ${n}({ children }) { return <div>{children}</div>; }`);
+  const imp = (n) => `import ${n} from '../${n}/${n}';`;
+  put('src/components/Shelf/Shelf-basic.stories.jsx', `import Shelf from './Shelf';\nexport const Basic = () => (<Shelf>One</Shelf>);`);
+  put('src/components/Shelf/Shelf-paged.stories.jsx', `import Shelf from './Shelf';${['Tile', 'Label', 'Search', 'Pager'].map(imp).join('')}\nexport const Paged = () => (<Shelf><Search /><Tile><Label /></Tile><Pager /></Shelf>);`);
+  put('src/components/Shelf/stories/Shelf-search.stories.js', `import Shelf from '..';${['Tile', 'Label', 'Search', 'Pager'].map((n) => imp(n).replace("from '../", "from '../../")).join('')}\nexport const Found = () => (<Shelf title="a"><Search /><b>x</b><Tile><Label /></Tile><Pager /><Label /></Shelf>);`);
+  put('src/components/Shelf/index.js', `export { default } from './Shelf';`);
+  const page = await pageSystem(ROOT, {}, { components: Object.fromEntries(['Shelf', 'Tile', 'Label', 'Search', 'Pager'].map((n) => [n, { name: n, file: `src/components/${n}/${n}.jsx` }])) }).catch(() => null) ?? await pageSystem(ROOT, {});
+  const card = usageCards(page, [Object.keys(page.components).find((n) => /^shelf$/i.test(n))]).join('\n');
+  assert.match(card, /put together by the system itself[^\n]*Shelf-paged\.stories\.jsx/);
+  assert.match(card, /put together[^\n]*src\/components\/Shelf\/stories\/Shelf-search\.stories\.js/);
+  assert.doesNotMatch(card, /put together[^\n]*Shelf-basic/);
+});
+
+test('a part the whole ones beside it draw is said as a part; a piece named after its whole is not', async () => {
+  const ROOT = tempDir('acme-part-'), put = (f, t) => { mkdirSync(dirname(join(ROOT, f)), { recursive: true }); writeFileSync(join(ROOT, f), t); };
+  put('package.json', '{"name":"@acme/ds"}');
+  const made = (n, uses) => put(`src/components/Shelf/${n}.jsx`, `${uses.map((u) => `import ${u} from './${u}';`).join('\n')}\nexport default function ${n}({ label }) { return <div>${uses.map((u) => `<${u} />`).join('')}{label}</div>; }`);
+  made('Label', []); made('ShelfRow', []); made('Shelf', ['Label', 'ShelfRow']); made('ShelfItem', ['Label', 'ShelfRow']);
+  const page = await pageSystem(ROOT, {});
+  assert.deepEqual([partOf(page, 'Label'), partOf(page, 'ShelfRow'), partOf(page, 'Shelf')], [['ShelfItem', 'Shelf'], [], []]);
+  assert.match(usageCards(page, ['Label']).join('\n'), /a part ShelfItem and Shelf are made of: use the whole one/);
 });

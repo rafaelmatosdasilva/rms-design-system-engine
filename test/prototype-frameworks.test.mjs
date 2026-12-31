@@ -89,9 +89,9 @@ test("an Angular page is compiled and drawn by its own Angular, and a prop a com
   const said = r.stdout + r.stderr;
   assert.match(said, /PAGE CHECK {2}·  prototypes\/settings\.component\.ts {2}·  angular {2}·  2 system components \(acme-chip, acme-button\)/, said.slice(0, 2000));
   assert.match(said, /📱 EVERY SIZE {2}Phone \(375px\)/);
-  assert.match(said, /✅ Ready/);
+  assert.match(said, /✓ Made of the system/);
   writeFileSync(join(dir, 'prototypes', 'settings.component.ts'), page(' [loudness]="2"'));
   const bad = route(dir, 'settings.component.ts');
-  assert.doesNotMatch(bad.stdout, /✅ Ready/, bad.stdout.slice(0, 2000));
+  assert.doesNotMatch(bad.stdout, /✅ Ready|✓ Made of the system/, bad.stdout.slice(0, 2000));
   assert.match(bad.stdout, /loudness/, 'the prop acme-button does not take is named');
 });

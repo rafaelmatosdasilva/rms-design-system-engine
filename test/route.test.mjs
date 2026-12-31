@@ -1,7 +1,7 @@
 // route.mjs: the request routed to a recipe and the exact command by the engine, the same on any model.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { route, routeText, namedComponents, otherSystem, themeFolderSaid, addProductAsked } from '../lib/route.mjs';
+import { route, routeText, namedComponents, otherSystem, themeFolderSaid, addProductAsked, tellsAScreen } from '../lib/route.mjs';
 
 const P = { hasConfig: true, components: ['button', 'chip', 'field', 'statusBar'] };
 const r = (text, p = P) => route(text, p);
@@ -245,7 +245,7 @@ test('a component named loosely is found, and a word several components share is
   assert.ok(q("check the button's padding").which && q('accept the button radius as known debt').which);
   // A question about props names each of them; a prototype, a word for an aspect of the check and the whole system are left alone.
   assert.deepEqual(q('which props does the button take?').run, ['rms-design-system-engine --query buttonPrimary buttonSecondary iconButton']);
-  assert.deepEqual(q('prototype a page with a button').run, ['rms-design-system-engine --prototype --catalog']);
+  assert.deepEqual(q('prototype a page with a button').run, ["rms-design-system-engine --prototype --catalog --for 'prototype a page with a button'"]);
   for (const text of ['check the text contrast', 'check the icons', 'check everything']) assert.deepEqual([q(text).run, q(text).which], [['rms-design-system-engine'], undefined], text);
   // A name written as the system writes it is unchanged.
   assert.deepEqual(q('run the accessibility on button primary').run, ['rms-design-system-engine --component buttonPrimary --only accessibility']);
@@ -518,4 +518,14 @@ test('a product added by its repository: the Products page\'s request, or said i
   assert.equal(none.ask, "the product's repository link, on GitHub or GitLab", 'no link: asked for before anything runs');
   assert.equal(addProductAsked('how do I add a product from a repository?'), null, 'a question is answered, not run');
   assert.equal(addProductAsked('add a product card to the page'), null, 'a product named without a repository is another request');
+});
+
+test('a screen asked for in plain words is a prototype; one of the product\'s own code, or of the engine\'s, is not', () => {
+  for (const ask of ['Preciso de um ecrã para ver as faturas: procurar, filtrar por estado, escolher várias', 'Design the home page a customer sees after signing in: a top bar and a button to pay', 'I need a screen to see invoices, with hover states', 'Quero uma página para gerir clientes', 'Faz um ecrã de contacto', 'Show me a dashboard for operations',
+    'I need the screen a support agent uses to handle one request: the conversation, a reply button, its status and priority', 'Preciso do ecrã de detalhe de uma encomenda', 'Quero a página onde o cliente muda de tarifário'])
+    assert.equal(route(ask, P).recipe, 'prototype', ask);
+  assert.ok(tellsAScreen('I need the screen a clerk uses', ['Screen']), 'a system with a component called Screen');
+  assert.ok(!tellsAScreen('I need the screen for the Shelf', ['Shelf']));
+  for (const ask of ['I need the screen that uses the button', 'I need the page for button', 'I want the page to load faster', 'add a confirmation to the settings page', 'I want the audit page', 'show me the control center', 'check the hover state of the button', 'design tokens are out of date', 'a página está errada, corrige'])
+    assert.notEqual(route(ask, P).recipe, 'prototype', ask);
 });

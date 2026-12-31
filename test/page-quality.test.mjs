@@ -78,6 +78,25 @@ test('a composition gets the same habits', () => {
   assert.deepEqual(kinds(habitReview(fromComposition(tree))), ['destructive', 'heading', 'nested']);
 });
 
+test('a list of data made on the way to the page is not a list the page shows', () => {
+  const owed = (markup) => owedStates({ kids: [] }, { markup, script: '' }).map((s) => s.kind);
+  assert.deepEqual(owed("const rows = ['A', 'B'].map((name) => ({ name, late: false })); export default () => <Orders rows={rows} />;"), []);
+  assert.deepEqual(owed("const rows = ['A'].map(({ name, late }) => ({ name })); export default () => <Orders rows={rows} />;"), []);
+  assert.deepEqual(owed('<AcmePage>{rows.map((r) => <AcmeRow key={r.id} />)}</AcmePage>'), ['empty']);
+});
+
+test('a search, a filter and what pages a list owe no error; a field in a form does', () => {
+  const owed = (inside) => { const { shape, markup, script } = read('List.jsx', `export default function List() { return (<AcmePage><h1>Orders</h1>${inside}</AcmePage>); }`); return owedStates(shape, { markup, script, components: SYSTEM, templates: ['AcmePage'] }).map((s) => s.kind); };
+  assert.deepEqual(owed('<input type="search" aria-label="Orders" /><select aria-label="Status" />'), []);
+  assert.deepEqual(owed('<form><select aria-label="Status" /></form>'), ['error']);
+  assert.deepEqual(owed('<label>Name<input /></label>'), ['error']);
+});
+
+test('an action that is off with nothing to turn it on is said; one that waits for something is not', () => {
+  const said = (d) => { const { shape, markup, script } = read('Send.jsx', `export default function Send() { const [all] = useState(false); return (<AcmePage><h1>Send</h1><AcmeButton ${d}>Send all</AcmeButton></AcmePage>); }`); return habitReview(shape, { markup, script }).findings.map((f) => f.kind); };
+  assert.deepEqual([said('disabled'), said('disabled={true}'), said('disabled={!all}'), said('')], [['off'], ['off'], [], []]);
+});
+
 test('a heading level said in an option of a web component counts, whatever the option is called', () => {
   const src = (opt) => { const tree = parseMarkup(`<acme-text ${opt}="h1">Orders</acme-text><acme-text ${opt}="h3">Open</acme-text>`, { syntax: 'html' }); for (const c of tree.children) c.system = 'AcmeText'; return habitReview(fromPageTree(tree, '')).findings.map((f) => f.kind); };
   const said = src('level');
@@ -121,6 +140,12 @@ test('the main action of one tab is not beside the one of another, and two in on
   const one = '<AcmeButton variant="primary">Save</AcmeButton>';
   assert.equal(of(one, one), 0);
   assert.equal(of(one + one, ''), 1);
+});
+
+test('words a script puts together are never quoted as its code', () => {
+  const { shape } = read('Plans.jsx', 'export default function Plans({ n }) { return (<main><h1>Plans</h1><AcmeCard><AcmeCard>{n ? `Saves ${n} a year` : `Pay ${n}`}</AcmeCard></AcmeCard></main>); }');
+  const said = habitReview(shape, { templates: [] }).findings.map((f) => f.message ?? f.text ?? '').join(' ');
+  assert.match(said, /inside a card/); assert.doesNotMatch(said, /[`$]/);
 });
 
 test('a main action the page keeps hidden or in a template is not in view, and waiting for the page itself loads nothing', () => {

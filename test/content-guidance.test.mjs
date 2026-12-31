@@ -105,3 +105,9 @@ test('Portuguese copy is held to the rules: verb-first buttons, blame and case k
   assert.deepEqual(found('Definições de Segurança'), ['case']);
   assert.deepEqual(found('Definições de segurança'), []);
 });
+
+test('a product\'s own name in its bar keeps its capitals', () => {
+  const rules = [{ kind: 'case', case: 'sentence', text: 'Use sentence case.' }];
+  const said = (component) => copyFindings([{ text: 'Acme Parcels', component, role: 'text' }], rules).length;
+  assert.deepEqual([said('HeaderName'), said('Header'), said('PageHeader'), said('Card')], [0, 0, 1, 1]);
+});

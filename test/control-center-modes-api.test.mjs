@@ -50,6 +50,8 @@ defineProps({ label: String, icon: String, buttonSize: { type: String, default: 
   assert.equal(api.props.value.type, 'string | number');
   assert.equal(api.props.params.type, 'object');
   assert.deepEqual([...extractTypes('x: Stringy, y: Boolean')], [['y', 'boolean']]);
+  // A function keeps being one where what a render prop is handed has its name and is a word.
+  assert.deepEqual([...extractTypes('interface P { label?: (total: number) => string; note?: string; draw?: (p: { label: string; }) => void }')], [['note', 'string']]);
   assert.deepEqual(extractDocumented('@size {String} can be [s, m(default), l]').get('size'), { type: 'string', options: ['s', 'm', 'l'], default: 'm' });
   assert.deepEqual(extractDocumented('@status {String} Toast type (info, success, negative, alert)').get('status'), { type: 'string', description: 'Toast type', options: ['info', 'success', 'negative', 'alert'] }, 'words listed in parentheses are its values');
   assert.deepEqual(extractDocumented('@gap {String} the space (optional)').get('gap'), { type: 'string', description: 'the space (optional)' }, 'one word in parentheses is an aside');
