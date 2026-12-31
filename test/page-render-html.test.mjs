@@ -98,7 +98,7 @@ test('what the code says a component is for reaches the page\'s context, and a w
   assert.match(one.purpose, /Turns one setting on or off/);
   assert.match(one.notFor, /picking several rows of a table/);
   const found = checkPage('prototypes/Settings.html', PAGE, page, { context: ctx });
-  assert.deepEqual(JSON.stringify(found.findings ?? found).match(/<(html|head|meta|title|body|script)>/g), null);
+  assert.deepEqual(JSON.stringify(found.findings ?? found).match(/<(html|head|meta|title|body|script)>/gi), null);
 });
 
 // A system whose parts fold, scroll, load a picture from elsewhere and name a font, each inside its own shadow root.
