@@ -659,7 +659,7 @@ Every token and code check can pass while the page a person opens is broken in w
 - **A shadow or a focus ring cut by an ancestor** that clips (`overflow: hidden`), with the side it is cut on. Each control is focused as the keyboard would, so its real ring is the one measured.
 - **Content past a rounded corner**: a square image or fill in the corner of a box that is rounded but does not clip.
 - **One text drawn over another**, from two different elements. An open tooltip covers what is under it, so it counts only when it has no ground of its own.
-- **One control drawn over another**, so one of them cannot be read or pressed. A clear button inside its field, a menu, a tooltip and a bar fixed in the window are meant to lie over what is under them and are left out.
+- **One control drawn over another**, so one of them cannot be read or pressed. A clear button inside its field, a menu, a tooltip and a bar fixed in the window are meant to lie over what is under them and are left out. So is a chip in a row that scrolls clear of the button over it.
 - **A font the browser stood in for**: the family a page names, against the font Chrome says it really drew with. A font linked from a font service this computer can't reach is not judged.
 - **The errors the page reports** as it draws.
 
