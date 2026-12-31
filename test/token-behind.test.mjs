@@ -79,7 +79,7 @@ test('the rows a Playground lists: a line by its colour, a tint by its token, a 
 
 test('what a component draws past its own box keeps room after it on the stage, and a stage with room has none added', { skip: CHROME && typeof WebSocket !== 'undefined' ? false : 'no Chrome', timeout: budget(120000) }, async () => {
   const dir = tempDir('stage-room-'), file = join(dir, 'index.html');
-  const own = tpl.slice(tpl.indexOf('    function roomPast() {'), tpl.indexOf('    if (window.ResizeObserver) { var seenRO = new ResizeObserver(function () { sayBare(); roomPast();'));
+  const own = tpl.slice(tpl.indexOf('    function roomPast() {'), tpl.indexOf('    if (window.ResizeObserver) { var seenRO = new ResizeObserver('));
   const past = /\.pg-preview--past::after \{[^}]*\}/.exec(tpl)[0].replace('var(--cc-space-m)', '12px');
   // A row of 200 whose last control ends at 420, on stages of 300 and of 600.
   writeFileSync(file, `<!DOCTYPE html><style>.pg-preview { overflow: auto; position: relative; height: 60px } .row { width: 200px; display: flex } .cell { flex: none; width: 400px; height: 20px } button { flex: none; width: 20px; height: 20px; padding: 0; border: 0 } ${past}</style>
