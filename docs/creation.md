@@ -1201,6 +1201,9 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - Words with a tag drawn right against them.
 - The lines of a wrapped text drawn into one another.
 - A tag stretched across its column.
+- Several heavy buttons on one page.
+- A table with empty room where columns were.
+- A bar drawn against the words that name it.
 - Columns of a page's table out of sight, on the widest screen or the narrowest.
 - A line of body text longer than about 90 characters.
 - A drawn page whose width, padding or section spacing differs from its designed screen.

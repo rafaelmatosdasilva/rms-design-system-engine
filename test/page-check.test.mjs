@@ -551,3 +551,19 @@ test('a comment between two attributes of a tag is no attribute', () => {
   const [tag] = parseMarkup(`<Shelf\n  // the shelf's own amounts, on the right\n  label="Orders" /* said > once */ open\n/>`, { syntax: 'jsx' }).children;
   assert.deepEqual(tag.attrs.map((a) => a.raw), ['label', 'open']);
 });
+
+test('a card points to the stories where the system itself puts the component together, the fullest first', async () => {
+  const ROOT = tempDir('acme-whole-'), put = (f, t) => { mkdirSync(dirname(join(ROOT, f)), { recursive: true }); writeFileSync(join(ROOT, f), t); };
+  put('package.json', '{"name":"@acme/ds"}');
+  for (const n of ['Shelf', 'Tile', 'Label', 'Search', 'Pager']) put(`src/components/${n}/${n}.jsx`, `export default function ${n}({ children }) { return <div>{children}</div>; }`);
+  const imp = (n) => `import ${n} from '../${n}/${n}';`;
+  put('src/components/Shelf/Shelf-basic.stories.jsx', `import Shelf from './Shelf';\nexport const Basic = () => (<Shelf>One</Shelf>);`);
+  put('src/components/Shelf/Shelf-paged.stories.jsx', `import Shelf from './Shelf';${['Tile', 'Label', 'Search', 'Pager'].map(imp).join('')}\nexport const Paged = () => (<Shelf><Search /><Tile><Label /></Tile><Pager /></Shelf>);`);
+  put('src/components/Shelf/stories/Shelf-search.stories.js', `import Shelf from '..';${['Tile', 'Label', 'Search', 'Pager'].map((n) => imp(n).replace('../', '../../')).join('')}\nexport const Found = () => (<Shelf title="a"><Search /><b>x</b><Tile><Label /></Tile><Pager /><Label /></Shelf>);`);
+  put('src/components/Shelf/index.js', `export { default } from './Shelf';`);
+  const page = await pageSystem(ROOT, {}, { components: Object.fromEntries(['Shelf', 'Tile', 'Label', 'Search', 'Pager'].map((n) => [n, { name: n, file: `src/components/${n}/${n}.jsx` }])) }).catch(() => null) ?? await pageSystem(ROOT, {});
+  const card = usageCards(page, [Object.keys(page.components).find((n) => /^shelf$/i.test(n))]).join('\n');
+  assert.match(card, /put together by the system itself[^\n]*Shelf-paged\.stories\.jsx/);
+  assert.match(card, /put together[^\n]*src\/components\/Shelf\/stories\/Shelf-search\.stories\.js/);
+  assert.doesNotMatch(card, /put together[^\n]*Shelf-basic/);
+});

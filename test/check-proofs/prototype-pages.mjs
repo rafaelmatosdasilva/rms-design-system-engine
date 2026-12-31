@@ -409,6 +409,18 @@ export const proofs = {
     planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, joined: [{ a: 'Order one', b: 'Done' }] }),
     clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, joined: [] }),
   },
+  'prototype-visual.mjs:heavy': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, heavy: ['Choose file', 'Replace file'] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, heavy: [] }),
+  },
+  'prototype-visual.mjs:hollow': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, hollow: [{ room: 280, columns: 2 }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, hollow: [] }),
+  },
+  'prototype-visual.mjs:against': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, against: [{ text: 'This month', gap: 0 }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, against: [] }),
+  },
   'prototype-visual.mjs:pulled': {
     planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, pulled: ['Done'] }),
     clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, pulled: [] }),
