@@ -8,6 +8,7 @@ import { join, dirname } from 'node:path';
 import { budget, tempDir, standIn } from './helpers.mjs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { findChrome, playwrightChromium, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED, sweepDeadProfiles, evaluateLarge, SLICE_CHARS, stillRunning, forceEnd, holdEmbeds, EMBED_PLAYS_MS } from '../lib/cdp.mjs';
+import { patienceFor } from '../lib/a11y-check.mjs';
 
 const none = () => null;
 
@@ -210,6 +211,20 @@ test('a large answer comes back whole and unchanged, in slices under the connect
     // Nothing left behind in the page.
     const left = await send('Runtime.evaluate', { expression: 'Object.keys(globalThis).filter((k) => k.startsWith("__dseLarge")).length', returnByValue: true }, sessionId);
     assert.equal(left.result.value, 0);
+    close();
+  } finally { browser.kill(); }
+});
+
+test('a call is given longer on a long page: what was too slow before is answered, and never less than it had', { skip: !CHROME || typeof WebSocket === 'undefined' ? 'no Chrome available' : false, timeout: budget(60000) }, async () => {
+  assert.deepEqual([undefined, 800, 5000, 25000, 59000, 1e6].map(patienceFor), [30000, 30000, 30000, 110000, 240000, 240000]);
+  const browser = await launchChrome(CHROME, { tmpPrefix: 'cdp-patience-' });
+  try {
+    const { send, close, patience } = await connectCDP(browser.wsUrl, { timeoutMs: 3000 });
+    const { sessionId } = await openPage(send, 'about:blank');
+    const slow = () => send('Runtime.evaluate', { expression: 'new Promise((r) => setTimeout(() => r(7), 4000))', awaitPromise: true, returnByValue: true }, sessionId);
+    await assert.rejects(slow(), /no answer within 3s/);
+    patience(60000); patience(10);
+    assert.equal((await slow()).result.value, 7);
     close();
   } finally { browser.kill(); }
 });
