@@ -240,6 +240,12 @@ test('words cut short by the box they are in are read only where they are drawn:
   });
 });
 
+test('an open tooltip covers what is under it: its words are over none, unless it has no ground of its own', { skip, timeout: 120000 }, async () => {
+  const page = (ground) => `<p style="margin:20px;width:200px">Words of the page</p><span role="tooltip" style="position:absolute;left:16px;top:16px;width:220px;${ground}"><b>What it says</b></span>`;
+  const over = async (ground) => { let n; await withPage(page(ground), async (send, sessionId) => { n = (await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'] })).findings.filter((f) => f.kind === 'textovertext').length; }); return n; };
+  assert.deepEqual(await Promise.all([over('background:#111;color:#fff'), over(''), over('background:rgba(0,0,0,.3)')]), [0, 1, 1]);
+});
+
 test('a check that misses its planted fault is said, and what it found is left out', { skip, timeout: 120000 }, async () => {
   await withPage(PLANTED, async (send, sessionId) => {
     const proof = { proved: new Set(KINDS.filter((k) => k !== 'textovertext')), missed: ['textovertext'] };

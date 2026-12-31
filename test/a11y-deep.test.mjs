@@ -211,6 +211,8 @@ test('the same element failing the same way in many places is one finding with a
   assert.equal(g[1].places, 1);
   // Over a picture the number differs with each example's place on it: one finding, said at its worst.
   const p = (ratio, more = {}) => ({ ...f('Welcome'), ratio, from: 'pixels', fg: 'rgb(255, 255, 255)', bg: `on ${ratio}`, ...more });
+  const two = groupSame([{ ...f('put in'), severity: 'advisory' }, f('its own'), { ...f('put in too'), severity: 'advisory' }]);
+  assert.deepEqual(two.map((x) => [x.severity ?? 'fault', x.places]), [['advisory', 2], ['fault', 1]], 'advice never takes in a fault that looks the same');
   const o = groupSame([p(3.1), p(1.4), p(2.2), p(1.9, { fg: 'rgb(0, 0, 0)' })]);
   assert.deepEqual(o.map((x) => [x.ratio, x.bg, x.places]), [[1.4, 'on 1.4', 3], [1.9, 'on 1.9', 1]]);
 });
