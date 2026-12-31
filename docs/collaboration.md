@@ -613,6 +613,7 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - A focus ring on one of the control center's own pages cut by a box around it that clips, so the keyboard's place is hard to see.
 - Content on one of the control center's own pages that fills a rounded box's corner squarely, past its rounding.
 - Words on one of the control center's own pages drawn over other words.
+- A control on one of the control center's own pages drawn over another.
 - Words on one of the control center's own pages drawn in a font the browser stood in for, because the font named did not load.
 - A scrolling box on one of the control center's own pages too small to scroll through.
 - A scrolling box on one of the control center's own pages that keeps the wheel at its end, so the page below cannot be reached.

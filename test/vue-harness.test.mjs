@@ -11,7 +11,7 @@ import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { variantsFromCode, startHarness, loadTypeScript } from '../lib/component-harness.mjs';
-import { globalStyles, renderedVue, appPlugins, appSetup, runtimeDeps, propSamples, startVueHarness } from '../lib/vue-harness.mjs';
+import { globalStyles, renderedVue, appPlugins, appSetup, runtimeDeps, propSamples, startVueHarness, screenStores, teleportTargets } from '../lib/vue-harness.mjs';
 import { harnessCases } from '../lib/component-harness.mjs';
 import { textComponentApi } from '../lib/component-source.mjs';
 import { findChrome } from '../lib/cdp.mjs';
@@ -772,4 +772,22 @@ test('a Vue component that measures its own place keeps none of the page it is d
   const wide = r.cases?.mast?.find((c) => /mast wide/.test(c.markup))?.markup ?? JSON.stringify(r.failed ?? r.why);
   for (const c of r.cases['mast'] ?? []) assert.ok(Math.abs(parseFloat(/--mast-top:\s*(-?[\d.]+)px/.exec(c.markup)?.[1])) < 60, c.markup.slice(0, 300));   // the first, near the top of the page, too
   assert.match(wide, /--mast-own-top:\s*40px/);
+});
+
+test("a store that keeps the screen's size is found by the app that tells it, and a handler of the page's own is none", () => {
+  const dir = tempDir('vue-screens-');
+  mkdirSync(join(dir, 'src'), { recursive: true });
+  const app = (call) => writeFileSync(join(dir, 'src', 'App.vue'), `<script setup>\nimport { useScreen } from './store/screen'\nconst screen = useScreen()\nconst onResize = () => {\n  ${call}\n}\nwindow.addEventListener('resize', onResize)\n</script>`);
+  app('screen.measure()');
+  assert.deepEqual(screenStores(dir), [{ spec: '/src/store/screen', named: 'useScreen', action: 'measure' }]);
+  app('redraw()');
+  assert.deepEqual(screenStores(dir), []);
+});
+
+test('the places a component teleports to are found when it chooses one as it draws', () => {
+  const dir = tempDir('vue-teleports-');
+  mkdirSync(join(dir, 'src'), { recursive: true });
+  writeFileSync(join(dir, 'src', 'Drawer.vue'), `<template><teleport :to="where"><p/></teleport></template><script setup>const where = p.second ? '#layer-two' : '#layer-one'</script>`);
+  writeFileSync(join(dir, 'src', 'Plain.vue'), `<template><a href="#top">Up</a></template><script setup>const c = '#fafafa'</script>`);
+  assert.deepEqual(teleportTargets(dir), ['layer-one', 'layer-two']);
 });

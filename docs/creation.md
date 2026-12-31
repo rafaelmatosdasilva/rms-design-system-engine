@@ -1187,6 +1187,7 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - An icon the page names that the code does not have, so it draws nothing.
 - A component whose least or most width in the design differs from what its code gives.
 - A behaviour such as filtering or sorting wired on a component when no rule describes it.
+- A part of the drawn page whose size or colour comes from a variable none of the system's stylesheets declares.
 - A component or a script that throws as the page draws, which leaves a part of it missing or empty.
 - The parts of a column that do not start on one line.
 - One arrangement whose parts are spaced by different amounts.
@@ -1210,6 +1211,7 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - An overlay that opens without the focus inside it.
 - An overlay that does not close when Escape is pressed.
 - An overlay that closes without giving the focus back to what opened it.
+- A field on the drawn page whose panel breaks as it opens.
 - A text field on the drawn page that takes no typing.
 - A toggle that does not turn on and off when it is clicked.
 - A disclosure control that does not show and hide the part it controls.

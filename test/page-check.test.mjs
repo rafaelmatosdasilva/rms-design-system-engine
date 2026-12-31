@@ -490,3 +490,11 @@ const props = defineProps({ label: { type: String, default: '' } })
   assert.equal(noBox.components.FilterChip.box, null);
   assert.ok(!/width:/.test([usageCards(noBox, ['FilterChip'])].flat().join('\n')));
 });
+
+test('words given where a component reads an object are an error, what it cannot know is not', async () => {
+  const { shapeFindings, docFields, UNKNOWN } = await import('../lib/prop-shapes.mjs');
+  const fields = docFields(`/** Props\n@params {Object}\n\t- label {String} words\n\t- language {Object} the names of the months\n*/`).params;
+  assert.deepEqual(shapeFindings({ label: 'Day', language: 'en' }, fields).map((f) => [f.kind, f.key, f.takes]), [['type', 'language', 'object']]);
+  assert.deepEqual(shapeFindings({ label: 'Day', language: UNKNOWN }, fields), []);
+  assert.deepEqual(shapeFindings({ label: 'Day', language: { months: [] } }, fields), []);
+});

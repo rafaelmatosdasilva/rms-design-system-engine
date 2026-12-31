@@ -157,3 +157,9 @@ test('a list owes an empty state: rows alike or the request saying list; fields,
   assert.deepEqual(statesOwed(chips, { catalog, context }), []);
   assert.deepEqual(statesOwed({ component: 'Page', children: [{ component: 'Text', props: { text: 'Projects' } }] }, { catalog, context, request: 'a projects list page' }).map((o) => o.state), ['empty']);
 });
+
+test('widths named only by how they are written, or all alike, go by their pixels, so each keeps its own picture', () => {
+  const named = (list) => screenWidths(list).map((w) => w.name);
+  assert.deepEqual(named([{ name: 'minWidth', px: 360 }, { name: 'minWidth', px: 768 }, { name: 'minWidth', px: 1280 }]), ['360px', '768px', '1280px']);
+  assert.deepEqual(named([{ name: 'Phone', px: 360 }, { name: 'Desktop', px: 1280 }]), ['Phone', 'Desktop']);
+});

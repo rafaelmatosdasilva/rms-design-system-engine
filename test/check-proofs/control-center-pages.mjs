@@ -24,6 +24,7 @@ const PLANTED = `<div class="clip"><div class="shadowed">Shadowed</div></div>
 <div class="rounded"><div class="square">Square</div></div>
 <div class="over"><span class="first">First words</span><span class="second">Second words</span></div>
 <p class="missing">Planted words</p>
+<div style="position:relative;height:40px"><button style="position:absolute;left:0;top:0;width:120px;height:32px">Save</button><button style="position:absolute;left:60px;top:0;width:120px;height:32px">Send</button></div>
 <div class="thin"><div>Squeezed</div></div>
 <div class="list"><div>Long list</div></div>
 <div class="stuck">Stuck words</div>${'<div>Row words</div>'.repeat(200)}
@@ -58,5 +59,5 @@ const kinds = (which) => (runs[which] ??= (async () => {
   return r.pages.flatMap((p) => p.findings.map((f) => f.kind));
 })());
 
-export const proofs = Object.fromEntries(['clippedshadow', 'clippedring', 'cornerspill', 'textovertext', 'fallbackfont', 'scrollsqueezed', 'scrolltrap', 'endhidden', 'pageerror', 'seenthrough', 'novalue', 'unread', 'emptystage']
+export const proofs = Object.fromEntries(['clippedshadow', 'clippedring', 'cornerspill', 'textovertext', 'controlcover', 'fallbackfont', 'scrollsqueezed', 'scrolltrap', 'endhidden', 'pageerror', 'seenthrough', 'novalue', 'unread', 'emptystage']
   .map((k) => [`control-center-render.mjs:${k}`, { planted: () => kinds('planted'), clean: () => kinds('clean') }]));

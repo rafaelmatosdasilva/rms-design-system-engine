@@ -59,6 +59,7 @@ test('the planted page names each fault where it is', { skip, timeout: 120000 },
     assert.equal(by('clippedring')[0]?.where, '.ringed');
     assert.equal(by('cornerspill')[0]?.in, '.rounded');
     assert.ok(by('textovertext').some((f) => /First|Second/.test(f.text)));
+    assert.deepEqual(by('controlcover').map((f) => [f.text, f.withText]), [['Under', 'Cover']]);
     assert.equal(by('fallbackfont')[0]?.family, 'Dse Planted Absent Face');
     assert.equal(by('scrolltrap')[0]?.where, '.list');
     assert.equal(by('scrollsqueezed')[0]?.where, '.thin');
@@ -366,4 +367,15 @@ test('a font from a service this computer cannot reach is not judged and the ser
     assert.deepEqual([...unreachedFonts].map(([h, f]) => [h, [...f]]), [['127.0.0.1:1', ['Acme Sans']]]);
     assert.equal((await drawnFonts(page(shut, 'Harbor Text'), 's', [{ family: 'Harbor Text', where: '.tile', text: 'Size' }])).length, 1, 'a font no link names is still a fault');
   } finally { refuses.close(); unreachedFonts.clear(); }
+});
+
+test('a control that belongs in a field, a menu over the page and a fixed bar cover nothing', { skip, timeout: 120000 }, async () => {
+  const at = (s) => `position:absolute;${s}`;
+  const html = `<!doctype html><body style="margin:0"><div style="position:relative;width:240px;height:40px"><input aria-label="Search" style="width:240px;height:40px;box-sizing:border-box"><button aria-label="Clear" style="${at('right:4px;top:4px;width:32px;height:32px')}">x</button></div>
+    <div style="position:relative;height:200px"><button style="width:200px;height:32px">Below</button><div role="menu" style="${at('left:0;top:0;background:#fff')}"><button style="width:200px;height:32px">Rename</button></div></div>
+    <button style="${at('left:0;bottom:4px;width:200px;height:32px')}">Last</button><div style="position:fixed;left:0;right:0;bottom:0;height:48px;background:#fff"><button style="width:200px;height:32px">Pay</button></div></body>`;
+  await withPage(html, async (send, sessionId) => {
+    const r = await renderFaults(send, sessionId, { widths: [{ name: 'Desktop', px: 800 }], schemes: ['light'] });
+    assert.deepEqual(r.findings.filter((f) => f.kind === 'controlcover').map(faultLine), []);
+  });
 });

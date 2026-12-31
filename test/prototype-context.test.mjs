@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync, readFileSync, existsSync, cpSync } from 'node
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { contextFrom, purposeLines, ruleLines, usesAgainstPurpose, sectionsOf, limitsFrom, requestFocus, focusLines, breakpointsOf, neverOf, ruledOut } from '../lib/prototype-context.mjs';
+import { contextFrom, purposeLines, ruleLines, usesAgainstPurpose, sectionsOf, limitsFrom, requestFocus, focusLines, breakpointsOf, neverOf, ruledOut, impliedParts } from '../lib/prototype-context.mjs';
 import { pageFacts, deriveConventions, consistencyFindings, consistencyLine } from '../lib/product-conventions.mjs';
 import { checkPrototype } from '../lib/prototype-pieces.mjs';
 import { budget, tempDir } from './helpers.mjs';
@@ -462,4 +462,11 @@ test('a rule written for a whole family is printed once, and each of the others 
   assert.equal(lines.filter((l) => /belongs to the current screen/.test(l)).length, 1);
   assert.ok(lines.some((l) => /mistake used alone/.test(l)));
   assert.equal(lines.at(-1).trim(), 'and 2 lines said under ButtonA hold here too');
+});
+
+test('an empty state is no answer to a number that matters', () => {
+  const ctx = { components: Object.fromEntries(['emptyState', 'errorState', 'statCard'].map((n) => [n, {}])) };
+  assert.deepEqual(impliedParts(ctx, 'a dashboard with the total worth').flatMap((x) => x.names), ['statCard']);
+  delete ctx.components.statCard;
+  assert.deepEqual(impliedParts(ctx, 'a dashboard with the total worth'), []);
 });
