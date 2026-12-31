@@ -115,6 +115,8 @@ export default function Entry() { const [open, setOpen] = useState(false); retur
   const again = (wrong) => project(`export default function Entry() { return (<main><h1>Log in</h1><form onSubmit={(e) => e.preventDefault()}><label>Email <input aria-invalid={${wrong}} /></label><button type="submit">Send</button></form></main>); }`);
   const acts = async (w) => (await stressPage(again(w), {}, 'prototypes/Orders.jsx')).interactions.filter((i) => i.kind === 'acts').map((i) => i.changed);
   assert.deepEqual([await acts(true), await acts(false)], [[], [false]]);
+  const pressed = project('export default function Entry() { return (<main><h1>Log in</h1><form><label>Email <input aria-invalid={true} /></label><button type="button" onClick={() => {}}>Send</button></form></main>); }');
+  assert.deepEqual((await stressPage(pressed, {}, 'prototypes/Orders.jsx')).interactions.filter((i) => i.kind === 'acts'), []);
   const file = project(`export default function Entry() { return (<main><h1>Files</h1><input id="f" type="file" hidden /><button type="button" onClick={() => document.getElementById('f').click()}>Choose file</button></main>); }`);
   assert.deepEqual((await stressPage(file, {}, 'prototypes/Orders.jsx')).interactions.filter((i) => i.kind === 'acts').map((i) => [i.by, i.changed]), [['Choose file', true]]);
 });
@@ -162,4 +164,10 @@ test('a bar coloured by a token with no value outside a theme is said to be unse
   const page = (cls) => project(`import './orders.css';\nexport default function Orders() { return (<main className="${cls}"><h1>Orders</h1><div aria-hidden="true" style={{ height: 16, background: 'var(--acme-interactive)' }} /></main>); }`, 'main{padding:32px}.acme-light{--acme-interactive:#06f}');
   const kinds = async (c) => { const r = await stressPage(page(c), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.map((f) => f.kind).filter((k) => k === 'unset'); };
   assert.deepEqual([await kinds(''), await kinds('acme-light')], [['unset'], []]);
+});
+
+test('a tag against the words beside it, and lines drawn into one another, are said; with room, neither is', { skip, timeout: 120000 }, async () => {
+  const page = (cls) => project(`import './orders.css';\nexport default function Orders() { return (<main className="${cls}"><h1>Orders</h1><div className="row"><span>Order one</span><span className="tag">Done</span></div><p className="note">What the order holds and when it comes to you, said at some length</p></main>); }`, 'main{padding:32px;line-height:1;font-size:16px}.row{display:flex}.tag{background:#9e9}.note{width:200px}.roomy{line-height:1.5}.roomy .row{gap:8px}');
+  const kinds = async (c) => { const r = await stressPage(page(c), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.map((f) => f.kind).filter((k) => /^(?:joined|tight)$/.test(k)).sort(); };
+  assert.deepEqual([await kinds(''), await kinds('roomy')], [['joined', 'tight'], []]);
 });

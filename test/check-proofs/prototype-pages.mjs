@@ -405,6 +405,14 @@ export const proofs = {
     planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, short: [{ of: 'Order late', off: 190 }] }),
     clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, short: [] }),
   },
+  'prototype-visual.mjs:joined': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, joined: [{ a: 'Order one', b: 'Done' }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, joined: [] }),
+  },
+  'prototype-visual.mjs:tight': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, tight: [{ text: 'What the order holds' }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, tight: [] }),
+  },
   'prototype-visual.mjs:unset': {
     planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, unset: ['--acme-interactive'] }),
     clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, unset: [] }),
