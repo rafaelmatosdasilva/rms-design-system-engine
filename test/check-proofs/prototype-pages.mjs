@@ -441,6 +441,22 @@ export const proofs = {
     planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, shell: { bar: true, icons: false } }),
     clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, shell: { bar: false, icons: false } }),
   },
+  'prototype-visual.mjs:vague': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, vague: [{ word: 'Add', times: 3 }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, vague: [] }),
+  },
+  'prototype-visual.mjs:half': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, half: ['View bill'] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, half: [] }),
+  },
+  'prototype-visual.mjs:headless': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, headless: [['Order', 'Total']] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, headless: [] }),
+  },
+  'prototype-visual.mjs:tall': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, tall: [96] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, tall: [] }),
+  },
   'prototype-visual.mjs:pulled': {
     planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, pulled: ['Done'] }),
     clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, pulled: [] }),

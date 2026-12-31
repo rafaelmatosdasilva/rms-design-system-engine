@@ -197,3 +197,13 @@ test('a card title as large as its figure and a bare product shell are said; put
   const kinds = async (...a) => { const r = await stressPage(page(...a), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.map((f) => f.kind).filter((k) => /^(?:muted|shell)$/.test(k)).sort(); };
   assert.deepEqual([await kinds('', '', ''), await kinds('right', '<svg width="16" height="16" />', '<button onClick={() => { document.title = "a"; }}>Account</button>')], [['muted', 'shell'], []]);
 });
+
+test('bare buttons, a half-loaded part, titles over no rows and tall phone rows are said; put right, none is', { skip, timeout: 120000 }, async () => {
+  const page = (body) => project(`import './orders.css';\nexport default function Orders() { return (<main><h1>Orders</h1>${body}</main>); }`, 'main{padding:32px}.card{background:#eee;padding:16px;width:260px;margin-bottom:24px}.skeleton{background:#ccc;height:16px;width:120px;margin:8px 0}td{height:var(--h);padding:4px}');
+  const kinds = async (body) => { const r = await stressPage(page(body), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.map((f) => f.kind).filter((k) => /^(?:vague|half|headless|tall)$/.test(k)).sort(); };
+  const rows = (h) => `<table style={{ '--h': '${h}' }}><thead><tr><th>Order</th><th>Total</th></tr></thead><tbody>{[1, 2, 3, 4, 5, 6].map((n) => <tr key={n}><td>{'A' + n}</td><td>9 kg</td></tr>)}</tbody></table>`;
+  const bones = '<div className="skeleton" /><div className="skeleton" /><div className="skeleton" />';
+  assert.deepEqual(await kinds(`<button>Add</button><p>One</p><button>Add</button><div className="card">${bones}<a href="#x">See orders</a></div>${rows('100px')}`), ['half', 'tall', 'vague']);
+  assert.deepEqual(await kinds('<table><thead><tr><th>Order</th><th>Total</th></tr></thead><tbody></tbody></table><p>Nothing found</p>'), ['headless']);
+  assert.deepEqual(await kinds(`<button>Add an order</button><p>One</p><button>Add a shelf</button><div className="card">${bones}</div>${rows('40px')}`), []);
+});

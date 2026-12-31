@@ -97,3 +97,9 @@ test('a dialog\'s second way out is not called dead while the first one is still
   const dead = await drive('<div id="page"><div role="dialog"><button>Cancel</button></div></div>');
   assert.deepEqual(dead.map((i) => [i.by, i.changed]), [['Cancel', false]]);
 });
+
+test('the link of a message that leads nowhere is named; one that opens something, and a plain link of the page, are not', { skip: NO_BROWSER, timeout: budget(60000) }, async () => {
+  const found = await drive(`<div id="page"><div role="status"><a href="#reading">Send your reading</a></div>
+    <div role="alert"><a href="#pay" onclick="document.getElementById('form').textContent = 'How much?'">Pay now</a></div><p><a href="#history">See history</a></p><p id="form"></p></div>`);
+  assert.deepEqual(found.map((i) => [i.by, i.changed]), [['Send your reading', false], ['Pay now', true]]);
+});

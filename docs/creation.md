@@ -1207,6 +1207,10 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - A bar drawn against the words that name it.
 - A message drawn dark on a light page.
 - The same words said twice, one close under the other.
+- Several buttons that all say one bare word.
+- Words and links among the shapes of what is still loading.
+- Column titles over a table with no rows.
+- Table rows on a phone so tall that few are seen at once.
 - A card whose title is as large as its figure.
 - A product's shell with an empty top bar or a navigation of words alone.
 - Columns of a page's table out of sight, on the widest screen or the narrowest.
