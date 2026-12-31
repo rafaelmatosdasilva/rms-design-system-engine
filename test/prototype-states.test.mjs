@@ -71,6 +71,11 @@ test('what does not fit is one line per part, with the widths and states it happ
   ]);
 });
 
+test('parts that say the same are one line, with how many', () => {
+  const box = { kind: 'target', component: '.tick', text: '', w: 20, h: 20, widths: ['360px'], states: ['default'], asWritten: true };
+  assert.deepEqual(fitLines([box, { ...box }, { ...box, component: '.dot' }]), ['⚠️  .tick is 20×20px, smaller than 24px to tap at 360px (2 of them)', '⚠️  .dot is 20×20px, smaller than 24px to tap at 360px']);
+});
+
 test('--prototype draws each state, owes the states the page lacks, and tries every width with longer words', { skip: CHROME ? false : 'no Chrome available', timeout: budget(600000) }, () => {
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'tidepool-figma'), 'tp-states-');
   const ref = join(ENGINE, 'test', 'skill-evals', 'build-reference');
