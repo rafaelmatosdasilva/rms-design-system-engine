@@ -56,7 +56,7 @@ test('two pages of a project checked at once are each answered about itself, and
 
 test('a page in code with no title, and a field with no room before the next, are said; one with both is not', { skip, timeout: 120000 }, async () => {
   const fields = '<div><label htmlFor="e">Email</label><input id="e" /></div><div><label htmlFor="p">Password</label><input id="p" type="password" /></div><button className="go">Go in</button>';
-  const css = 'label,input{display:block}input{height:40px;box-sizing:border-box}.stack{display:grid}.room{gap:24px}.fluid>div{position:relative}.fluid label{position:absolute;top:13px}.fluid input{height:64px;padding-top:30px}';
+  const css = 'label,input{display:block}input{height:40px;box-sizing:border-box}input,.go{border:1px solid #888;border-radius:0;background:#fff;font:16px/1.2 serif}.stack{display:grid}.room{gap:24px}.fluid>div{position:relative}.fluid label{position:absolute;top:13px}.fluid input{height:64px;padding-top:30px}';
   const page = (inner) => project(`import './orders.css';\nexport default function Orders() { return (<main style={{ padding: 16 }}>${inner}</main>); }`, css);
   const kinds = async (inner) => (await stressPage(page(inner), {}, 'prototypes/Orders.jsx')).visual.map((f) => f.kind);
   const bad = (await stressPage(page(`<div className="stack">${fields}</div>`), {}, 'prototypes/Orders.jsx')).visual;
@@ -242,4 +242,15 @@ test('boxes that stop halfway under a line running to the far edge are said; as 
   const page = (w) => project(`import './docs.css';\nexport default function Docs() { return (<main><h1>Papers</h1>{['Lease', 'Deed', 'Map'].map((n) => <section key={n}><div className="line"><h2>{n}</h2><b>In</b></div><div className="file">{n}.pdf</div></section>)}</main>); }`, `main{padding:32px;max-width:640px}section{margin-top:32px}.line{display:flex;justify-content:space-between}.file{background:#eee;padding:16px;box-sizing:border-box;max-width:${w}}`);
   const said = async (w) => { const r = await stressPage(page(w), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.filter((f) => f.kind === 'halfway').length; };
   assert.deepEqual([await said('320px'), await said('100%')], [1, 0]);
+});
+
+test('a title no larger than its groups is said; a larger one is not', { skip, timeout: 120000 }, async () => {
+  const page = (px) => project(`import './docs.css';\nexport default function Docs() { return (<main><h1>Papers</h1>{['Lease', 'Deed', 'Map'].map((n) => <section key={n}><h2>{n}</h2><p>One page</p></section>)}</main>); }`, `main{padding:32px}h1{font-size:${px}px}h2{font-size:14px}`);
+  const said = async (px) => { const r = await stressPage(page(px), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.filter((f) => f.kind === 'shout').length; };
+  assert.deepEqual([await said(14), await said(32)], [1, 0]);
+});
+
+test('a page with room on the left and none on the right is said to be too wide, not to lack a margin', { skip, timeout: 120000 }, async () => {
+  const r = await stressPage(project(`import './docs.css';\nexport default function Docs() { return (<main><h1>Papers</h1><p className="wide">Lease, deed and map</p></main>); }`, 'main{padding:32px}.wide{width:310px;text-align:right}'), {}, 'prototypes/Orders.jsx');
+  assert.match(r.visual.find((f) => f.kind === 'edge')?.message ?? '', /wider than its room/);
 });
