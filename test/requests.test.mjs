@@ -118,8 +118,9 @@ test('a request that names a component shows on that component\'s page, in the R
 
 test('a request keeps why each prototype asks, what it looked at and the style values it lacks', () => {
   const lost = lostGaps([{ where: '.bar', property: 'margin', variable: '--bar-gap' }, { where: '.bar', property: 'color', variable: '--bar-ink' }, { where: '.loose', property: 'border', variable: '--loose-line' }],
-    [{ name: 'Bar', text: '.bar { margin: var(--bar-gap); color: var(--bar-ink) }' }, { name: 'Wide', text: 'a { margin: var(--bar-gap-wide) }' }]);
-  assert.deepEqual(lost.map((g) => [g.need, g.kind, g.used, g.values]), [['The style values Bar asks for', 'token', 'Bar', ['--bar-gap', '--bar-ink']], ['The style values .loose asks for', 'token', null, ['--loose-line']]]);
+    [{ name: 'Bar', file: 'src/ui/bar/Bar.vue', text: '.bar { margin: var(--bar-gap); color: var(--bar-ink) }' }, { name: 'Page', file: 'src/ui/page/Page.vue', text: "import Bar from '@/ui/bar/Bar'" }, { name: 'Elsewhere', file: 'src/ui/else/Else.vue', text: 'a { border: var(--loose-line) }' }], ['Page']);
+  assert.equal(lostGaps([{ where: '.x', property: 'color', variable: '--pick-list-ink' }], [{ name: 'pickList', file: 'a/b/c/List.vue', text: 'var(--pick-list-ink)' }])[0].used, 'pickList', 'a value named after the component that asks for it is its own');
+  assert.deepEqual(lost.map((g) => [g.need, g.kind, g.used, g.values]), [['The style values Bar asks for', 'token', 'Bar', ['--bar-gap', '--bar-ink']], ['The style values under --loose', 'token', null, ['--loose-line']]]);
   const rows = requestsFrom({ merged: mergeGaps({
     Orders: [lost[0], { need: 'Two columns', kind: 'component', why: 'every part takes the whole row', searched: 'Stack, Card' }],
     Signup: [{ ...lost[0], values: ['--bar-gap', '--bar-line'] }, { need: 'two columns', kind: 'component', why: 'the form is long' }],
