@@ -115,6 +115,8 @@ export default function Entry() { const [open, setOpen] = useState(false); retur
   const again = (wrong) => project(`export default function Entry() { return (<main><h1>Log in</h1><form onSubmit={(e) => e.preventDefault()}><label>Email <input aria-invalid={${wrong}} /></label><button type="submit">Send</button></form></main>); }`);
   const acts = async (w) => (await stressPage(again(w), {}, 'prototypes/Orders.jsx')).interactions.filter((i) => i.kind === 'acts').map((i) => i.changed);
   assert.deepEqual([await acts(true), await acts(false)], [[], [false]]);
+  const file = project(`export default function Entry() { return (<main><h1>Files</h1><input id="f" type="file" hidden /><button type="button" onClick={() => document.getElementById('f').click()}>Choose file</button></main>); }`);
+  assert.deepEqual((await stressPage(file, {}, 'prototypes/Orders.jsx')).interactions.filter((i) => i.kind === 'acts').map((i) => [i.by, i.changed]), [['Choose file', true]]);
 });
 
 test('a page with no margin, a field across the whole window and a table with columns out of sight are said; one laid out is not', { skip, timeout: 120000 }, async () => {
