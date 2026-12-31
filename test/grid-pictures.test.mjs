@@ -126,3 +126,22 @@ test('a picture the page has still to draw is waited for, never read as an empty
   assert.match(overview, /function thumbsAll\(\)[\s\S]{0,700}toggleAttribute\('data-thumbs-due', more\)/, 'the page says while some are still due');
   assert.match(check, /#components\[data-thumbs-due\]/, 'and the check of the grid reads it');
 });
+
+test('a picture its own edge cuts is as wide as shows it whole, drawn smaller', { skip, timeout: 120000 }, async () => {
+  const start = readFileSync(new URL('../templates/control-center/js/00-start.js', import.meta.url), 'utf8');
+  const fns = start.slice(start.indexOf('  function cgridFit(view, k)'), start.indexOf("  // A slider's filled part"));
+  const { wsUrl, kill } = await launchChrome(CHROME, { tmpPrefix: 'cc-grid-own-edge-' }), { send, close } = await connectCDP(wsUrl);
+  try {
+    const { sessionId } = await openPage(send, 'about:blank');
+    // What it holds is out of the flow, so no width the browser gives it makes room for that; the second is cut at any width.
+    const html = doc(tile('Bar', '', '<div class="cc-thumb-live" style="position: relative; box-sizing: border-box; min-width: 280px; height: 40px; overflow: clip; background: #246"><b style="position: absolute; left: 0; width: 310px; height: 20px; background: #a30"></b></div>') + tile('Sheet', '', '<div class="cc-thumb-live" style="position: relative; width: 280px; height: 40px; overflow: clip; background: #246"><b style="position: absolute; left: 0; width: 120%; height: 20px; background: #a30"></b></div>'), { components: [] },
+      `var CGRID_RO = null;\n${fns}\ndocument.querySelectorAll('.cc-cgrid-stage').forEach(function (s) { s.__cgridK = s.querySelector('.cc-thumb-live'); cgridFit(s, s.__cgridK); });`);
+    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 900, deviceScaleFactor: 1, mobile: false }, sessionId);
+    await send('Page.navigate', { url: 'data:text/html;charset=utf-8;base64,' + Buffer.from(html.replace('repeat(3,300px)', '300px')).toString('base64') }, sessionId);
+    assert.ok(await waitForTrue(send, sessionId, 'document.readyState === "complete" && !!window.CC_DATA', { attempts: 200, intervalMs: 50, tolerateErrors: true }));
+    const [bar, sheet] = (await send('Runtime.evaluate', { returnByValue: true, expression: `[...document.querySelectorAll('.cc-thumb-live')].map((k) => ({ past: k.scrollWidth - k.clientWidth, width: k.offsetWidth, drawn: Math.round(k.getBoundingClientRect().width) }))` }, sessionId)).result.value;
+    assert.ok(bar.past <= 1, `cut by ${bar.past}px`);
+    assert.ok(bar.drawn < 300, `drawn ${bar.drawn}px wide in a tile of 300`);
+    assert.equal(sheet.width, 320, 'one no width shows whole keeps the 20rem a picture that fills its tile is given');
+  } finally { close(); kill(); }
+});
