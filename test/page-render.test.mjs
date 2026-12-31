@@ -171,3 +171,9 @@ test('a tag against the words beside it, and lines drawn into one another, are s
   const kinds = async (c) => { const r = await stressPage(page(c), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.map((f) => f.kind).filter((k) => /^(?:joined|tight)$/.test(k)).sort(); };
   assert.deepEqual([await kinds(''), await kinds('roomy')], [['joined', 'tight'], []]);
 });
+
+test('a tag stretched across its column is said; one as wide as its words is not', { skip, timeout: 120000 }, async () => {
+  const page = (cls) => project(`import './orders.css';\nexport default function Orders() { return (<main><h1>Orders</h1><div className="${cls}"><span>Order one</span><span className="tag"><span>Done</span></span></div></main>); }`, 'main{padding:32px;max-width:400px}.stack{display:grid;gap:8px}.row{display:flex;gap:8px}.tag{background:#9e9;border-radius:99px;padding:4px 8px;text-align:center}');
+  const kinds = async (c) => { const r = await stressPage(page(c), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.map((f) => f.kind).filter((k) => k === 'pulled'); };
+  assert.deepEqual([await kinds('stack'), await kinds('row')], [['pulled'], []]);
+});
