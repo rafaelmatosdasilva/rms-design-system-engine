@@ -1,7 +1,7 @@
 // page-render.mjs: a prototype page in the project's own code drawn at each screen width, its words as written and
 // 40% longer. A React page here (the engine's stand-in draws it); a Vue page goes through the project's own build.
 import { test } from 'node:test';
-import { groupsExample } from '../lib/page-layout.mjs';
+import { besideExample, choicesExample, groupsExample, styleFindings } from '../lib/page-layout.mjs';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -282,4 +282,29 @@ test('the frame the catalog gives for a page of groups passes the design review 
   const r = await stressPage(project(`import './docs.css';\nexport default function Docs() { return (${code}); }`, ':root{--space-s:8px;--space-m:16px;--space-l:32px;--space-xl:48px;--border-subtle:#ccc}*{box-sizing:border-box}h1,h2,p{margin:0}h1{font-size:32px}h2{font-size:16px}.name{font-weight:600}.file{background:#eee;padding:16px}button{padding:12px;background:#024;color:#fff;border:0;font:inherit}'), {}, 'prototypes/Orders.jsx');
   assert.ok(!r.why, r.why);
   assert.deepEqual([r.visual.map((f) => f.message), r.findings.filter((f) => f.kind === 'wide')], [[], []]);
+});
+
+test('the frames for things to choose between and for one thing with its facts beside it pass the review once filled', { skip, timeout: 240000 }, async () => {
+  const layout = { sizes: new Map([[8, ['var(--space-s)']], [16, ['var(--space-m)']], [32, ['var(--space-l)']], [48, ['var(--space-xl)']]]), vars: new Map(['--border-subtle', '--space-s', '--space-m', '--space-l', '--space-xl'].map((n) => [n, '1px'])), exports: new Map(), screens: [{ name: 'sm', px: 320 }, { name: 'md', px: 672 }, { name: 'lg', px: 1056 }] };
+  const css = ':root{--space-s:8px;--space-m:16px;--space-l:32px;--space-xl:48px;--border-subtle:#ccc}*{box-sizing:border-box}h1,h2,p{margin:0}h1{font-size:32px}h2{font-size:20px}.price{font-size:28px}.quiet{color:#555;font-size:12px}.card{background:#eee;padding:16px;display:grid;gap:8px}button{padding:12px;background:#024;color:#fff;border:0;font:inherit}label{display:block;font-size:12px;margin-bottom:8px}textarea{width:100%;height:96px}';
+  const card = "{[['Lite', '10'], ['Even', '18'], ['Full', '28']].map(([n, c]) => <div key={n} className=\"card\"><h2>{n}</h2><p className=\"price\">{c} a month</p><p className=\"quiet\">Calls in {n}</p><p>Unlimited calls</p></div>)}";
+  const talk = "{[['Ada, Monday', 'I was charged twice for the same crate.'], ['Support, Tuesday', 'Both charges are here. One goes back today.']].map(([w, t]) => <div key={w}><p className=\"quiet\">{w}</p><p>{t}</p></div>)}<div><label htmlFor=\"r\">Answer to Ada</label><textarea id=\"r\" /></div><div><button type=\"button\">Send the answer</button></div>";
+  const cases = [[choicesExample, ['<h1>Change your plan</h1><p>You have Even, 18 a month.</p>', '<p>Prices by the month</p>', card, '<p>Full starts on 1 May.</p><button type="button">Change to Full</button>', '']],
+    [besideExample, ['<h1>Charged twice</h1><p>Request 41, open since Monday</p>', talk, '<h2>Customer</h2><div><p className="quiet">Name</p><p>Ada Moss</p></div><div><p className="quiet">Plan</p><p>Even, since March</p></div>', '']]];
+  for (const [frame, fills] of cases) {
+    const [, ...lines] = frame(layout, 'jsx'), said = lines.join('\n');
+    for (const m of said.matchAll(/style=\{(\{[^}]*\})\}/g)) assert.deepEqual(styleFindings({ raw: 'style', value: m[1] }, layout, { own: true }), [], m[1]);
+    let i = 0; const code = said.replace(/\{\/\*[\s\S]*?\*\/\}/g, () => fills[i++]); assert.equal(i, fills.length);
+    const r = await stressPage(project(`import './docs.css';\nexport default function Docs() { return (${code}); }`, css), {}, 'prototypes/Orders.jsx');
+    assert.ok(!r.why, r.why);
+    assert.deepEqual([r.visual.map((f) => f.message), r.findings.filter((f) => f.kind === 'wide')], [[], []], frame.name);
+  }
+});
+
+test('a line two compared things both have, the items of one list and a column title that does not sort are no faults', { skip, timeout: 120000 }, async () => {
+  const r = await stressPage(project(`import './docs.css';
+export default function Docs() { return (<main><h1>Plans</h1><div role="table"><div role="row"><span role="columnheader">Plan title</span></div></div>
+  {['Lite', 'Full'].map((n) => <section key={n}><h2>{n}</h2><ul><li>Unlimited calls and texts</li><li>{n} roaming</li><li>{n} support</li></ul></section>)}</main>); }`, 'main{padding:32px;max-width:640px;margin:0 auto}ul{margin:0}'), {}, 'prototypes/Orders.jsx');
+  assert.ok(!r.why, r.why);
+  assert.deepEqual([r.visual.map((f) => f.kind).filter((k) => /twice|flat/.test(k)), r.interactions.filter((i) => i.kind === 'acts' && !i.changed)], [[], []]);
 });
