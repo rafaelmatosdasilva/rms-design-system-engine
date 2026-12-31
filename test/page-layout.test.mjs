@@ -44,6 +44,7 @@ test('a value of its own is refused, and the system\'s nearest is said', () => {
 test('a variable set inside a component does not reach a page, and one set for a theme does', () => {
   const css = ':root{--acme-a:4px}.acme--night{--acme-b:8px}.acme--tile{--acme-c:12px}@media (min-width:1px){html{--acme-d:16px}}';
   assert.deepEqual([...reachingVars(css, new Set(['.acme--night'])).keys()], ['--acme-a', '--acme-b', '--acme-d']);
+  assert.deepEqual(declarations('style', "{{ // stays over the top\n padding: a, /* b: c */ gap: 'url(https://x.test/d)' }}").map((d) => [d.prop, d.value]), [['padding', 'a'], ['gap', 'url(https://x.test/d)']]);
   assert.deepEqual(declarations('style', "{{ gap: 'a, b', ...x }}").map((d) => [d.prop, d.value]), [['gap', 'a, b'], [null, 'x']]);
 });
 
