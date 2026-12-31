@@ -113,7 +113,9 @@ test('a page with no margin, a field across the whole window and a table with co
   const table = '<div className="scroll"><table><thead><tr><th>Number</th><th>Client</th><th>Amount</th></tr></thead><tbody><tr><td>12</td><td>Shelf and sons</td><td>40</td></tr></tbody></table></div>';
   const page = (main) => project(`import './orders.css';\nexport default function Orders() { return (<main ${main}><h1>Orders</h1><label htmlFor="e">Email</label><input id="e" />${table}</main>); }`, 'label,input{display:block}input{width:100%;height:40px;box-sizing:border-box}.scroll{overflow-x:auto}th{min-width:240px}.narrow th{min-width:0}');
   const bad = (await stressPage(page(''), {}, 'prototypes/Orders.jsx')).visual;
+  const side = (await stressPage(page('className="narrow" style={{ maxWidth: 480, padding: 16 }}'), {}, 'prototypes/Orders.jsx')).visual;
+  assert.ok(side.some((f) => f.kind === 'aslant'), JSON.stringify(side));
   assert.deepEqual(['edge', 'stretched', 'aside'].filter((k) => !bad.some((f) => f.kind === k)), [], JSON.stringify(bad));
   const good = (await stressPage(page('className="narrow" style={{ maxWidth: 640, margin: "0 auto", padding: 16 }}'), {}, 'prototypes/Orders.jsx')).visual;
-  assert.deepEqual(good.filter((f) => ['edge', 'stretched', 'aside'].includes(f.kind)), []);
+  assert.deepEqual(good.filter((f) => ['edge', 'stretched', 'aslant', 'aside'].includes(f.kind)), []);
 });

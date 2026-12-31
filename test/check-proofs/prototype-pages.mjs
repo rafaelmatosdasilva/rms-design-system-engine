@@ -389,6 +389,10 @@ export const proofs = {
     planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], stretched: [{ text: 'Email', width: 1312 }] }),
     clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], stretched: [] }),
   },
+  'prototype-visual.mjs:aslant': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1584, aslant: { left: 40, right: 1000 } }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1584, aslant: null }),
+  },
   'prototype-visual.mjs:aside': {
     planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], aside: [{ gone: ['Amount', 'Status'], of: 5 }] }),
     clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], aside: [] }),

@@ -1,7 +1,8 @@
 // A page may arrange itself with the system's own spaces, widths and text styles, and with nothing else.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { declarations, layoutLines, reachingVars, styleFindings } from '../lib/page-layout.mjs';
+import { declarations, keptLayout, layoutLines, reachingVars, readLayout, styleFindings } from '../lib/page-layout.mjs';
+import { lookLines, warnedIn } from '../lib/prototype.mjs';
 
 const values = {
   vars: new Map([['--acme-space-m', '16px'], ['--acme-text-quiet', '#555']]),
@@ -48,4 +49,17 @@ test('a variable set inside a component does not reach a page, and one set for a
 test('the catalog names the system\'s layout components first, then its spaces and widths', () => {
   const lines = layoutLines(values, ['Tile', 'Grid', 'Stack', 'Shelf']).join('\n');
   assert.match(lines, /layout components, first: Grid, Stack /); assert.match(lines, /var\(--acme-space-m\) \(16px\)/); assert.match(lines, /import \{ space06 \} from '@acme\/layout'/); assert.match(lines, /small 320px, medium 672px/); assert.match(lines, /import \{ heading05 \}/);
+});
+
+test('the check that reads the code alone knows the same values once they are kept', () => {
+  const back = readLayout(JSON.parse(JSON.stringify(keptLayout(values))));
+  const opts = { imports, bindings: {}, scope: '@acme' };
+  for (const value of ["{{ gap: 'var(--acme-space-m)', padding: space06, maxWidth: '672px' }}", "{{ padding: '13px' }}"]) assert.deepEqual(styleFindings({ raw: 'style', value }, back, opts), styleFindings({ raw: 'style', value }, values, opts));
+  assert.equal(readLayout(undefined), null);
+});
+
+test('a page that passes is still looked at, on the widest screen and the phone, and a fault of its design is one to fix', () => {
+  const lines = lookLines(['out/Orders@small.png', 'out/Orders@large.png', 'out/Orders-gaps@large.png']).join('\n');
+  assert.match(lines, /open out\/Orders@large\.png and out\/Orders@small\.png/); assert.deepEqual(lookLines([]), []);
+  assert.deepEqual(warnedIn({ findings: [] }, { lines: [], visual: [{ kind: 'edge' }] }).where, ['🎨']);
 });

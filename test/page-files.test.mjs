@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
 import { pageFileKinds, ownExamples, examplesFor } from '../lib/page-files.mjs';
-import { pageSystem, pageContext, pageConventions } from '../lib/page-check.mjs';
+import { checkPage, pageSystem, pageContext, pageConventions } from '../lib/page-check.mjs';
 import { tempDir } from './helpers.mjs';
 
 const comp = (n) => `import React from 'react';\nexport function ${n}({ label }: { label?: string }) { return <section>{label}</section>; }\n`;
@@ -132,4 +132,22 @@ test('a page may show another one in a state, and what that one writes of its ow
   assert.deepEqual(run().used, { Tile: 1 });
   write('<Tile colour="red" />');
   assert.match(run().findings.filter((f) => f.level === 'error')[0].message, /prototypes\/Orders\.jsx:2 {2}Tile has no prop "colour"/);
+});
+
+test('what a prop is given to draw is read like the rest of the page, and the system\'s own icons are its own', async () => {
+  const root = project(), page = await pageSystem(root, {});
+  const text = `import { Shelf } from '../src/components/Shelf/Shelf';
+import { Search } from '@acme/icons-react';
+import { Search as Lens } from 'other-icons';
+export default function Orders() { return (
+  <main><Shelf label="Orders" render={({ rows }) => (
+    <div data-gap="an empty state" data-gap-part="p" data-searched="the catalog" data-why="none fits">
+      <Search />
+      <h1 style={{ color: 'red' }}>None</h1><Lens />
+    </div>)} /></main>); }`;
+  const r = checkPage('prototypes/Orders.jsx', text, page, {});
+  assert.deepEqual(r.gaps.map((g) => g.need), ['an empty state']);
+  const said = r.findings.filter((f) => f.level === 'error').map((f) => `${f.line} ${f.message}`);
+  assert.ok(said.some((m) => /^8 <h1> is the page's own element/.test(m)) && said.some((m) => /^8 <Lens> is a component of its own/.test(m)), said.join('\n'));
+  assert.ok(!said.some((m) => /<Search>/.test(m)), said.join('\n'));
 });
