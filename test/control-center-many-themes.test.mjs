@@ -115,6 +115,19 @@ export class AcmeRemark extends LitElement {
     const [dark, light] = [card('lantern'), card('glacier')], srgb = (s) => (/^color\(srgb/.test(s ?? '') ? s.match(/[\d.]+/g).slice(0, 3).map((x) => Math.round(x * 255)) : (s ?? '').match(/\d+/g)?.slice(0, 3).map(Number));
     assert.deepEqual([srgb(dark[1]), srgb(dark[2])], [[18, 10, 4], [255, 255, 255]], drawn);
     assert.deepEqual([srgb(light[1]), srgb(light[2])], [[250, 249, 245], [28, 28, 30]], drawn);
+    // The table and the menu are one structure: the system's themes side by side, and one made here under the one it came from,
+    // told by its place and never by a name no theme of the list has.
+    await send('Runtime.evaluate', { expression: `(() => { const of = JSON.parse(document.getElementById('cc-theme-editor-data').textContent).system || 'system', made = (id, name, from, fromKey) => ({ id, name, from, fromKey, base: '', css: '', sets: { light: {}, dark: {} } });
+      localStorage.setItem('cc-ts-themes:' + of, JSON.stringify([made('m1', 'Harvest', 'Standard', ''), made('m2', 'Night shift', 'lantern', CC.brandChoice.one.list.find((x) => /lantern/i.test(x.name)).k)])); location.reload(); })()` }, sessionId);
+    const TREE = `[...document.querySelectorAll('#themes [data-th-row]')].map((x) => getComputedStyle(x.querySelector('.cc-th-in')).getPropertyValue('--tm-d').trim() + ' ' + x.cells[0].textContent.trim().toLowerCase())`;
+    assert.ok(await waitForTrue(send, sessionId, `${TREE}.length >= 9 && !!document.querySelector('.cc-theme-ctl .cc-select-trigger')`, { attempts: 600, intervalMs: 50, tolerateErrors: true }), 'the made themes are listed');
+    await send('Runtime.evaluate', { expression: `document.querySelector('.cc-theme-ctl .cc-select-trigger').click()` }, sessionId);
+    assert.ok(await waitForTrue(send, sessionId, `document.querySelectorAll('.cc-tm-row').length >= 9`, { attempts: 200, intervalMs: 50, tolerateErrors: true }), 'the menu lists them too');
+    const tree = JSON.parse((await send('Runtime.evaluate', { returnByValue: true, expression: `JSON.stringify({ table: ${TREE}, menu: [...document.querySelectorAll('.cc-tm-row')].map((x) => (x.getAttribute('aria-level') - 1) + ' ' + x.textContent.trim().toLowerCase()), page: document.getElementById('themes').textContent })` }, sessionId)).result.value);
+    assert.deepEqual([...tree.table].sort(), [...tree.menu].sort(), JSON.stringify(tree));
+    assert.deepEqual(['harvest', 'night shift'].map((n) => tree.table[tree.table.findIndex((x) => x === `1 ${n}`) - 1]), ['0 standard', '0 lantern'], JSON.stringify(tree.table));
+    assert.equal(tree.table.filter((x) => x.startsWith('0 ')).length, 7, 'every theme of the system extends none');
+    assert.doesNotMatch(tree.page, /Every theme starts here/, 'said only where the others do extend it');
     close();
     assert.equal(r.exceptionDetails, undefined, r.exceptionDetails?.exception?.description);
     const v = r.result.value, said = JSON.stringify(v);

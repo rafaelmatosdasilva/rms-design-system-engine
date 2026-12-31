@@ -32,7 +32,7 @@ The theme editor is on in every control center the engine builds, and needs no e
 
 The page also makes and keeps themes:
 
-- The table shows each theme under the one it extends, at any depth. The arrow before a name folds what is under it, as in the theme menu, and sorting keeps each theme in its place.
+- The table shows each theme under the one it extends, at any depth. The arrow before a name folds what is under it, as in the theme menu, and sorting keeps each theme in its place. Where your system's themes are its color modes, none extends another, so they stand side by side, and only a theme made from one is under it.
 - **New theme** (the **+** button) starts from a theme you have, or from scratch.
 - **Rename** and **Delete** are for the themes made here, never for the ones your system's code gives. **Undo** brings back a theme you deleted.
 - **Edit** opens any theme. One your system already has keeps its name and its place, with the number of changes beside it.
@@ -89,7 +89,7 @@ With no token called primary or app background, they are your brand or accent ba
 
 The preview opens on **Components**, a screen the engine builds from your own system, so every system has something to preview: its font, its main colours and neutrals, its text sizes, and its components grouped by what they do. The list at the top left also has your products. One the page holds the screens of is drawn with the theme, and one read from its repository is listed with the reason it cannot be.
 
-- **Click a component to edit it.** In the preview of the components, a click opens that component's own tokens. In a product, turn **Inspect** on first, so a click still does what it does in the product until you ask.
+- **Click a component to edit it.** In the preview of the components, a click opens that component's own tokens. In a product, turn **Inspect** on first, so a click still does what it does in the product until you ask. There it opens the tokens the one you clicked draws with, at its own size and kind, and a change shows on the product at once.
 - **The mode and the breakpoint.** The editor opens in the page's light or dark. A system whose themes are classes on the page is drawn in the theme it starts from, on that theme's own ground, and each colour is named by that theme. Changing the size of one breakpoint shows that breakpoint.
 - **Nothing invented.** The build plans the specimen (`lib/specimen.mjs`) and checks every component it places against the component catalog, with the same check prototypes, `--check-ui` and the MCP `check_ui` tool use. A component the check refuses, or one the code does not render, is left off. With no catalog yet (no audit has run), there is no specimen.
 - **Full screen.** The button at the end of the preview's bar shows it at the screen's real size. Escape brings the form back. It is for trying the screens: nothing is outlined or named there, and a click does what it does in the app.
@@ -107,7 +107,7 @@ The preview opens on **Components**, a screen the engine builds from your own sy
 
 ### One component's tokens
 
-Click a component on the screen. The innermost one under the pointer is picked (a button in a card is the button); clicked again, it goes a layer deeper toward where you clicked (a table, its rows, a row, a cell, its text). A component is found by the Figma name a prototype from Figma marks it with (`data-figma`), else by its classes; a component the system gives only semantic tokens (`semantic/avatar/…`) is found by that name too.
+Click a component on the screen. The innermost one under the pointer is picked (a button in a card is the button); clicked again, it goes a layer deeper toward where you clicked (a table, its rows, a row, a cell, its text). A component is found by the Figma name a prototype from Figma marks it with (`data-figma`), else by its classes, or a web component's own tag; what a web component keeps in its shadow root is read like any other part. A component the system gives only semantic tokens (`semantic/avatar/…`) is found by that name too.
 
 - **What you edit is named.** A label with its name sits above the part picked, in the guide's own tooltip colours, and nothing outlines it, so nothing sits on what you are judging. Hovering shows what the next click picks. The head of the card starts at the component clicked, even one inside another (a tag in a table is the tag), and goes down through the layers picked in it, each step a click back to that level.
 - **Text of its own.** A text in no component is picked by its text style, named on hover.

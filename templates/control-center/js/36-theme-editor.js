@@ -137,11 +137,13 @@
     }); });
     return best;
   };
+  // What the system's own theme is called: Standard, unless its themes are colour modes, each with a name of its own.
+  var ownName = function () { var one = CC.brandChoice && CC.brandChoice.one, own = one && one.list.filter(function (x) { return !x.k; })[0]; return own ? own.name : 'Standard'; };
   // The themes the file has (its extended collections: the brands the guide's Theme choice lists), each named with the
   // theme it extends; a theme others are built on is listed too, as one can start from it.
   var THEMES = (function () {
     var list = (CC.brands && CC.brands.list) || [];
-    return [''].concat(list.map(function (b) { return b.key; })).map(function (k) { return [k, CC.brands && CC.brands.nameOf ? CC.brands.nameOf(k) : 'Standard']; });
+    return [''].concat(list.map(function (b) { return b.key; })).map(function (k) { return [k, CC.brands && CC.brands.nameOf ? CC.brands.nameOf(k) : ownName()]; });
   })();
   // The main colour is the main button's fill where the system names one, as the Themes page's pictures read it: a text called
   // primary is the colour of words. Else the best token named for it.
@@ -362,7 +364,9 @@
   // The component an element of a screen belongs to: the nearest one whose class names it (card-primary, has-card-primary…).
   // A class names its component with what is around the name taken off (has-, is-, data-; -wrapper, -container…):
   // data-table-wrapper is the table's.
-  var compKey = function (c) { var whole = normN(c); if (COMP_TOK[whole]) return whole; var a = String(c).replace(/^(has|is)-/, '').replace(/-?(wrapper|container|styles|root|wrap)$/i, ''), k = normN(a); if (COMP_TOK[k]) return k; var b = normN(a.replace(/^(data|ds|ui|app|c)-/, '')); return COMP_TOK[b] ? b : k; };
+  // How the code writes each one: its own tag, and the class its outer part carries, whatever they start with.
+  var SAID = {}; (CC.components || []).forEach(function (c) { if (!c || !c.name) return; [c.api && c.api.tag, c.cls].forEach(function (w) { if (w && /^[\w-]+$/.test(w) && !SAID[w]) SAID[w] = normN(c.name); }); });
+  var compKey = function (c) { if (SAID[c]) return SAID[c]; var whole = normN(c); if (COMP_TOK[whole]) return whole; var a = String(c).replace(/^(has|is)-/, '').replace(/-?(wrapper|container|styles|root|wrap)$/i, ''), k = normN(a); if (COMP_TOK[k]) return k; var b = normN(a.replace(/^(data|ds|ui|app|c)-/, '')); return COMP_TOK[b] ? b : k; };
   // An element's Figma name (a Showroom screen marks each component with it) and the families that name sits in: a
   // set's path, navigation/MenuBar, is the navigation's, whose tokens are its family's.
   var figNames = function (n) { var fig = n.getAttribute('data-figma') || '', path = fig.split('/'), out = [fig]; for (var pl = path.length - 1; pl > 0; pl--) out.push(path.slice(0, pl).join('/')); return out; };
@@ -867,7 +871,7 @@
     var topSay = function () {
       var h = panel.el.querySelector('.cc-panel-head h2'), l = panel.el.querySelector('.cc-panel-head .cc-panel-crumbs span:last-child'), i = $({ figma: 'ts-fig-name', file: 'ts-file-name', tokens: 'ts-file-name', references: 'ts-ref-name' }[source] || 'ts-name'), n = i ? i.value.trim() : ''; if (!h || !l) return;
       if (!theme) { var o = madeFrom ? 'From ' + madeFrom : source === 'file' ? 'From uploaded tokens' : startName(source); l.textContent = 'New theme ' + o.charAt(0).toLowerCase() + o.slice(1); }
-      else if (theme.from) l.textContent = 'Edit theme \u00b7 from ' + theme.from;
+      else if (theme.from) l.textContent = 'Edit theme \u00b7 from ' + (theme.from === 'Standard' && !theme.fromKey ? ownName() : theme.from);
       h.textContent = n || (theme ? theme.name : 'Untitled'); h.classList.toggle('is-untitled', !n);
     };
     CC.editorFrame(panel.el);
@@ -1001,13 +1005,106 @@
       var t = root.querySelector('.cc-select-trigger[aria-expanded="true"]'); if (!t) return;
       e.preventDefault(); e.stopImmediatePropagation(); t.click(); t.focus();
     }, true);
+    // What a component draws with, read the same way from the components' own screen and inside a product's page: this is written
+    // into that page too, so it names nothing from outside itself.
+    var TOKENS_READ = function () {
+    var specOf = function (sel) {
+      sel = sel.replace(/:where\([^)]*\)/g, '');
+      var ids = (sel.match(/#[\w-]+/g) || []).length;
+      var cls = (sel.match(/\.[\w-]+|\[[^\]]*\]|:(?!:)(?!is\(|not\(|where\(|has\()[\w-]+(\([^)]*\))?/g) || []).length;
+      var els = (sel.replace(/\[[^\]]*\]|\([^)]*\)/g, '').match(/(^|[\s>+~(])[a-zA-Z][\w-]*/g) || []).length;
+      return ids * 10000 + cls * 100 + els;
+    };
+    var DYN = /:(hover|focus|focus-visible|focus-within|active)\b/g;
+    // Every rule of the preview that names a token, read once per screen: what draws with which token.
+    var rulesOf = function (sheets, win) {
+      // A rule kept to one part of the page (@scope) is about what is inside it, and its :scope is that part itself.
+      var all = [], walk = function (rs, scope) { Array.prototype.forEach.call(rs || [], function (r) { if (win && r.media && !win.matchMedia(r.media.mediaText).matches) return; if (r.cssRules && !r.selectorText) walk(r.cssRules, 'start' in r && r.start ? r.start : scope); else if (r.selectorText && r.style) all.push({ r: r, scope: scope }); }); };
+      Array.prototype.forEach.call(sheets, function (sh) { try { walk(sh.cssRules); } catch (e) { /* another origin's sheet */ } });
+      var out = [];
+      all.forEach(function (one, order) {
+        var r = one.r;
+        if (/^#ts-screen$/.test(String(r.selectorText).trim())) return;
+        var decls = [];
+        // Read from the rule's own text: a shorthand written with a token (border-radius: var(--x)) keeps it there, while
+        // the browser reports its longhands empty, and the token was missed.
+        String(r.style.cssText).split(/;(?![^(]*\))/).forEach(function (part) {
+          var at = part.indexOf(':'); if (at < 0) return;
+          var prop = part.slice(0, at).trim(), val = part.slice(at + 1).replace(/!\s*important\s*$/i, '').trim(), imp = /!\s*important\s*$/i.test(part), m, re = /var\((--[\w-]+)/g, vars = [];
+          while ((m = re.exec(val))) vars.push(m[1]);
+          if (vars.length) decls.push({ prop: prop, vars: vars, val: val, imp: imp });
+        });
+        if (!decls.length) return;
+        var sels = String(r.selectorText).split(',').map(function (sel) {
+          if (one.scope) sel = /:scope/.test(sel) ? sel.replace(/:scope/g, ':is(' + one.scope + ')') : ':is(' + one.scope + ') ' + sel.trim();
+          var pe = /::?(before|after|placeholder|marker)\b/.exec(sel), dyn = DYN.test(sel); DYN.lastIndex = 0;
+          return { s: sel.replace(/::?(before|after|placeholder|marker)\b/g, '').replace(DYN, '').trim() || '*', pe: pe ? pe[1] : '', dyn: dyn, spec: specOf(sel) };
+        });
+        out.push({ order: order, sels: sels, decls: decls });
+      });
+      return out;
+    };
+    // Whether a rule of a web component's own root is about one of its parts, or about the component itself (:host).
+    var inRoot = function (sel, t, host) {
+      var m = /^:host(?:\(((?:[^()]|\([^()]*\))*)\))?\s*>?\s*/.exec(sel); if (!m) return t !== host && t.matches(sel);
+      if (m[1] && !host.matches(m[1])) return false; var rest = sel.slice(m[0].length); return rest ? t !== host && t.matches(rest) : t === host;
+    };
+    // The tokens of what is asked: of page (rules of the page it is in) and of the roots inside it, rootRules(root) the rules of one,
+    // other(host) whether that one is a component of its own.
+    var drawsWith = function (targets, page, rootRules, other) {
+      // How each token is used, read from the rules that name it: calc(var(--x) * 1%) is a percentage, * 1px pixels, an
+      // opacity a fraction shown as a percentage; a token is never given a unit its rules do not give it.
+      var units = {}, unitIn = function (d, v) {
+        if (units[v]) return;
+        var m = new RegExp('var\\(' + v.replace(/[-]/g, '\\-') + '[^)]*\\)\\s*\\*\\s*1(%|px|rem|em|deg|ms|s)(?![a-z])').exec(d.val || '');
+        if (m) units[v] = { unit: m[1], scale: 1 };
+        else if (d.prop === 'line-height') return;   // times the text's own size, unless its value says a unit
+        else if (/(^|-)opacity$/.test(d.prop)) units[v] = { unit: '%', scale: 100 };
+        else if (/radius|width|height|gap|padding|margin|inset|top|left|right|bottom|size|spacing|blur|offset/.test(d.prop)) units[v] = { unit: 'px', scale: 1 };
+      };
+      var win = {}, states = {}, who = {}, hit = function (v, el) { (who[v] = who[v] || []).indexOf(el) < 0 && who[v].push(el); };
+      var read = function (rules, targets, at, host) { rules.forEach(function (r) {
+        targets.forEach(function (t, ti) {
+          r.sels.forEach(function (x) {
+            var ok = false; try { ok = host ? inRoot(x.s, t, host) : t.matches(x.s); } catch (e) { ok = false; } if (!ok) return;
+            r.decls.forEach(function (d) {
+              d.vars.forEach(function (v) { unitIn(d, v); });
+              if (x.dyn) { d.vars.forEach(function (v) { states[v] = 1; hit(v, t); }); return; }
+              var key = at + ti + '|' + x.pe + '|' + d.prop, w = win[key], rank = [d.imp ? 1 : 0, x.spec, r.order];
+              if (!w || rank[0] > w.rank[0] || (rank[0] === w.rank[0] && (rank[1] > w.rank[1] || (rank[1] === w.rank[1] && rank[2] >= w.rank[2])))) win[key] = { rank: rank, vars: d.vars, t: t };
+            });
+          });
+        });
+      }); };
+      read(page, targets, '', null);
+      // A web component draws with the styles of its own root, which no rule of the page says. One inside it that is a component of
+      // its own keeps its tokens to itself, as a part inside a nested component does.
+      var n = 0, go = function (h) {
+        if (other(h)) return; var els = Array.prototype.slice.call(h.shadowRoot.querySelectorAll('*'));
+        read(rootRules(h.shadowRoot), [h].concat(els), 'r' + n++ + '|', h); els.forEach(function (x) { if (x.shadowRoot) go(x); });
+      };
+      targets.forEach(function (x) { if (x.shadowRoot) go(x); });
+      // The winners' tokens, followed through the custom properties they set (a part's own --x: var(--token)).
+      var out = {};
+      Object.keys(win).forEach(function (k) { win[k].vars.forEach(function (v) { out[v] = 1; hit(v, win[k].t); }); });
+      Object.keys(states).forEach(function (v) { out[v] = 1; });
+      return { vars: Object.keys(out), who: who, units: units };
+    };
+      return { rulesOf: rulesOf, drawsWith: drawsWith };
+    };
+    var READ = TOKENS_READ();
     var PROD_CODE = function (code, css) {
+      var READ = '@tokens';
       var last = { teTheme: css }, put = function () { var s = document.getElementById('cc-te-t') || document.createElement('style'); s.id = 'cc-te-t'; s.textContent = last.teTheme; (document.head || document.documentElement).appendChild(s); if (last.teFont && !document.querySelector('link[href="' + last.teFont + '"]')) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = last.teFont; document.head.appendChild(l); } };
       var on = function (w) { try { w.postMessage(last, '*'); } catch (e) { /* gone */ } };
       // Inspecting: a component under the pointer is outlined and named, a click says which one it is, and the screen does nothing of its own.
-      var I = {}, hov = null, sel = null, layer = null, ends = function () { return !!I.on && !document.querySelector('iframe'); };
-      var keyOf = function (n) { var c = String(n.getAttribute('class') || '').split(/\s+/); for (var i = 0; i < c.length; i++) if (I.names[c[i]]) return I.names[c[i]]; return null; };
-      var chain = function (n) { var o = []; for (; n && n.nodeType === 1; n = n.parentElement) { var k = keyOf(n); if (k && !o.some(function (x) { return x.k[0] === k[0]; })) o.unshift({ el: n, k: k }); } return o; };
+      var I = {}, hov = null, sel = null, layer = null, holds = 'iframe[srcdoc]', ends = function () { return !!I.on && !document.querySelector(holds); };   // a page drawn inside this one has this code too, a film or a map has not
+      // A web component keeps its parts in a root of its own: read through it, from what is seen up to what holds it.
+      var over = function (n) { return n.assignedSlot || n.parentElement || (n.getRootNode && n.getRootNode().host) || null; };
+      var within = function (a, n) { for (; n; n = over(n)) if (n === a) return true; return false; };
+      var deep = function (root, o) { Array.prototype.forEach.call(root.querySelectorAll('*'), function (n) { if (keyOf(n)) o.push(n); if (n.shadowRoot) deep(n.shadowRoot, o); }); return o; };
+      var keyOf = function (n) { var c = String(n.getAttribute('class') || '').split(/\s+/).concat(/-/.test(n.localName) ? n.localName : []); for (var i = 0; i < c.length; i++) if (I.names[c[i]]) return I.names[c[i]]; return null; };
+      var chain = function (n) { var o = []; for (; n && n.nodeType === 1; n = over(n)) { var k = keyOf(n); if (k && !o.some(function (x) { return x.k[0] === k[0]; })) o.unshift({ el: n, k: k }); } return o; };
       var box = function (el, kind, name) {
         var r = el.getBoundingClientRect(); if (!r.width || !r.height) return; var b = document.createElement('div'), g = kind === 'sel' ? 4 : 3;
         // Never past the screen's own edge: what fills it from side to side still shows its four lines.
@@ -1016,39 +1113,63 @@
         if (!name) return; var t = document.createElement('div'); t.textContent = name; t.style.cssText = 'all:initial;position:fixed;pointer-events:none;padding:2px 8px;border-radius:4px;background:' + I.ink + ';color:' + I.paper + ';font:600 12px/1.5 system-ui,sans-serif;white-space:nowrap'; layer.appendChild(t);
         var h = t.offsetHeight, y = r.top - h - 5; t.style.top = (y < 0 ? Math.min(r.bottom + 5, innerHeight - h) : y) + 'px'; t.style.left = Math.max(2, Math.min(r.left, innerWidth - t.offsetWidth - 2)) + 'px';
       };
+      // Every one of the component picked: a web component is its drawn part, never that and the tag around it both.
+      var kept = { k: null, at: 0, l: [] }, sameAs = function (k) {
+        if (kept.k === k && Date.now() - kept.at < 600) return kept.l;
+        var l = deep(document, []).filter(function (n) { return keyOf(n)[0] === k && n.getClientRects().length; });
+        kept = { k: k, at: Date.now(), l: l.filter(function (n) { return !n.shadowRoot || !l.some(function (m) { return m !== n && within(n, m); }); }) }; return kept.l;
+      };
       var mark = '', draw = function () {
         if (!ends()) { if (layer) { layer.remove(); layer = null; mark = ''; } return; }
         var at = null, also = [];
-        if (I.picked) { var same = Array.prototype.filter.call(document.querySelectorAll('[class]'), function (n) { var k = keyOf(n); return k && k[0] === I.picked && n.getClientRects().length; }); at = same.filter(function (n) { return sel && n.contains(sel); }).pop() || same[0] || null; also = same.filter(function (n) { return n !== at && !n.contains(at); }).slice(0, 60); }
+        if (I.picked) { var same = sameAs(I.picked).filter(function (n) { return n.isConnected; }); at = same.filter(function (n) { return sel && within(n, sel); }).pop() || same[0] || null; also = same.filter(function (n) { return n !== at && !within(n, at); }).slice(0, 60); }
         var h = hov && hov.el.isConnected && hov.el !== at ? hov : null, sig = [at, h && h.el].concat(also).map(function (n) { if (!n) return ''; var r = n.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].join(); }).join('|') + I.ink + (h ? h.k[1] : '') + I.picked;
         if (sig === mark && layer && layer.isConnected) return; mark = sig;
         if (!layer || !layer.isConnected) { layer = document.createElement('div'); layer.id = 'cc-te-i'; layer.style.cssText = 'all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483647'; document.body.appendChild(layer); }
         layer.textContent = ''; also.forEach(function (n) { box(n, 'also'); }); if (at) box(at, 'sel'); if (h) box(h.el, 'hov', h.k[1]);
       };
       setInterval(draw, 80);
+      // What the one picked draws with here, at this size: its own tokens, which the components' own screen may not show.
+      var sheetsOf = function (r) { return Array.prototype.slice.call(r.styleSheets || []).concat(Array.prototype.slice.call(r.adoptedStyleSheets || [])); };
+      var draws = function (x) {
+        var el = x.el, key = x.k[0], home = el.getRootNode(); while (home.host && (keyOf(home.host) || [])[0] === key) { el = home.host; home = el.getRootNode(); }
+        var mine = [el].concat(Array.prototype.filter.call(el.querySelectorAll('*'), function (n) { var c = chain(n); return c[c.length - 1].k[0] === key; }));
+        var got = READ.drawsWith(mine, READ.rulesOf(sheetsOf(home), window), function (sr) { return READ.rulesOf(sheetsOf(sr), window); }, function (h) { var k = keyOf(h); return !!k && k[0] !== key; });
+        return { vars: got.vars, units: got.units };
+      };
       // What is under the pointer, with what takes no pointer itself (a disabled button) counted in.
       var under = function (e) {
-        var t = e.target, x = e.clientX, y = e.clientY; if (!t || !t.querySelectorAll) return t;
-        var in_ = Array.prototype.filter.call(t.querySelectorAll('[class]'), function (n) { if (!keyOf(n)) return false; var q = n.getBoundingClientRect(); return q.width && x >= q.left && x <= q.right && y >= q.top && y <= q.bottom && getComputedStyle(n).pointerEvents === 'none' && getComputedStyle(n).visibility === 'visible' && getComputedStyle(n).opacity !== '0'; });
+        var t = e.composedPath()[0] || e.target, x = e.clientX, y = e.clientY; if (t && t.nodeType === 3) t = t.parentElement; if (!t || !t.querySelectorAll) return t;
+        var in_ = deep(t, t.shadowRoot ? deep(t.shadowRoot, []) : []).filter(function (n) { var q = n.getBoundingClientRect(); return q.width && x >= q.left && x <= q.right && y >= q.top && y <= q.bottom && getComputedStyle(n).pointerEvents === 'none' && getComputedStyle(n).visibility === 'visible' && getComputedStyle(n).opacity !== '0'; });
         return in_.pop() || t;
       };
       ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'dblclick', 'contextmenu', 'submit'].forEach(function (t) { addEventListener(t, function (e) {
         if (!ends()) return; e.preventDefault(); e.stopImmediatePropagation(); if (t !== 'pointerup' || e.button) return;   // the pointer's own event: a disabled button gives no click
-        var tg = under(e), c = chain(tg); sel = c.length ? tg : null; parent.postMessage({ tePick: c.map(function (x) { return x.k[0]; }) }, '*');
+        var tg = under(e), c = chain(tg); sel = c.length ? tg : null; parent.postMessage({ tePick: c.map(function (x) { return x.k[0]; }), teDraws: c.length ? draws(c[c.length - 1]) : null }, '*');
       }, true); });
       addEventListener('pointermove', function (e) { if (!ends()) return; var c = chain(under(e)); hov = c[c.length - 1] || null; draw(); }, true);
       var off = function () { hov = null; draw(); }; document.addEventListener('mouseleave', off); addEventListener('blur', off); document.addEventListener('scroll', off, true);
       addEventListener('keydown', function (e) { if (ends() && e.key === 'Escape' && I.picked) { e.preventDefault(); e.stopImmediatePropagation(); parent.postMessage({ tePick: [] }, '*'); } }, true);
       addEventListener('message', function (e) { if (e.source !== parent || !e.data || !e.data.teOut) return; e.stopImmediatePropagation(); off(); for (var i = 0; i < frames.length; i++) frames[i].postMessage(e.data, '*'); });
       addEventListener('message', function (e) { if (e.data && e.data.tePick && e.source !== parent) parent.postMessage(e.data, '*'); });
-      put(); var up = function () { parent.postMessage({ teReady: 1 }, '*'); }; addEventListener('message', function (e) { if (e.data && e.data.teReady && e.source !== parent) up(); }); addEventListener('load', function () { setTimeout(function () { if (!document.querySelector('iframe')) up(); }, parent === top ? 0 : 60); });
+      // A page may wear its theme on a part of its own, under the page itself: the outermost one that is given most of the tokens is
+      // where the values go too. One inside it (a dark band) keeps its own look.
+      var home = function () {
+        var l = []; Array.prototype.forEach.call(document.styleSheets, function (sh) { var rs; try { rs = sh.cssRules; } catch (e) { return; } Array.prototype.forEach.call(rs, function (r) {
+          if (!r.style || !r.selectorText || r.style.length < 40) return; var n = 0; for (var i = 0; i < r.style.length; i++) if (r.style[i].slice(0, 2) === '--') n++; if (n < 40) return;
+          try { Array.prototype.forEach.call(document.querySelectorAll(r.selectorText), function (e) { if (e !== document.documentElement && e !== document.body && l.indexOf(e) < 0) l.push(e); }); } catch (e) { /* a selector this browser does not read */ }
+        }); });
+        l.forEach(function (e) { if (!l.some(function (x) { return x !== e && x.contains(e); })) e.setAttribute('data-te-home', ''); });
+      };
+      put(); var up = function () { home(); parent.postMessage({ teReady: 1 }, '*'); }; addEventListener('message', function (e) { if (e.data && e.data.teReady && e.source !== parent) up(); }); addEventListener('load', function () { setTimeout(function () { if (!document.querySelector(holds)) up(); }, parent === top ? 0 : 60); });
       addEventListener('message', function (e) { if (e.source !== parent || !e.data || typeof e.data.teTheme !== 'string') return; e.stopImmediatePropagation(); last = e.data; I = last.teInspect || {}; put(); document.documentElement.style.cursor = I.on ? 'default' : ''; draw(); for (var i = 0; i < frames.length; i++) on(frames[i]); });
       var d = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'srcdoc');
       Object.defineProperty(HTMLIFrameElement.prototype, 'srcdoc', { configurable: true, enumerable: true, get: d.get, set: function (h) { var f = this, run = '<scr' + 'ipt>(' + code + ')(' + JSON.stringify(code).replace(/<\//g, '<\\/') + ',' + JSON.stringify(last.teTheme).replace(/<\//g, '<\\/') + ')</scr' + 'ipt>', t = String(h); f.addEventListener('load', function () { on(f.contentWindow); }); d.set.call(f, /<head[^>]*>/i.test(t) ? t.replace(/<head[^>]*>/i, function (m) { return m + run; }) : run + t); } });
     };
-    var PROD_RUN = function (css) { return '<script>(' + PROD_CODE + ')(' + JSON.stringify(String(PROD_CODE)).replace(/<\//g, '<\\/') + ',' + JSON.stringify(css) + ')<\/script>'; };
+    var PROD_SRC = String(PROD_CODE).replace("'@tokens'", function () { return '(' + TOKENS_READ + ')()'; });
+    var PROD_RUN = function (css) { return '<script>(' + PROD_SRC + ')(' + JSON.stringify(PROD_SRC).replace(/<\//g, '<\\/') + ',' + JSON.stringify(css) + ')<\/script>'; };
     var PROD = { insp: false, names: {}, key: '', el: null, vars: [], pages: null };
-    var prodCss = function () { var cs = fdoc.defaultView.getComputedStyle(screenEl); return ':root,:root body{color-scheme:' + mode + ';' + PROD.vars.map(function (n) { var v = cs.getPropertyValue(n).trim(); return v ? n + ':' + v + '!important;' : ''; }).join('') + '}'; };
+    var prodCss = function () { var cs = fdoc.defaultView.getComputedStyle(screenEl); return ':root,:root body,[data-te-home]{color-scheme:' + mode + ';' + PROD.vars.map(function (n) { var v = cs.getPropertyValue(n).trim(); return v ? n + ':' + v + '!important;' : ''; }).join('') + '}'; };
     var prodSend = function () {
       if (!PROD.key || !PROD.el || !screenEl) return;
       var st = box.parentNode, w = bpW || st.clientWidth, k = Math.min(1, st.clientWidth / w), y = PROD.el.style; y.width = w + 'px'; y.height = Math.ceil(st.clientHeight / k) + 'px'; y.transform = 'scale(' + k + ')'; y.left = Math.max(0, (st.clientWidth - w * k) / 2) + 'px'; y.colorScheme = mode;
@@ -1057,12 +1178,21 @@
     window.addEventListener('message', function (e) { if (PROD.el && e.source === PROD.el.contentWindow && e.data && e.data.teReady) { prodSoon(); reveal(PROD.el); } });
     // The pointer anywhere on the page itself is out of the product: nothing in it stays outlined.
     var outAt = 0; document.addEventListener('mousemove', function () { if (!PROD.el || !PROD.el.isConnected || Date.now() - outAt < 80) return; outAt = Date.now(); if (PROD.el.contentWindow) PROD.el.contentWindow.postMessage({ teOut: 1 }, '*'); }, true);
+    // What a product's page says its part draws with: the system's own tokens, in the units the editor knows, and nothing else of it.
+    var drawn = function (d) {
+      if (!d || !Array.isArray(d.vars)) return null; var units = {}, vars = d.vars.filter(function (v) { return typeof v === 'string' && Object.prototype.hasOwnProperty.call(BYVAR, v); });
+      vars.forEach(function (v) { var u = d.units && d.units[v]; if (u && /^(%|px|rem|em|deg|ms|s)$/.test(u.unit) && (u.scale === 1 || u.scale === 100)) units[v] = { unit: u.unit, scale: u.scale }; });
+      return vars.length ? { vars: vars, units: units } : null;
+    };
     // A component picked in a product is the same component picked among the components: its tokens open, and what changes shows in the product at once.
     window.addEventListener('message', function (e) {
       if (!PROD.el || e.source !== PROD.el.contentWindow || !e.data || !Array.isArray(e.data.tePick)) return;
       if (!e.data.tePick.length) { var dn = picked && pickCard.querySelector('[data-tok-done]'); if (dn) dn.click(); prodSoon(); return; }
-      var all = Array.prototype.slice.call(screenEl.querySelectorAll('[class]')), ch = e.data.tePick.map(function (k) { var own = null; all.some(function (n) { var x = compChain(n).filter(function (y) { return y.key === k && y.el === n; })[0]; if (x) own = x; return !!x; }); return own; }).filter(Boolean);
-      var c = ch[ch.length - 1]; if (c) { pick({ el: c.el, key: c.key, cls: c.cls, chain: ch, part: null }); prodSoon(); }
+      var here = compsIn(), ch = e.data.tePick.map(function (k) { var d = here.filter(function (y) { return y.k === k; })[0]; return d ? d.x : null; }).filter(Boolean);
+      var want = e.data.tePick[e.data.tePick.length - 1], c = ch[ch.length - 1];
+      // One the components' own screen does not draw still has its tokens: they open, as from the list.
+      if (!c || c.key !== want) { var g = unseen([]).filter(function (d) { return d.k === want; })[0]; if (g) { ALL.tab = 'all'; ALL.g = g.g; ALL.q = ''; ALL.back = 'comp'; showAll(); prodSoon(); return; } }
+      if (c) { pick({ el: c.el, key: c.key, cls: c.cls, chain: ch, part: null, draws: c.key === want ? drawn(e.data.teDraws) : null }); prodSoon(); }
     });
     // What the preview shows, under the menu's own area names: the components are the foundations', each product is its own.
     var drawList = function () {
@@ -1257,7 +1387,7 @@
     var tokSaved = (brief.tokens && typeof brief.tokens === 'object') ? brief.tokens : {};   // a theme being edited keeps its own
     ['light', 'dark', 'all', 'text', 'bp', 'detached', 'alias'].forEach(function (k) { tokOver[k] = Object.assign({}, tokSaved[k] || {}); });
     var pickCard = root.querySelector('.cc-ts-pick');
-    var tokKind = function (v) { var x = String((v.values || [])[0] == null ? '' : v.values[0]).trim(); return /^(true|false)$/i.test(x) ? 'bool' : hexOf(x) ? 'colour' : /^-?[\d.]+(px)?$/.test(x) || v.fromCss ? 'size' : null; };
+    var tokKind = function (v) { var x = String((v.values || [])[0] == null ? '' : v.values[0]).trim(); return /^(true|false)$/i.test(x) ? 'bool' : hexOf(x) ? 'colour' : /^-?[\d.]+(px|rem|em)?$/.test(x) || v.fromCss ? 'size' : null; };
     var nowOf = function (v) { var raw = screenEl ? fdoc.defaultView.getComputedStyle(screenEl).getPropertyValue(v.var).trim() : ''; return raw || String((v.values || [])[v.fromCss ? 0 : modeIndex(mode)] || ''); };
     // A colour in light, and in dark: set by hand, else worked out from light when light was changed, else the system's.
     // What the preview draws each token as in a mode, the theme on it (its colours, the primary moved, each change by
@@ -1300,14 +1430,6 @@
     // tokens it names, whichever component they belong to. Its hover, focus and press rules count as well (the preview
     // reacts to them), without hiding the value at rest. Another variant's or state's rules lose or do not match.
     // Nothing found: the component's own tokens.
-    var specOf = function (sel) {
-      sel = sel.replace(/:where\([^)]*\)/g, '');
-      var ids = (sel.match(/#[\w-]+/g) || []).length;
-      var cls = (sel.match(/\.[\w-]+|\[[^\]]*\]|:(?!:)(?!is\(|not\(|where\(|has\()[\w-]+(\([^)]*\))?/g) || []).length;
-      var els = (sel.replace(/\[[^\]]*\]|\([^)]*\)/g, '').match(/(^|[\s>+~(])[a-zA-Z][\w-]*/g) || []).length;
-      return ids * 10000 + cls * 100 + els;
-    };
-    var DYN = /:(hover|focus|focus-visible|focus-within|active)\b/g;
     // Every shadow root under an element, those inside others too, and the styles each draws with. Roots that draw with the
     // same styles are read once.
     var rootsIn = function (el) { var out = []; (function go(n) { Array.prototype.forEach.call(n.querySelectorAll('*'), function (x) { if (x.shadowRoot) { out.push(x.shadowRoot); go(x.shadowRoot); } }); })(el); return out; };
@@ -1316,32 +1438,7 @@
       // Read in a sheet of its own: one just written into a root has none to read yet.
       return INSIDE[key] || (INSIDE[key] = { sheets: own.map(function (s) { if (s.sheet) return s.sheet; var x = new CSSStyleSheet(); x.replaceSync(s.textContent); return x; }).concat(Array.prototype.slice.call(sr.adoptedStyleSheets || [])) });
     };
-    // Every rule of the preview that names a token, read once per screen: what draws with which token.
-    var tokRulesOf = function (sheets) {
-      var all = [], walk = function (rs) { Array.prototype.forEach.call(rs || [], function (r) { if (r.cssRules && !r.selectorText) walk(r.cssRules); else if (r.selectorText && r.style) all.push(r); }); };
-      Array.prototype.forEach.call(sheets, function (sh) { try { walk(sh.cssRules); } catch (e) { /* another origin's sheet */ } });
-      var out = [];
-      all.forEach(function (r, order) {
-        if (/^#ts-screen$/.test(String(r.selectorText).trim())) return;
-        var decls = [];
-        // Read from the rule's own text: a shorthand written with a token (border-radius: var(--x)) keeps it there, while
-        // the browser reports its longhands empty, and the token was missed.
-        String(r.style.cssText).split(/;(?![^(]*\))/).forEach(function (part) {
-          var at = part.indexOf(':'); if (at < 0) return;
-          var prop = part.slice(0, at).trim(), val = part.slice(at + 1).replace(/!\s*important\s*$/i, '').trim(), imp = /!\s*important\s*$/i.test(part), m, re = /var\((--[\w-]+)/g, vars = [];
-          while ((m = re.exec(val))) vars.push(m[1]);
-          if (vars.length) decls.push({ prop: prop, vars: vars, val: val, imp: imp });
-        });
-        if (!decls.length) return;
-        var sels = String(r.selectorText).split(',').map(function (sel) {
-          var pe = /::?(before|after|placeholder|marker)\b/.exec(sel), dyn = DYN.test(sel); DYN.lastIndex = 0;
-          return { s: sel.replace(/::?(before|after|placeholder|marker)\b/g, '').replace(DYN, '').trim() || '*', pe: pe ? pe[1] : '', dyn: dyn, spec: specOf(sel) };
-        });
-        out.push({ order: order, sels: sels, decls: decls });
-      });
-      return out;
-    };
-    var tokRules = function () { return !fdoc ? [] : fdoc._tokRules || (fdoc._tokRules = tokRulesOf(fdoc.styleSheets)); };   // nothing to preview, so no rule to read
+    var tokRules = function () { return !fdoc ? [] : fdoc._tokRules || (fdoc._tokRules = READ.rulesOf(fdoc.styleSheets)); };   // nothing to preview, so no rule to read
     // The tokens the screen on show really draws with: those named by the rules that match something on it (and its
     // inline styles), followed through each custom property the page defines from another (--a: var(--b)).
     var usedOnScreen = function () {
@@ -1355,7 +1452,7 @@
       });
       // What draws in a shadow root draws with the tokens its own styles name, which no rule of the document says.
       ROOTS.forEach(function (sr) {
-        var k = insideOf(sr); if (!k.tok) k.tok = tokRulesOf(k.sheets).map(function (r) { return { r: r, on: false }; });
+        var k = insideOf(sr); if (!k.tok) k.tok = READ.rulesOf(k.sheets).map(function (r) { return { r: r, on: false }; });
         k.tok.forEach(function (x) { if (!x.on) x.on = x.r.sels.some(function (y) { if (/^:host/.test(y.s)) return true; try { return !!sr.querySelector(y.s); } catch (e) { return false; } }); });
       });
       Object.keys(INSIDE).forEach(function (n) { (INSIDE[n].tok || []).forEach(function (x) { if (x.on) x.r.decls.forEach(function (d) { if (/^--/.test(d.prop)) defs[d.prop] = (defs[d.prop] || []).concat(d.vars); else d.vars.forEach(function (v) { used[v] = 1; }); }); }); });
@@ -1429,36 +1526,13 @@
       tokRules();
       if (c.key === '__app' || c.key === '__text') return null;   // a text of its own: its text style alone
       var root0 = c.part && c.node ? c.node : c.el;   // a layer picked: that layer alone
-      var targets = [root0].concat(Array.prototype.filter.call(root0.querySelectorAll('*'), function (n) { var ch = compChain(n); return !ch.length || ch[ch.length - 1].el === c.el; }));
-      // How each token is used, read from the rules that name it: calc(var(--x) * 1%) is a percentage, * 1px pixels, an
-      // opacity a fraction shown as a percentage; a token is never given a unit its rules do not give it.
-      var units = c.units = {}, unitIn = function (d, v) {
-        if (units[v]) return;
-        var m = new RegExp('var\\(' + v.replace(/[-]/g, '\\-') + '[^)]*\\)\\s*\\*\\s*1(%|px|rem|em|deg|ms|s)(?![a-z])').exec(d.val || '');
-        if (m) units[v] = { unit: m[1], scale: 1 };
-        else if (/(^|-)opacity$/.test(d.prop)) units[v] = { unit: '%', scale: 100 };
-        else if (/radius|width|height|gap|padding|margin|inset|top|left|right|bottom|size|spacing|blur|offset/.test(d.prop)) units[v] = { unit: 'px', scale: 1 };
-      };
-      var win = {}, states = {}, who = {}, hit = function (v, el) { (who[v] = who[v] || []).indexOf(el) < 0 && who[v].push(el); };
-      fdoc._tokRules.forEach(function (r) {
-        targets.forEach(function (t, ti) {
-          r.sels.forEach(function (x) {
-            var ok = false; try { ok = t.matches(x.s); } catch (e) { ok = false; } if (!ok) return;
-            r.decls.forEach(function (d) {
-              d.vars.forEach(function (v) { unitIn(d, v); });
-              if (x.dyn) { d.vars.forEach(function (v) { states[v] = 1; hit(v, t); }); return; }
-              var key = ti + '|' + x.pe + '|' + d.prop, w = win[key], rank = [d.imp ? 1 : 0, x.spec, r.order];
-              if (!w || rank[0] > w.rank[0] || (rank[0] === w.rank[0] && (rank[1] > w.rank[1] || (rank[1] === w.rank[1] && rank[2] >= w.rank[2])))) win[key] = { rank: rank, vars: d.vars, t: t };
-            });
-          });
-        });
-      });
-      // The winners' tokens, followed through the custom properties they set (a part's own --x: var(--token)).
-      var out = {};
-      Object.keys(win).forEach(function (k) { win[k].vars.forEach(function (v) { out[v] = 1; hit(v, win[k].t); }); });
-      c.who = who;   // each token, the elements that draw with it: what a token's row outlines on the screen
-      Object.keys(states).forEach(function (v) { out[v] = 1; });
-      var toks = Object.keys(out).map(function (v) { return BYVAR[v]; }).filter(Boolean).sort(function (a, b) { return (OWNER[b.var] ? 1 : 0) - (OWNER[a.var] ? 1 : 0); });   // its own first, then those it shares
+      var targets = [root0].concat(Array.prototype.filter.call(root0.querySelectorAll('*'), function (n) { var ch = compChain(n), last = ch[ch.length - 1]; return !last || last.el === c.el || last.key === c.key; }));   /* its own tag inside the part that carries its name is it too */
+      var other = function (h) { var ch = compChain(h); if (ch.length && ch[ch.length - 1].el === h) return ch[ch.length - 1].key !== c.key; var k = SAID[h.localName]; return !!k && k !== c.key; };
+      var got = READ.drawsWith(targets, fdoc._tokRules, function (sr) { var k = insideOf(sr); return k.rules || (k.rules = READ.rulesOf(k.sheets)); }, other);
+      c.who = got.who;   // each token, the elements that draw with it: what a token's row outlines on the screen
+      if (c.draws) got = c.draws;   // picked in a product: the one there draws with its own, another size or kind than the screen's
+      c.units = got.units;
+      var toks = got.vars.map(function (v) { return BYVAR[v]; }).filter(Boolean).sort(function (a, b) { return (OWNER[b.var] ? 1 : 0) - (OWNER[a.var] ? 1 : 0); });   // its own first, then those it shares
       return toks.length ? toks : null;
     };
     // What a click picks: the innermost component under the pointer, then, clicked again, its layers (its row, cell, icon
@@ -1510,8 +1584,8 @@
     var compChain = function (el) {
       var out = [];
       for (var n = el; n && n.nodeType === 1 && n.id !== 'ts-screen'; n = n.parentElement) {
-        var fn = figNames(n), cls = fn.concat(String(n.getAttribute('class') || '').split(/\s+/));   // its Figma name first (a Showroom screen marks each component with it), then its classes
-        for (var i = 0; i < cls.length; i++) { var k = compKey(cls[i]); if (k && COMP_TOK[k] && !out.some(function (x) { return x.key === k; })) { out.unshift({ el: n, key: k, cls: i < fn.length ? '[data-figma="' + fn[0].replace(/"/g, '') + '"]' : '.' + CSS.escape(cls[i]) }); break; } }
+        var fn = figNames(n), tag = /-/.test(n.localName) ? n.localName : '', said = String(n.getAttribute('class') || ''), cls = fn.concat(/(^|\s)cc-/.test(said) ? [] : said.split(/\s+/), tag || []);   // its Figma name first (a Showroom screen marks each component with it), then its classes (never those of the preview's own tiles), then a web component's own tag
+        for (var i = 0; i < cls.length; i++) { var k = compKey(cls[i]); if (k && COMP_TOK[k] && !out.some(function (x) { return x.key === k; })) { out.unshift({ el: n, key: k, cls: i < fn.length ? '[data-figma="' + fn[0].replace(/"/g, '') + '"]' : cls[i] === tag ? tag : '.' + CSS.escape(cls[i]) }); break; } }
       }
       return out;
     };
@@ -1590,7 +1664,7 @@
       return best;
     };
     // A token's unit as its rules use it (usedBy), else as its value is written (px when it says px, none when not).
-    var unitOf = function (v, cur) { var u = picked && picked.units && picked.units[v.var], own = v.fromCss && /(rem|em|%)$/i.exec(String(cur).trim()); return own ? { unit: own[1], scale: 1 } :  v.sets === 'weight' || v.sets === 'line' ? { unit: '', scale: 1 } : u || (/px$/.test(String(cur).trim()) ? { unit: 'px', scale: 1 } : { unit: '', scale: 1 }); };
+    var unitOf = function (v, cur) { var u = picked && picked.units && picked.units[v.var], own = (v.fromCss ? /(rem|em|%)$/i : /\d(rem|em)$/i).exec(String(cur).trim()); return own ? { unit: own[1], scale: 1 } :  v.sets === 'weight' || v.sets === 'line' ? { unit: '', scale: 1 } : u || (/px$/.test(String(cur).trim()) ? { unit: 'px', scale: 1 } : { unit: '', scale: 1 }); };
     // The text style a picked text is drawn in (named, not changed: a text keeps its style), and that style's own tokens
     // to change: its size and its line height at each breakpoint the system gives them. A change is the token's, so it
     // reaches every text in that style, breakpoint by breakpoint.
@@ -1616,7 +1690,7 @@
     var ALL = { key: '__all', name: '', chain: [], cls: '', part: null, g: '', q: '', cq: '', tab: 'all' }, allOn = false, holdScope = false;
     // The components the preview draws, by name: what the Components tab lists. A system with nothing to preview yet still
     // has its tokens to set, each listed the same.
-    var compsIn = function () { var o = {}; if (screenEl) Array.prototype.forEach.call(screenEl.querySelectorAll('[class]'), function (n) { compChain(n).forEach(function (x) { var ar = x.el.offsetWidth * x.el.offsetHeight || 0; if (COMP_TOK[x.key] && (!o[x.key] || ar > o[x.key].ar)) { x.ar = ar; o[x.key] = x; } }); }); return Object.keys(o).map(function (k) { return { k: k, name: COMP_TOK[k].name, x: o[k] }; }).sort(function (a, b) { return a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }); }); };
+    var compsIn = function () { var o = {}; if (screenEl) Array.prototype.forEach.call(screenEl.querySelectorAll('[class]'), function (n) { compChain(n).forEach(function (x) { var ar = (x.el.offsetWidth * x.el.offsetHeight || 0) + (rootsIn(x.el).length || x.el.shadowRoot ? 1e9 : 0);   /* a web component drawn whole before a bare example with its class */ if (COMP_TOK[x.key] && (!o[x.key] || ar > o[x.key].ar)) { x.ar = ar; o[x.key] = x; } }); }); return Object.keys(o).map(function (k) { return { k: k, name: COMP_TOK[k].name, x: o[k] }; }).sort(function (a, b) { return a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }); }); };
     // A component with tokens of its own that the preview does not draw: listed with the others, its tokens opened alone.
     var unseen = function (seen) { var on = {}, o = {}; seen.forEach(function (d) { on[d.k] = 1; }); VARS.forEach(function (v) { var g = String(v.figma || '').split('/')[0], k = normN(g); if (v.var && NAMES[k] && !on[k]) o[k] = { k: k, g: g, name: NAMES[k] }; }); return Object.keys(o).map(function (k) { return o[k]; }); };
     var showAll = function (keep) { allOn = true; ALL.el = screenEl; ALL.part = ALL.node = null; pick(ALL, keep); };
@@ -1663,15 +1737,26 @@
       var end = function () { old.remove(); if (SOLO) return; screenEl.classList.remove('cc-te-alone'); if (fdoc._dress) fdoc._dress(); zoom = 1; at.x = at.y = 0; fit(); scopeShow(); if (!back && !now) easeIn(screenEl.querySelector('.cc-spec')); };
       if (back && !now) setTimeout(end, FADE + 20); else end();   // the product fades back in over the component first
     };
+    // A copy with everything a web component keeps in its own root, which cloneNode leaves behind.
+    var copyOf = function (el) {
+      var c = el.cloneNode(true), fill = function (a, b) {
+        if (a.shadowRoot && !b.shadowRoot && b.attachShadow) try {
+          var sr = b.attachShadow({ mode: 'open' }), kids = Array.prototype.slice.call(a.shadowRoot.childNodes); if (a.shadowRoot.adoptedStyleSheets && a.shadowRoot.adoptedStyleSheets.length) sr.adoptedStyleSheets = a.shadowRoot.adoptedStyleSheets;
+          kids.forEach(function (k) { var x = k.cloneNode(true); sr.appendChild(x); fill(k, x); });
+        } catch (e) { /* drawn as its tag alone */ }
+        if (a.children) for (var i = 0; i < a.children.length; i++) if (b.children[i]) fill(a.children[i], b.children[i]);
+      };
+      fill(el, c); return c;
+    };
     var solo = function (el, name) {
       unsolo(true); scopeTo(null);
       if (!fdoc.getElementById('cc-te-solo-css')) { var st = fdoc.createElement('style'); st.id = 'cc-te-solo-css'; st.textContent = '#ts-screen.cc-te-alone{position:relative}#ts-screen.cc-te-alone>:not(.cc-te-solo-box){display:none!important}.cc-te-solo-box{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}.cc-te-solo-hold{display:grid;max-width:none}'; fdoc.head.appendChild(st); }
       var cs = fdoc.defaultView.getComputedStyle(el), par = el.parentElement, fills = !/inline/.test(cs.display) && par && el.offsetWidth >= par.clientWidth - parseFloat(fdoc.defaultView.getComputedStyle(par).paddingLeft) * 2 - 2, wide = el.offsetWidth;
-      var bx = fdoc.createElement('div'), h = fdoc.createElement('div'), c = el.cloneNode(true); bx.className = 'cc-te-solo-box'; h.className = 'cc-te-solo-hold';
+      var bx = fdoc.createElement('div'), h = fdoc.createElement('div'), c = copyOf(el); bx.className = 'cc-te-solo-box'; h.className = 'cc-te-solo-hold';
       c.classList.remove('ts-picked', 'ts-tok-hit'); c.style.margin = '0'; if (/absolute|fixed|sticky/.test(cs.position)) { c.style.position = 'relative'; c.style.inset = 'auto'; }
       // A group drawn empty in the screens is shown with two of what it holds.
       var slot = c.querySelector('[class$="-slot"]:empty'), one = slot && /Group$/.test(name) && compsIn().filter(function (y) { return y.name.toLowerCase() === name.slice(0, -5).toLowerCase(); })[0];
-      if (one) { slot.appendChild(one.x.el.cloneNode(true)); slot.appendChild(one.x.el.cloneNode(true)); var sl = c.querySelector('[class$="-label"]'); if (sl && sl.textContent.trim().length < 2) sl.textContent = 'Label'; }
+      if (one) { slot.appendChild(copyOf(one.x.el)); slot.appendChild(copyOf(one.x.el)); var sl = c.querySelector('[class$="-label"]'); if (sl && sl.textContent.trim().length < 2) sl.textContent = 'Label'; }
       if (fills && wide) h.style.width = Math.max(wide, 120) + 'px'; else h.style.justifyItems = 'center';
       h.appendChild(c); bx.appendChild(h); screenEl.appendChild(bx); screenEl.classList.add('cc-te-alone'); bx.style.marginLeft = -bx.getBoundingClientRect().left + 'px'; bx.style.width = '100%'; easeIn(h); SOLO = { el: c, box: bx, hold: h, name: name };
       root.classList.add('cc-te-solo'); root.classList.remove('cc-te-on-prod'); zoom = 1; at.x = at.y = 0; fit(); soloFit();
@@ -1771,7 +1856,7 @@
         var cur = nowOf(x.v), over = tokOver.all[x.v.var], ctl;
         if (x.kind === 'colour') ctl = '<div class="cc-ts-pair">' + colourOf(x, 'light') + (COLOUR_AXIS ? colourOf(x, 'dark') : '') + '</div>';
         else if (x.kind === 'size' && bpOf(x.v)) ctl = bpFields(x);
-        else if (x.kind === 'size') { var u = unitOf(x.v, cur); ctl = '<label class="cc-ts-num cc-input cc-ts-tok-num"><input type="number" class="cc-ts-hex" data-tok="' + esc(x.v.var) + '" data-kind="size" data-scale="' + u.scale + '" data-px="' + (/px$/.test(String(cur).trim()) && x.v.sets !== 'letter' ? 1 : '') + '" data-unit="' + (x.v.fromCss ? u.unit : '') + '" step="' + (x.v.sets === 'weight' ? 100 : x.v.sets === 'letter' ? 0.01 : u.unit === 'px' || u.scale === 100 ? 1 : 0.1) + '" value="' + esc(u.unit === 'px' && x.v.sets !== 'letter' ? Math.round(parseFloat(cur) || 0) : Math.round((parseFloat(cur) || 0) * u.scale * (x.v.fromCss ? 10000 : 100)) / (x.v.fromCss ? 10000 : 100)) + '" aria-label="' + esc(x.label + (u.unit ? ' in ' + (u.unit === '%' ? 'percent' : u.unit) : '')) + '">' + (u.unit ? '<span class="cc-ts-mode-tag" aria-hidden="true">' + esc(u.unit) + '</span>' : '') + '</label>'; }
+        else if (x.kind === 'size') { var u = unitOf(x.v, cur); ctl = '<label class="cc-ts-num cc-input cc-ts-tok-num"><input type="number" class="cc-ts-hex" data-tok="' + esc(x.v.var) + '" data-kind="size" data-scale="' + u.scale + '" data-px="' + (/px$/.test(String(cur).trim()) && x.v.sets !== 'letter' ? 1 : '') + '" data-unit="' + (x.v.fromCss || /^r?em$/i.test(u.unit) ? u.unit : '') + '" step="' + (x.v.sets === 'weight' ? 100 : x.v.sets === 'letter' ? 0.01 : u.unit === 'px' || u.scale === 100 ? 1 : 0.1) + '" value="' + esc(u.unit === 'px' && x.v.sets !== 'letter' ? Math.round(parseFloat(cur) || 0) : Math.round((parseFloat(cur) || 0) * u.scale * (x.v.fromCss ? 10000 : 100)) / (x.v.fromCss ? 10000 : 100)) + '" aria-label="' + esc(x.label + (u.unit ? ' in ' + (u.unit === '%' ? 'percent' : u.unit) : '')) + '">' + (u.unit ? '<span class="cc-ts-mode-tag" aria-hidden="true">' + esc(u.unit) + '</span>' : '') + '</label>'; }
         else ctl = toggle(' data-tok="' + esc(x.v.var) + '" data-kind="bool" aria-label="' + esc(x.label) + '"', /^true$/i.test(cur));
         // A token that takes its value from another shows, as Figma does, the name of what it follows in its field instead
         // of a value (a colour's with its swatch), and a button there to detach it; detached, it is set on its own, and the
