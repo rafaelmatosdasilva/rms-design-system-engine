@@ -218,9 +218,10 @@ An agent building generative UI with [A2UI](https://a2ui.org) may place only the
 A prototype page is written the way your own components are, and drawn and measured the same way whichever framework that is.
 
 - **Vue, React, Angular, Lit or plain Web Components.** A Vue page is drawn by your own build, a React page by your own React, an Angular page compiled and drawn by your own Angular, and a Lit page or a custom element by your own Lit.
-- **Named in your framework.** The route tells the agent to write `<name>.component.ts` in an Angular system and `<name>.ts` or `<name>.js` in a Lit one, as your components are, never a `.jsx` page.
+- **Named in your framework.** The route tells the agent to write `<name>.component.ts` in an Angular system and `<name>.ts` or `<name>.js` in a Lit one, as your components are, never a `.jsx` page. When your web components arrive already built, from a published package, the page is a plain `.html` file that uses their tags: it is drawn with the package's own code and its own scripts run.
 - **Its template is what is checked.** An Angular page's inline template or its `templateUrl` file, with `[prop]`, `(event)` and `[(model)]` read as Angular writes them, and a Lit page's `html` templates or a custom element's shadow root markup, with `.prop` and `@event`.
-- **Inside shadow roots too.** A control inside a Lit component is named by the words slotted into it, and its text is measured at every width like any other.
+- **Inside shadow roots too.** A control inside a Lit component is named by the words slotted into it, and its text is measured at every width like any other. Words kept for a screen reader alone are not reported as cut, a control named by a label beside it is tapped on that label, and a field takes typing wherever it sits.
+- **What your code says of a component.** With no documentation page of its own, a component's card says what the comment on its code says: what it is for, when to use it, and what not to use it for.
 
 ### In a product beside your system
 
@@ -1039,6 +1040,7 @@ The page review measures what it can: one main action, nothing destructive in fr
 `node lib/eval-run.mjs --levels bare,steering,parity` runs the same generation tasks three ways, with the prompt alone, with your own instruction files (`AGENTS.md`, `CLAUDE.md`, rules), and with what this skill writes for agents (`contracts/llms.txt`). Each is scored by the same checks, design-system tokens and classes and accessibility, so you see what each kind of guidance adds or costs.
 
 - **Finding the component is part of the test.** A case names the component it expects (`"component": "chip"`), and the agent never sees it. A result that builds its own instead fails. A prompt that names a component is flagged before the run.
+- **A web component is held to its own component.** Where the system's components are used by tag, the evaluation, the edit check and `--check-ui` read each tag with the options of the component it names. A tag the system does not have, an option that component does not take and a value that option does not take are each a finding, even when another component takes them. A plain `<button>` never counts as the system's button, and a component a script makes (`createElement`) counts as used. A value only the running code knows is left alone.
 - **Type checks.** When results are `.tsx` or `.jsx` and a TypeScript compiler is at hand, each one is type-checked against your components' props (`"evals": { "compile": false }` turns it off).
 - **What it needs.** Your own generate command in `ds-config.json` (`evals.generate.cmd`). It spends your model tokens and never gates the repo. With `--ci` it fails when a run is worse than the last one.
 
@@ -1073,6 +1075,7 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - An edit that writes a colour by hand where a token holds that value.
 - An edit that writes a colour no token of the system holds, as hex, a colour function or a name.
 - An edit that uses a CSS variable declared nowhere.
+- An edit that writes a web component's tag a letter or two off one of the system's.
 - An edit that writes a system component's prop under a name the code does not use.
 - An edit that gives a system component's prop a value it does not take.
 - An edit that writes a Tailwind arbitrary value outside the theme.

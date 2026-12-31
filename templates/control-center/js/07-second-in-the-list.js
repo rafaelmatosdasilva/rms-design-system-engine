@@ -2227,6 +2227,9 @@
       if (PRODS.length) body.appendChild(cards(n));
       if (chartOff) chartOff();
       var strips = OVER ? stripsNow() : null; if (strips && strips.list.length) body.appendChild(progress(strips));   // a status not counted day by day has nothing to draw
+      // Counted once so far, or in files with no history: the day it was, and when the chart starts.
+      var counted = String((NOW && NOW.counted) || (DATA.built || {}).at || '').slice(0, 10);
+      if (!OVER && PRODS.length && /^\d{4}-\d{2}-\d{2}$/.test(counted)) body.insertAdjacentHTML('beforeend', '<p class="cc-under cc-usage-counted">Counted ' + esc(usageDay(counted) + ', ' + counted.slice(0, 4)) + '. The chart starts with the next count on another day.</p>');
       body.appendChild(table(n));
       body.style.minHeight = y ? Math.max(0, window.innerHeight - body.getBoundingClientRect().top - page.scrollTop + y) + 'px' : '';
       if (page.scrollTop !== y) page.scrollTop = y;

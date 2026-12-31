@@ -77,3 +77,10 @@ test('a composition gets the same habits', () => {
   ] };
   assert.deepEqual(kinds(habitReview(fromComposition(tree))), ['destructive', 'heading', 'nested']);
 });
+
+test('a heading level said in an option of a web component counts, whatever the option is called', () => {
+  const src = (opt) => { const tree = parseMarkup(`<acme-text ${opt}="h1">Orders</acme-text><acme-text ${opt}="h3">Open</acme-text>`, { syntax: 'html' }); for (const c of tree.children) c.system = 'AcmeText'; return habitReview(fromPageTree(tree, '')).findings.map((f) => f.kind); };
+  const said = src('level');
+  assert.ok(said.length, 'a level skipped is found');
+  for (const opt of ['tagName', 'tag-name', 'headingTagName', 'headingTag']) assert.deepEqual(src(opt), said, opt);
+});

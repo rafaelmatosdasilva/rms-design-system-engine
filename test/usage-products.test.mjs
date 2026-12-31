@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { daysFor, MOST_READ, nowOf, overWith, placesOf, withProducts } from '../lib/usage-products.mjs';
+import { keepReadings, readingOn } from '../lib/usage-readings.mjs';
 import { cutShort, usesByDay, workOf } from '../lib/usage-days.mjs';
 import { refreshProductsPage } from '../lib/products-page.mjs';
 import { pageData, writeControlCenter } from '../lib/control-center-files.mjs';
@@ -144,6 +145,27 @@ test('the quick refresh puts a product listed by its repository on the Usage pag
   write(sys, { 'products.json': '{ "products": [] }' });
   const none = await run();
   assert.deepEqual(none.usageNow.products.map((p) => p.key), ['site'], 'products no longer listed leave');
+});
+
+test('a product whose files have no history has the days it was counted, and never a day before', async () => {
+  const file = join(tempDir('usage-readings-'), 'usage-readings.json'), said = (n) => ({ shelf: { places: { button: n }, types: null, makes: null } });
+  keepReadings(file, '2026-12-01', said(1), { sign: 'a' }); keepReadings(file, '2026-12-05', said(2), { sign: 'a' });
+  const kept = keepReadings(file, '2026-12-05', said(3), { sign: 'a' });
+  assert.deepEqual(Object.keys(kept), ['2026-12-01', '2026-12-05'], 'a day counted twice is one day, its last count');
+  assert.deepEqual(['2026-11-30', '2026-12-03', '2026-12-09'].map((d) => readingOn(kept, 'shelf', d)?.places.button ?? null), [null, 1, 3]);
+  assert.deepEqual(Object.keys(keepReadings(file, '2026-12-09', said(3), { sign: 'a', most: 2 })), ['2026-12-05', '2026-12-09']);
+  assert.deepEqual(Object.keys(keepReadings(file, '2026-12-10', said(3), { sign: 'b' })), ['2026-12-10'], 'counted by other rules: left out, or it would show a change nobody made');
+
+  // On the page: a folder in no repository, counted on two days.
+  const beside = tempDir('usage-folder-'), sys = join(beside, 'ds'); write(sys, { ...SYSTEM, '../shelf/package.json': JSON.stringify({ name: 'shelf', dependencies: { '@acme/ds': '1.4.0' } }), '../shelf/src/a.tsx': WRITES.React[2](2) });
+  const cfg = { componentFiles: DEFINED, products: { shelf: { dir: '../shelf' } } }; write(sys, { 'ds-config.json': JSON.stringify(cfg) });
+  writeControlCenter(join(sys, PAGE), `<!doctype html><html><head><title>x</title></head><body><script type="application/json" id="cc-data">${JSON.stringify({ title: 'Acme', components: Object.keys(DEFINED).map((name) => ({ name })) })}</script></body></html>`);
+  const run = async () => { assert.equal((await refreshProductsPage(sys, cfg, { fetch: false, offline: true })).ok, true); return pageData(join(sys, PAGE)); };
+  const one = await run(); const today = daysBefore(0);
+  assert.deepEqual([one.usageNow.counted, one.usageOverTime], [today, undefined], 'counted once: the day is said, and there is no chart');
+  const at = join(sys, '.design-system-engine-out/usage-readings.json'), was = JSON.parse(readFileSync(at, 'utf8')), day = daysBefore(6);
+  was.days[day] = structuredClone(was.days[today]); was.days[day].shelf.places = { button: 1 }; writeFileSync(at, JSON.stringify(was));
+  for (const d of [await run(), await run()]) assert.deepEqual([d.usageOverTime.days, d.usageOverTime.products.map((p) => p.places)], [[day, today], [[1, 2]]], 'only the days it was counted');
 });
 
 test('in the page: cards, filters and counts for a product read from its files, and Not counted where nothing was', { timeout: budget(300000) }, async (t) => {

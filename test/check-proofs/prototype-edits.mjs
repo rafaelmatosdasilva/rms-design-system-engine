@@ -22,6 +22,7 @@ import { judge } from '../../lib/guard.mjs';
 import { requestHolds, noteHold } from '../../lib/request-hold.mjs';
 import { checkUi, UI_SAID } from '../../lib/ui-catalog.mjs';
 import { useForRules } from '../../lib/use-for.mjs';
+import { tagFacts } from '../../lib/tag-use.mjs';
 
 const F = 'prototype-with-your-real-components';
 // A library the project installs that places a panel beside its control (own-behaviour.mjs).
@@ -31,6 +32,7 @@ const G = 'maintain-usage-guidelines';
 // ── edit-check.mjs ────────────────────────────────────────────────────────────────────────────────────────────────
 const truth = steeringTruth({ catalog: { components: { chip: { props: {} }, button: { props: {} } } }, cssVars: ['--text-primary'] });
 const base = { truth, tokenByValue: new Map() };
+const TAGS = tagFacts([{ name: 'tile', tag: 'acme-tile' }, { name: 'row', tag: 'acme-row' }]);
 const edit = (lines, more = {}, opts = {}) => editFindings(lines, lines.join('\n'), { ...base, ...more }, opts);
 const editAt = (full, at, more = {}, opts = {}) => { const l = full.split('\n'); return editFindings(at.map((i) => l[i]), full, { ...base, ...more }, opts); };
 
@@ -214,6 +216,10 @@ export const proofs = {
   'edit-check.mjs:undeclared-variable': {
     planted: () => said(edit(['.card { color: var(--text-primry); }'], colours, { sheet: true })),
     clean: () => said(edit(['.card { color: var(--text-primary); }'], colours, { sheet: true })),
+  },
+  'edit-check.mjs:unknown-tag': {
+    planted: () => said(edit(['<acme-tyle></acme-tyle>'], { tags: TAGS })),
+    clean: () => said(edit(['<acme-tile></acme-tile><acme-calendar></acme-calendar>'], { tags: TAGS })),
   },
   'edit-check.mjs:prop-name': {
     planted: () => said(edit(['<Chip Size="L" />'], colours)),
