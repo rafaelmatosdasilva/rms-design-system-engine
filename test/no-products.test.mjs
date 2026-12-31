@@ -1,7 +1,7 @@
 // A system with no product to copy from: what the catalog says there is, and what it offers for a request.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pageContext, pageConventions, pageSystem, productPagesRead } from '../lib/page-check.mjs';
+import { nativeEvents, pageContext, pageConventions, pageSystem, productPagesRead, usageCards } from '../lib/page-check.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { tempDir } from './helpers.mjs';
@@ -54,4 +54,23 @@ test('a package of the system\'s own components is no product, one beside it tha
   assert.equal(await said(), 'no product');
   put('apps/shop/src/cart.html', '<acme-tile></acme-tile>');
   assert.equal(await said(), 'the product');
+});
+
+test('a web component with no event of its own says what the browser lets through, and one sent by a helper is its own', async () => {
+  assert.deepEqual(nativeEvents('render(){return html`<input>`}'), ['click', 'input']);
+  assert.deepEqual(nativeEvents('render(){return html`<button><slot></slot></button>`}'), ['click']);
+  assert.deepEqual(nativeEvents('createRenderRoot() { return this; } render(){return html`<input>`}'), ['click', 'input', 'change']);
+  assert.deepEqual(nativeEvents('render(){return html`<p><slot></slot></p>`}'), []);
+  const root = tempDir('no-products-events-');
+  const put = (n, body) => { const d = join(root, 'packages/web/components', n); mkdirSync(d, { recursive: true }); const cls = n.replace(/(^|-)(\w)/g, (_, a, b) => b.toUpperCase()); writeFileSync(join(d, `${n}.js`), `import { LitElement, html } from 'lit';\n/** A part. */\nexport class ${cls} extends LitElement {\n  ${body}\n}\ncustomElements.define('${n}', ${cls});`); writeFileSync(join(d, `${n}.d.ts`), `export declare class ${cls} extends HTMLElement {}`); };
+  put('acme-push', 'render() { return html`<button><slot></slot></button>`; }');
+  put('acme-search', 'send() { this.dispatch({ detailObj: { value: this.value }, eventName: "acme-find" }); } render() { return html`<input><acme-push @click=${this.send}></acme-push>`; }');
+  put('acme-frame', 'render() { return html`<div><slot></slot></div>`; }');
+  put('acme-bar', 'render() { return html`<acme-push></acme-push>`; }');
+  const page = await pageSystem(root, {}), of = (n) => usageCards(page, [n]).join('\n');
+  assert.match(of('acme-push'), /sends no event of its own, heard on it: \S*click/);
+  assert.match(of('acme-search'), /events: \S*acme-find/);
+  assert.match(of('acme-search'), /also heard on it: \S*click · \S*input/);
+  assert.match(of('acme-frame'), /sends no event: listen to what is put inside it/);
+  assert.match(of('acme-bar'), /heard on it: \S*click/, 'made of another of the system');
 });

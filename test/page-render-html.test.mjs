@@ -19,6 +19,9 @@ const READY = CHROME && typeof WebSocket !== 'undefined' && existsSync(join(TOOL
 
 const HIDDEN = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap';
 const PARTS = {
+  'acme-cell': `/** Holds one term. */
+export class AcmeCell extends HTMLElement { connectedCallback() { this.attachShadow({ mode: 'open' }).innerHTML = '<div style="overflow-wrap:anywhere;width:' + this.getAttribute('size') + '"><slot name="term">Treatment</slot></div>'; } }
+customElements.define('acme-cell', AcmeCell);`,
   'acme-switch': `/**
  * Turns one setting on or off.
  * @useWhen A choice that applies at once
@@ -194,4 +197,33 @@ customElements.define('acme-plot', AcmePlot);`;
   assert.match(wrong.thrown[0].said, /TypeError/);
   assert.deepEqual(right.thrown, []);
   assert.deepEqual(right.findings.filter((f) => /128/.test(JSON.stringify(f))), []);
+});
+
+test('a word broken in its middle and two groups that would fit on one row are said, the same page put right is not', { skip: READY, timeout: budget(180000) }, async () => {
+  const group = (name, n = 4) => `<section style="min-height:140px"><h2>${name}</h2>${Array.from({ length: n }, (_, i) => `<label style="display:block"><input type="checkbox"> Choice ${i}</label>`).join('')}</section>`;
+  const page = (row, cell) => `<!doctype html><html lang="en"><body><main><h1>Book</h1><div style="${row}">${group('Treatment')}${group('Dentist')}<section style="min-height:140px"><h2>Words</h2><p>Only words here.</p></section></div><p style="width:${cell};overflow-wrap:anywhere">Treatment</p></main></body></html>`;
+  const draw = (p) => stressPage(system(p), {}, 'prototypes/Settings.html', { components: FILES });
+  const [bad, good] = await Promise.all([draw(page('', '60px')), draw(page('display:grid;grid-template-columns:1fr 1fr 1fr', '12em'))]);
+  const kinds = (r) => r.findings.filter((f) => /^(split|empty)$/.test(f.kind)).map((f) => [f.kind, f.text]).sort();
+  assert.deepEqual(kinds(bad), [['empty', 'Dentist'], ['split', 'Treatment']], JSON.stringify(bad.findings));
+  assert.match(bad.lines.join('\n'), /"Dentist" is under "Treatment" and both would fit on one row/);
+  assert.deepEqual(kinds(good), []);
+});
+
+test('what breaks only once the page is used is said, and said as that', { skip: READY, timeout: budget(180000) }, async () => {
+  const page = (words) => `<!doctype html><html lang="en"><body><main><h1>Book</h1><button type="button" id="b" style="min-height:32px">Choose it</button><button type="button" id="c" style="min-height:32px">Confirm it</button><p id="p" style="width:80px;overflow-wrap:anywhere">None</p></main>
+<script type="module">document.getElementById('b').addEventListener('click', () => { document.getElementById('p').textContent = '${words}'; });
+document.getElementById('c').addEventListener('click', () => { document.getElementById('p').remove(); });</script></body></html>`;
+  const draw = (w) => stressPage(system(page(w)), {}, 'prototypes/Settings.html', { components: FILES });
+  const [long, short] = await Promise.all([draw('Appointmentsarranged'), draw('Check-up')]);
+  assert.match(long.lines.join('\n'), /"Appointmentsarranged".* is broken in the middle of the word.*, once the page is used/, JSON.stringify(long.findings));
+  assert.deepEqual(short.lines, []);
+});
+
+test('words a web component writes as its slot\u2019s own are measured like any other', { skip: READY, timeout: budget(180000) }, async () => {
+  const page = (w) => `<!doctype html><html lang="en"><body><main><h1>Book</h1><acme-cell size="${w}"></acme-cell></main></body></html>`;
+  const draw = (w) => stressPage(system(page(w)), {}, 'prototypes/Settings.html', { components: FILES });
+  const [narrow, wide] = await Promise.all([draw('50px'), draw('300px')]);
+  assert.deepEqual(narrow.findings.map((f) => [f.kind, f.text]), [['split', 'Treatment']], JSON.stringify(narrow));
+  assert.deepEqual(wide.findings, []);
 });

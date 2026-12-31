@@ -1197,6 +1197,8 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - A text cut off or ended with an ellipsis by the box that holds it.
 - A text that runs out of the component that holds it.
 - A control whose label breaks onto two lines.
+- Two groups of choices one under the other where both would fit on one row.
+- A word broken in its middle, where the box it is in is narrower than the word.
 - A control smaller than 24 by 24 pixels to tap on a phone.
 - A part that is meant to open an overlay and opens nothing when clicked.
 - An overlay that opens without the focus inside it.
