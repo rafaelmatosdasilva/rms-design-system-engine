@@ -6,6 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { findChrome } from '../lib/cdp.mjs';
 import { loadTypeScript } from '../lib/component-harness.mjs';
+import { sameAsBase } from '../lib/prototype-visual.mjs';
 import { stressPage } from '../lib/page-render.mjs';
 import { tempDir } from './helpers.mjs';
 
@@ -222,4 +223,17 @@ test('a message that stops short of the cards under it is said; one as wide as t
   const page = (w) => project(`import './orders.css';\nexport default function Orders() { return (<main><h1>Orders</h1><div className="note" role="status" style={{ width: '${w}' }}>A shelf is late today, and we will write to you</div><div className="cards"><section><h2>One</h2><p>9 kg</p></section><section><h2>Two</h2><p>8 kg</p></section></div></main>); }`, 'main{padding:32px;max-width:900px}.note{background:#ffd;padding:16px;margin:16px 0}.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}section{background:#eee;padding:16px;min-height:80px}');
   const kinds = async (w) => { const r = await stressPage(page(w), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.map((f) => f.kind).filter((k) => k === 'ragged'); };
   assert.deepEqual([await kinds('420px'), await kinds('auto')], [['ragged'], []]);
+});
+
+test('rows whose content touches their lines and a side panel adrift of the top are said; put right, neither is', { skip, timeout: 120000 }, async () => {
+  const page = (pad, top) => project(`import './orders.css';\nexport default function Orders() { return (<main><h1>Orders</h1><table><tbody>{[1, 2, 3, 4].map((n) => <tr key={n}><td><div>{'A' + n}</div><b>Late</b></td><td>9 kg</td></tr>)}</tbody></table><section className="panel" style={{ top: ${top} }}><h2>Order 1</h2></section></main>); }`, `main{padding:32px}table{border-collapse:collapse}td{padding:${pad}px 8px;border-bottom:1px solid #999}b{display:block;background:#fdd}.panel{position:fixed;right:0;bottom:0;width:300px;background:#eee}`);
+  const kinds = async (...a) => { const r = await stressPage(page(...a), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.map((f) => f.kind).filter((k) => /^(?:packed|adrift)$/.test(k)).sort(); };
+  assert.deepEqual([await kinds(0, 48), await kinds(8, 0)], [['adrift', 'packed'], []]);
+});
+
+test('a state that draws the same pictures as the page it is made from is the same page', () => {
+  const dir = tempDir('acme-state-'), file = join(dir, 'OrdersEmpty.jsx'), pic = (n, t) => { writeFileSync(join(dir, n), t); return join(dir, n); };
+  writeFileSync(file, "import Orders from './Orders';\nexport default () => <Orders empty />;\n"); pic('Orders@sm.png', 'one');
+  assert.equal(sameAsBase(file, [pic('OrdersEmpty@sm.png', 'one')]), 'Orders');
+  assert.equal(sameAsBase(file, [pic('OrdersEmpty@sm.png', 'two')]), null);
 });
