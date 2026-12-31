@@ -478,6 +478,14 @@ export const proofs = {
     planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, ragged: [{ text: 'Reading overdue', short: 120 }] }),
     clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, ragged: [] }),
   },
+  'prototype-visual.mjs:crammed': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, crammed: [{ text: 'One', room: 0 }, { text: 'Two', room: 8 }] }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, crammed: [] }),
+  },
+  'prototype-visual.mjs:stepped': {
+    planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, stepped: { step: 16 } }),
+    clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, stepped: null }),
+  },
   'prototype-visual.mjs:slim': {
     planted: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, slim: { width: 290, long: 900 } }),
     clean: async () => pageVisualFindings({ titled: true, near: [], texts: [], wide: 1280, slim: null }),

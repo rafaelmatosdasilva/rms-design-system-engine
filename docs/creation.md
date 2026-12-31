@@ -1214,6 +1214,8 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - A bar drawn against the words that name it.
 - A message drawn dark on a light page.
 - The same words said twice, one close under the other.
+- Groups with no room between them.
+- A page title that starts left of everything under it.
 - A long page a phone wide on a wide screen.
 - Names as near the item before them as their own.
 - Boxes that stop short of the line above them.

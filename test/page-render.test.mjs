@@ -266,3 +266,8 @@ test('a long page a phone wide on a wide screen is said; the same page in two co
   const many = ['Lease', 'Deed', 'Map', 'Plan', 'Letter', 'Permit', 'Survey'], one = 'main{max-width:300px}';
   assert.deepEqual([await said(many, one), await said(many, 'main{max-width:800px}.group{display:grid;grid-template-columns:1fr 1fr}'), await said(['Lease'], one)], [1, 0, 0]);
 });
+
+test('groups with no room between them, and a title left of all of them, are said; with room and one left edge, neither is', { skip, timeout: 120000 }, async () => {
+  const said = async (room, step) => { const r = await stressPage(project(`import './docs.css';\nexport default function Docs() { return (<main><h1>Papers</h1><div className="all">{['Lease', 'Deed', 'Map'].map((n) => <section key={n}><h2>{n} papers</h2><div className="file">{n}.pdf</div></section>)}</div></main>); }`, `main{padding:32px;max-width:640px;margin:0 auto}h1,h2{margin:0}.all{display:grid;margin-top:32px;gap:${room}px;padding-left:${step}px}.file{background:#eee;padding:16px}`), {}, 'prototypes/Orders.jsx'); assert.ok(!r.why, r.why); return r.visual.map((f) => f.kind).filter((k) => /crammed|stepped/.test(k)); };
+  assert.deepEqual([await said(0, 16), await said(32, 0)], [['crammed', 'stepped'], []]);
+});
