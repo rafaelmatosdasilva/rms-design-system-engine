@@ -45,10 +45,18 @@ test('the components hang together on a map: on each one’s page and on the Com
       await waitForTrue(send, sessionId, 'document.readyState === "complete"', { attempts: 200, intervalMs: 50 });
       await wait(1200);
     };
-    const click = async (selector) => { assert.ok(await run(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return false; e.click(); return true; })()`), `nothing to press: ${selector}`); await wait(700); };
+    // A fixed function run in the page with its values beside it, never written into its code.
+    const call = async (fn, ...args) => {
+      const page = await send('Runtime.evaluate', { expression: 'globalThis' }, sessionId);
+      const x = await send('Runtime.callFunctionOn', { objectId: page.result.objectId, functionDeclaration: String(fn), arguments: args.map((value) => ({ value })), returnByValue: true }, sessionId);
+      assert.ok(!x.exceptionDetails, x.exceptionDetails?.exception?.description); return x.result.value;
+    };
+    const click = async (selector) => { assert.ok(await call((at) => { const e = document.querySelector(at); if (!e) return false; e.click(); return true; }, selector), `nothing to press: ${selector}`); await wait(700); };
     // The columns of a map: each head's word and the names under it.
-    const columns = (scope) => run(`(() => { const m = document.querySelector(${JSON.stringify(scope)}), heads = [...m.querySelectorAll('.cc-dep-heads > .cc-dep-col-head')], cols = [...m.querySelectorAll('.cc-dep-cols > .cc-dep-col')];
-      return Object.fromEntries(cols.map((c, i) => [(heads[i].firstChild || heads[i]).textContent.trim().toLowerCase(), [...c.querySelectorAll('.cc-dep-name')].map((x) => x.textContent)])); })()`);
+    const columns = (scope) => call((at) => {
+      const m = document.querySelector(at), heads = [...m.querySelectorAll('.cc-dep-heads > .cc-dep-col-head')], cols = [...m.querySelectorAll('.cc-dep-cols > .cc-dep-col')];
+      return Object.fromEntries(cols.map((c, i) => [(heads[i].firstChild || heads[i]).textContent.trim().toLowerCase(), [...c.querySelectorAll('.cc-dep-name')].map((x) => x.textContent)]));
+    }, scope);
     await size(1440, 900);
 
     // On the component's page: the line under its name says the reach and opens Dependencies, the first area of Build.
