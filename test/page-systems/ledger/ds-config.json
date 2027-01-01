@@ -1,0 +1,33 @@
+{
+  "name": "Ledger",
+  "figma": {
+    "modes": [
+      {
+        "name": "Night",
+        "snapshotKey": "night",
+        "cssSelector": "root"
+      },
+      {
+        "name": "Dusk",
+        "snapshotKey": "dusk",
+        "cssSelector": "class:lg-dusk"
+      },
+      {
+        "name": "Paper",
+        "snapshotKey": "paper",
+        "cssSelector": "class:lg-paper"
+      },
+      {
+        "name": "Mist",
+        "snapshotKey": "mist",
+        "cssSelector": "class:lg-mist"
+      }
+    ],
+    "namingConvention": {
+      "prefix": "--lg-"
+    }
+  },
+  "paths": {
+    "themeCSS": "src/styles/tokens.css"
+  }
+}

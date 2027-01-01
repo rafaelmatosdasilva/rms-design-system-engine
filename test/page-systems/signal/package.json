@@ -1,0 +1,9 @@
+{
+  "name": "@acme/signal",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "lit": "3"
+  }
+}

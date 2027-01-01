@@ -1,0 +1,4 @@
+.po-band { padding: clamp(48px, 9vw, 120px) 24px; }
+.po-band--plum { background: var(--po-plum); color: var(--po-on-plum); }
+.po-band--lime { background: var(--po-lime); color: var(--po-on-lime); }
+.po-band-in { display: grid; justify-items: start; gap: 32px; max-width: 1200px; margin: 0 auto; }

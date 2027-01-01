@@ -1,0 +1,11 @@
+:root {
+  --lg-gap-1: 4px; --lg-gap-2: 8px; --lg-gap-3: 12px; --lg-gap-4: 16px; --lg-gap-6: 24px;
+  --lg-screen-phone: 360px; --lg-screen-desk: 1280px;
+  --lg-ground: #0b0e11; --lg-panel: #14191e; --lg-ink: #e3e8ec; --lg-ink-quiet: #9aa7b1; --lg-divider: #2a333b; --lg-edge: #74838f;
+  --lg-up: #5fd39a; --lg-down: #ff9087; --lg-accent: #ffc247; --lg-on-accent: #1d1400;
+}
+.lg-dusk { --lg-ground: #1d2329; --lg-panel: #283038; --lg-ink-quiet: #b3bec7; --lg-divider: #3c4751; --lg-edge: #8f9ca7; }
+.lg-paper { --lg-ground: #ffffff; --lg-panel: #f1f3f4; --lg-ink: #14191e; --lg-ink-quiet: #4d5962; --lg-divider: #cdd4d9; --lg-edge: #74808a; --lg-up: #0c6b3c; --lg-down: #b3261e; --lg-accent: #1546a0; --lg-on-accent: #ffffff; }
+.lg-mist { --lg-ground: #f1f3f4; --lg-panel: #ffffff; --lg-ink: #14191e; --lg-ink-quiet: #4d5962; --lg-divider: #cdd4d9; --lg-edge: #74808a; --lg-up: #0c6b3c; --lg-down: #b3261e; --lg-accent: #1546a0; --lg-on-accent: #ffffff; }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--lg-ground); color: var(--lg-ink); font: 400 13px/18px ui-monospace, Menlo, monospace; }

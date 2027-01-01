@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Book a berth</title></head>
+<body>
+    <main style="padding: var(--qu-space-l) var(--qu-space-m)">
+      <div style="max-width: var(--qu-screen-form); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--qu-space-l)">
+        <div style="display: grid; gap: var(--qu-space-s)">
+          <qu-title>Book a berth</qu-title>
+          <qu-text>The harbour answers the same day.</qu-text>
+        </div>
+        <div style="display: grid; gap: var(--qu-space-m)">
+          <qu-field id="boat" label="Name of the boat"></qu-field>
+          <qu-field id="mail" label="Mail" type="email" autocomplete="email"></qu-field>
+        </div>
+        <div style="display: grid; gap: var(--qu-space-s); justify-items: start">
+          <qu-button id="go">Ask for a berth</qu-button>
+          <div role="status"><qu-text id="said"></qu-text></div>
+        </div>
+      </div>
+    </main>
+  <script type="module">
+    const at = (id) => document.getElementById(id);
+    at('go').addEventListener('click', () => {
+      for (const [id, need] of [['boat', 'Say which boat.'], ['mail', 'Type your mail.']]) at(id).setAttribute('error', at(id).typed ? '' : need);
+      at('said').textContent = at('boat').typed && at('mail').typed ? 'Asked. The answer comes by mail.' : '';
+    });
+  </script>
+</body>
+</html>

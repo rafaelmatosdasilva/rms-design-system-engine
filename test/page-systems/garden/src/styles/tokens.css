@@ -1,0 +1,10 @@
+:root {
+  --ga-space-xs: 4px; --ga-space-s: 8px; --ga-space-m: 20px; --ga-space-l: 36px; --ga-space-xl: 60px;
+  --ga-screen-phone: 375px; --ga-screen-tablet: 768px; --ga-screen-desktop: 1200px;
+  --ga-ground: #f4f8f3; --ga-card: #ffffff; --ga-text: #17251a; --ga-text-quiet: #4a5d4e; --ga-border: #c7d5c9; --ga-border-strong: #6d8071; --ga-leaf: #1d6b38; --ga-on-leaf: #ffffff; --ga-leaf-soft: #dcefe0;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --ga-ground: #101711; --ga-card: #1a241c; --ga-text: #ebf3ec; --ga-text-quiet: #a9bbad; --ga-border: #33433a; --ga-border-strong: #83978a; --ga-leaf: #8fdba6; --ga-on-leaf: #06230f; --ga-leaf-soft: #1f3c29; }
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--ga-ground); color: var(--ga-text); font: 400 16px/26px Avenir, "Segoe UI", sans-serif; }

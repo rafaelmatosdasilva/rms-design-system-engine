@@ -1,0 +1,8 @@
+:root {
+  --qu-space-s: 8px; --qu-space-m: 16px; --qu-space-l: 40px;
+  --qu-screen-phone: 375px; --qu-screen-form: 480px; --qu-screen-desk: 1280px;
+  --qu-ground: #ffffff; --qu-text: #20242b; --qu-text-quiet: #565e6b; --qu-edge: #78808d; --qu-main: #00595c; --qu-on-main: #ffffff; --qu-bad: #b00020;
+}
+.dark { --qu-ground: #15171c; --qu-text: #f1f2f5; --qu-text-quiet: #b1b7c2; --qu-edge: #8b93a1; --qu-main: #84e0e3; --qu-on-main: #002a2c; --qu-bad: #ffb0b8; }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--qu-ground); color: var(--qu-text); font: 400 17px/26px Verdana, Geneva, sans-serif; }

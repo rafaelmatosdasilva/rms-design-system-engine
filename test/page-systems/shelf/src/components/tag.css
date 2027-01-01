@@ -1,0 +1,3 @@
+.sh-tag { display: inline-block; padding: 0.125rem 0.625rem; border-radius: 1rem; font-size: 0.875rem; line-height: 1.25rem; white-space: nowrap; }
+.sh-tag--good { background: var(--sh-good-ground); color: var(--sh-good-text); }
+.sh-tag--wait { background: var(--sh-wait-ground); color: var(--sh-wait-text); }
