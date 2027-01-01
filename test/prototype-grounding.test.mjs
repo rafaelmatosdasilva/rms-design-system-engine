@@ -43,7 +43,7 @@ test('a large catalog shows in full only what is asked, every other component an
   assert.match(lines, /card\s+Groups one subject\./);
   assert.doesNotMatch(lines, /One subject per card/);
   const rules = ruleLines({ rules: [{ title: 'Settings · Rules (pages, intent layer)', text: 'A' }, { title: 'Settings · Copy (pages, intent layer)', text: 'B' }, { title: 'brand/blue (foundations, intent layer)', text: 'C', kind: 'token' }, { title: 'Checkout', text: 'D' }] }, { full: new Set(['Checkout']) });
-  assert.deepEqual(rules, ['  Checkout: D', '  also: Settings', '  and 1 token page: a prototype takes its tokens from the scales below']);
+  assert.deepEqual(rules, ['  Checkout: D', '  also: Settings', '  and 1 token page, left out: the components already carry the values they need']);
 });
 
 test('what a request needs in full: what it points to, and what their documentation names as code writes it', () => {

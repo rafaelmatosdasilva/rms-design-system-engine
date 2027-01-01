@@ -411,6 +411,22 @@ The same widths, states and longer words are tried in Firefox, and in WebKit whe
    ⚠️  "Send the report" in button wraps onto two lines at tablet, in WebKit only
 ```
 
+### Only what the code has
+
+A prototype written in code uses the design system in your codebase. Figma is not read for it: no size, no value, no screen and no guidance about Figma reaches the agent or the check. The screen widths come from your code too.
+
+- **What the code lacks is flagged.** It is marked on the page and listed as a request to the system's team. Nothing is made up in its place.
+- **Give a Figma screen to build from it.** Put its link in the request, or in a comment on the page, and Figma is read again: the check then says where the design and the code differ.
+
+### Values the stylesheets lack
+
+A component can ask for a variable that none of the system's stylesheets declares. The part then draws without its margin, border or shadow, and it reads as the page's mistake. The engine names each one and the part it is on.
+
+- **The page is your code and nothing else.** No value is added in its place. The line is a request to the system's team.
+- **Built from a Figma screen**, the line also says which values exist in Figma and not in the code.
+
+A system can keep each width's values under an attribute in its stylesheets, such as `:root[data-size="phone"]`, and leave setting it to the product. The engine sets it from the window's width, so a phone is drawn with the values your code has for a phone.
+
 ### Each width really drawn
 
 Each width is drawn at the browser's own width, never in a box inside a wider window. A media query reads the window, so a box alone would leave every width drawn as the widest, and every check passing.
@@ -1194,6 +1210,7 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - An icon the page names that the code does not have, so it draws nothing.
 - A component whose least or most width in the design differs from what its code gives.
 - A behaviour such as filtering or sorting wired on a component when no rule describes it.
+- A part of the drawn page whose size or colour comes from a variable none of the system's stylesheets declares.
 - A component or a script that throws as the page draws, which leaves a part of it missing or empty.
 - The parts of a column that do not start on one line.
 - One arrangement whose parts are spaced by different amounts.
@@ -1249,11 +1266,12 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - A control whose label breaks onto two lines.
 - Two groups of choices one under the other where both would fit on one row.
 - A word broken in its middle, where the box it is in is narrower than the word.
-- A control smaller than 24 by 24 pixels to tap on a phone.
+- A control smaller than 24 by 24 pixels to tap on a phone, with another too close beside it.
 - A part that is meant to open an overlay and opens nothing when clicked.
 - An overlay that opens without the focus inside it.
 - An overlay that does not close when Escape is pressed.
 - An overlay that closes without giving the focus back to what opened it.
+- A field on the drawn page whose panel breaks as it opens.
 - A text field on the drawn page that takes no typing.
 - A toggle that does not turn on and off when it is clicked.
 - A disclosure control that does not show and hide the part it controls.

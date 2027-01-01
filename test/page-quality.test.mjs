@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseMarkup, splitSource } from '../lib/page-check.mjs';
-import { habitReview, owedStates, fromPageTree, fromComposition } from '../lib/page-quality.mjs';
+import { habitFindings, habitReview, owedStates, fromPageTree, fromComposition } from '../lib/page-quality.mjs';
 
 const read = (file, text) => {
   const src = splitSource(file, text);
@@ -157,4 +157,11 @@ test('a main action the page keeps hidden or in a template is not in view, and w
   assert.equal(loads('await customElements.whenDefined("acme-list")'), false);
   assert.equal(loads('await new Promise((r) => setTimeout(r, 200))'), false);
   assert.equal(loads('const rows = await orders.list()'), true);
+});
+
+test('a page whose template is given its title in the header has a main heading', () => {
+  const page = (header) => ({ children: [{ name: 'ListPage', attrs: header, children: ['a', 'b', 'c'].map(() => ({ name: 'GroupBlock', attrs: {}, children: [] })) }] });
+  const flat = (r) => habitFindings(r).filter((f) => /no heading/.test(f.message)).length;
+  assert.equal(flat(page({})), 1);
+  assert.equal(flat(page({ headerParams: '{header}' })), 0);
 });

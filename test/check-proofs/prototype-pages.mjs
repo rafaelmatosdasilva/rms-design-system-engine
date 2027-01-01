@@ -4,6 +4,7 @@
 // (page-check.mjs), A2UI's messages against the declared version (a2ui-catalog.mjs), the drawn page's design review
 // (prototype-visual.mjs), and the drawn page against its designed screen, at every width and as it is used
 // (prototype-render.mjs: the fit and interaction checks run in Chrome). An invented Acme system.
+import { LOST_VALUES_EXPRESSION, lostFired } from '../../lib/lost-values.mjs';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -179,6 +180,7 @@ const fitPage = (inner) => `<!doctype html><html><body style="margin:0"><script>
 const fit = async (inner, { phone = false } = {}) => fitFindings([{ state: 'default', width: 'Desktop', longer: false, issues: await inChrome(fitPage(inner), FIT_EXPRESSION('default', false, phone)) }]);
 const asPage = async (inner) => fitFindings([{ state: 'default', width: 'Desktop', longer: false, issues: (await inChrome(`<!doctype html><html><body><div data-dse-component="page"><div data-dse-case>${inner}</div></div></body></html>`, STRESS_EXPRESSION('page', false, false), { width: 1280 })).issues }]);
 const threwOf = (...details) => threwFired(details.map((d) => ({ kind: 'threw', ...thrownBy(d) })));
+const lostOf = async (css) => lostFired(await inChrome(`<!doctype html><html><head><style>${css}</style></head><body><div class="bar">Words</div></body></html>`, LOST_VALUES_EXPRESSION()));
 const choices = (name) => `<section style="min-height:140px"><h2>${name}</h2>${'<label style="display:block"><input type="radio"> One</label>'.repeat(3)}</section>`;
 const tried = async (inner, script = '') => interactionLines(await inChrome(`<!doctype html><html><body><div id="pt-canvas">${inner}</div><script>${script}</script></body></html>`, INTERACT_EXPRESSION()))
   .map((l) => interactionKind(l) ?? l);
@@ -603,13 +605,17 @@ export const proofs = {
     planted: async () => asPage(`<div style="width:1000px">${choices('Size')}${choices('Colour')}</div>`),
     clean: async () => asPage(`<div style="width:1000px;display:grid;grid-template-columns:1fr 1fr">${choices('Size')}${choices('Colour')}</div>`),
   },
+  'prototype-render.mjs:lostvalue': {
+    planted: async () => lostOf('.bar{padding:var(--bar-pad)}'),
+    clean: async () => lostOf(':root{--bar-pad:8px}.bar{padding:var(--bar-pad);margin:var(--bar-gap, 4px)}'),
+  },
   'prototype-render.mjs:threw': {
     planted: async () => threwOf({ exception: { description: 'TypeError: no rows' } }),
     clean: async () => threwOf(),
   },
   'prototype-render.mjs:target': {
-    planted: async () => fit('<button data-pt-path="0.0" style="width:16px;height:16px;padding:0">x</button>', { phone: true }),
-    clean: async () => fit('<button data-pt-path="0.0" style="width:44px;height:44px;padding:0">x</button>', { phone: true }),
+    planted: async () => fit('<button data-pt-path="0.0" style="width:16px;height:16px;padding:0">x</button><button data-pt-path="0.1" style="width:16px;height:16px;padding:0">y</button>', { phone: true }),
+    clean: async () => fit('<button data-pt-path="0.0" style="width:44px;height:44px;padding:0">x</button><p style="padding:40px"><button data-pt-path="0.1" style="width:16px;height:16px;padding:0">y</button></p>', { phone: true }),
   },
 
   // prototype-render.mjs in Chrome: how the drawn page works when it is used
@@ -617,6 +623,10 @@ export const proofs = {
   'prototype-render.mjs:focus-outside': { planted: async () => opener({ focus: false }), clean: async () => opener() },
   'prototype-render.mjs:no-escape': { planted: async () => opener({ escape: false }), clean: async () => opener() },
   'prototype-render.mjs:focus-not-back': { planted: async () => opener({ back: false }), clean: async () => opener() },
+  'prototype-render.mjs:panel-broken': {
+    planted: async () => tried('<input readonly aria-label="Day" onclick="months.length">'),
+    clean: async () => tried('<input readonly aria-label="Day" onclick="days.hidden = false"><div id="days" hidden><b>1</b><b>2</b></div>'),
+  },
   'prototype-render.mjs:field-no-typing': {
     planted: async () => tried('<input readonly value="Ada">'),
     clean: async () => tried('<input value="Ada">'),

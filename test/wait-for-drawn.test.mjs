@@ -1,7 +1,7 @@
 // A harness's page is waited for while it goes on drawing, and given up only once it stands still.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { waitForDrawn, waitForTrue } from '../lib/cdp.mjs';
+import { waitForDrawn, waitForTrue, drawnOrReloaded } from '../lib/cdp.mjs';
 
 const page = (says) => { let i = 0; const send = async () => ({ result: { value: says(i++) } }); return { send, asked: () => i }; };
 
@@ -48,4 +48,12 @@ test('a page of drawn components is measured however long it goes on loading, an
   const ready = 'window.__dseHarnessReady === true';
   assert.equal((await openLoaded(page(2500), 'http://localhost/', ready, { intervalMs: 0 })).sessionId, 's', 'twice the looks a minute holds');
   assert.equal((await openLoaded(page(Infinity), 'http://localhost/', ready, { intervalMs: 0 })).sessionId, null);
+});
+
+test('a page that stands still is loaded once more, and given up only if it stands still again', async () => {
+  const page = (drawsAfter) => { let loads = 0; return { loads: () => loads, send: async (method) => { if (method === 'Page.reload') { loads++; return {}; } return { result: { value: loads >= drawsAfter ? true : '12,0,3' } }; } }; };
+  const late = page(1), never = page(9), first = page(0), opts = { quiet: 5, intervalMs: 0 };
+  assert.deepEqual([await drawnOrReloaded(late.send, 's', opts), late.loads()], [true, 1]);
+  assert.deepEqual([await drawnOrReloaded(never.send, 's', opts), never.loads()], [false, 1]);
+  assert.deepEqual([await drawnOrReloaded(first.send, 's', opts), first.loads()], [true, 0]);
 });

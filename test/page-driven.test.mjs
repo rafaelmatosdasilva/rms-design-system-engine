@@ -51,6 +51,16 @@ test('a control that changes nothing when clicked is named, and one that changes
   assert.deepEqual(interactionLines(found), ['⚠️  "Sort by name" changes nothing on the page when it is clicked: show what the person meets next (a message, an error state, the details)']);
 });
 
+test('the option already chosen has nothing to do, and a button that empties a field did something', { skip: NO_BROWSER, timeout: budget(60000) }, async () => {
+  const found = await drive(`
+    <div id="page">
+      <div><button class="option selected">All</button><button class="option" onclick="this.classList.add('selected')">Ready</button></div>
+      <div><button class="option">North</button><button class="option">South</button></div>
+      <p><input id="q" value="salt" aria-label="Search"><button onclick="document.getElementById('q').value = ''">Clear</button></p>
+    </div>`);
+  assert.deepEqual(interactionLines(found).map((l) => /^⚠️  ("\w+" changes nothing on the page when it is clicked)/.exec(l)?.[1]), ['"North" changes nothing on the page when it is clicked', '"South" changes nothing on the page when it is clicked']);
+});
+
 test('the checks that read what a control says about itself still run, and nothing is clicked twice', { skip: NO_BROWSER, timeout: budget(60000) }, async () => {
   const found = await drive(`
     <div id="page">

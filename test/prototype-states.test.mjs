@@ -71,6 +71,11 @@ test('what does not fit is one line per part, with the widths and states it happ
   ]);
 });
 
+test('parts that say the same are one line, with how many', () => {
+  const box = { kind: 'target', component: '.tick', text: '', w: 20, h: 20, widths: ['360px'], states: ['default'], asWritten: true };
+  assert.deepEqual(fitLines([box, { ...box }, { ...box, component: '.dot' }]), ['⚠️  .tick is 20×20px, smaller than 24px to tap at 360px (2 of them)', '⚠️  .dot is 20×20px, smaller than 24px to tap at 360px']);
+});
+
 test('--prototype draws each state, owes the states the page lacks, and tries every width with longer words', { skip: CHROME ? false : 'no Chrome available', timeout: budget(600000) }, () => {
   const dir = fixtureProject(join(ENGINE, 'test', 'fixtures', 'tidepool-figma'), 'tp-states-');
   const ref = join(ENGINE, 'test', 'skill-evals', 'build-reference');
@@ -156,4 +161,10 @@ test('a list owes an empty state: rows alike or the request saying list; fields,
   const chips = { component: 'Page', children: [{ component: 'Stack', children: [{ component: 'chip' }, { component: 'chip' }, { component: 'chip' }] }] };
   assert.deepEqual(statesOwed(chips, { catalog, context }), []);
   assert.deepEqual(statesOwed({ component: 'Page', children: [{ component: 'Text', props: { text: 'Projects' } }] }, { catalog, context, request: 'a projects list page' }).map((o) => o.state), ['empty']);
+});
+
+test('widths named only by how they are written, or all alike, go by their pixels, so each keeps its own picture', () => {
+  const named = (list) => screenWidths(list).map((w) => w.name);
+  assert.deepEqual(named([{ name: 'minWidth', px: 360 }, { name: 'minWidth', px: 768 }, { name: 'minWidth', px: 1280 }]), ['360px', '768px', '1280px']);
+  assert.deepEqual(named([{ name: 'Phone', px: 360 }, { name: 'Desktop', px: 1280 }]), ['Phone', 'Desktop']);
 });
