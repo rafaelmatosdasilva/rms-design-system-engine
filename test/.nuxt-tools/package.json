@@ -6,7 +6,7 @@
     "vue": "3"
   },
   "overrides": {
-    "glob": "^15.0.21",
+    "glob": "^14.0.2",
     "minimatch": "^11.0.31",
     "node-forge": "^1.5.0",
     "tar": "^8.0.5"
