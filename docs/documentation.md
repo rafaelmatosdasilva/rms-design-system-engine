@@ -384,6 +384,74 @@ A test holds every spec the demo builds to a schema written from the format's pu
 - **The default branch, unless you name one.** With no branch in the setup, they go to the repository's default branch, by the name the host gives it.
 - **What you may push is the host's to say.** On GitLab, a protected branch gets a merge request. On GitHub, it refuses as it would from your terminal, and the run says what it said.
 
+### Carried inside each release
+
+The contracts and `llms.txt` say what your system is today. A product on an older release needs what **that** release has. So the engine can put what an agent reads into the package you publish, and a product reads the copy it installed.
+
+```bash
+rms-design-system-engine --agent-files
+```
+
+**What goes in.** One folder, `agent-files/`, in each package that holds components:
+
+| File | What it is |
+|---|---|
+| `llms.txt` | The index: each component, when to use it and where its contract is |
+| `<name>.contract.json` | One contract per component |
+| `tokens.md`, `tokens.json`, `tokens.css` | Each token by the name the code writes, with its value in each mode |
+| `rules.md` | The rules to hold what was written to |
+| `catalog.json`, `checks.json` | What the checks read when they run in a product |
+| `release.json` | The version, and a fingerprint of every file |
+
+**It is a patch.** The engine writes nothing in your system and publishes nothing. It prints every file that would ship, everything it left out and the command that applies the patch. Set the release's version first, then apply the patch and commit it with the release. Run again with nothing changed, it says the folder is up to date.
+
+**How the folder gets into the package** depends on how your package says what it publishes:
+
+| Your package has | What the patch changes |
+|---|---|
+| `files` in `package.json` | The folder is added to the list |
+| No `files` | Nothing, every folder is published |
+| A map of paths in `exports` | The folder's path is added, so it can be imported |
+| `ng-package.json` (an Angular library) | The folder is added to `assets`, and to `files` when there is one |
+| Several packages in one repository | Each one gets the components its own folder holds |
+| A folder another build fills (`publishConfig.directory`, `npm publish ./dist`), or `ng-package.js` | Only the folder. What to add by hand is said |
+
+The result is then tried with `npm pack` in a scratch copy, so a file an ignore list would still leave out is found before you publish.
+
+**What never ships.** The team's notes, decisions and open questions, people, the products and their files, Figma links and node ids, and the differences between Figma and the code. A Figma link, an email address or a folder on somebody's computer written inside a description is taken out, and the run says where.
+
+To keep a component, a token or a page home too, do any of these:
+
+- Write `@internal` in its description in Figma, in its code or on its page.
+- Write `"internal": true` under the component in `contract.authored.json`.
+- Name it in `ds-config.json`: `"agentFiles": { "internal": ["lab/*", "betaCard"] }`. `*` stands for anything.
+- Start its name in Figma with `.` or `_`, Figma's own way to leave it out of a library.
+
+When somebody's words still name something kept home, the run says which files to read before they go out.
+
+**What changed between two versions.** `design-system-engine-releases.json` keeps each version's fingerprints, so the run says which contracts, tokens or rules changed since the version before. `--products` says the same for each product, from the release it has.
+
+#### In a product
+
+Run from a product, `--query`, `--edit-check` and `--check-ui` are answered by the release in its `node_modules`, and say which one: *Read against @acme/ui 1.4.0, the release this product has installed.* It works alike in Vue, React, Angular and Web Components, and for Claude Code, Codex and Cursor, with the system's repository beside the product or not on that computer at all. The check each edit gets and the one before a commit read it too when the system is beside the product.
+
+When the installed release carries no such files, that is said, with what was read instead:
+
+1. The system's own repository at that version, when it has the tag.
+2. The system as it is today, which may have names the product does not.
+
+A prototype that pinned a release keeps reading its pin. A product linked to the system's own folder has no release of its own, so it reads the system as it is, and says so.
+
+`--ask` and the prototype catalog answer from the system as it is today. Asked from a product on another version, they say so first.
+
+**The block in its instructions.** An agent told only that the files exist mostly never opens them. So the product's own instruction file gets a short block that names the work that calls for each one: building a screen, choosing a component, writing a colour.
+
+```bash
+rms-design-system-engine --agent-files --product Shop
+```
+
+It is a patch for the product's team, for `AGENTS.md`, `CLAUDE.md` or the Cursor rules the product already has. With none, it is a new `AGENTS.md` and a `CLAUDE.md` that points at it. Run in the product's own folder, `--product` is not needed. It is not offered while the installed release carries no files, since it would point at nothing.
+
 ### Code Connect drafts
 
 The engine reads the Figma Code Connect files your project commits: each code prop and the Figma property it reads, a property that only decides whether another is written (in either form), and, in the template form, what fills a slot between the component's tags. A text or a swapped instance written into a slot the code has pairs with that slot. For a component that has a contract but no Code Connect file, it can draft one: `rms-design-system-engine --code-connect-draft` (see [Commands](features.md#write-component-specs)).
