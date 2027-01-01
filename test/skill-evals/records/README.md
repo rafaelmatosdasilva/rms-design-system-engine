@@ -417,5 +417,6 @@ packages a run installed and anything past 40 KB in one file; transcripts stay o
 | `2026-12-28-where-the-work-happens` | The 26 guide tasks on Haiku (engine fbe21834) | "A task says where it is fixed" |
 | `2026-12-31-a-page-s-times-agree` | The 26 guide tasks on Haiku (engine 677cf7b3) | "A page is reviewed as one, and arranged with the system's own spaces" |
 | `2026-12-31-what-a-library-update-takes` | The 26 guide tasks on Haiku (engine d9719af3) | "What a library update takes from the designs" |
+| `a-screen-before-code` | The 26 guide tasks on Haiku (engine 47680e1c) | "A Figma screen checked before it is built" |
 
 Summarize a folder: `node test/skill-evals/summarize.mjs test/skill-evals/records/<folder>`.

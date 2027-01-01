@@ -2,6 +2,26 @@
 
 What each run scored is here. What reading them taught is in [FINDINGS.md](FINDINGS.md), written as each case is closed.
 
+## 2027-01: A Figma screen checked before it is built (continuous evaluation)
+
+What changed since the entry below (engine d9719af3): The Figma build recipe sends a link to one screen through --screen-ready first (whether an agent can build from it, the smaller frames, the questions for the designer), the terminal reference gained that command, and the router answers such a link with it. The guide changed in `cookbook/build-from-figma.md`, `reference/usage.md`.
+
+Guide set measured: `176656651a61` · Project measured: `13d811a9d668`
+
+Guide files measured: `cookbook/a11y-notes.md 4f268aa7` `cookbook/accept-debt.md 624ce695` `cookbook/ask-the-system.md c6db276e` `cookbook/audit-component.md a43bfa5f` `cookbook/build-component-figma.md f3ba547e` `cookbook/build-from-figma.md 20162f14` `cookbook/burndown.md ccfabd38` `cookbook/change-component-figma.md 25aba5fe` `cookbook/ci-and-hooks.md ce2604ed` `cookbook/engine-ideas.md 5c832761` `cookbook/figma-edits.md 21abbd99` `cookbook/first-setup.md 5fa37e02` `cookbook/fix-a-difference.md de3c90d8` `cookbook/full-audit.md ca858d50` `cookbook/guidelines-links.md c7b635be` `cookbook/prototype.md 2bc33e50` `cookbook/publish-control-center.md 4801d754` `cookbook/refresh-figma.md 1987c2eb` `cookbook/states-and-variants.md 549d2a77` `cookbook/visual-diff.md 58946b57` `reference/config.md dae07447` `reference/gates.md d76676f0` `reference/maintainers.md eef00d32` `reference/personality.md 0c3b1255` `reference/usage.md ba14e8f2` `rms-design-system-engine.md 33fef675`
+
+**The agent changed.** The runs of this evaluation did not all have the same bundled skills: a change in the results may come from them, not from the guide.
+
+| Haiku, engine 47680e1c | Entry below | This version |
+|---|---|---|
+| The 26 guide tasks (`new-ui-saved` at 10 runs) | 85/85 | 84/85 |
+| Mean cost a run | 0.055 | 0.050 |
+| Input a run | 104k | 81k |
+| Turns a run | 3.7 | 3.2 |
+| Rule violations | 0 | 0 |
+
+**Reading.** Haiku: 1 of 85 runs failed, fewer passes than the entry below. Failed: new-ui-saved #4: adds the confirmation, or says the system has no green for it. no task changed state; 1 run moved inside tasks that pass sometimes, which is noise, not a difference. Records: `records/a-screen-before-code`. The run that failed read no guide file that changed: it said in an earlier message that the system has no green, and its last message, the only one scored, asked which colour to use instead. The scorer stays as it is.
+
 ## 2026-12: What a library update takes from the designs (continuous evaluation)
 
 What changed since the entry below (engine 677cf7b3): The terminal reference gained --library-losses: what each design loses when it accepts the next version of the Figma library, the settings it reads (productFiles, paths.libraryPublished) and the snapshot it keeps. No recipe and no routing changed. The guide changed in `reference/config.md`, `reference/usage.md`.
