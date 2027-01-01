@@ -212,17 +212,16 @@ test('every page of the control center holds together on a phone', { skip: CHROM
 
     // A row's icon drawn after the fit makes the table wider and its box taller in one frame: the table is fitted again.
     // The page keeps its scroll bar and the table is settled first, so nothing else has it fitted again.
-    // At the first width that shows a column the table can still drop: a day of another year says its year and takes more room.
-    const SPARE = `(async () => { const f = async (n) => { while (n--) await new Promise((r) => requestAnimationFrame(r)); }; document.documentElement.style.overflowY = 'scroll'; await f(6);
-      const t = [...document.querySelectorAll('#cc-main > section:not([hidden]) table')].find((x) => x.getClientRects().length); return !!t && (t._fitRanks || []).some((c) => !c.keep && !c.go && !c.th.classList.contains('cc-col-off')); })()`;
-    let spare = false;
-    for (let w = 400; w <= 700 && !spare; w += 20) { await size(w); await on('#history'); spare = await run(SPARE); }
-    assert.ok(spare, 'a phone\'s width shows a column the table can drop');
+    // A date of another year says its year, and that wider column leaves the table none to drop: here every date is said as
+    // one of this year, so the table has the columns this check is about whatever day it runs (4: the walk reads the words alone).
+    await on('#history');
+    await run(`(() => { const w = document.createTreeWalker(document.querySelector('#history'), 4); while (w.nextNode()) w.currentNode.data = w.currentNode.data.replace(/^(\\s*\\d{1,2} [A-Z][a-z]{2}) 20\\d\\d/, '$1'); })()`);
+    await size(400);
     const grown = await run(`(async () => { const t = [...document.querySelectorAll('#cc-main > section:not([hidden]) table')].find((x) => x.getClientRects().length), box = t.parentElement, frames = async (n) => { while (n--) await new Promise((r) => requestAnimationFrame(r)); };
       document.documentElement.style.overflowY = 'scroll'; await frames(6); const c = [...t.tBodies].flatMap((b) => [...b.rows]).filter((r) => r.cells.length > 1).map((r) => r.querySelector('.cc-fit-title')).find(Boolean);
       for (let k = 0; k < 2; k++) { const none = document.createElement('i'); c.append(none); await frames(3); none.remove(); await frames(3); }
       const before = [t.offsetWidth, box.clientWidth], icon = document.createElement('i'); icon.style.cssText = 'display: block; height: 60px'; c.append(icon);
-      for (let w = 100; w < 700 && t.offsetWidth <= box.clientWidth + 8; w += 4) icon.style.width = w + 'px';
+      for (let w = 100; w < 400 && t.offsetWidth <= box.clientWidth + 8; w += 4) icon.style.width = w + 'px';
       const wide = t.offsetWidth; await frames(6); const after = [t.offsetWidth, box.clientWidth]; icon.remove(); document.documentElement.style.overflowY = ''; return { before, wide, after }; })()`);
     assert.ok(grown.before[0] <= grown.before[1] + 1 && grown.wide > grown.before[1] + 1, `the icon makes the table too wide: ${JSON.stringify(grown)}`);
     assert.ok(grown.after[0] <= grown.after[1] + 1, `fitted again: ${JSON.stringify(grown)}`);

@@ -7,6 +7,9 @@ import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
+// A day of another year is said with its year (dayShort, whenShort), so what is expected follows the day the test runs.
+const YEAR = new Date().getFullYear() === 2026 ? '' : ' 2026';
+
 const tpl = templateText();
 
 // The review's functions, from where a source line starts to the end of ilChanges, with what they use from the page.
@@ -218,7 +221,7 @@ test('a part\'s page says what happens to it in plain words', () => {
 test('a decision copied names the task that wrote the drafts, and the page by its kind: a template, a part, the System page', () => {
   const at = { task: 'What to do when no component fits', at: '2026-10-28' };
   const sys = loadChanges()({ action: 'review', absent: {}, system: true, drafts: [{ where: 'What to do when no component fits', text: 'Use only the system\'s components.', ...at }, { where: 'What to do when no component fits', text: 'Ask before building one.', ...at }] }, [], []);
-  assert.match(approved(sys, 0), /^rms-design-system-engine-acme on the System page, Approve all 2 drafts from the task "What to do when no component fits" \(28 Oct( 2026)?\)\.$/);
+  assert.equal(approved(sys, 0), `rms-design-system-engine-acme on the System page, Approve all 2 drafts from the task "What to do when no component fits" (28 Oct${YEAR}).`);
   assert.equal(approved(loadChanges()({ name: 'Checkout', layer: 'templates', file: 't.json', drafts: [{ where: 'Rules', text: 'One primary action.' }] }, [], []), 0), 'rms-design-system-engine-acme on Template Checkout, Approve the draft "One primary action.".');
   assert.equal(approved(loadChanges()({ name: 'Legend', about: { partOf: 'Pie chart' }, file: 'l.json', drafts: [{ where: 'Purpose', text: 'Names each slice.' }] }, [], []), 0), 'rms-design-system-engine-acme on Legend, part of Component Pie chart, Approve the draft "Names each slice.".');
   // Drafts from two tasks: none is named, so the decision is for all of them.
