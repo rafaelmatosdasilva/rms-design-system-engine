@@ -268,11 +268,9 @@
       ['Not counted', aT.untested ? plural(aT.untested, 'component') + ' this browser has not tried yet' : '']];
     // What the last check read, and what it left out of the one before (read-from.mjs): Code and Documentation are read
     // whole on every build, so only these two can read less. Parity's components are the card's own count.
-    var RF = DATA.readFrom || {}, parRead = builtRows.length - naOf(parP), parThemes = (RF.parity || {}).themes;
+    var RF = DATA.readFrom || {}, parRead = builtRows.filter(function (o) { return o.par && o.par.say !== 'N/A'; }).length, parThemes = (RF.parity || {}).themes;
     aT.read = RF.a11y;
     pT.read = { line: parRead > 0 ? 'Read from ' + plural(parRead, 'component') + (parThemes ? ' and ' + plural(parThemes, 'theme') : '') + '.' : null, less: (RF.parity || {}).less };
-    pT.howParts = pT.howParts.concat((RF.parity || {}).parts || []);
-    aT.howParts = aT.howParts.concat((RF.a11y || {}).parts || []);
     // In the menu's order: Documentation before Accessibility, as their pages are (the owner's, 15 November 2026).
     // A card with nothing counted (built from the code alone: no Figma to compare, no documentation to count) is left
     // out, never a dash over 0 of everything: the page shows what it knows. Accessibility stays while a browser has

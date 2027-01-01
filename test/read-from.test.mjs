@@ -60,12 +60,11 @@ test('a finding with no component is in neither count where a component was miss
   assert.equal(inBoth(rec(), less)(bad('acmeButton')), true);
 });
 
-test('a card of the control center: what it was read from, what was left out in one line, the detail in its tip', () => {
+test('a card of the control center: what it was read from, what was left out and why, and a later run set aside', () => {
   const now = { readFrom: rec({ read: { components: ['acmeButton'] }, stopped: null }), issues: [] };
   const w = cardWords({ readFrom: now.readFrom, since: sinceResult(was, { ...now, checkedAt: 'x' }), aside: { checkedAt: '2027-01-01T10:00:00.000Z', readFrom: rec({ stopped: 'the browser closed' }) } });
   assert.equal(w.line, 'The last check read 1 component, 2 states, 2 themes, 1 page and 2 criteria.');
-  assert.equal(w.less, 'Less than the run of 28 Dec: 2 components left out. The run of 1 Jan stopped halfway, so it is not counted here.');
-  assert.deepEqual(w.parts.map((p) => p[0]), ['Left out', 'On what both read']);
+  assert.equal(w.less, 'It read less than the run of 28 Dec. Left out: 2 components (acmeCard and acmeMenu), because nothing this run opened shows them. On what both read: 0 blockers now, 1 then. The run of 1 Jan stopped halfway, so it is not counted here.');
   assert.equal(cardWords({}), null, 'nothing known, nothing said');
   assert.ok(!JSON.stringify(w).includes(';'));
   assert.equal(asideLine({ checkedAt: '2027-01-01', readFrom: rec({ scope: ['acmeCard'] }) }), 'The run of 1 Jan was for acmeCard only, so it is not counted here.');

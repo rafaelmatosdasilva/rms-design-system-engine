@@ -514,7 +514,7 @@
     return '<p class="cc-bold-words">' + parts.filter(function (x) { return x.n > 0; }).map(function (x) { return '<span class="is-' + x.cls + '"><i aria-hidden="true"></i>' + esc(x.line) + '</span>'; }).join('') + '</p>';
   }
   // What a score was read from, under its words, and after it what the last run read less of, so a number that rose because
-  // less was checked never looks like good news (read-from.mjs cardWords). The detail of it is in the card's tip.
+  // less was checked never looks like good news (read-from.mjs cardWords).
   function readWords(x) {
     return x && (x.line || x.less) ? '<p class="cc-health-read">' + esc([x.line, x.less].filter(Boolean).join(' ')) + '</p>' : '';
   }
@@ -549,7 +549,7 @@
     var parts = DONE_STATES.map(function (k, i) { return { cls: k, n: all[k], line: all[k] + ' ' + words[i].toLowerCase() }; });
     return '<div class="cc-health-tile cc-cx-score' + (stale ? ' is-outdated' : '') + '"><div class="cc-health-top"><p class="cc-health-label">' + esc(title) + '</p>'
       + (stale ? outdatedFlag(stale, title) : '')
-      + (how ? tipHTML(how, 'How ' + title + ' is counted', reads && reads.said && reads.said.parts.length ? { parts: reads.said.parts } : undefined) : '') + '</div>'
+      + (how ? tipHTML(how, 'How ' + title + ' is counted') : '') + '</div>'
       + '<div class="cc-health-count"><p class="cc-health-num">' + (all.done ? '<span class="cc-health-dot" aria-hidden="true"></span>' : '') + '<span class="cc-health-pct">' + pct + '<span class="cc-health-side"><span class="cc-health-unit">%</span><span class="cc-health-out">' + esc(words[0]) + '</span></span></span></p></div>'   // beside the number its word only, as Status's Match is (the owner's, 1 December 2026)
       + boldBar(parts) + boldWords(parts.slice(1)) + readWords(reads && reads.said)
       // At its foot the count, on the line and in the look Status's cards have it (14 of 36 complete).
