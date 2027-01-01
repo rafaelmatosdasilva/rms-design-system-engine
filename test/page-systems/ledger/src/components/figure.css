@@ -1,0 +1,5 @@
+.lg-figure { height: 100%; padding: 12px; border: 1px solid var(--lg-divider); background: var(--lg-panel); }
+.lg-figure-name { color: var(--lg-ink-quiet); }
+.lg-figure-value { font-size: 22px; line-height: 28px; font-variant-numeric: tabular-nums; }
+.lg-figure-move--up { color: var(--lg-up); }
+.lg-figure-move--down { color: var(--lg-down); }

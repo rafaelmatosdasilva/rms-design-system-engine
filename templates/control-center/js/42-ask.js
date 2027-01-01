@@ -1706,6 +1706,11 @@
     for (var i = 0; i < all.length; i++) { var re = new RegExp('(^|[^\\wà-ÿ])' + reEsc(all[i][0]) + '(?:s|es)?(?![\\wà-ÿ])', 'i'); if (re.test(q)) return q.replace(re, function (m, b) { return b + all[i][1]; }); }
     return q;
   }
+  // What a product installs when it names no version of the system (system-install.mjs).
+  function installedAs(p) {
+    var says = { path: ['a copy on one computer', 'uma cópia num só computador'], workspace: ['a package of the same repository', 'um pacote do mesmo repositório'], moving: ['whatever is newest on the day it installs', 'o que for mais recente no dia em que instala'], shared: ['the version its workspace sets', 'a versão que o seu workspace define'] };
+    return says[p.installs.kind][LANG === 'pt' ? 1 : 0];
+  }
   function answer(q0) {
     if (!String(q0 == null ? '' : q0).trim()) return '';
     q0 = teamSaid(String(q0));
@@ -1840,7 +1845,7 @@
     });
     (D.releaseLog || []).forEach(function (g) { if (g.release) (g.commits || []).forEach(function (e) { var t = e.says || e.subject; if (t) add('change', '', 'version ' + g.release + ' release', t + ' ' + monthOf(e.date), releaseLine(g, e)); }); });
     (D.productList || []).forEach(function (p) {
-      var cs = (p.components || []).map(function (x) { return x.name || x; }), says = [p.uses ? 'runs on version ' + esc(p.uses) + (p.behind === false ? ', the latest' : p.behind ? ', behind the latest' + (p.latest ? ', ' + esc(p.latest) : '') : '') : '', cs.length ? 'uses ' + cs.map(pillLink).join(', ') : ''].filter(Boolean);
+      var cs = (p.components || []).map(function (x) { return x.name || x; }), says = [p.uses ? 'runs on version ' + esc(p.uses) + (p.behind === false ? ', the latest' : p.behind ? ', behind the latest' + (p.latest ? ', ' + esc(p.latest) : '') : '') : p.installs ? 'names no version: ' + installedAs(p) : '', cs.length ? 'uses ' + cs.map(pillLink).join(', ') : ''].filter(Boolean);
       if (says.length) add('part', '', p.name, 'product plugin app version release old latest behind up to date uses ' + cs.join(' '), esc(p.name) + ' ' + says.join('. It ') + '.');
     });
     if ((D.widths || []).length) add('page', '', 'screen sizes', 'screen widths breakpoints supported devices ' + D.widths.map(function (w) { return w.label + ' ' + w.px + 'px'; }).join(' '), widthLine());
@@ -4024,6 +4029,7 @@
         return own.indexOf(c.name) >= 0 ? lead(T('Yes. ' + pn + ' uses ', 'Sim. O ' + pn + ' usa ') + said(c.name) + '.')
           : lead(T('No. ' + pn + ' does not use ', 'Não. O ' + pn + ' não usa ') + said(c.name) + '.') + (others.length ? line(T('Used by ', 'Usado por ') + others.join(', ') + '.') : '');
       }
+      if (!c && /\bversion\b/.test(lq) && !pr.uses && pr.installs) return lead(pn + T(' names no version of the system.', ' não indica nenhuma versão do sistema.')) + line(installedAs(pr) + '.');
       if (!c && /\bversion\b/.test(lq) && pr.uses) return lead(pn + T(' is on version ', ' está na versão ') + pill(pr.uses) + '.') + (pr.latest ? line(pr.behind || pr.latest !== pr.uses ? T('The latest is ', 'A mais recente é ') + pill(pr.latest) + '.' : T('That is the latest.', 'É a mais recente.')) : '');
       if (!c && /\b(what|which|list|components?)\b/.test(lq) && /\b(use[sd]?|using|components?)\b/.test(lq) && !/\bversion\b/.test(lq)) return own.length ? lead(pn + T(' uses ' + own.length + ' components.', ' usa ' + own.length + ' componentes.')) + namesLine(own) : '';
     }
@@ -4236,7 +4242,7 @@
     }
     if (/\b(products?|apps?)\b.*\b(behind|outdated|out of date|old version|older)\b|\b(behind|outdated)\b.*\b(products?|apps?)\b/.test(lq) && !/\bmean\b/.test(lq) && (D.productList || []).some(function (p) { return p.behind != null; })) {
       var late = D.productList.filter(function (p) { return p.behind; });
-      return late.length ? lead(T(late.length + (late.length === 1 ? ' product is behind.' : ' products are behind.'), late.length + (late.length === 1 ? ' produto está atrasado.' : ' produtos estão atrasados.'))) + line(late.map(function (p) { return esc(p.name) + ' ' + pill(p.uses); }).join(', ') + '.') : lead(T('No. Every product is up to date.', 'Não. Todos os produtos estão atualizados.'));
+      return late.length ? lead(T(late.length + (late.length === 1 ? ' product is behind.' : ' products are behind.'), late.length + (late.length === 1 ? ' produto está atrasado.' : ' produtos estão atrasados.'))) + line(late.map(function (p) { return esc(p.name) + ' ' + pill(p.uses); }).join(', ') + '.') : D.productList.some(function (p) { return p.behind == null; }) ? lead(T('None is known to be behind.', 'Não se sabe de nenhum atrasado.')) + line(T('Not known for ', 'Não se sabe de ') + D.productList.filter(function (p) { return p.behind == null; }).map(function (p) { return esc(p.name); }).join(', ') + '.') : lead(T('No. Every product is up to date.', 'Não. Todos os produtos estão atualizados.'));
     }
     var engineAsk = /\b(engine|tool|node|figma-cli|mcp|npm)\b/.test(lq), relOf = function (g) { return g && (g.tag || g.release); }, rel = (D.releaseLog || []).filter(relOf)[0];
     if (rel && !engineAsk && !ps.length && (/\b(which|what) version\b.*\b(out|live|released|published|latest|current|available|now)\b|\b(last|latest|newest) (version|release)\b/.test(lq))) return lead(T('Version ', 'Versão ') + pill(String(relOf(rel)).replace(/^v(?=\d)/, '')) + (rel.at || rel.releasedAt ? T(', released on ', ', publicada a ') + esc(dayOf(rel.at || rel.releasedAt)) : '') + '.');
@@ -5140,7 +5146,7 @@
       var out2 = '<p class="cc-ask-lead">' + (prods.length === 1 ? '1 product uses ' : prods.length + ' products use ') + esc(SYS) + '.</p><ul class="cc-ask-key">';
       out2 += prods.map(function (p) {
         var cp = p.copy, how = cp ? 'carries a copy of ' + cp.files + ' component files, ' + cp.changed + ' of them changed' : 'installs the system';
-        return '<li><strong>' + esc(p.name) + '</strong>, on version ' + esc(p.uses || '?') + (p.behind ? ', behind the latest' : '') + '. It ' + how + '.</li>';
+        return '<li><strong>' + esc(p.name) + '</strong>, ' + (p.uses || !p.installs ? 'on version ' + esc(p.uses || '?') : 'with no version named: ' + installedAs(p)) + (p.behind ? ', behind the latest' : '') + '. It ' + how + '.</li>';
       }).join('') + '</ul>';
       return out2 + foot('From the Products page');
     }
@@ -5194,7 +5200,7 @@
       var rel = prods.map(function (p) { return p.copy && p.copy.release && p.copy.release.newest || p.latest; }).filter(Boolean)[0];
       if (!rel) return '';
       var out4 = '<p class="cc-ask-lead">The latest release of ' + esc(SYS) + ' is ' + pill(rel) + '.</p>';
-      if (prods.length) out4 += '<ul class="cc-ask-key">' + prods.map(function (p) { return '<li><strong>' + esc(p.name) + '</strong> is on ' + esc(p.uses || '?') + (p.behind ? ', behind.' : ', up to date.') + '</li>'; }).join('') + '</ul>';
+      if (prods.length) out4 += '<ul class="cc-ask-key">' + prods.map(function (p) { return '<li><strong>' + esc(p.name) + '</strong> ' + (p.uses ? 'is on ' + esc(p.uses) + (p.behind ? ', behind.' : p.behind === null ? '.' : ', up to date.') : p.installs ? 'names no version: ' + installedAs(p) + '.' : 'names no version.') + '</li>'; }).join('') + '</ul>';
       return out4 + foot('From the Products page');
     }
     return '';

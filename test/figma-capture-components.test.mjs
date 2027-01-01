@@ -6,6 +6,7 @@
 // returned them in the format before.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { screenReadyScript } from '../lib/screen-ready.mjs';
 import { mkdirSync, writeFileSync, readFileSync, existsSync, cpSync, readdirSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -244,7 +245,7 @@ test('components: no capture script the engine writes switches Figma\'s page; ea
     'vars sums': varsScript('sums'), 'vars 0': varsScript(0),
     'components sums': componentsScript('sums'), 'components sums, continued': componentsScript('sums', { pass: 'p', after: 'k' }), 'components read': componentsScript('read', { ids: ['1:0'] }), 'components slice': componentsScript('read', { ids: ['1:0'], slice: 1 }),
     '--figma-effects': effectsCaptureScript(), '--figma-motion': motionCaptureScript(), '--figma-screens': screenCaptureScript(['1:2']), '--figma-a11y': screenA11yCaptureScript(['1:2']), '--annotation-categories': annotationScript(),
-    '--figma-examples': examplesCaptureScript(),
+    '--figma-examples': examplesCaptureScript(), '--screen-ready': screenReadyScript('1:2'),
     '--figma-brands': brandsCaptureScript(),
     '--figma-brands --collection': brandsCaptureScript({ collection: 'Acme' }),
   };

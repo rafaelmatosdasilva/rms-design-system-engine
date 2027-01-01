@@ -1,0 +1,230 @@
+{
+  "shelf": {
+    "holds": "Roomy and rounded, sizes in rem, light and a dark class: a list with a search and its empty state.",
+    "tools": "react",
+    "page": "prototypes/Orders.jsx",
+    "faults": {
+      "a colour of its own": {
+        "put": [
+          "<div style={{ display: 'grid', gap: 'var(--sh-space-s)' }}>\n          <Heading level={1}>",
+          "<div style={{ display: 'grid', gap: 'var(--sh-space-s)', color: '#8a93a8' }}>\n          <Heading level={1}>"
+        ],
+        "said": [
+          "color: #8a93a8 is the page's own"
+        ]
+      },
+      "no room at its edges": {
+        "put": [
+          "padding: 'var(--sh-space-xl) var(--sh-space-m)'",
+          "padding: 0"
+        ],
+        "said": [
+          "against the window's edge"
+        ]
+      },
+      "a value its part does not take": {
+        "put": [
+          "<Heading level={1}>",
+          "<Heading level={1} tone=\"loud\">"
+        ],
+        "said": [
+          "Heading has no prop \"tone\""
+        ]
+      }
+    }
+  },
+  "ledger": {
+    "holds": "Dense and square, small words, a 4px step, four themes of which two are light, surfaces that stack: figures and a table.",
+    "tools": "react",
+    "page": "prototypes/Positions.jsx",
+    "faults": {
+      "no state for an empty list": {
+        "put": [
+          "{held.length === 0 && <Note>Nothing is held now. What you buy shows here.</Note>}\n          {held.length > 0 && ",
+          "{"
+        ],
+        "said": [
+          "nothing for when it has no items"
+        ]
+      },
+      "a button that does nothing": {
+        "put": [
+          "onClick={() => setRead('14:03')}",
+          ""
+        ],
+        "said": [
+          "\"Read the prices again\" changes nothing"
+        ]
+      },
+      "titles that all shout": {
+        "put": [
+          "<Title>By crop</Title>",
+          "<Title level={1}>By crop</Title><Title level={1}>By dock</Title>"
+        ],
+        "said": [
+          "is no larger than the names of its groups"
+        ]
+      }
+    }
+  },
+  "poster": {
+    "holds": "Huge words, colour from side to side, no lines and no card: a page to read, with one link.",
+    "tools": "react",
+    "page": "prototypes/Launch.jsx",
+    "still": true,
+    "faults": {
+      "wider than a phone": {
+        "put": [
+          "repeat(auto-fit, minmax(min(100%, 14ch), 1fr))",
+          "repeat(3, 34ch)"
+        ],
+        "said": [
+          "past the screen's edge",
+          "the page is wider than its room"
+        ]
+      },
+      "a part the system does not have": {
+        "put": [
+          "<Lead>Gates open",
+          "<marquee>soon</marquee><Lead>Gates open"
+        ],
+        "said": [
+          "<marquee> is the page's own element"
+        ]
+      }
+    }
+  },
+  "kiosk": {
+    "holds": "Targets as large as a hand, no grey, sizes that change by an attribute for the kind of screen: one question, in Vue.",
+    "tools": "vue",
+    "page": "prototypes/Arrive.vue",
+    "notes": [
+      "KiChoice wires selection (modelValue) and no rule describes it"
+    ],
+    "faults": {
+      "a prop its part does not take": {
+        "put": [
+          "value=\"work\" label",
+          "value=\"work\" size=\"huge\" label"
+        ],
+        "said": [
+          "KiChoice has no prop \"size\""
+        ]
+      },
+      "a button that does nothing": {
+        "put": [
+          "@press=\"done = true\"",
+          ""
+        ],
+        "said": [
+          "\"Go on\" changes nothing"
+        ]
+      }
+    }
+  },
+  "signal": {
+    "holds": "Hairlines and a serif, several brands by class, parts that draw in their own shadow root: a request with its facts beside it, in Lit.",
+    "tools": "lit",
+    "page": "prototypes/request.ts",
+    "faults": {
+      "a space the system does not have": {
+        "put": [
+          "gap: var(--sg-space-100)",
+          "gap: 7px"
+        ],
+        "said": [
+          "gap: 7px is not a space the system has"
+        ]
+      },
+      "several heavy buttons": {
+        "put": [
+          "<div style=\"display: grid; gap: var(--sg-space-200); justify-items: start\">",
+          "<div><sg-press>Keep it</sg-press></div><div><sg-press>Close it</sg-press></div><div style=\"display: grid; gap: var(--sg-space-200); justify-items: start\">"
+        ],
+        "said": [
+          "3 heavy buttons on one page",
+          "\"Keep it\" changes nothing",
+          "\"Close it\" changes nothing"
+        ]
+      }
+    }
+  },
+  "garden": {
+    "holds": "Soft cards that are pressed, dark as the computer says: offers to choose between, in Angular.",
+    "tools": "angular",
+    "page": "prototypes/plans.component.ts",
+    "faults": {
+      "a name left out": {
+        "put": [
+          "<ga-plan name=\"Seed\" price=\"6.00 a month\"",
+          "<ga-plan price=\"6.00 a month\""
+        ],
+        "said": [
+          "ga-plan needs \"name\""
+        ]
+      },
+      "every offer shouts": {
+        "put": [
+          "<ga-text>{{ plan() }} starts",
+          "<div><ga-action>Take Seed</ga-action></div><div><ga-action>Take Row</ga-action></div><div><ga-action>Take Field</ga-action></div><ga-text>{{ plan() }} starts"
+        ],
+        "said": [
+          "4 heavy buttons on one page",
+          "\"Take Seed\" changes nothing",
+          "\"Take Row\" changes nothing",
+          "\"Take Field\" changes nothing"
+        ]
+      }
+    }
+  },
+  "lantern": {
+    "holds": "Custom elements with no library: a form, and a page that is an element itself.",
+    "tools": "lit",
+    "page": "prototypes/sign-in.js",
+    "faults": {
+      "fields that touch": {
+        "put": [
+          "<div style=\"display: grid; gap: var(--la-space-m)\">",
+          "<div style=\"display: grid; gap: 0\">"
+        ],
+        "said": [
+          "0px between \"Mail\" and \"Password\""
+        ]
+      },
+      "a part the system does not have": {
+        "put": [
+          "<la-button id=\"go\">",
+          "<la-banner>Soon</la-banner><la-button id=\"go\">"
+        ],
+        "said": [
+          "<la-banner> is not a component of the system"
+        ]
+      }
+    }
+  },
+  "quay": {
+    "holds": "A package that comes already built, with no source of its own: a form on a plain HTML page.",
+    "tools": "lit",
+    "page": "prototypes/Berth.html",
+    "faults": {
+      "a button that does nothing": {
+        "put": [
+          "at('go').addEventListener",
+          "at('said').addEventListener"
+        ],
+        "said": [
+          "\"Ask for a berth\" changes nothing"
+        ]
+      },
+      "a colour of its own": {
+        "put": [
+          "<qu-button id=\"go\">",
+          "<qu-button id=\"go\" style=\"color: #ff00aa\">"
+        ],
+        "said": [
+          "color: #ff00aa is the page's own"
+        ]
+      }
+    }
+  }
+}

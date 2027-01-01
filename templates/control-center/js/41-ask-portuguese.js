@@ -429,7 +429,7 @@
     [/^(\d+) values differ between Figma and the code, and (\d+) differences are kept on purpose\.$/, '$1 valores diferem entre o Figma e o código, e $2 diferenças são mantidas de propósito.'], [/^(\d+) values differ between Figma and the code\.$/, '$1 valores diferem entre o Figma e o código.'], ['Open Parity', 'Abrir a paridade'],
     [/^The library scores (\d+) of 100 on its construction rules\.$/, 'A biblioteca tem $1 em 100 nas regras de construção.'], [/ \((\d+) rules\)$/, ' ($1 regras)'], [/ \(1 rule\)$/, ' (1 regra)'],
     [/^(\d+) of (\d+) tokens are used in the code\.$/, '$1 de $2 tokens são usados no código.'],
-    [', up to date.', ', atualizado.'], [' is on ', ' está na versão '], ['Its code lives in ', 'O código está em '], ['It emits ', 'Emite '],
+    [', up to date.', ', atualizado.'], [' is on ', ' está na versão '], [' names no version: ', ' não indica versão: '], [' names no version.', ' não indica versão.'], ['with no version named: ', 'sem versão indicada: '], ['Its code lives in ', 'O código está em '], ['It emits ', 'Emite '],
     ['I don’t have that exact answer. This is what is written about ', 'Não tenho essa resposta exata. Isto é o que está escrito sobre '],
     ['The nearest names it has are', 'Os nomes mais próximos que tem são'],
     ['I don’t know this one, and I won’t guess.', 'Não sei responder a isto, e não vou adivinhar.'],

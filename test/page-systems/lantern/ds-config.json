@@ -1,0 +1,23 @@
+{
+  "name": "Lantern",
+  "figma": {
+    "modes": [
+      {
+        "name": "Light",
+        "snapshotKey": "light",
+        "cssSelector": "root"
+      },
+      {
+        "name": "Dark",
+        "snapshotKey": "dark",
+        "cssSelector": "class:night"
+      }
+    ],
+    "namingConvention": {
+      "prefix": "--la-"
+    }
+  },
+  "paths": {
+    "themeCSS": "src/styles/tokens.css"
+  }
+}

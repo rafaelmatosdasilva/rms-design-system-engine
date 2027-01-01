@@ -1,0 +1,9 @@
+:root {
+  --ki-step-s: 16px; --ki-step-m: 32px; --ki-step-l: 64px;
+  --ki-screen-phone: 360px; --ki-screen-stand: 900px;
+  --ki-ground: #ffffff; --ki-text: #000000; --ki-text-quiet: #3d3d3d; --ki-line: #000000; --ki-go: #00573d; --ki-on-go: #ffffff; --ki-pick: #d9f2e7;
+}
+.theme-dark { --ki-ground: #000000; --ki-text: #ffffff; --ki-text-quiet: #d0d0d0; --ki-line: #ffffff; --ki-go: #7ff0c4; --ki-on-go: #00261a; --ki-pick: #0c3b2b; }
+*, *::before, *::after { box-sizing: border-box; }
+[data-size="phone"] { --ki-step-m: 24px; --ki-step-l: 32px; }
+body { margin: 0; background: var(--ki-ground); color: var(--ki-text); font: 500 24px/34px Verdana, sans-serif; }

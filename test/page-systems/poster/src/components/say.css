@@ -1,0 +1,3 @@
+.po-say { display: grid; gap: 8px; align-content: start; max-width: 34ch; }
+.po-say-title { margin: 0; font-size: 26px; line-height: 32px; }
+.po-say-words { margin: 0; }

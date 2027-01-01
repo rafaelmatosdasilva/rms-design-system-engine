@@ -37,6 +37,8 @@ Each prop says what it is for the same way. A Figma property paired with a code 
 
 A prop only the code has (`codeOnly`) carries the code's description too.
 
+**Which file is read.** The component's own, never an index that only hands on what other files hold, even when two components share a root class.
+
 **Whether the list is whole.** A component often takes more than its own file says: its props type builds on another, or it hands on whatever it is given. The engine follows both through your project's files, in Vue, React, Angular and Web Components alike. Where a type comes from a library, it asks the TypeScript your project already has. The contract then says which it is (`propList`):
 
 - `"whole": true`: every prop it takes is listed. With `elements`, it takes that HTML element's attributes too (`<button>`'s `disabled`).
@@ -101,6 +103,24 @@ A use is followed to the component it really is, never taken from the tag's name
 - **When its code cannot be read whole** (a template that is not there, an import that leads to no file), `livesIn.holdsUnread` says why, so a short list never reads as a complete one.
 - **One answer everywhere.** The control center, the text it publishes, Ask, the contracts, the catalog, `--query` and the MCP server all give this one.
 - **The same reading** finds a product's own component built beside the system's, a wrapper that only changes a look, and the places a retired component is still used.
+
+#### How far a change reaches
+
+Each contract and the catalog also say how the components hang together, from links that were read and never guessed:
+
+| Field | What it says |
+| --- | --- |
+| `livesIn.builtFrom` | The components this one is built from, each with where the link was read (`in`): `code` (its own code places it), `drawn` (its drawn markup holds it), `figma` (Figma nests it), `slot` (a Figma slot holds it by default). `times` is how many tags its own file writes, left out when it is also handed on as a value or placed by a piece of its own |
+| `livesIn.usedBy` | The same links from the other end: the components built from this one |
+| `livesIn.reach` | Every component a change gets to, through all the ones in between, by how many steps away. Then the products that use it directly (`products`), the ones reached only through another component (`productsThrough`), the prototypes and the templates |
+| `livesIn.loop` | The shortest way round, when a component leads back to itself |
+| `livesIn.unused` | `true` when nothing read uses it. `not known` when something that could use it was not read |
+| `livesIn.beside` | What its own stories show with it. A story is never a link and never counts in the reach |
+
+- **What was not read is said.** `reach.notRead` is how many other components could not be read whole, so the reach may be longer.
+- **A link only one side has** carries `only: "figma"` or `only: "code"`. It is said only when the other side was read whole and does not have the link through another component either. One accepted in `knownCompositionExceptions` carries nothing. The Sub-components match Figma check reports the same differences.
+- **Where the reach is read.** `--query` prints it. So do the report of a change made in Figma (`--figma-change`) and the comparison of the contracts (`--contract-changes`). Whether a change is local or shared counts the products reached through another component too.
+- **The same in React, Vue, Angular and Web Components**, Lit and plain custom elements alike.
 
 #### The files behind the count
 
@@ -1127,8 +1147,16 @@ Each of these is a finding with the decision it is about, gives the same answer 
 A component's stage is read once, the same way everywhere: its page in the control center, the text published beside it, Ask, the contracts, `llms.txt`, `--query` and the MCP server never tell two stories.
 
 - **Where it is read, first to last.** `status` and `supersededBy` in `contract.authored.json`, then Figma's description and annotations (a tag such as `@deprecated` and `@use-instead`, or a line such as `Status: deprecated`), then the comment on the component itself in its code, then its Storybook tags. Each piece comes from the first place that says it.
-- **Only the component itself.** A `@deprecated` on one of its props, a method or another export of its file is about that alone, never the component.
+- **Only the component itself.** A `@deprecated` on one of its props, a method or another export of its file is about that alone, never the component. It is kept as [a retired prop or value](#when-a-prop-or-a-value-is-being-retired).
 - **What replaces it.** Named by `supersededBy` or `@use-instead`, or by a line that names one of your components: "use chip instead", "replaced by chip", "in favour of chip", "migrate to chip", a linked `{@link Chip}` or a tag `<Chip />`. A name your system does not have is never guessed, and none is said only when none is written.
+
+### When a prop or a value is being retired
+
+A prop, or one value of it, marked `@deprecated` in the code is a fact of its own in the contract, in Vue, React, Angular and Web Components alike.
+
+- **What is kept.** On the prop, `retired` says since when, what to use instead and why, each only when the comment says it. A value goes under `retiredValues`, by its name.
+- **Never offered.** An agent does not see it among the props and values to choose from, in the catalog or in a suggestion. `llms.txt` lists it apart, as never to be written.
+- **Still known.** A use of it is answered with what replaces it, while an agent writes, in a plan, in a page check and in `--query`. It is never called a prop that does not exist.
 
 ### What the replacement cannot do yet
 

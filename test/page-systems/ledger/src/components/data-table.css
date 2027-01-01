@@ -1,0 +1,6 @@
+.lg-table-box { overflow-x: auto; border: 1px solid var(--lg-divider); background: var(--lg-panel); }
+.lg-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.lg-table th, .lg-table td { padding: 6px 12px; text-align: left; vertical-align: top; }
+.lg-table th { color: var(--lg-ink-quiet); font-weight: 400; }
+.lg-table tr + tr td, .lg-table thead + tbody td { border-top: 1px solid var(--lg-divider); }
+.lg-table .lg-num { text-align: right; white-space: nowrap; }

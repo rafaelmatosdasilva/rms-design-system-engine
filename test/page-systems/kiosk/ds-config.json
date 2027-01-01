@@ -1,0 +1,23 @@
+{
+  "name": "Kiosk",
+  "figma": {
+    "modes": [
+      {
+        "name": "Light",
+        "snapshotKey": "light",
+        "cssSelector": "root"
+      },
+      {
+        "name": "Dark",
+        "snapshotKey": "dark",
+        "cssSelector": "class:theme-dark"
+      }
+    ],
+    "namingConvention": {
+      "prefix": "--ki-"
+    }
+  },
+  "paths": {
+    "themeCSS": "src/styles/tokens.css"
+  }
+}

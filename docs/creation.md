@@ -186,6 +186,22 @@ An agent can place a component from memory, with the props it remembers. Before 
 
 In Cursor and Codex, which give the hooks no transcript, the shell commands and MCP calls the hooks saw are what the session read.
 
+### An edit held when the design arrived only as a picture
+
+A design read can fail without anyone noticing. The frame is too large and the answer is cut, Figma sends an outline in place of the data, or the agent only takes a screenshot. The code is then written from a picture, and every size, colour and component in it is a guess. Before a UI edit, the hooks look at what each Figma read of the session brought back.
+
+- **What counts as read.** The design's data, whole or frame by frame, a saved answer the agent then opened, a script run in Figma, or the engine's own facts of that component.
+- **When there is only a picture.** The edit is held once, and the agent hears what went wrong and the exact call that reads the design. When the frame is too large, that is the smaller frames [the screen check](#a-screen-checked-before-it-is-built) lists.
+- **When it cannot be read.** The same edit passes the second time, and the agent's reply has to say the code was written from a picture.
+- **Code Connect.** A component in the frame that has a Code Connect file, whose example Figma did not send, is named in the reply with its file, unless the agent opened that file.
+- **Precise before complete.** A session that read no design is never held, nor is a file that draws nothing, such as a test or a helper. `"hooks": false` turns it off.
+
+**In each agent:**
+
+- **Claude Code:** read from the session's own record.
+- **Codex and Cursor:** the engine keeps what a hook is told after each Figma call, so a project set up before gets that new hook on its next run, and Codex asks you to trust it once.
+- **Not yet seen running.** The Codex and Cursor parts follow what each tool's documentation says its hooks receive, and were tested with made-up calls, not in the tools themselves. Where a hook is not told the answer, nothing is held.
+
 ### An edit held to what the request names
 
 A request to change one card should not change three screens. Before a UI edit, the hooks put the file against what the person's request names.
@@ -204,7 +220,7 @@ An agent building generative UI with [A2UI](https://a2ui.org) may place only the
 
 - **Only for the version you declare.** Set it in `ds-config.json`: `"a2ui": { "version": "1.0" }`. It writes 0.9 (0.9.1) and 1.0, whose catalog shapes are published in full, and never guesses the newest.
 - **Where it goes.** `contracts/a2ui-catalog.json`, beside `catalog.json`, written again with the contracts.
-- **What it holds.** Your real components with their allowed values and defaults, under the names your code takes. A component you removed is left out, and one on its way out says what replaces it.
+- **What it holds.** Your real components with their allowed values and defaults, under the names your code takes. A component you removed is left out, and one on its way out says what replaces it. Its retired props and values are left out.
 - **Its id.** `"a2ui": { "catalogId": "…" }` names your own. Without one it is `urn:<your system>:a2ui-catalog:<version>`, and the run says so.
 - **Names A2UI cannot carry.** A name with a space (a Figma property with no code name) is left out and listed, never renamed.
 
@@ -243,6 +259,7 @@ Nothing to set up in the product:
 
 - **It is found by where it is.** A folder next to your system whose `package.json` depends on its package (by its name or its repository) is read as one of its products or prototypes. `pluginDirs` and `products` in `ds-config.json` still name the ones that sit elsewhere.
 - **A prototype or a product, never guessed from its name.** Listed in `pluginDirs` or `products`, it is a product. Holding the pin (`design-system-pin.json`), it is a prototype. Named by a pattern in `prototype.beside` (`"beside": ["proto-*"]`), it is a prototype. Anything else is a product. A prototype's use of a component is said apart from the products' (`in prototypes:`), so what ships and what is only being tried are never counted together. The same holds for the prototypes in your system's own prototype folder.
+- **What a product makes stays the product's.** A component only a product or a prototype has gets no contract, no place in the catalog and no count as the system's, in Vue, React, Angular and Web Components alike. It holds whether the product was fetched, sits beside the system, or is named in `pluginDirs`, `products`, `codeRoots` or `paths.plugins`, in the same repository too. A file named in `componentFiles`, a folder in `componentSrcDirs` and the folder that holds your theme stay the system's.
 - **The engine works from its folder.** Run there, any command works on your system and reads a file you name as the product's own (`--edit-check src/Page.vue`). Only setting up (`--init`) stays where it is run, since a new system may install another.
 - **The hooks follow.** The first time the engine runs in the product, or runs in your system, the product gets the same hooks your system has, so an agent working in the product's folder has each edit checked against your system. `--install-hooks` does it at once. The product's git hooks stay its own team's.
 - **What it finds stays with your system** (`edit-findings.json`, Requests), never in the product.
@@ -608,7 +625,7 @@ What you hand over is a tag, and whoever receives it should get the same answer 
 - **Renamed, not missing.** An icon or a token the system renamed is said by its new name ("the system renamed this icon to `bag`"), read from the system's own history: an icon's file renamed, or a token's declaration moved to a new name with the same value. Nothing is guessed from the names.
 - **Check it at its tag.** `--prototype prototypes/Orders.vue --at handoff/orders/v1` reads the page as the tag has it, not as the folder has it today.
 - **Evidence or a draft.** The report opens by saying which. It is evidence only at a tag, with the system and the intent layer in front of it the ones pinned. Otherwise it says what is missing, such as "the system here is v2.2.0, the prototype pinned v2.3.0", or the files changed by hand in the system's folder, each named.
-- **What it added.** Every dependency the project's `package.json` gained or moved since the work began, with its version, for the building team to accept or refuse.
+- **What it added.** Every dependency the project's `package.json` gained or moved since the work began, with its version, for the building team to accept or refuse. One that names no version says what it is instead: a copy on one computer (not ready to ship), a package of the same repository, or whatever is newest on the day it installs.
 - **Its demonstration code.** With your convention set, the check keeps the product's code apart from code that only simulates a service or stages the demonstration. A file named as demonstration code among the product's is a finding. A product file with demonstration branches lists the lines to take out.
 - **The copy of the system it holds**, held to the release it pinned. See [A copy of the system inside a product](audit.md#a-copy-of-the-system-inside-a-product).
 - **Which release it was held to.** The record kept beside each prototype (`<name>.check.json`) and its handoff page name the system's release and the commits read, so a pass opened months later never reads as a current one.
@@ -1107,6 +1124,7 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - An edit that uses a CSS variable declared nowhere.
 - An edit that writes a web component's tag a letter or two off one of the system's.
 - An edit that writes a system component's prop under a name the code does not use.
+- An edit that writes a prop, or a value of one, the code marks as on its way out is answered with what replaces it.
 - An edit that gives a system component's prop a value it does not take.
 - An edit that writes a Tailwind arbitrary value outside the theme.
 - An edit that declares a new token with a value of its own Figma has no variable for.
@@ -1141,6 +1159,8 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - The guard asks before an agent changes an approved reference picture.
 - The guard holds a code edit while the request asks for what a team rule rules out and the person has not chosen a way.
 - The guard holds a UI edit that places a system component the session never read the contract, guidance or catalog answer of.
+- The guard holds a UI edit written from a picture of a Figma design whose data never arrived, with the call that reads it.
+- A component in the design read that has a Code Connect file whose example Figma did not send is named.
 - The guard holds a UI edit to a component or screen the request did not name, or one an earlier message of the session ruled out.
 - The guard asks before the engine accepts debt the person did not ask to accept.
 - The guard asks before a sign-off is recorded that the person did not give.
@@ -1153,6 +1173,7 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - A plan with a part that names no component at all is refused.
 - A plan that gives a component a prop it does not have is refused.
 - A plan that writes a part's id, children or component inside its props is refused.
+- A plan that gives a component a prop, or a value of one, on its way out is answered with what replaces it.
 - A plan that gives an enum prop a value that is not one of its options is refused.
 - A plan that gives a boolean prop something other than true or false is refused.
 - A plan that uses a retired component is told what replaces it.
@@ -1301,6 +1322,33 @@ A system that exists only in Figma, built in code piece by piece, each piece che
   - **A plain custom element:** an element that draws into its own shadow root, each prop an attribute it watches, and everything it writes escaped.
   - **Your names.** The file, the class and the tag are named as your own components are (`acme-chip.component.ts`, `AcmeChipComponent`, the `acme-` prefix your tags share). A tag with no dash, which a custom element cannot have, is listed as yours to name.
 - **The shadcn/ui way, in a shadcn/ui project.** Each component is a `.tsx` in the ui folder `components.json` names, its options a `cva` call, joined with `cn()` from your utils alias, its root named by `data-slot`, and `asChild` through Radix's `Slot` when your project has it. A state Figma draws on the element (Disabled) is Tailwind's prefix for it (`disabled:`), and each value is written as the utility that reads its variable (`px-(--space-m)`), never as a value in brackets.
+
+### A screen checked before it is built
+
+A link to a screen in Figma says what it looks like, not whether it can be built from. Ask about it, or ask to build it, and the engine answers that first:
+
+```bash
+rms-design-system-engine --screen-ready "<link to the screen>"
+```
+
+- **A plain answer.** Yes, yes once a few things are settled, or not as one frame.
+- **How much it takes.** About how much of an agent's context the whole frame fills. When it does not fit in one answer, the smaller frames to give the agent instead, each with its link.
+- **What to settle in Figma.** The layers, values and parts an agent would have to guess, each with a link to the layer.
+- **What your contracts say.** The states the screen does not draw, the keys and the role of each component in it, taken from that component's contract.
+- **What nothing says.** Long text, an empty list, loading and errors, as questions for the designer. The engine never answers them for you.
+- **What it could not read.** A component with no contract is listed as not read, never passed.
+
+It only reads. With Figma's tools connected it writes a read-only script for them and then reads the answer. A project with no setup gets the same check, without the contracts.
+
+The size is an estimate from the number of layers, measured on real frames. It takes Claude Code's limit for one answer, or the one in `MAX_MCP_OUTPUT_TOKENS`.
+
+### What a screen is checked for
+
+- A frame too large for an agent to read in one answer is named, with the smaller frames that fit.
+- A copy detached from its component is named, since an agent cannot tell which component it is.
+- A layer with the name Figma gave it is named, since it says nothing of what it is.
+- A colour, size or text style with no variable or style behind it is named.
+- Parts placed by hand are named, since nothing says how they stretch and wrap.
 
 ### What it never does
 

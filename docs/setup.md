@@ -157,6 +157,7 @@ Some systems do not declare their token values in a file in the repository: the 
 Everything the engine measures is compared against those values, so that one file matters more than any other:
 
 - **The address is kept.** `paths.themeCSSFrom` records where the stylesheets came from. One mode's address is enough — the engine asks for the rest by itself.
+- **Only what your product loads.** An address written in a test or a story is never taken for one of them.
 - **A run that measures finds it gone and takes it again.** The file is the engine's own, so it rebuilds it rather than measuring against nothing. A command that reads no token values (writing a CI job, adding a guidelines link) is not held up by it.
 - **A run that cannot take it again stops.** Without the token values, every token reads as undeclared and every component as different from Figma: a page that says your system is broken when nothing is. The run says which file is missing instead.
 - **The stylesheets are kept as they are published too**, in `src/styles/tokens.hosted.snapshot.json`, so [Download tokens](documentation.md#a-theme-in-your-own-token-files) gives you back the files you publish and not the merged copy.
@@ -564,7 +565,7 @@ Nobody copies a value by hand. The engine writes a read-only script for one chun
 - A component's facts the capture does not read are kept. A component no longer in Figma is taken out, and the import names it.
 - Each component's Figma page comes from the checksums. When the answers name none (answers saved before the checksums did), the page the file already held is kept, and the import names once the components left with none, whose specs then name no page.
 - On a refresh only the checksums are asked, and only the components that changed are read again.
-- Every path these commands print is the whole path, so it is right from the folder you ran them in, even when that folder only points to the project (`.design-system-engine-project`). The same holds for the other Figma reads that write a script (`--figma-effects`, `--figma-motion`, `--figma-examples`, `--figma-brands`, `--figma-screens`, `--figma-a11y`, `--annotation-categories`).
+- Every path these commands print is the whole path, so it is right from the folder you ran them in, even when that folder only points to the project (`.design-system-engine-project`). The same holds for the other Figma reads that write a script (`--figma-effects`, `--figma-motion`, `--figma-examples`, `--figma-brands`, `--figma-screens`, `--figma-a11y`, `--screen-ready`, `--annotation-categories`).
 - No script switches Figma's page: switching it is saved with the file, so a capture that only reads would still change it.
 - You choose which pages are read:
   - `figma.componentsPage` names the page of your components, or a list of pages. Only those are read.

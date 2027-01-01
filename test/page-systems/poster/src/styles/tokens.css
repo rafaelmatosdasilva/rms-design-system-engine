@@ -1,0 +1,7 @@
+:root {
+  --po-space-1: 12px; --po-space-2: 24px; --po-space-3: 48px; --po-space-4: 96px;
+  --po-screen-small: 390px; --po-screen-wide: 1440px;
+  --po-paper: #fff3df; --po-ink: #2b0f3a; --po-plum: #4b1766; --po-on-plum: #fff3df; --po-lime: #d6f24a; --po-on-lime: #24300a;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--po-paper); color: var(--po-ink); font: 400 20px/30px Georgia, serif; }
