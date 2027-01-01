@@ -59,6 +59,11 @@ test('a keyboard trap: stuck on one control, or going round a few while the page
   assert.equal(tabTrap(round, { stops: 2 }), null);   // two controls on the page, Tab going round both
   assert.equal(tabTrap(['1|a', null, '1|a', null, '1|a', null], { stops: 5 }), null);   // through the page itself
   assert.deepEqual(tabTrap(['1|a', '2|b', '2|b', '2|b'], { stops: 5 }), { at: 'b' });
+  // A date field has stops of its own (day, month, year, its picker): Tab moves inside it. One that never lets go is a trap.
+  const day = (n) => ['1|a', ...Array(n).fill('2|input#day'), '3|c'];
+  assert.equal(tabTrap(day(4), { stops: 5, parts: [2] }), null);
+  assert.deepEqual(tabTrap(day(4), { stops: 5 }), { at: 'input#day' });
+  assert.deepEqual(tabTrap(day(40), { stops: 5, parts: [2] }), { at: 'input#day' });
 });
 
 test('what a screen reader says: role, name, value and states, in its words; a plain element says nothing', () => {

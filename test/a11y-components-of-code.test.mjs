@@ -17,6 +17,7 @@ import { nameColour, madeForDark, onPageSurface } from '../lib/contrast-swaps.mj
 import { elementOf } from '../lib/class-components.mjs';
 import { nextStep } from '../lib/next-step.mjs';
 import { unknownFlagLines } from '../lib/known-flags.mjs';
+import { inCode } from '../lib/markup-blocks.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const CHROME = findChrome({ playwright: true });
@@ -270,6 +271,33 @@ test('an id made up when the component is drawn is left out of axe-core\'s rows,
   const v = [{ id: 'aria-required-attr', nodes: [{ target: 'acme-box input#oUJDJU9Cotci2fswQ9EdF', desc: 'input#oUJDJU9Cotci2fswQ9EdF.acme-box__input in acme-box' }] }];
   assert.deepEqual(axeFindings(v, [])[0].elements, ['input.acme-box__input in acme-box']);
   assert.deepEqual(axeFindings(v, [{ kind: 'aria', desc: 'input#qQxJU9Cotci2fswQ9Edz.acme-box__input in acme-box' }]), []);
+});
+
+// axe-core names a part by its path: the host, then the part inside it, or the part alone when it is in no shadow root.
+// Two components draw a part of the same class, so looked up the wrong way the fault goes to the first. axe-core itself is
+// a stand-in here that names one of each, so the test needs no download and no rule of axe-core's to fail.
+test('a part axe-core names is looked up in the component it is in, not in the first that has one like it', { skip, timeout: budget(300000) }, async () => {
+  const draws = (tag, shadow) => `class ${tag.replace(/(^|-)(\w)/g, (_, d, c) => c.toUpperCase())} extends HTMLElement {\n  connectedCallback() { ${shadow ? "this.attachShadow({ mode: 'open' })" : 'this'}.innerHTML = \`<p class="note">Words</p>\`; }\n}\ncustomElements.define('${tag}', ${tag.replace(/(^|-)(\w)/g, (_, d, c) => c.toUpperCase())});\n`;
+  const files = { 'src/acme-first.js': draws('acme-first', true), 'src/acme-second.js': draws('acme-second', true), 'src/acme-third.js': draws('acme-third', false) };
+  const found = [{ id: 'acme-inside', target: [['acme-second', '.note']] }, { id: 'acme-beside', target: ['.note'] }];
+  const axe = `window.axe = { run: () => Promise.resolve({ violations: ${inCode(found.map((f) => ({ id: f.id, help: f.id, description: f.id, impact: 'serious', helpUrl: '', tags: ['wcag111'], nodes: [{ target: f.target, failureSummary: 'Fix it' }] })))} }) };\n// axe.run\n//${'-'.repeat(100001)}\n`;
+  const dir = makeFixture({ ...files, 'axe.js': axe, 'package.json': { name: 'acme-tiles' }, 'ds-config.json': { a11y: { axePath: 'axe.js' } },
+    'p.html': page(`<main><h1>Tiles</h1><div id="here"></div></main><script>${Object.values(files).join('')}document.getElementById('here').attachShadow({ mode: 'open' }).innerHTML = '<acme-first></acme-first><acme-second></acme-second>'; document.querySelector('main').append(document.createElement('acme-third'));</script>`) });
+  const d = await new Promise((done) => execFile(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--url', pathToFileURL(join(dir, 'p.html')).href, '--component', 'acme-first,acme-second,acme-third', '--json'], { cwd: dir, encoding: 'utf8', timeout: budget(240000), maxBuffer: 1 << 26, env: { ...process.env, CHROME_PATH: CHROME ?? '' } },
+    (e, out, err) => { const at = out.indexOf('{'); assert.ok(at > -1, out + err); done(JSON.parse(out.slice(at))); }));
+  const row = (id) => d.issues.find((i) => i.issue === `axe:${id}`);
+  assert.deepEqual(row('acme-inside')?.elements, ['p.note in acme-second'], all(d.issues));
+  assert.deepEqual(row('acme-beside')?.elements, ['p.note in acme-third'], all(d.issues));
+});
+
+// The browser draws its own buttons inside some fields (the picker of a date, of an hour). They are named by a title
+// alone, and the component can neither name them nor change them, so only a button of its own is said.
+test('the browser\'s own buttons inside a field are never said of the component', { skip, timeout: budget(300000) }, async () => {
+  const day = (own) => page(`<main><h1>Days</h1><div class="acme-day"><label for="d">Day</label><input id="d" type="date"><label for="h">Hour</label><input id="h" type="time">${own}</div></main>`);
+  const dir = makeFixture({ 'p.html': day(''), 'own.html': day('<button class="open"></button><button class="tip" title="Show the days"></button>') });
+  const [theirs, own] = await Promise.all([run(dir, 'p.html'), run(dir, 'own.html')]);
+  assert.deepEqual(['name', 'tooltipname', 'tabtrap'].flatMap((k) => of(theirs, k)), [], all(theirs));   // nor is Tab held: it moves from the day to the month
+  assert.deepEqual([of(own, 'name').length, of(own, 'tooltipname').length], [1, 1], all(own));
 });
 
 test('a dialog that opens without taking the focus is said, and one that takes it is not', { skip, timeout: budget(300000) }, async () => {

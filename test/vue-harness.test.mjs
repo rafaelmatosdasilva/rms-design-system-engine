@@ -791,3 +791,13 @@ test('the places a component teleports to are found when it chooses one as it dr
   writeFileSync(join(dir, 'src', 'Plain.vue'), `<template><a href="#top">Up</a></template><script setup>const c = '#fafafa'</script>`);
   assert.deepEqual(teleportTargets(dir), ['layer-one', 'layer-two']);
 });
+
+test('a word spread on an element is never written letter by letter, nor an object as [object Object]', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = harbor('vue-spread-'), C = join(dir, 'components');
+  writeFileSync(join(C, 'HbTile.vue'), "<script setup>\nconst props = defineProps({ look: { type: [String, Object], default: 'inline' } });\n</script>\n<template><div class=\"tile\" v-bind=\"props.look\">Tile</div></template>");
+  writeFileSync(join(C, 'HbShelf.vue'), "<script setup>\nconst looks = { gap: 1 };\n</script>\n<template><div class=\"shelf\" :baselook=\"looks\">Shelf</div></template>");
+  const r = await renderedVue(dir, {}, ['tile', 'shelf', 'rest'], { locate: (n) => join(C, n === 'tile' ? 'HbTile.vue' : 'HbShelf.vue'), chromePath: CHROME, onlyCases: true,
+    cases: { tile: [{ label: 'default', props: {} }, { label: 'word', props: { look: 'block' } }, { label: 'list', props: { look: { title: 'Kept' } } }], shelf: [{ label: 'default', props: {} }], rest: [{ label: 'handed on', props: { presets: { gap: 1 }, title: 'Kept' }, bare: true }] } });
+  const got = Object.fromEntries(Object.entries(r.cases ?? {}).map(([n, l]) => [n, l.map((c) => c.markup)]));
+  assert.deepEqual(got, { tile: ['<div class="tile">Tile</div>', '<div class="tile">Tile</div>', '<div class="tile" title="Kept">Tile</div>'], shelf: ['<div class="shelf">Shelf</div>'], rest: ['<div class="shelf" title="Kept">Shelf</div>'] }, r.why ?? JSON.stringify(r.failed));
+});

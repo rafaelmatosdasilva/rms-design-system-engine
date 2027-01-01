@@ -534,3 +534,10 @@ test('a component that measures its own place keeps none of the page it is drawn
   for (const c of r.cases['Mast'] ?? []) assert.ok(Math.abs(parseFloat(/--mast-top:\s*(-?[\d.]+)px/.exec(c.markup)?.[1])) < 60, c.markup.slice(0, 300));   // the first, near the top of the page, too
   assert.match(wide, /--mast-own-top:\s*40px/);
 });
+
+test('an object a component hands on to its element is never written in the drawing as [object Object]', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = beacon('react-object-'), at = (f, t) => writeFileSync(join(dir, 'src', 'components', f), t);
+  at('Shelf.jsx', "export function Shelf({ tone = 'calm', ...rest }) { return <div className={'shelf ' + tone} {...rest}><i baselook={{ gap: 1 }}>Shelf</i></div>; }");
+  const r = await renderedReact(dir, { name: 'Beacon', paths: { themeCSS: 'src/styles/tokens.css' } }, ['Shelf'], { locate: locate(dir), chromePath: CHROME, onlyCases: true, cases: { Shelf: [{ label: 'default', props: {} }, { label: 'handed on', props: { presets: { gap: 1 }, title: 'Kept' } }] } });
+  assert.deepEqual(r.cases?.Shelf?.map((c) => c.markup), ['<div class="shelf calm"><i>Shelf</i></div>', '<div class="shelf calm" title="Kept"><i>Shelf</i></div>'], JSON.stringify(r.failed ?? r.why));
+});
