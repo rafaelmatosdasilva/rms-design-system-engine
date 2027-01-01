@@ -119,7 +119,7 @@ Each contract and the catalog also say how the components hang together, from li
 
 - **What was not read is said.** `reach.notRead` is how many other components could not be read whole, so the reach may be longer.
 - **A link only one side has** carries `only: "figma"` or `only: "code"`. It is said only when the other side was read whole and does not have the link through another component either. One accepted in `knownCompositionExceptions` carries nothing. The Sub-components match Figma check reports the same differences.
-- **Where the reach is read.** `--query` prints it. So do the report of a change made in Figma (`--figma-change`) and the comparison of the contracts (`--contract-changes`). Whether a change is local or shared counts the products reached through another component too.
+- **Where the reach is read.** The control center draws it: on each component's page (Build, Dependencies) and as the Map on the Components page. `--query` prints it. So do the report of a change made in Figma (`--figma-change`) and the comparison of the contracts (`--contract-changes`). Whether a change is local or shared counts the products reached through another component too.
 - **The same in React, Vue, Angular and Web Components**, Lit and plain custom elements alike.
 
 #### The files behind the count

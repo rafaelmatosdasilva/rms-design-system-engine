@@ -24,13 +24,15 @@
   // The Tokens page, as Figma's own panel: its collections (All first), the chosen one's groups as a tree, and a table
   // with that collection's own modes as columns; a search and the foundations' filter (Colors, Typography, Spacing,
   // Radii, Motion) narrow what it lists. All collections at once: one table, each collection opening on a row of its own modes.
-  // An address of the Dependencies page it was, kept working: the Tokens page's map, on the same token or component.
+  // An address of the Dependencies page it was, kept working: the Tokens page's map on the same token, or the components'
+  // own on the same component, which the Tokens page's map once started from too.
   (function () {
-    var move = function () {
-      if (location.hash.indexOf('#dependencies') !== 0) return false;
+    var move = function (e) {
+      var old = location.hash.indexOf('#dependencies') === 0;
+      if (!old && !/^#tokens\?.*(component=|list=components)/.test(location.hash)) return;
       var i = location.hash.indexOf('?'), q = new URLSearchParams(i < 0 ? '' : location.hash.slice(i + 1)), t = q.get('token'), c = q.get('component');
-      history.replaceState(null, '', '#tokens?view=map' + (t ? '&token=' + encodeURIComponent(t).replace(/%2F/g, '/') : c ? '&component=' + encodeURIComponent(c) : ''));
-      return true;
+      var to = c || q.get('list') === 'components' ? compMapHash(c) : '#tokens?view=map' + (t ? '&token=' + encodeURIComponent(t).replace(/%2F/g, '/') : '');
+      if (e && /^#components/.test(to)) location.replace(to); else history.replaceState(null, '', to);   // an old link pressed on the page: told to every page again, the Components page's own listener came before
     };
     move();   // before the Tokens page reads its address, and before the page opens its first page
     window.addEventListener('hashchange', move);   // first of every page's listeners, so each reads the new address
