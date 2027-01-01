@@ -48,6 +48,7 @@ test('the set: every system in the folder has its page, its faults and what each
   assert.deepEqual(Object.keys(SET).sort(), folders);
   for (const [name, s] of Object.entries(SET)) {
     assert.ok(existsSync(join(SYSTEMS, name, s.page)), `${name}: ${s.page}`);
+    assert.ok(existsSync(join(SYSTEMS, name, 'ds-config.json')), `${name}: its ds-config.json (git leaves that name out unless .gitignore lets it in)`);
     assert.ok(s.holds, `${name} says what it has that the others do not`);
     assert.ok(Object.keys(s.faults).length >= 2, `${name} has two faults or more`);
     for (const [fault, f] of Object.entries(s.faults)) assert.ok(f.said.length, `${name}, ${fault}: what it is told`);

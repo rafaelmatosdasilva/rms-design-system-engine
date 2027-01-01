@@ -1,0 +1,23 @@
+{
+  "name": "Garden",
+  "figma": {
+    "modes": [
+      {
+        "name": "Light",
+        "snapshotKey": "light",
+        "cssSelector": "root"
+      },
+      {
+        "name": "Dark",
+        "snapshotKey": "dark",
+        "cssSelector": "dark-media"
+      }
+    ],
+    "namingConvention": {
+      "prefix": "--ga-"
+    }
+  },
+  "paths": {
+    "themeCSS": "src/styles/tokens.css"
+  }
+}
