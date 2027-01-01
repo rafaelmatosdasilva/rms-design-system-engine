@@ -174,3 +174,13 @@ test('the quick check of a prototype reads its code, and sends whoever wrote it 
   assert.match(said, /Nothing was drawn\./); assert.match(said, /--prototype prototypes\/T\.jsx/);
   assert.doesNotMatch(said, /Run nothing more/);
 });
+
+test('a part the page makes for itself is told how to be read, not to be imported; called as a function it is read', async () => {
+  const root = system(), sys = await pageSystem(root, {});
+  const said = (page) => checkPage('prototypes/Orders.jsx', page, sys, {}).findings.filter((f) => f.level === 'error').map((f) => f.message).join('\n');
+  const page = (def, use) => `import { Shelf } from '../src/components/Shelf';\n${def}\nexport default function Orders() { return (<main><h1>Orders</h1>${use}</main>); }`;
+  const made = said(page('const Group = ({ title, children }) => (<div><h2>{title}</h2>{children}</div>);', '<Group title="Late"><Shelf label="Late">A</Shelf></Group>'));
+  assert.match(made, /<Group> is a part this page makes for itself/); assert.doesNotMatch(made, /import the system's component/);
+  assert.match(said(page('', '<Group title="Late">A</Group>')), /import the system's component/);
+  assert.doesNotMatch(said(page('const group = (title, inside) => (<div><h2>{title}</h2>{inside}</div>);', '{group("Late", <Shelf label="Late">A</Shelf>)}')), /Group|group/);
+});

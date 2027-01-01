@@ -460,6 +460,15 @@ test('an option that dresses the elements a page writes has no example of its ow
   assert.equal(dressesPageMarkup({ type: 'boolean', description: 'Hide the page elements behind it.' }), false);
 });
 
+test('a number the code starts on is given as a number, a text of figures as a text', async () => {
+  const { variantsFromCode } = await import('../lib/component-harness.mjs');
+  const { textComponentApi } = await import('../lib/component-source.mjs');
+  const text = "export default function Steps({ first = 0, code = '0' }) { return <main>{first === 0 ? code : null}</main>; }";
+  const { props } = variantsFromCode(textComponentApi('Steps.jsx', text), text)[0];
+  assert.strictEqual(props.first, 0);
+  assert.strictEqual(props.code, '0');
+});
+
 test('an option that means something only with another is drawn with it', async () => {
   const { variantsFromCode } = await import('../lib/component-harness.mjs');
   const api = { props: { variant: { options: ['plain', 'step'], type: 'string' }, onDark: { type: 'boolean', description: '`variant="step"`: its buttons for a dark surface.' }, wide: { type: 'boolean', description: 'Fills the line.' } } };
