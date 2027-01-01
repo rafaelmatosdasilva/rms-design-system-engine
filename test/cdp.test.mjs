@@ -284,3 +284,18 @@ test("another site's page inside the one read draws, then holds still until its 
     assert.ok((await read()).away > later.away, 'drawn again at its new size');
   } finally { chrome.kill(); server.close(); }
 });
+
+test('a browser that answers late is waited for, as long as any other call', async () => {
+  const { createServer } = await import('node:net');
+  const { connectCDP: connect } = await import('../lib/cdp.mjs');
+  const held = [], server = createServer((s) => held.push(s));   // takes the connection and never answers
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  try {
+    const t0 = Date.now();
+    await assert.rejects(connect(`ws://127.0.0.1:${server.address().port}/`, { timeoutMs: 1500 }), /did not open within 2s/);
+    assert.ok(Date.now() - t0 >= 1400, 'it waited the time it was given');
+  } finally {
+    for (const s of held) s.destroy();
+    server.close();
+  }
+});

@@ -3,7 +3,7 @@
 // below is invented.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { exportFindings } from '../lib/export-check.mjs';
+import { exportFindings, exportFaults } from '../lib/export-check.mjs';
 import { exportFiles, styleDictionary, tokensStudio, studioType, leaves, withOtherModes, exportLines, fromVariables, wordpressTheme, wordpressFiles, mergeTheme, screenModes, resolveValue, modesOf, NS, cssVariables, scssVariables, stylesheetModel, sheetNotes, cssName, modeSelector, sourceOf, sourceLine, sourceOfTokens } from '../lib/token-exports.mjs';
 
 const DICT = {
@@ -450,4 +450,16 @@ test('every format keeps a translucent colour\'s opacity, and none ever holds Na
   assert.match(JSON.stringify(f.wordpress), /#101010e0/);
   assert.match(f.css, /--half-color: #ffffff;/, 'a mode with no value is left out, the token stays');
   assert.match(f.css, /Nothing undefined here/, 'a text that only says the word is a text');
+});
+
+test('a colour that points at another and is seen through keeps its transparency in every file', () => {
+  const vars = [
+    { figma: 'base/ink', type: 'colour', var: '--base-ink', collection: 'Color', modes: ['Light', 'Dark'], values: ['#112233', '#ddeeff'], aliases: [null, null] },
+    { figma: 'row/hover', type: 'colour', var: '--row-hover', collection: 'Color', modes: ['Light', 'Dark'], values: ['#11223314', '#ddeeff14'], aliases: ['base/ink', 'base/ink'] },
+    { figma: 'row/text', type: 'colour', var: '--row-text', collection: 'Color', modes: ['Light', 'Dark'], values: ['#112233', '#ddeeff'], aliases: ['base/ink', 'base/ink'] }];
+  const { tokens } = fromVariables(vars);
+  assert.equal(tokens.row.text.$value, '{base.ink}', 'the same colour stays a reference');
+  assert.notEqual(tokens.row.hover.$value, '{base.ink}');
+  assert.ok(Math.abs((resolveValue(tokens, tokens.row.hover.$value, 'Light').alpha ?? 1) - 0x14 / 255) < 0.01, JSON.stringify(tokens.row.hover));
+  assert.deepEqual(exportFaults(vars, exportFiles(vars)).faults.filter((f) => f.kind === 'export-changed'), []);
 });
