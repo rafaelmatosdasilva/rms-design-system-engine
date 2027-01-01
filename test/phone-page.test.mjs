@@ -212,7 +212,13 @@ test('every page of the control center holds together on a phone', { skip: CHROM
 
     // A row's icon drawn after the fit makes the table wider and its box taller in one frame: the table is fitted again.
     // The page keeps its scroll bar and the table is settled first, so nothing else has it fitted again.
-    await size(400); await on('#history');
+    // At a width where a column can still give its place: how many are left on a phone rests on how wide a date is, and
+    // one of another year says its year.
+    await on('#history');
+    const COLS = `(async () => { const t = [...document.querySelectorAll('#cc-main > section:not([hidden]) table')].find((x) => x.getClientRects().length); for (let n = 6; n--;) await new Promise((r) => requestAnimationFrame(r)); return [...t.tHead.rows[0].cells].filter((c) => c.getClientRects().length).length; })()`;
+    await size(320); const fewest = await run(COLS);
+    let roomy = 400; for (; roomy < 800; roomy += 20) { await size(roomy); if (await run(COLS) > fewest) break; }
+    assert.ok(roomy < 800, `a wider screen shows a column more than the ${fewest} of a narrow one`);
     const grown = await run(`(async () => { const t = [...document.querySelectorAll('#cc-main > section:not([hidden]) table')].find((x) => x.getClientRects().length), box = t.parentElement, frames = async (n) => { while (n--) await new Promise((r) => requestAnimationFrame(r)); };
       document.documentElement.style.overflowY = 'scroll'; await frames(6); const c = [...t.tBodies].flatMap((b) => [...b.rows]).filter((r) => r.cells.length > 1).map((r) => r.querySelector('.cc-fit-title')).find(Boolean);
       for (let k = 0; k < 2; k++) { const none = document.createElement('i'); c.append(none); await frames(3); none.remove(); await frames(3); }
