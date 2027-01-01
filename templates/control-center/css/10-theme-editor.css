@@ -261,3 +261,28 @@ button.cc-ts-alias-chip:hover .cc-ts-chip > span:last-child { text-decoration: u
 .cc-ts-preview:fullscreen .cc-ts-hitbox { display: none !important; }
 #cc-theme-panel .pg-ctl.cc-ts-has-under { flex-wrap: wrap; row-gap: 0; }
 #cc-theme-panel .cc-ts-has-under > .cc-ts-mixed { flex: 1 0 100%; padding-top: var(--cc-space-xs); }   /* under the label and the field, the row's whole width */
+
+/* A theme from a file: the steps to read one alone on the page, and, over the filled editor's settings, what is left to a
+   person: the tokens to place and the values not read, plain sections under their names. */
+@media (max-width: 1100px) { #cc-theme-panel .cc-ts-split.is-reading > .cc-ts-preview { display: none !important; } }   /* nothing of the file is drawn yet: the steps come first */
+.cc-ts .cc-te-lead { padding: var(--cc-space-m) 0; }
+.cc-te-acts { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-s); }
+.cc-te-chosen { min-width: 0; font-size: var(--cc-s); overflow-wrap: anywhere; }
+.cc-te-cmd { padding: var(--cc-space-s) 0; font-size: var(--cc-s); overflow-wrap: anywhere; }
+.cc-te-file { padding-top: var(--cc-space-m); }
+.cc-te-file > .cc-ts-tok-group { display: flex; align-items: center; gap: var(--cc-space-s); }
+.cc-te-file > .cc-ts-hint { padding-bottom: var(--cc-space-s); }
+.cc-te-read > .pg-ctl { margin-top: var(--cc-space-l); }
+.cc-te-found { margin: 0; }
+.cc-te-file > .cc-ts-tok-group:not(:first-child) { margin-top: var(--cc-space-l); }
+.cc-te-file > .cc-btn { margin-top: var(--cc-space-m); }
+.cc-ts .pg-controls .cc-te-place { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--cc-space-s) var(--cc-space-m); padding: var(--cc-space-s) 0; border-bottom: var(--cc-line); }
+.cc-te-place > .cc-mode-label { flex: 1 1 10rem; min-width: 0; }
+.cc-te-place > .cc-ts-tok-field { flex: 0 1 auto; max-width: 100%; }
+.cc-te-name { display: block; min-width: 0; overflow-wrap: anywhere; color: var(--cc-text); }
+.cc-te-says { display: flex; align-items: center; gap: var(--cc-space-xs); margin-top: var(--cc-space-xxs); font-size: var(--cc-s); color: var(--cc-muted); }
+.cc-te-val { min-width: 0; overflow-wrap: anywhere; }
+.cc-te-unread { max-height: none; font-size: var(--cc-s); }
+.cc-te-unread > li { align-items: baseline; padding: var(--cc-space-s) 0; }
+.cc-te-unread > li > .cc-te-name { flex: 1 1 50%; }
+.cc-te-why { flex: 1 1 50%; min-width: 0; color: var(--cc-text-2); }

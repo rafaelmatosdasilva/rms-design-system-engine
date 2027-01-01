@@ -18,7 +18,7 @@ The theme editor is on in every control center the engine builds, and needs no e
 
 ### Where it opens
 
-- From the **+** on the Themes page, in every system. It has two starts: from another theme, with your themes listed, or from scratch.
+- From the **+** on the Themes page, in every system. It has four starts: from another theme, with your themes listed, from a Figma file, from a tokens file, or from scratch.
 - The theme menu at the top of the page only lists what you can view, the themes you made among them. **Manage themes**, at its foot, opens the Themes page, where you make, edit and delete them.
 
 ### The Themes page
@@ -33,7 +33,7 @@ The theme editor is on in every control center the engine builds, and needs no e
 The page also makes and keeps themes:
 
 - The table shows each theme under the one it extends, at any depth. The arrow before a name folds what is under it, as in the theme menu, and sorting keeps each theme in its place. Where your system's themes are its color modes, none extends another, so they stand side by side, and only a theme made from one is under it.
-- **New theme** (the **+** button) starts from a theme you have, or from scratch.
+- **New theme** (the **+** button) starts from a theme you have, a Figma file, a tokens file, or from scratch.
 - **Rename** and **Delete** are for the themes made here, never for the ones your system's code gives. **Undo** brings back a theme you deleted.
 - **Edit** opens any theme. One your system already has keeps its name and its place, with the number of changes beside it.
 - **See changes**, on a theme your system has, lists each token you changed, with what the system says and what you want.
@@ -45,12 +45,29 @@ The page also makes and keeps themes:
 
 <a id="the-four-starts"></a>
 
-### The two starts
+### The four starts
 
 | Start | What it opens |
 |---|---|
 | From another theme | The form below, with what that theme sets |
+| From a Figma file | Three steps, then the form below, filled in from the file's variables |
+| From a tokens file | The form below, filled in from the file |
 | From scratch | The form below, with your system's own values |
+
+**From a tokens file.** Choose one file, several, or a `.zip` of them: DTCG or Tokens Studio JSON, CSS or SCSS variables, or your system's own token files. The page reads them itself, so they stay on your computer.
+
+**From a Figma file.** The control center never opens Figma, so the engine reads the file first:
+
+1. Paste the file's link.
+2. Open the file in Figma, then run the command the page gives you, or press **Ask your agent** to have your agent run it. It only reads.
+3. Choose the file it wrote, `tokens/theme-tokens.json`.
+
+Either way:
+
+- **Matched by name.** Each token is matched to your system's own by its name. A reference to one of your tokens stays a reference.
+- **The theme it starts from.** What the file does not set stays as that theme has it. When the file holds several themes, you choose one, and it gives only what it sets itself.
+- **To place.** A token whose name matches none a theme can set is listed with its value, and you choose which of your tokens it is for. One left there is not in the theme, and no token is ever added to your system.
+- **Not read.** A value that cannot be used is listed with the reason. It keeps what the theme under it has, never a guess.
 
 ### What the form sets
 

@@ -248,6 +248,8 @@
     TK.exports.save(k, t.own || isMode(t) ? null : t.name, function (fn) { return as(t, fn); }, fileAsk(t));
   };
   var like = function (t, from) { CC.themes.like({ name: t.name, key: t.k, base: t.brand, brief: t.made && t.made.brief, css: t.made && t.made.css }, from); };
+  // The themes one can start from, for the editor's own list of them (a theme read from a file).
+  CC.themeList = function () { return THEMES.map(function (t) { return { name: t.name, key: t.k, base: t.brand, made: !!t.made, brief: t.made && t.made.brief, css: t.made && t.made.css }; }); };
   var focusOn = function (k) { setTimeout(function () { focusNow(k); }, 60); };   // once the list has been put in order
   var focusNow = function (k) { var i = THEMES.map(function (t) { return t.k; }).indexOf(k), b = i >= 0 && Array.prototype.filter.call(box.querySelectorAll('#cc-th-card-' + i + ', #cc-th-row-' + i), function (m) { return m.parentElement.offsetParent; })[0]; if (b) b.parentElement.querySelector('[data-menu-open]').focus(); };
   var rename = function (t, from) {
