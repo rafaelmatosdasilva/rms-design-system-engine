@@ -178,6 +178,25 @@ test('a product that could not be read is said, never passed, and a new one is n
   assert.deepEqual(await fresh(dir), ['shop src/late.css:1 --acme-ink → var(--acme-text)']);
 });
 
+test('an app in the system\'s own repository that nobody listed is read as the product it is', async () => {
+  const app = { 'package.json': { name: 'acme', workspaces: ['apps/*'] }, 'apps/kiosk/package.json': { name: 'kiosk', private: true, dependencies: { acme: '*' } }, 'apps/kiosk/index.html': '<div id="root"></div>', 'apps/kiosk/src/a.css': CARD };
+  const dir = makeFixture({ 'src/theme.css': themeCSS, ...tokenFile(), ...app });
+  const first = await tokenLeaving(dir, {}, DAY);
+  assert.deepEqual([first.products, first.tokens[0].uses, first.fresh], [1, 1, []]);
+  put(dir, { 'apps/kiosk/src/late.css': '.l { fill: var(--acme-ink); }' });
+  assert.deepEqual(await fresh(dir, {}), ['kiosk src/late.css:1 --acme-ink → var(--acme-text)']);
+  // Listed since, under its own name: it is read once.
+  assert.equal((await tokenLeaving(dir, { products: { kiosk: { dir: 'apps/kiosk' } } }, LATER)).products, 1);
+});
+
+test('a folder the setup names as more code is read too, and said when it is not there', async () => {
+  const dir = makeFixture({ 'src/theme.css': themeCSS, ...tokenFile(), 'labs/trial/src/a.css': CARD });
+  const named = { codeRoots: ['labs/trial', '../not-here'] }, first = await tokenLeaving(dir, named, DAY);
+  assert.deepEqual([first.tokens[0].uses, first.unread.map((u) => u.product)], [1, ['not-here']]);
+  put(dir, { 'labs/trial/src/late.css': '.l { fill: var(--acme-ink); }' });
+  assert.deepEqual(await fresh(dir, named), ['trial src/late.css:1 --acme-ink → var(--acme-text)']);
+});
+
 test('--record never lets a new use in, and forgets what has gone', async () => {
   const dir = await recorded({ 'src/card.css': CARD, 'src/b.css': '.b { fill: var(--acme-ink); }' });
   drop(dir, 'apps/shop/src/b.css');
