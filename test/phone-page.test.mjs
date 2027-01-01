@@ -212,7 +212,11 @@ test('every page of the control center holds together on a phone', { skip: CHROM
 
     // A row's icon drawn after the fit makes the table wider and its box taller in one frame: the table is fitted again.
     // The page keeps its scroll bar and the table is settled first, so nothing else has it fitted again.
-    await size(400); await on('#history');
+    // A date of another year says its year, and that wider column leaves the table none to drop: here every date is said as
+    // one of this year, so the table has the columns this check is about whatever day it runs (4: the walk reads the words alone).
+    await on('#history');
+    await run(`(() => { const w = document.createTreeWalker(document.querySelector('#history'), 4); while (w.nextNode()) w.currentNode.data = w.currentNode.data.replace(/^(\\s*\\d{1,2} [A-Z][a-z]{2}) 20\\d\\d/, '$1'); })()`);
+    await size(400);
     const grown = await run(`(async () => { const t = [...document.querySelectorAll('#cc-main > section:not([hidden]) table')].find((x) => x.getClientRects().length), box = t.parentElement, frames = async (n) => { while (n--) await new Promise((r) => requestAnimationFrame(r)); };
       document.documentElement.style.overflowY = 'scroll'; await frames(6); const c = [...t.tBodies].flatMap((b) => [...b.rows]).filter((r) => r.cells.length > 1).map((r) => r.querySelector('.cc-fit-title')).find(Boolean);
       for (let k = 0; k < 2; k++) { const none = document.createElement('i'); c.append(none); await frames(3); none.remove(); await frames(3); }

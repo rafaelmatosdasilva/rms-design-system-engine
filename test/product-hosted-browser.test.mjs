@@ -11,6 +11,9 @@ import { fileURLToPath } from 'node:url';
 import { fixtureProject, budget, tempDir } from './helpers.mjs';
 import { takeHosted } from '../lib/product-hosted.mjs';
 
+// A day of another year is said with its year (dayShort, whenShort), so what is expected follows the day the test runs.
+const YEAR = new Date().getFullYear() === 2026 ? '' : ' 2026';
+
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const PX = '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
 const stub = async (items) => Object.fromEntries(items.map((i) => [i.key, { shot: `data:image/jpeg;base64,${PX}`, from: 'page' }]));
@@ -106,7 +109,7 @@ test('in the browser: a product panel opens with no console error, with a hosted
     assert.match(a.text, /Taken from its hosted page on 5 Dec/, 'the thumbnail says where it is from');
     const d = await panelOf('Acme Down');
     assert.match(d.text, /The page did not answer: it answered 503\./, 'a page that did not answer says so');
-    assert.match(d.text, /The picture kept is from 1 Dec\./, 'and the last picture stays, with its date');
+    assert.match(d.text, new RegExp(`The picture kept is from 1 Dec${YEAR}\\.`), 'and the last picture stays, with its date');
     const n = await panelOf('Acme Nolink');
     assert.match(n.link[0], /^\?product=/, 'hosted nowhere, Open goes to its own address on the control center');
     assert.match(n.text, /no hosted link and no web page of its own to picture, so it has no thumbnail/, 'and the panel says why it has no thumbnail');
