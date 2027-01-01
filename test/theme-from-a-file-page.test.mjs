@@ -78,7 +78,10 @@ test('a tokens file opens the editor filled in, says what Standard gives, and a 
     await start('figma'); await until(`!!document.getElementById('ts-url')?.offsetParent`);
     assert.equal(await run(`!!${P}.querySelector('.cc-ts-preview') && !${P}.querySelector('.cc-te-ask .cc-te-read, .pg-controls .cc-ts-preview')`), true, 'the preview stands beside the form, never in it');
     assert.ok(await run(`(() => { const b = ${P}.querySelector('[data-te-ask]'); return b.offsetWidth < b.parentNode.offsetWidth * 0.7; })()`), 'the button is as wide as its words');
-    const type = (v) => run(`(() => { const u = document.getElementById('ts-url'); u.value = ${JSON.stringify(v)}; u.dispatchEvent(new Event('input', { bubbles: true })); const b = ${P}.querySelector('[data-te-ask]'); return (b.dataset.copy || '') + '|' + b.disabled; })()`);
+    const type = async (v) => {   // typed as a person types it, never written into the page's code
+      await run(`(() => { const u = document.getElementById('ts-url'); u.focus(); u.select(); })()`); await send('Input.insertText', { text: v }, sessionId);
+      return run(`(() => { const b = ${P}.querySelector('[data-te-ask]'); return (b.dataset.copy || '') + '|' + b.disabled; })()`);
+    };
     assert.match(await type('https://example.com/x'), /^\|true$/);
     const asked = await type('https://www.figma.com/design/AcmeKey0123456/Acme-Reef?node-id=0-1"; rm -rf ~');
     assert.ok(asked.endsWith(`: rms-design-system-engine --export-tokens "https://www.figma.com/design/AcmeKey0123456/Acme-Reef" --as theme --open "${await run(`location.href.replace(/#.*/, '')`)}"|false`), asked);
