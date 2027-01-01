@@ -51,7 +51,7 @@ test('a code page\'s copy is read from its markup, and the check says what it he
   const c = copyCheck(intent, texts);
   assert.ok(c.findings.length >= 3);
   assert.match(c.lines[0], /COPY {2}held to 6 rules of the content guidance \(Content, Dialog\): \d/);
-  assert.ok(c.lines.some((l) => /no check reads/.test(l)), 'what no check reads is said for whoever reviews the copy');
+  assert.ok(c.lines.some((l) => /not checked/.test(l)), 'what no check reads is said for whoever reviews the copy');
   assert.deepEqual(copyCheck({ entities: [intent.entities[2]] }, texts), { rules: [], unread: [], findings: [], lines: [] }, 'with no content guidance it says nothing');
 });
 
@@ -110,4 +110,120 @@ test('a product\'s own name in its bar keeps its capitals', () => {
   const rules = [{ kind: 'case', case: 'sentence', text: 'Use sentence case.' }];
   const said = (component) => copyFindings([{ text: 'Acme Parcels', component, role: 'text' }], rules).length;
   assert.deepEqual([said('HeaderName'), said('Header'), said('PageHeader'), said('Card')], [0, 0, 1, 1]);
+});
+
+// What a page of one line makes of a text: the kinds of what the check finds.
+const heldTo = (line, text, role = 'text', component = 'X') => copyFindings([{ text, component, role }], contentGuidance({ entities: [{ name: 'Writing', rules: [line] }] }).rules);
+const word = (avoid, use = null) => ({ kind: 'term', avoid, use });
+
+test('a line that says which word to avoid and which to use instead avoids the first and recommends the second', () => {
+  for (const line of ["Avoid 'see', use 'view' instead", 'Avoid "see"; use "view".', 'Avoid "see" and say "view" instead.', 'Don\'t use "see", use "view".', 'Never write "see". Write "view" instead.', 'Avoid "see" (use "view").', 'Avoid "see" in favour of "view".', 'Instead of "see", use "view".', 'Avoid "see" - use view instead', 'Say "view", don\'t say "see".',
+    'Evite "see", use "view".', 'Evite "see", use "view" em vez disso.', 'Não use "see"; diga "view".', 'Evite "see" e use "view".', 'Em vez de "see", use "view".'])
+    assert.deepEqual(ruleOf(line), word(['see'], 'view'), line);
+  assert.deepEqual(heldTo("Avoid 'see', use 'view' instead", 'View', 'button'), []);
+  assert.match(heldTo("Avoid 'see', use 'view' instead", 'See orders', 'button')[0].message, /says "see", which Writing says to avoid: say "view"/);
+});
+
+test('the word a team recommends is never flagged, even when it holds the one to avoid', () => {
+  const line = 'Use "email address", not "email".';
+  assert.equal(heldTo(line, 'Your email address').length, 0);
+  assert.equal(heldTo(line, 'Your email').length, 1);
+  assert.equal(heldTo('Use "OK", not "Ok".', 'OK').length, 0, 'two spellings that differ in capitals alone');
+  assert.equal(heldTo('Use "OK", not "Ok".', 'Ok').length, 1);
+  assert.equal(ruleOf('Use "OK", not "OK".'), null);
+});
+
+test('straight and curly marks give the same rule, and find the same copy', () => {
+  for (const [curly, straight, rule] of [
+    ['Don’t use ‘click here’', "Don't use 'click here'", word(['click here'])],
+    ['Don’t say “oops”.', 'Don\'t say "oops".', word(['oops'])],
+    ['Use “can’t”, not “cannot”.', 'Use "can\'t", not "cannot".', word(['cannot'], "can't")],
+    ['Avoid ‘can’t’ and ‘won’t’.', "Avoid 'can't' and 'won't'.", word(["can't", "won't"])],
+    ['Errors don’t blame the person.', "Errors don't blame the person.", { kind: 'blame' }],
+    ['Não use “ups”, use “erro”.', 'Não use "ups", use "erro".', word(['ups'], 'erro')],
+    ['Evite ‘clique aqui’.', "Evite 'clique aqui'.", word(['clique aqui'])],
+  ]) {
+    assert.deepEqual(ruleOf(straight), rule, straight);
+    assert.deepEqual(ruleOf(curly), rule, curly);
+  }
+  for (const line of ['Avoid “can’t”.', 'Avoid "can\'t".']) for (const text of ['You can’t do this', "You can't do this"]) assert.equal(heldTo(line, text).length, 1, `${line} ${text}`);
+});
+
+test('a rule about a mark finds the mark itself, never its name', () => {
+  const mark = (marks, on = null, more = {}) => ({ kind: 'mark', marks, on, use: null, end: false, ...more });
+  for (const [line, rule] of [
+    ['No exclamation marks', mark(['exclamation'])],
+    ['Avoid exclamation points.', mark(['exclamation'])],
+    ['Don’t use emoji in the interface.', mark(['emoji'])],
+    ['No emoji', mark(['emoji'])],
+    ['Avoid exclamation marks and emojis.', mark(['exclamation', 'emoji'])],
+    ['Avoid "!"', mark(['exclamation'])],
+    ['Exclamation marks are never used.', mark(['exclamation'])],
+    ['Use "and", not "&".', mark(['ampersand'], null, { use: 'and' })],
+    ['Use "and" instead of an ampersand.', mark(['ampersand'], null, { use: 'and' })],
+    ['Avoid ampersands, use "and" instead.', mark(['ampersand'], null, { use: 'and' })],
+    ['Avoid the ampersand (&) in our copy!', mark(['ampersand'])],
+    ['No full stop at the end of a button.', mark(['full stop'], ['button'], { end: true })],
+    ['Buttons don’t end with a period.', mark(['full stop'], ['button'], { end: true })],
+    ['Don\'t end button labels with a full stop.', mark(['full stop'], ['button'], { end: true })],
+    ['No exclamation marks in error messages.', mark(['exclamation'], ['error'])],
+    ['Sem pontos de exclamação.', mark(['exclamation'])],
+    ['Não use pontos de exclamação nem emojis.', mark(['exclamation', 'emoji'])],
+    ['Evite emojis na interface.', mark(['emoji'])],
+    ['Use "e" em vez de "&".', mark(['ampersand'], null, { use: 'e' })],
+    ['Os botões não levam ponto final.', mark(['full stop'], ['button'])],
+    ['Não use ponto final no fim dos botões.', mark(['full stop'], ['button'], { end: true })],
+    ['Não termine os botões com ponto final.', mark(['full stop'], ['button'], { end: true })],
+  ]) assert.deepEqual(ruleOf(line), rule, line);
+
+  const found = (line, text, role, component) => heldTo(line, text, role, component).length;
+  assert.equal(found('No exclamation marks', 'Saved!'), 1);
+  assert.equal(found('No exclamation marks', 'Exclamation marks'), 0, 'its name in the copy is only a name');
+  assert.match(heldTo('No exclamation marks', 'Saved!')[0].message, /"Saved!" has an exclamation mark, which Writing rules out/);
+  for (const text of ['Saved 🎉', 'Hi 👋🏽', 'Olá 🇵🇹', 'I ❤️ it']) assert.equal(found('No emoji', text), 1, text);
+  for (const text of ['Emoji', '© Acme™ 2026', 'Step 1 → 2', '#1 of 3*']) assert.equal(found('No emoji', text), 0, text);
+  assert.equal(found('Use "and", not "&".', 'Terms & conditions'), 1);
+  assert.equal(found('No full stop at the end of a button.', 'Save.', 'button', 'Button'), 1);
+  for (const [text, role, component] of [['Save', 'button', 'Button'], ['Loading...', 'button', 'Button'], ['We saved it.', 'text', 'Text'], ['Read more.', 'button', 'a']]) assert.equal(found('No full stop at the end of a button.', text, role, component), 0, text);
+  assert.equal(found('No exclamation marks in error messages.', 'Welcome!'), 0);
+  assert.equal(found('No exclamation marks in error messages.', 'It failed!', 'error'), 1);
+});
+
+test('the marks of a page of code are the ones a person sees, never those its markup is written with', () => {
+  const texts = textsOfMarkup('<Card title="Terms &amp; conditions" /><button>Log&nbsp;in</button><button>Don&#39;t save</button><p title="&amp;nbsp;"></p>');
+  assert.deepEqual(texts.map((t) => t.text), ['Terms & conditions', '&nbsp;', 'Log\u00a0in', "Don't save"]);
+  const { rules } = contentGuidance({ entities: [{ name: 'Writing', rules: ['Avoid ampersands.', 'Avoid "log in".'] }] });
+  assert.deepEqual(copyFindings(texts.filter((t) => t.text !== '&nbsp;'), rules).map((f) => [f.kind, f.text]), [['mark', 'Terms & conditions'], ['term', 'Log\u00a0in']]);
+});
+
+test('a kind of writing, a condition or part of a long sentence is not a word to look for', () => {
+  for (const line of ['Avoid jargon', 'Avoid the passive voice.', 'Don\'t use slang', 'Never write long sentences', 'Use the active voice, not the passive.', 'Use numerals, not words.',
+    'Avoid "please" unless you ask for something hard.', 'Don\'t use "log in" when you mean "sign up".', 'Avoid "login" as a verb.', 'Use "set up" for the verb, not "setup".',
+    'Avoid "see" where "view" is clearer.', 'Avoid multiple exclamation marks.', 'Use exclamation marks sparingly.', 'Avoid exclamation marks unless it is a celebration.', 'No full stops in headings.', 'Avoid semicolons and long lists.', 'Avoid the ampersand (&) in headings.', 'No emoji (they distract) in headings.', 'Use sign in, not log in.', 'Buttons never start with a verb.',
+    'Evite jargão.', 'Não use a voz passiva.', 'Evite "por favor" a não ser que peça algo difícil.', 'Não use "entrar" quando quer dizer "registar".', 'Evite vários pontos de exclamação.', 'Sem ponto final nos títulos.'])
+    assert.equal(ruleOf(line), null, line);
+  for (const [line, rule] of [
+    ['Avoid filler words such as "just" and "simply".', word(['just', 'simply'])],
+    ['Use “sign in” (not “log in”).', word(['log in'], 'sign in')],
+    ['Use “sign in,” not “log in.”', word(['log in'], 'sign in')],
+    ['Avoid "click here", "read more", etc.', word(['click here', 'read more'])],
+    ['Avoid the words "just", "simply", and "easy".', word(['just', 'simply', 'easy'])],
+    ['Avoid using "click here", because it says nothing on its own.', word(['click here'])],
+    ['Avoid "click here": screen readers list links alone.', word(['click here'])],
+    ['Never use "please" in errors.', word(['please'])],
+    ['Evite palavras como "simplesmente".', word(['simplesmente'])],
+    ['Evite "clique aqui", porque não diz nada.', word(['clique aqui'])],
+  ]) assert.deepEqual(ruleOf(line), rule, line);
+});
+
+test('a line no check holds is said to be not checked, never counted as held', () => {
+  const page = (...rules) => ({ entities: [{ name: 'Writing', rules }] });
+  const some = copyCheck(page('Avoid "oops".', 'Avoid jargon'), [{ text: 'Jargon', component: 'Text', role: 'text' }]);
+  assert.match(some.lines[0], /held to 1 rule of/);
+  assert.ok(some.lines.some((l) => /1 line of it is not checked.*"Avoid jargon"/.test(l)), some.lines.join('\n'));
+  const none = copyCheck(page('Avoid jargon', 'Sound like a colleague'), []);
+  assert.deepEqual(none.findings, []);
+  assert.match(none.lines[0], /COPY {2}not checked: none of the 2 lines of the content guidance \(Writing\)/);
+  const even = contentGuidance(page('Use sentence case for labels.', 'Use title case for names.'));
+  assert.deepEqual([even.rules.length, even.unread.length], [0, 2], 'two cases that cancel each other are not held, and said so');
 });

@@ -750,23 +750,33 @@ A line becomes a check when one can hold it:
 
 | Your page says | The check |
 |---|---|
-| Use "sign in", not "log in" · Avoid "please" and "simply" · Prefer "save" over "submit" | A term to avoid, and what to say instead |
+| Use "sign in", not "log in" · Avoid "see", use "view" instead · Avoid "please" and "simply" | A term to avoid, and what to say instead |
+| No exclamation marks · No emoji · Use "and", not "&" · No full stop at the end of a button | The mark itself, in the parts the line names |
 | Buttons start with a verb | A button or link that starts with an article, a possessive, a yes or a no |
 | Errors never blame the person | An error, alert or toast that says "you entered", "invalid", "wrong" |
 | Write in sentence case (or title case) | A heading or label in the other case |
 
-**In Portuguese**, European or Brazilian, the same four checks come from lines such as:
+**In Portuguese**, European or Brazilian, the same checks come from lines such as:
 
 | Your page says | The check |
 |---|---|
-| Use "iniciar sessão", não "fazer login" · Evite "clique aqui" · Não use "ups" | A term to avoid, and what to say instead |
+| Use "iniciar sessão", não "fazer login" · Evite "clique aqui" · Não use "ups", use "erro" | A term to avoid, and what to say instead |
+| Sem pontos de exclamação · Não use emojis · Os botões não terminam com ponto final | The mark itself, in the parts the line names |
 | Os botões começam com um verbo | Verb first |
 | Os erros nunca culpam a pessoa | No blame |
 | Use maiúscula apenas na primeira palavra | Sentence case |
 
-In a Portuguese line, the word to avoid goes in quotes. Copy is read in both languages, whichever one the rule is written in.
+How a line is read, in both languages:
 
-Each prototype check prints a ✍️ COPY section. Each finding names its rule and the page it comes from, for example: `"Log in" says "log in", which Content says to avoid: say "sign in"`. The findings go into the prototype's check, so the Prototypes page shows it as Fix, each one with a Copy fix. A line no check can hold (sound like a helpful colleague) is never guessed at: the check counts it, for whoever reviews the copy.
+- **The word to avoid goes in quotes,** straight or curly. Without them, "avoid jargon" is a kind of writing, and no check can hold it.
+- **The word to say is never flagged,** even when it holds the one to avoid: with Use "email address", not "email", the label "Email address" passes.
+- **The marks a rule can name** are exclamation marks, question marks, emoji, ampersands, semicolons, ellipses and full stops. A full stop is looked for at the end of a text.
+- **A rule about a mark** can be for buttons, links or errors. One for another part, such as headings, is not checked.
+- **A line with a condition,** such as Avoid "please" unless you ask for something hard, is not checked.
+
+Copy is read in both languages, whichever one the rule is written in.
+
+Each prototype check prints a ✍️ COPY section. Each finding names its rule and the page it comes from, for example: `"Log in" says "log in", which Content says to avoid: say "sign in"`. The findings go into the prototype's check, so the Prototypes page shows it as Fix, each one with a Copy fix. A line no check can hold (sound like a helpful colleague) is never guessed at, nor counted as held: the check says how many are not checked and shows the first ones, for whoever reviews the copy. When no line can be held, it says that nothing was checked.
 
 Both kinds of prototype are checked: a composition, word by word, and a page of your code, from what its components show (label, text, title, placeholder, and the words inside a button or a link). With no content guidance in the intent layer, the check says nothing. A rule that does not fit a screen is the team's to change on its page, never the prototype's to ignore.
 
@@ -944,6 +954,7 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - An example, on a page or in a story or example file, that writes a colour or a size by hand where a token holds it, an inline style, a class the system does not define, or a value in brackets.
 - A list of props, components or tokens copied into the layer that will go out of date.
 - Copy that uses a word the content guidance says to avoid.
+- Copy with a mark the content guidance rules out: an exclamation mark, an emoji, an ampersand, or a full stop at the end of a button.
 - A button whose label does not start with a verb where the guidance asks for one.
 - An error message that blames the person where the guidance rules it out.
 - Copy in title case where the guidance asks for sentence case, or the other way round.
