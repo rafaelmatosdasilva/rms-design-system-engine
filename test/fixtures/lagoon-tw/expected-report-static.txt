@@ -179,6 +179,10 @@
 
 ────────────────────────────────────────────────────────────
 
+  Tokens against the last release: not compared, since it has no version tag. A token removed without warning would not be found: tag each release (v1.2.0), and in CI fetch the tags with the whole history.
+
+────────────────────────────────────────────────────────────
+
   ✅ Files read for the usage counts: all 3
 
 ────────────────────────────────────────────────────────────

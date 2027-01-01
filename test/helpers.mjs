@@ -197,7 +197,10 @@ export function normalise(text, dir) {
     .replace(/\n?^.*newer version of the engine.*\n/gm, '')
     // The facts under the truth question (truth-clues.mjs) read git, which bareEnv links only where `which` finds it
     // (not on Windows): the block is one placeholder here, and its facts are proved in truth-clues and first-seen tests.
-    .replace(/^🔎 What the audit shows about each side[^\n]*\n(?: {3}[^\n]*\n)*/gm, '<CLUES>\n');
+    .replace(/^🔎 What the audit shows about each side[^\n]*\n(?: {3}[^\n]*\n)*/gm, '<CLUES>\n')
+    // Why the tokens were not compared with a release, where git is not linked (the same bareEnv on Windows): the
+    // reasons themselves are proved in token-removals.test.mjs.
+    .replace('not compared, since this folder is no git checkout.', 'not compared, since it has no version tag.');
 }
 
 // The whole audit on a fresh copy, its output normalised.
