@@ -1,14 +1,14 @@
 // The stylesheets a product loads are read from its own code: an address a test or a story only tries out is never one.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { stylesheetsLoaded } from '../lib/stylesheet-urls.mjs';
+import { tempDir } from './helpers.mjs';
 
 const at = (files, fn) => {
-  const d = mkdtempSync(join(tmpdir(), 'sheets-'));
-  try { for (const [f, t] of Object.entries(files)) { mkdirSync(dirname(join(d, f)), { recursive: true }); writeFileSync(join(d, f), t); } return fn(d); } finally { rmSync(d, { recursive: true, force: true }); }
+  const d = tempDir('sheets-');
+  for (const [f, t] of Object.entries(files)) { mkdirSync(dirname(join(d, f)), { recursive: true }); writeFileSync(join(d, f), t); } return fn(d);
 };
 const loads = (host) => `const link = document.createElement('link');\nlink.href = 'https://${host}.example.com/tokens.css';\n`;
 const SETS = {
