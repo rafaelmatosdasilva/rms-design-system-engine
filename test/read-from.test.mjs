@@ -66,6 +66,10 @@ test('the Info panel of the control center: what it was read from, what was left
   assert.equal(w.line, 'On 1 Jan it tried 1 component in 2 themes, against 2 WCAG criteria.');
   assert.equal(w.less, 'It read less than the run of 28 Dec. Left out: 2 components (acmeCard and acmeMenu), because nothing this run opened shows them. On what both read: 0 blockers now, 1 then. The run of 1 Jan stopped halfway, so it is not counted here.');
   assert.equal(infoWords({ readFrom: rec({ stopped: 'the browser closed' }) }).less, 'It stopped halfway, because the browser closed.', 'the first result there is, kept though it was not whole');
+  const part = infoWords({ at: '2027-01-01', deeper: [...ALL, 'acmeTag'], readFrom: rec({ read: { components: ['acmeCard'] }, stopped: 'the check ran out of time', why: { components: { acmeButton: "not finished in this run's time: the next run goes on from here", acmeMenu: 'the control center it opened did not show it', acmeTag: 'the control center it opened did not show it' } } }) });
+  assert.equal(part.line, 'The deeper check (keyboard, focus and zoom), on 1 Jan, reached 1 of them.');
+  assert.equal(part.less, 'Still to check: 1 component, because the check ran out of time. Still to check: 2 components, because the control center it opened did not show them.');
+  assert.equal(infoWords({ deeper: ALL, readFrom: rec() }).line, 'The deeper check (keyboard, focus and zoom) reached all of them.');
   assert.equal(infoWords({}), null, 'nothing known, nothing said');
   assert.ok(!JSON.stringify(w).includes(';'));
   assert.equal(asideLine({ checkedAt: '2027-01-01', readFrom: rec({ scope: ['acmeCard'] }) }), 'The run of 1 Jan was for acmeCard only, so it is not counted here.');
@@ -75,6 +79,7 @@ test('a run of some components, or one stopped halfway, never shows the rest as 
   const view = (readFrom) => a11yView({ name: 'acmeMenu', result: { checkedAt: 'x', readFrom, issues: [] } }).checked;
   assert.equal(view(rec({ read: { components: ['acmeCard'] }, scope: ['acmeCard'] })).notRead, true);
   assert.equal(view(rec({ read: { components: ['acmeCard'] }, stopped: 'the browser closed' })).why, 'the last run stopped halfway');
+  assert.equal(view(rec({ read: { components: ['acmeCard'] }, why: { components: { acmeMenu: 'not there yet' } } })).why, 'not there yet', 'a run that ended, and did not have it to try');
   assert.equal(view(rec()).notRead, undefined);
   assert.deepEqual([wholeOf(rec()), wholeOf(rec({ stopped: 'x' })), wholeOf(rec({ scope: ['a'] })), wholeOf(undefined)], [2, 1, 0, 2]);
 });
