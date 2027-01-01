@@ -7,7 +7,7 @@
   //   o.focus()   the node chosen, or null · o.shown() whether the map is on the page now
   //   o.words(n)  what its column's search finds it by
   //   o.find(i, label)   what a column's search says, and (the first) whether Enter chooses what it found
-  //   o.faint(reader, read)   a link drawn dashed
+  //   o.path(reader, read, a, b, cols, at)   a line led its own way: its path, '' for none, null for the usual one
   //   o.onLight(on, lit)      once a node is lit, or let go
   //   o.room()    the height its columns take (the page's window, or what they hold)
   // ── Everything a node leads to one way, nearest first. ──
@@ -60,12 +60,14 @@
         (at[k] = at[k] || []).push({ left: r.left, right: r.right, top: Math.min(Math.max(r.top, cr.top - r.height / 2), cr.bottom - r.height / 2), height: r.height });
       });
       var near = function (as, bs) { var best = null, by = Infinity; as.forEach(function (a) { bs.forEach(function (b) { var d = Math.abs(a.left - b.left) + (a.left > b.left ? 1 : 0); if (d < by) { by = d; best = [a, b]; } }); }); return best; };
-      var d = { dim: '', hot: '', dimFaint: '', hotFaint: '' }, f = focus.id, on = lit && linkedTo(lit);
+      var d = { dim: '', hot: '' }, f = focus.id, on = lit && linkedTo(lit);
       Object.keys(at).forEach(function (k) {
         Object.keys(BY[k].reads).forEach(function (to) {
           if (!at[to] || !at[k]) return;
           var pair = near(at[to], at[k]), a = pair[0], b = pair[1], p;
-          if (a.left === b.left) {   // one pointing at another in its own column: an arc on the column's left edge, so the chain never breaks (the owner's, 6 December 2026)
+          var led = o.path ? o.path(k, to, a, b, cols, mb) : null;
+          if (led != null) p = led;
+          else if (a.left === b.left) {   // one pointing at another in its own column: an arc on the column's left edge, so the chain never breaks (the owner's, 6 December 2026)
             var ex = a.left - mb.left, ya = a.top + a.height / 2 - mb.top, yb = b.top + b.height / 2 - mb.top, bow = Math.min(28, 8 + Math.abs(yb - ya) / 8);
             p = 'M' + ex.toFixed(1) + ' ' + ya.toFixed(1) + 'C' + (ex - bow).toFixed(1) + ' ' + ya.toFixed(1) + ' ' + (ex - bow).toFixed(1) + ' ' + yb.toFixed(1) + ' ' + ex.toFixed(1) + ' ' + yb.toFixed(1);
           } else {
@@ -74,12 +76,12 @@
             p = 'M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + 'C' + mx.toFixed(1) + ' ' + y1.toFixed(1) + ' ' + mx.toFixed(1) + ' ' + y2.toFixed(1) + ' ' + x2.toFixed(1) + ' ' + y2.toFixed(1);
           }
           var hot = on ? (on[k] || k === f) && (on[to] || to === f) : k === f || to === f;   // chosen, only its own lines marked; a pressed node lights its whole path (the owner's, 6 December 2026)
-          d[(hot ? 'hot' : 'dim') + (o.faint && o.faint(k, to) ? 'Faint' : '')] += p;
+          d[hot ? 'hot' : 'dim'] += p;
         });
       });
       // Over the chosen path, short dashes drift from left to right: a change flowing to what it reaches (the owner's, 6
       // December 2026). Every path is drawn from its left end, so the drift runs that way.
-      svg.innerHTML = '<path class="cc-dep-line" d="' + d.dim + '"/>' + (d.dimFaint ? '<path class="cc-dep-line is-faint" d="' + d.dimFaint + '"/>' : '') + '<path class="cc-dep-line is-hot" d="' + d.hot + '"/>' + (d.hotFaint ? '<path class="cc-dep-line is-hot is-faint" d="' + d.hotFaint + '"/>' : '') + '<path class="cc-dep-flow" d="' + d.hot + d.hotFaint + '"/>';
+      svg.innerHTML = '<path class="cc-dep-line" d="' + d.dim + '"/><path class="cc-dep-line is-hot" d="' + d.hot + '"/><path class="cc-dep-flow" d="' + d.hot + '"/>';
     };
     var light = function (id) {
       var focus = o.focus(); lit = id && BY[id] ? id : null; var on = lit && linkedTo(lit);
@@ -181,6 +183,7 @@
       alignHeads();
       if (lit && o.focus()) light(lit); else { lit = null; map.classList.remove('is-lighting'); lines(); }
     };
+    M.from = function (by) { BY = by; lit = null; };   // the same nodes under another reading of their links
     M.light = light; M.lit = function () { return lit; }; M.unlight = function () { lit = null; }; M.fit = fit; M.lines = lines;
     M.again = function () { fit(); alignHeads(); stack(); lines(); };   // shown again, or laid out anew
     return M;

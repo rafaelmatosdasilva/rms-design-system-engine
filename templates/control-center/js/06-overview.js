@@ -255,7 +255,7 @@
     if (asked === 'bento') asked = 'grid'; if (asked === 'table') asked = 'list';   // the link says table (an old one list or bento)
     if (!listOnly) { try { kept = localStorage.getItem(KEY); } catch (e) {} }
     var ok = function (v) { return v === 'list' || v === other || (v === 'map' && listOnly && !!DATA.componentLinks); };
-    sec._mapReady = function () { mapIn = true; if (cur === 'map' || (listOnly && /^#components\?(.*&)?view=map(&|$)/.test(location.hash))) set('map', true); };   // an old address of the tokens' map on a component is turned to this one only after the page first read it
+    sec._mapReady = function () { mapIn = true; if (cur === 'map') set('map', true); };
     set(ok(asked) ? asked : ok(kept) ? kept : dflt, true);
     if (listOnly) window.addEventListener('hashchange', function () {   // a link to a view opens it, even from the page itself; a bare link opens the list
       var h = location.hash.slice(1).split('?'); if (h[0] !== sec.id) return;

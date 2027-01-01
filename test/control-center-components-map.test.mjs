@@ -1,5 +1,5 @@
 // The components' map, used as a person uses it: on a component's page (Build, Dependencies) and as the Components
-// page's Map view, each drawn from what was read and nothing else, and the token map linked to it both ways. One build
+// page's Map view, each drawn from what was read and nothing else, by the links of the code or of Figma. One build
 // of a small system whose components hold each other: a toolbar holds a button and a badge, a page header holds the
 // toolbar, Figma alone places a chip in the header, and two hold each other.
 import { test } from 'node:test';
@@ -28,7 +28,7 @@ function system() {
   return dir;
 }
 
-test('the components hang together on a map: on each one’s page and on the Components page, linked with the token map both ways', { skip: CHROME && typeof WebSocket !== 'undefined' ? false : 'needs Chrome and Node 22' }, async () => {
+test('the components hang together on a map: on each one’s page and on the Components page, by the links of the code or of Figma', { skip: CHROME && typeof WebSocket !== 'undefined' ? false : 'needs Chrome and Node 22' }, async () => {
   const dir = system();
   const r = spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), '--control-center', '--no-a11y-bake'], { cwd: dir, encoding: 'utf8', timeout: budget(250000), env: { ...process.env, NO_COLOR: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
@@ -48,7 +48,7 @@ test('the components hang together on a map: on each one’s page and on the Com
     const click = async (selector) => { assert.ok(await run(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return false; e.click(); return true; })()`), `nothing to press: ${selector}`); await wait(700); };
     // The columns of a map: each head's word and the names under it.
     const columns = (scope) => run(`(() => { const m = document.querySelector(${JSON.stringify(scope)}), heads = [...m.querySelectorAll('.cc-dep-heads > .cc-dep-col-head')], cols = [...m.querySelectorAll('.cc-dep-cols > .cc-dep-col')];
-      return Object.fromEntries(cols.map((c, i) => [heads[i].firstChild.textContent.trim().toLowerCase(), [...c.querySelectorAll('.cc-dep-name')].map((x) => x.textContent)])); })()`);
+      return Object.fromEntries(cols.map((c, i) => [(heads[i].firstChild || heads[i]).textContent.trim().toLowerCase(), [...c.querySelectorAll('.cc-dep-name')].map((x) => x.textContent)])); })()`);
     await size(1440, 900);
 
     // On the component's page: the line under its name says the reach and opens Dependencies, the first area of Build.
@@ -70,39 +70,45 @@ test('the components hang together on a map: on each one’s page and on the Com
     // What it holds only through another says so, in words that are seen.
     assert.deepEqual(await run(`[...document.querySelectorAll('#c-header .cc-dep-sub')].map((e) => [e.closest('.cc-dep-node').dataset.node, e.textContent, e.offsetHeight > 8])`), [['c:badge', 'through others', true], ['c:button', 'through others', true]]);
 
-    // A link only Figma has is dashed, and named as a difference.
-    assert.equal(await run(`document.querySelectorAll('#c-header .cc-dep-line.is-faint').length > 0`), true);
-    assert.match(await run(`document.querySelector('#c-header .cc-deps-more').textContent`), /Seen only in Figma[\s\S]*Only in Figma[\s\S]*chip/);
+    // The Source filter: the links the code has, or the ones Figma has. Figma alone places a chip in the header.
+    const choose = async (scope, chip, value) => { await click(`${scope} [data-map-chip^="${chip}"] > .cc-chip--menu`); await click(`${scope} [data-map-chip^="${chip}"] [data-map-option="${value}"]`); };
+    const held = async () => (await columns('#c-header .cc-deps-map'))['built from'].sort();
+    assert.deepEqual(await held(), ['badge', 'button', 'chip', 'toolbar']);
+    await choose('#c-header', 'source', 'code');
+    assert.deepEqual(await held(), ['badge', 'button', 'toolbar']);
+    await choose('#c-header', 'source', 'figma');
+    assert.deepEqual(await held(), ['badge', 'button', 'chip', 'toolbar']);
+    assert.doesNotMatch(await run(`document.querySelector('#c-header .cc-deps-more').textContent`), /Figma/, 'a filter, never words beside the map');
 
-    // A token it reads opens the token map on it, and a component there opens this map: both ways.
+    // A token it reads opens the token map on it, which still starts from a token or from a component.
     await click('#c-header .cc-dep-node[data-node="c:button"] .cc-dep-go');
     await click('#c-header .cc-dep-node[data-node="c:button"] [data-dep-open]');
     await click('#c-button [data-dep-token]');
     assert.match(await run('location.hash'), /^#tokens\?view=map&token=/);
-    assert.ok(!(await run(`document.querySelector('#tokens .cc-dep-col--all').textContent`)).includes('toolbar'), 'the token map lists tokens alone');
-    await click('#tokens .cc-dep-node[data-node="c:button"] .cc-dep-go');
-    await click('#tokens .cc-dep-node[data-node="c:button"] [data-dep-comps]');
-    assert.equal(await run('location.hash'), '#components?view=map&component=button');
-    assert.deepEqual((await columns('.cc-comps-map'))['uses it'], ['toolbar']);
+    await go('#tokens?view=map&component=button');
+    assert.match(await run('location.hash'), /^#tokens\?view=map&component=button/);
+    const bound = await columns('#tokens');
+    assert.ok(bound.component.includes('button') && 'bound token' in bound, JSON.stringify(bound));
+    assert.ok(await run(`document.querySelectorAll('#tokens .cc-dep-node[data-node^="t:"]').length`) > 0, 'the tokens bound to it');
 
     // The whole system: every component, the one a change reaches furthest first; the filter keeps the ones that hold themselves.
     await go('#components?view=map');
     const all = (await columns('.cc-comps-map')).component;
     assert.equal(all.length, 8); assert.equal(all.indexOf('badge') < all.indexOf('header') && all.indexOf('button') < all.indexOf('toolbar'), true, all.join());
-    await click('#components .cc-chips .cc-chip--menu');
-    await click('#components [data-comps-show="loops"]');
+    await choose('#components', 'show', 'loops');
     assert.deepEqual((await columns('.cc-comps-map')).component.sort(), ['menu', 'menuItem']);
     assert.match(await run('location.hash'), /show=loops/);
     await click('#components [data-comps-clear]');
+    await click('#components .cc-dep-col--all [data-dep="c:chip"]');
+    assert.deepEqual((await columns('.cc-comps-map'))['uses it'], ['header']);
+    await choose('#components', 'source', 'code');
+    assert.deepEqual((await columns('.cc-comps-map'))['uses it'], [], 'its code places it nowhere');
+    assert.match(await run('location.hash'), /component=chip.*source=code/);
     await click('#components .cc-view-switch [data-v="list"]');
-    assert.ok(!/component=|show=/.test(await run('location.hash')), 'the table keeps nothing of the map in its address');
+    assert.ok(!/component=|show=|source=/.test(await run('location.hash')), 'the table keeps nothing of the map in its address');
 
-    // The addresses the token map had for a component open it here, on a fresh load and on a page already open.
-    await go('#tokens?view=map&component=button');
-    assert.equal(await run('location.hash'), '#components?view=map&component=button');
-    assert.deepEqual((await columns('.cc-comps-map'))['through those'], ['header']);
-    await go('#tokens'); await run(`location.hash = '#dependencies?component=toolbar'`); await wait(900);
-    assert.equal(await run('location.hash'), '#components?view=map&component=toolbar');
+    // Its address opens it on the same component, under the same filter.
+    await go('#components?view=map&component=toolbar&source=code');
     assert.deepEqual((await columns('.cc-comps-map'))['built from'], ['badge', 'button']);
 
     // On a phone one column fills the map, opened on the component itself, and the page never scrolls sideways.

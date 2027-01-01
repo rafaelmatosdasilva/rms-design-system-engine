@@ -221,7 +221,6 @@
 .cc-dep-flow { fill: none; stroke: var(--cc-text); stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 0.1 24; animation: cc-dep-flow 2.4s linear infinite; }   /* small dots drifting along (the owner's, 6 December 2026) */
 @keyframes cc-dep-flow { to { stroke-dashoffset: -24; } }
 @media (prefers-reduced-motion: reduce) { .cc-dep-flow { animation: none; } }
-.cc-dep-line.is-faint { stroke-dasharray: 5 4; }   /* a link seen only in Figma */
 .cc-dep-col:last-child:not(#cc-none) { padding-right: 0; scrollbar-gutter: auto; }   /* the last column flush with the page's right edge (the owner's, 6 December 2026) */
 .cc-users-grid.cc-tk-products { grid-template-columns: minmax(0, 1fr) auto; }   /* a product, then its places */
 .cc-btn.cc-dep-go[aria-pressed="true"]:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { background-color: var(--cc-a3); }   /* the node pressed, filled, apart from those it lights (the owner's, 6 December 2026) */
@@ -424,7 +423,6 @@
 .cc-cards-filter:has(> .cc-chips):not(#cc-none):not(#cc-none-2) { justify-content: flex-start; }
 /* A component's Dependencies: its map, then what the map cannot draw, plain sections under a small label. */
 .cc-deps-more { padding-block: var(--cc-space-l) var(--cc-space-xxl); }
-.cc-deps-more > .cc-dep-legend { margin: 0 0 var(--cc-space-m); }
 .cc-deps-note, .cc-deps-sec > p { margin: 0; font-size: var(--cc-s); color: var(--cc-muted); }
 .cc-deps-note + .cc-deps-note { margin-top: var(--cc-space-xs); }
 .cc-deps-sec { padding-top: var(--cc-space-xl); }
