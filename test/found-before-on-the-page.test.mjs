@@ -54,6 +54,8 @@ test('the faults once found on the page stay gone', { skip: CHROME && typeof Web
     const size = (width, height = 900) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 600 }, sessionId);
     await size(1280);
     const box = (sel) => `(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; })()`;
+    // Once it is on the screen: the page puts a place back in the frame it draws, so read before that it is not there yet.
+    const drawn = () => run('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))');
     const open = async (name) => { await run(`location.hash = '#c-${name}'`); await until(`(document.querySelector('#c-${name} .pg-preview > *') || { getBoundingClientRect: () => ({ width: 0 }) }).getBoundingClientRect().width > 0 && !!document.querySelector('#c-${name} .pg-stage-tools [data-zoom], #c-${name} [data-zoom="1"]')`); };
 
     await t.test('an icon named for a place on a map is an icon; a pin drawn taller than wide and a logo are not', async () => {
@@ -85,7 +87,7 @@ test('the faults once found on the page stay gone', { skip: CHROME && typeof Web
         assert.ok(Math.abs(k.width - 24) < 1, `24px wide: ${JSON.stringify(k)}`);
         assert.ok(k.left >= tools.right || k.top >= tools.bottom, `${sel} at ${width}px stands on the tools: ${JSON.stringify({ k, tools })}`);
       };
-      for (const width of [1280, 1040, 375]) { await size(width); await run('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))'); await at('#c-dot .pg-preview > *', width); }
+      for (const width of [1280, 1040, 375]) { await size(width); await drawn(); await at('#c-dot .pg-preview > *', width); }
       await size(1280);
       // As a story's stage holds it: what stands in the stage in the live one's place.
       await run(`(() => { const p = document.querySelector('#c-dot .pg-preview'), s = document.createElement('div'); s.className = 'pg-story'; s.appendChild(p.firstElementChild.cloneNode(true)); p.hidden = true; p.after(s); })()`);
@@ -94,6 +96,8 @@ test('the faults once found on the page stay gone', { skip: CHROME && typeof Web
     });
 
     await t.test('after a zoom, new words give the component their own width, where it stood', async () => {
+      // The list of every variant is drawn on the stage itself when the page is idle: held here, to come when it may do harm.
+      await run(`(() => { const idle = window.requestIdleCallback.bind(window); window.__list = []; window.requestIdleCallback = (fn, o) => fn.name === 'vListIdle' ? window.__list.push(fn) : idle(fn, o); })()`);
       await open('tileTag');
       const kid = '#c-tileTag .pg-preview > *', zoom = (d) => run(`document.querySelector('#c-tileTag [data-zoom="${d}"]').click()`);
       const state = `(() => { const p = document.querySelector('#c-tileTag .pg-preview'), k = p.firstElementChild, r = k.getBoundingClientRect(), s = p.getBoundingClientRect(); return { words: k.textContent, width: r.width, kept: parseFloat(p.style.getPropertyValue('--pg-zoom-w')), left: r.left - s.left, top: r.top - s.top }; })()`;
@@ -102,9 +106,14 @@ test('the faults once found on the page stay gone', { skip: CHROME && typeof Web
       const move = () => run(`(() => { const p = document.querySelector('#c-tileTag .pg-preview'); p.scrollLeft = 20; p.scrollTop = 15; })()`);
       await move();
       const before = await run(state);
+      assert.equal(await run('window.__list.length'), 1, 'the list is still to come');
+      await run('window.__list.pop()()');
+      await drawn();
+      assert.deepEqual(await run(state), before, 'the list drawn meanwhile leaves the component where it was');
       assert.ok(before.kept > 0 && before.width > before.kept * 1.2, `zoomed in: ${JSON.stringify(before)}`);
       await run(`(() => { const i = document.querySelector('#c-tileTag input[aria-label="label"]'); i.value = 'New this week'; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); })()`);
       await until(`${state}.words === 'New this week'`);
+      await drawn();
       const after = await run(state), scale = before.width / before.kept;
       assert.ok(Math.abs(after.width - after.kept * scale) < 1.5, `as large as before: ${JSON.stringify({ before, after })}`);
       assert.ok(Math.abs(after.left - before.left) < 2 && Math.abs(after.top - before.top) < 2, `in the same place: ${JSON.stringify({ before, after })}`);
@@ -116,6 +125,7 @@ test('the faults once found on the page stay gone', { skip: CHROME && typeof Web
       const bare = await run(state);
       await run(`document.querySelector('#c-tileTag .pg-switch[aria-label="roomy"], #c-tileTag [role="switch"][aria-label="roomy"], #c-tileTag input[aria-label="roomy"]').click()`);
       await until(`!!document.querySelector('#c-tileTag .pg-preview .tp-tile-tag--roomy')`);
+      await drawn();
       const roomy = await run(state);
       assert.ok(Math.abs(roomy.kept - bare.kept - 40) <= 1, `40px wider: ${JSON.stringify({ bare, roomy })}`);
       assert.ok(Math.abs(roomy.left - bare.left) < 2 && Math.abs(roomy.top - bare.top) < 2, `in the same place: ${JSON.stringify({ bare, roomy })}`);
