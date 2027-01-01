@@ -458,7 +458,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 [How it works](creation.md#design-themes-over-your-system)
 
 - Opens from the **+** on the control center's Themes page, from another theme, a Figma file, a tokens file or scratch.
-- Fills the editor in from that file, each token matched to your system's by its name. What matches none is listed for you to place.
+- Fills the editor in from that file, each token matched to your system's by its name. A note says how many tokens the file gives and how many stay as your system has them.
 - Sets the colours, the font, the corners, the spacing, the borders and the shadows, with a preview beside them taking each change live.
 - Previews every system on a specimen of its own components, as your code renders them, each checked against the catalog so nothing is invented.
 - Works out dark from light the way your system does, so a new colour keeps each step of a scale as light as yours, and every text it sits under stays readable (WCAG AA).

@@ -22,7 +22,7 @@ const zip = (name, text) => {
   end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(1, 8); end.writeUInt16LE(1, 10); end.writeUInt32LE(dir.length, 12); end.writeUInt32LE(head.length, 16); return Buffer.concat([head, dir, end]);
 };
 
-test('a tokens file opens the editor filled in, with what it could not match to place, and a Figma file says its steps', { timeout: budget(300000) }, async (t) => {
+test('a tokens file opens the editor filled in, says what Standard gives, and a Figma link is read by the agent', { timeout: budget(300000) }, async (t) => {
   const { findChrome, launchChrome, connectCDP, openPage, waitForTrue, FILE_PAGE_LOADED } = await import('../lib/cdp.mjs');
   const chromePath = findChrome({ playwright: true });
   if (!chromePath || typeof WebSocket === 'undefined') { t.skip('no Chrome'); return; }
@@ -48,27 +48,16 @@ test('a tokens file opens the editor filled in, with what it could not match to 
 
     // A file that is no tokens file says so, and opens nothing.
     await start('file'); await until(`!!document.getElementById('ts-file')`);
-    assert.equal(await run(`${go}.textContent.trim() + ${go}.disabled`), 'Open in the editortrue');
+    assert.equal(await run(`${go}.hidden`), true, 'nothing to open yet');
     await choose('ts-file', put('notes.json', '{ nope')); assert.match(await until(`document.getElementById('ts-file-error').textContent`), /^No tokens could be read from notes\.json/);
 
-    // From a .zip, over a theme made here: its own values stay where the file says nothing.
+    // From a .zip: the editor opens at once, over the system's own theme.
     writeFileSync(join(files, 'reef.zip'), zip('css/reef-tokens.css', CSS)); await choose('ts-file', join(files, 'reef.zip'));
-    assert.equal(await until(`${P}.querySelector('.cc-te-found')?.textContent`), 'Matched by name2For you to place2Not read1');
-    await run(`(() => { const s = document.getElementById('ts-read-base'); s.value = [...s.options].find((o) => o.textContent === 'Harbour').value; s.dispatchEvent(new Event('change', { bubbles: true })); ${go}.click(); })()`);
     const at = (id) => run(`document.getElementById('${id}').value`);
     assert.equal(await until(`document.getElementById('ts-name')?.value`), 'Reef', 'named as the file is');
-    assert.match(await run(`${P}.querySelector('.cc-te-file').textContent`), /^2 tokens of reef\.zip are filled in, over Harbour\./);
-    assert.deepEqual(await run(`[...${P}.querySelectorAll('.cc-te-place .cc-te-name')].map((x) => x.textContent)`), ['--page-sheen', '--sea']);
-    assert.match(await run(`${P}.querySelector('.cc-te-unread').textContent`), /--surface-page-color.*Not a colour this can read/);
-
-    // One placed: only tokens that can hold it are offered, it takes the value, and taking it off puts back what was there.
-    const pick = `${P}.querySelector('[data-te-place="1"]')`;
-    await run(`${pick}.click()`); const offered = await run(`[...${P}.querySelectorAll('[data-te-put]')].map((x) => x.dataset.tePut)`);
-    assert.ok(offered.includes('--chip-text') && !offered.includes('--padding-s'), offered.join());
-    await run(`${P}.querySelector('[data-te-put="--chip-text"]').click()`);
-    assert.match(await until(`${P}.querySelector('[data-te-at="1"] .cc-ts-chip')?.textContent`), /chip \/ text \/ color/);
-    await run(`${P}.querySelector('[data-te-unplace="1"]').click()`); assert.equal(await run(`${pick}.textContent.trim()`), 'Choose a token');
-    await run(`${pick}.click()`); await run(`${P}.querySelector('[data-te-put="--chip-text"]').click()`);
+    const says = await run(`${P}.querySelector('.cc-te-file').textContent`); console.log(says);
+    assert.match(says, /^2 tokens come from reef\.zip, and \d+ use Standard’s values\. 2 tokens of the file are left out, since this system has none of that name\. 1 value could not be read, so Standard gives it\./);
+    assert.equal(await run(`${P}.querySelectorAll('.cc-te-file button').length`), 0, 'nothing there is for a person to do');
 
     // The rest of the editor works as in any theme: a component opens on its own tokens, and back.
     await run(`${P}.querySelector('[data-te-view="comp"]').click()`); await until(`!!${P}.querySelector('[data-te-comp="button"]')`); await run(`${P}.querySelector('[data-te-comp="button"]').click()`);
@@ -78,10 +67,10 @@ test('a tokens file opens the editor filled in, with what it could not match to 
     await run(`(() => { ${go}.click(); })()`); await until(`document.querySelector('dialog.cc-dialog[open]') && true`);
     await run(`document.querySelector('dialog.cc-dialog[open]').dispatchEvent(new Event('cancel', { cancelable: true }))`);
     const made = JSON.parse(await until(`localStorage.getItem('cc-ts-themes:${sys}')`, (v) => v?.includes('"Reef"'))).find((x) => x.name === 'Reef'), css = made.css;
-    assert.deepEqual([made.from, made.fromKey], ['Harbour', 'ts:tsharbour']);
+    assert.equal(made.from, 'Standard');
     const [light, dark] = css.split('\n').map((b) => Object.fromEntries([...b.matchAll(/(--[\w-]+): ([^;}]+)/g)].map((m) => [m[1], m[2]])));
-    assert.deepEqual([light['--button-background'], dark['--button-background'], light['--chip-text']], ['#e11d48', '#fb7185', '#0f766e']);
-    assert.deepEqual([light['--padding-s'], light['--padding-m']], ['11px', '21px'], 'the file\'s value over Harbour\'s, and Harbour\'s where it says nothing');
+    assert.deepEqual([light['--button-background'], dark['--button-background']], ['#e11d48', '#fb7185']);
+    assert.deepEqual([light['--padding-s'], light['--padding-m']], ['11px', undefined], 'only what the file says is the theme\'s own');
     assert.doesNotMatch(css, /--sea|--page-sheen|color-mix\(in srgb, red/);
 
     // From a Figma file: its link alone, sent to the agent as the one command that reads it, and a sign that it is awaited.
@@ -98,13 +87,13 @@ test('a tokens file opens the editor filled in, with what it could not match to 
     const page = pageAsked(await run('location.href')), padding = { s: { $type: 'dimension', $value: { value: 8, unit: 'px' } } }, ns = 'com.rms.design-system-engine';
     const arrive = async (tokens) => { const o = openTheme({ page, name: 'Acme Reef', text: JSON.stringify(tokens), dir: files, run: () => ({ status: 0 }) }); await send('Page.navigate', { url: `file://${o.file}` }, sessionId); await waitForTrue(send, sessionId, FILE_PAGE_LOADED, { tolerateErrors: true }); };
     await arrive({ padding }); assert.equal(await until(`document.getElementById('ts-name')?.value`), 'Acme Reef');
-    assert.match(await run(`${P}.querySelector('.cc-te-file').textContent`), /^1 token of Acme Reef is filled in, over Standard\./);
+    assert.match(await run(`${P}.querySelector('.cc-te-file').textContent`), /^1 token comes from Acme Reef, and \d+ use Standard’s values\./);
     assert.equal(await run('location.hash'), '#themes', 'the values leave the address');
     await arrive({ padding, $extensions: { [ns]: { themes: [{ key: 'atoll', name: 'Atoll', parent: null, tokens: { 'padding.s': { '': 3 } } }, { key: 'lagoon', name: 'Lagoon', parent: 'atoll', tokens: { 'padding.m': { '': 9 } } }] } } });
     assert.deepEqual(await until(`document.getElementById('ts-read-theme') && [...document.getElementById('ts-read-theme').options].map((o) => o.textContent)`), ['Atoll', 'Lagoon', 'Values of no theme']);
     await run(`(() => { const s = document.getElementById('ts-read-theme'); s.value = 'lagoon'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     await run(`${go}.click()`); assert.equal(await until(`document.getElementById('ts-name')?.value`), 'Lagoon');
-    assert.match(await run(`${P}.querySelector('.cc-te-file').textContent`), /^2 tokens of Acme Reef are filled in, over Standard\./, 'a theme the system has not under it is the theme\'s too');
+    assert.match(await run(`${P}.querySelector('.cc-te-file').textContent`), /^2 tokens come from Acme Reef, and /, 'a theme the system has not under it is the theme\'s too');
     assert.deepEqual(errors, [], 'the page threw nothing');
     close();
   } finally { c.kill(); }

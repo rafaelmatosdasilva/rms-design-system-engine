@@ -29,15 +29,10 @@ test('a file with no dark values says so, and gives none', () => {
   assert.deepEqual(got(r), { '--color-brand-primary': { Light: '#e11d48' }, '--color-text': { Light: 'var(--color-brand-primary)', Dark: 'var(--color-brand-primary)' } }, 'a link holds in both modes, a colour only in the one it was given for');
 });
 
-test('a token the system does not have is handed back, never added, and takes the unit of the one it is placed on', () => {
+test('a token the system does not have is handed back, never added', () => {
   const r = css(':root { --corner-big: 1.5rem; --brand-sea: teal; --radius-card: 4px; }');
   assert.deepEqual(got(r), { '--radius-card': '4px' });
   assert.deepEqual(r.unmatched.map((u) => [u.label, u.value]), [['--corner-big', '1.5rem'], ['--brand-sea', 'teal']]);
-  assert.deepEqual(r.unmatched[0].place('--radius-card'), { all: '24px', modes: {}, left: [] });
-  assert.deepEqual(r.unmatched[1].place('--color-brand-soft').modes, { Light: '#008080' });
-  const no = r.unmatched[1].place('--radius-card');
-  assert.deepEqual([no.all, no.left[0].why], [undefined, 'Not a number, as the system has it']);
-  assert.equal(r.unmatched[1].place('--not-there'), null);
 });
 
 test('a value that cannot be read is said with its reason, never guessed', () => {
@@ -65,7 +60,7 @@ test('every format the engine writes comes back as it went out', () => {
   const files = { 'tokens.json': JSON.stringify(out.dtcg), 'tokens.css': out.css, 'tokens-studio.json': JSON.stringify(out.tokensStudio) };
   for (const [path, text] of Object.entries(files)) {
     const r = readTheme([{ path, text }], SYS);
-    assert.deepEqual(r.unmatched.map((u) => u.label), [], `${path}: nothing left to place`); assert.deepEqual(r.unread, [], `${path}: nothing unread`);
+    assert.deepEqual(r.unmatched.map((u) => u.label), [], `${path}: every name matched`); assert.deepEqual(r.unread, [], `${path}: nothing unread`);
     assert.deepEqual(r.filled.map((f) => f.var).sort(), VARS.map((v) => v.var).sort(), `${path}: every token`);
     const at = got(r); assert.deepEqual(at['--color-brand-primary'], { Light: '#2b5cff', Dark: '#88a9ff' }, path);
     assert.deepEqual([at['--spacing-s'], at['--font-weight'], at['--shadow-on'], at['--motion-fast'], at['--opacity-muted'], at['--font-family']], ['8px', '400', 'true', '120ms', '0.5', 'Inter'], path);

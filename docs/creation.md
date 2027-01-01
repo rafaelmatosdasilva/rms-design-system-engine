@@ -60,15 +60,14 @@ The page also makes and keeps themes:
 
 - **Its variables only.** Colours, sizes and their modes. Its components and screens are not read.
 - **No agent needed to read it.** The agent only starts one command, and the engine does the reading, the same way every time. **Copy command** gives you that command for a terminal.
-- **The file opens by itself.** When Figma Desktop has another file in front, the engine opens the linked one and waits for it. You need access to the file.
+- **Any way you read Figma.** The Figma MCP server, Figma Console MCP or figma-cli, whichever you have. The Figma MCP server needs your agent. When figma-cli has another file open, the next one reads yours.
 - **Several themes in one file.** When the file extends its collections, you are asked which theme to open. A theme your system already has under it is the one it starts from. One your system does not have gives its values too.
 
 Either way:
 
 - **Matched by name.** Each token is matched to your system's own by its name. A reference to one of your tokens stays a reference.
-- **The theme it starts from.** What the file does not set stays as that theme has it. When the file holds several themes, you choose one, and it gives only what it sets itself.
-- **To place.** A token whose name matches none a theme can set is listed with its value, and you choose which of your tokens it is for. One left there is not in the theme, and no token is ever added to your system.
-- **Not read.** A value that cannot be used is listed with the reason. It keeps what the theme under it has, never a guess.
+- **What the file does not say.** A note at the top of the editor says how many tokens come from the file and how many use your system's own theme. A theme your system already has by that name gives them instead.
+- **What is left out.** The same note counts the tokens of the file your system has none of, and the values that could not be read. No token is added to your system, and no value is guessed.
 
 ### What the form sets
 

@@ -6,8 +6,8 @@ import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { gunzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { readWithRunner } from '../lib/token-export-run.mjs';
-import { openInFigma, openTheme, pageAsked, pageWith } from '../lib/theme-open.mjs';
+import { exportTokens, nextLines, readWithRunner } from '../lib/token-export-run.mjs';
+import { openTheme, pageAsked, pageWith } from '../lib/theme-open.mjs';
 import { tempDir } from './helpers.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -33,14 +33,15 @@ test('each system opens the engine\'s own file, never the address, and a compute
   assert.deepEqual(openTheme({ page: 'https://example.com/', text: '{}', dir, platform: 'linux', run: () => ({ error: { code: 'ENOENT' } }) }), { ok: false, file, why: 'xdg-open is not on this computer' });
 });
 
-test('another file in front in Figma: the linked one is opened, and the read waits for it', async () => {
-  const asked = []; assert.equal(openInFigma('AcmeKey0123456', { platform: 'darwin', run: (c, a) => { asked.push([c, ...a]); return { status: 0 }; } }), true);
-  assert.deepEqual(asked, [['open', 'figma://file/AcmeKey0123456']]);
-  const read = async (o) => { let front = 'OtherKey0123456', looks = 0; const src = { figmaRunner: async () => ({ via: 'a test', close() {}, run: async () => { if (looks++ === 2 && o.opens) front = 'AcmeKey0123456'; return front; } }) };
-    return readWithRunner('.', '.', { figmaFileKey: 'AcmeKey0123456' }, { src, fc: { captureWithFigmaCli: async () => ({ ok: true }) }, pause: 1, wait: 60, ...o }); };
-  assert.equal((await read({ bring: () => true, opens: true })).ok, true);
-  assert.match((await read({ bring: () => true })).error, /another file open/, 'one that never comes is said');
-  assert.match((await read({ opens: true })).error, /another file open/, 'an export that opens no page opens nothing in Figma either');
+test('another file in front of figma-cli: Figma Console MCP reads the linked one, else the Figma tool of the session does', async () => {
+  const cfg = { figmaFileKey: 'AcmeKey0123456' }, fc = { captureWithFigmaCli: async (_, __, o) => ({ ok: true, via: o.via }) };
+  const runner = (via, key) => ({ via, close() {}, run: async () => key }), cli = runner('figma-cli', 'OtherKey0123456');
+  const read = (next, route = 'auto') => readWithRunner('.', '.', cfg, { fc, src: { figmaRouteChoice: () => route, figmaRunner: async (_, __, o) => (o.cliAnswers ? next : cli) } });
+  assert.deepEqual([(await read(runner('Figma Console MCP', 'AcmeKey0123456'))).via], ['Figma Console MCP']);
+  for (const none of [null, { error: 'did not answer' }, runner('Figma Console MCP', 'OtherKey0123456')]) assert.deepEqual(await read(none), { other: 'OtherKey0123456' });
+  assert.match((await read(null, 'figma-cli')).error, /another file open/, 'figma-cli alone was chosen');
+  const r = await exportTokens({ link: 'https://www.figma.com/design/AcmeKey0123456/Acme', as: 'theme', cwd: tempDir('theme-open-next-'), env: {}, deps: { readWithRunner: async () => ({ other: 'OtherKey0123456' }) } });
+  assert.ok(r.next.length); assert.match(nextLines(r, '.').join('\n'), /figma-cli has another file open\)[\s\S]*use_figma, file key AcmeKey0123456/);
 });
 
 test('--open is refused without a page, or with another format', () => {

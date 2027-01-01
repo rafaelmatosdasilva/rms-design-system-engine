@@ -748,24 +748,18 @@
   var chooser = function (id, types, many) { return '<div class="cc-te-acts"><input type="file" class="cc-hidden-text" id="' + id + '" accept="' + types + '"' + (many ? ' multiple' : '') + ' tabindex="-1">' + CC.sysButton('button', many ? 'Choose files' : 'Choose the file', ' data-te-choose="' + id + '"') + '<span class="cc-te-chosen" data-te-chosen="' + id + '"></span></div>'; };
   var many = function (n, one, more) { return n + ' ' + (n === 1 ? one : more || one + 's'); };
 
-  // What a file said that the editor cannot fill by itself, over the theme's main settings: each token the system has no
-  // name for, with its value, to be placed on one of the system's by a person, and each value not read, with why.
+  // What a file gave the theme and what it did not, said once over the theme's settings: nothing here is for a person to do.
   var filled = null;
-  var valueSays = function (x) { var h = hexOf(x); return (h ? '<span class="cc-ts-chip-swatch" style="background:' + esc(h) + '"></span>' : '') + '<span class="cc-te-val">' + esc(x == null ? 'none' : x) + '</span>'; };
-  var placeField = function (u, i, v) {
-    return v ? '<div class="cc-ts-chipfield cc-input"><button type="button" class="cc-ts-alias-chip" data-te-place="' + i + '" title="' + esc(v.figma) + ': choose another token"><span class="cc-ts-chip"><span>' + esc(String(v.figma).split('/').join(' / ')) + '</span></span></button><button type="button" class="cc-btn cc-btn--icon cc-ts-link-btn" data-te-unplace="' + i + '" title="Take it off this token" aria-label="Take ' + esc(u.label + ' off ' + v.figma) + '">' + UNLINK + '</button></div>'
-      : CC.sysButton('button', 'Choose a token', ' data-te-place="' + i + '" aria-haspopup="listbox" aria-label="Choose a token for ' + esc(u.label) + '"');
-  };
-  var SHOWN = 8, fileSays = function () {
+  var fileSays = function () {
     if (!filled) return '';
-    var r = filled.read, left = r.unmatched, no = r.unread, notes = [many(r.filled.length, 'token') + ' of ' + filled.file + (r.filled.length === 1 ? ' is' : ' are') + ' filled in, over ' + filled.over + '.'];
-    if (r.oneMode && COLOUR_AXIS) notes.push('It says nothing for dark, so dark stays as ' + filled.over + ' has it.');
-    if (r.leftModes.length) notes.push('Left out, since this system has no such mode: ' + r.leftModes.join(', ') + '.');
-    return '<div class="cc-te-file"><p class="cc-ts-hint" role="status">' + esc(notes.join(' ')) + '</p>' +
-      (left.length ? '<p class="cc-ts-tok-group">To place <span class="cc-count">' + left.length + '</span></p><p class="cc-ts-hint">No token a theme can set has ' + (left.length === 1 ? 'this name' : 'these names') + '. Choose the one each is for. One left here is not in the theme.</p>' +
-        left.map(function (u, i) { return '<div class="pg-ctl cc-ts-tok cc-te-place"' + (i >= SHOWN ? ' hidden' : '') + '><div class="cc-mode-label"><span class="cc-te-name">' + esc(u.label) + '</span><span class="cc-te-says">' + valueSays(u.value) + '</span></div><div class="cc-ts-field cc-ts-tok-field" data-te-at="' + i + '">' + placeField(u, i) + '</div><p class="cc-ts-error" hidden></p></div>'; }).join('') + (left.length > SHOWN ? CC.sysButton('button', 'Show all ' + left.length, ' data-te-more') : '') : '') +
-      (no.length ? '<p class="cc-ts-tok-group">Not read <span class="cc-count">' + no.length + '</span></p><p class="cc-ts-hint">Kept as ' + esc(filled.over) + ' has ' + (no.length === 1 ? 'it' : 'them') + '.</p><ul class="cc-ts-affects-list cc-te-unread">' + no.map(function (x) { return '<li><span class="cc-te-name">' + esc(x.label) + '<span class="cc-te-says">' + valueSays(x.value) + '</span></span><span class="cc-te-why">' + esc(x.why) + '</span></li>'; }).join('') + '</ul>' : '') +
-      '<p class="cc-ts-tok-group">The theme</p></div>';
+    var r = filled.read, set = {}, from = filled.file, over = filled.over, more = []; r.filled.forEach(function (f) { set[f.var] = 1; });
+    var n = Object.keys(set).length, rest = LISTED.filter(function (v) { return !set[v.var]; }).length;
+    if (r.unmatched.length) more.push(many(r.unmatched.length, 'token') + ' of the file ' + (r.unmatched.length === 1 ? 'is' : 'are') + ' left out, since this system has none of that name.');
+    if (r.unread.length) more.push(many(r.unread.length, 'value') + ' could not be read, so ' + over + ' gives ' + (r.unread.length === 1 ? 'it' : 'them') + '.');
+    if (r.oneMode && COLOUR_AXIS) more.push('The file says nothing for dark, so dark stays as ' + over + ' has it.');
+    if (r.leftModes.length) more.push('Left out, since this system has no such mode: ' + r.leftModes.join(', ') + '.');
+    if (filled.no.length) more.push('No tokens in ' + filled.no.join(', ') + '.');
+    return '<p class="cc-info cc-te-file" role="status"><b>' + esc(many(n, 'token') + (n === 1 ? ' comes' : ' come') + ' from ' + from + (rest ? ', and ' + rest + (rest === 1 ? ' uses ' : ' use ') + over + '\u2019s value' + (rest === 1 ? '' : 's') : '') + '.') + '</b>' + (more.length ? ' ' + esc(more.join(' ')) : '') + '</p>';
   };
   // The system as the reader matches a file against it: its tokens, their modes with what switches each, and its themes.
   var systemSays = function () {
@@ -791,7 +785,7 @@
   // The editor opened with what a file says over the theme it starts from (at, as the Themes page lists it): that theme's
   // own changes first, then the file's, each read back into the editor's fields against the theme under them all.
   var arrived = null;   // { name, text }: what the engine read from Figma and opened the page with
-  var openFilled = function (read, at, file, from) {
+  var openFilled = function (read, at, file, from, no) {
     var b = null, notHeld = [];
     readBase(at.base || '', function () {
       var css = at.css || (at.brief ? themeCss(at.brief, 'x', 'light') : ''), plain = String(css).replace(/[^{}]+\{[^{}]*\}/g, function (r) { return SIZE_AXIS && r.split('{')[0].indexOf('[' + SIZE_AXIS.attr) >= 0 ? '' : r; });
@@ -800,7 +794,7 @@
       b = readBack('', sets); b.tokens.bp = bp;
     }, startOf({ key: at.key }));
     var taken = savedThemes().concat((CC.brands && CC.brands.list) || []).some(function (x) { return String(x.name).toLowerCase() === read.name.toLowerCase(); });
-    open(from, 'scratch', null, { name: at.name, key: at.key, base: at.base || '', brief: b, filled: { file: file, over: at.name, name: taken ? '' : read.name, read: Object.assign({}, read, { unread: read.unread.concat(notHeld) }) } });
+    open(from, 'scratch', null, { name: at.name, key: at.key, base: at.base || '', brief: b, filled: { file: file, over: at.name, no: no || [], name: taken ? '' : read.name, read: Object.assign({}, read, { unread: read.unread.concat(notHeld) }) } });
   };
 
   // The setting the font comes from, said where a system's Sass says it for certain (sass-settings.mjs).
@@ -2024,13 +2018,12 @@
       var pr = fdoc.createElement('span'); pr.style.color = 'var(' + v.var + ')'; pr.hidden = true; screenEl.appendChild(pr);
       var c = fdoc.defaultView.getComputedStyle(pr).color; pr.remove(); return c || shown(v, 'light');
     };
-    // o: another list from the same box (a file's token to place): { row, key, say, none, vars, attrs(v) }.
-    var openLib = function (btn, o) {
-      var row = o ? o.row : btn.closest('.cc-ts-tok'), forVar = o ? o.key : btn.getAttribute('data-lib'), forMode = btn.getAttribute('data-lib-mode') || '', same = libOpen && libOpen._for === forVar && libOpen._mode === forMode;
+    var openLib = function (btn) {
+      var row = btn.closest('.cc-ts-tok'), forVar = btn.getAttribute('data-lib'), forMode = btn.getAttribute('data-lib-mode') || '', same = libOpen && libOpen._for === forVar && libOpen._mode === forMode;
       closeLib(); if (same) return;
-      var lib = o ? o.vars : VARS.filter(function (v) { return v.var && !OWNER[v.var] && !/^(advanced|components?)\//i.test(v.figma) && !/shadow|statelayer/i.test(v.figma) && hexOf(v.values && v.values[0]); });
-      var item = function (v) { return '<button type="button" class="cc-ts-lib-item" role="option"' + (o ? o.attrs(v) : ' data-pick-alias="' + esc(v.var) + '" data-for="' + esc(forVar) + '"' + (forMode ? ' data-for-mode="' + forMode + '"' : '')) + '>' + (o && tokKind(v) !== 'colour' ? '<span class="cc-ts-chip-icon" aria-hidden="true">#</span>' : '<span class="cc-ts-chip-swatch" style="background:' + esc(nowColour(v)) + '"></span>') + '<span>' + esc(v.figma) + '</span></button>'; };
-      row.insertAdjacentHTML('afterend', '<div class="cc-select-list cc-ts-lib" popover="manual">' + CC.searchField({ say: o ? o.say : 'Search the system\'s colours', input: 'data-ts-lib-find' }) + '<div class="cc-ts-lib-list" role="listbox" aria-label="The system\'s ' + (o ? 'tokens' : 'colours') + '">' + lib.map(item).join('') + (o && !lib.length ? '<p class="cc-ts-hint">' + esc(o.none) + '</p>' : '') + '</div></div>');
+      var lib = VARS.filter(function (v) { return v.var && !OWNER[v.var] && !/^(advanced|components?)\//i.test(v.figma) && !/shadow|statelayer/i.test(v.figma) && hexOf(v.values && v.values[0]); });
+      var item = function (v) { return '<button type="button" class="cc-ts-lib-item" role="option" data-pick-alias="' + esc(v.var) + '" data-for="' + esc(forVar) + '"' + (forMode ? ' data-for-mode="' + forMode + '"' : '') + '><span class="cc-ts-chip-swatch" style="background:' + esc(nowColour(v)) + '"></span><span>' + esc(v.figma) + '</span></button>'; };
+      row.insertAdjacentHTML('afterend', '<div class="cc-select-list cc-ts-lib" popover="manual">' + CC.searchField({ say: 'Search the system\'s colours', input: 'data-ts-lib-find' }) + '<div class="cc-ts-lib-list" role="listbox" aria-label="The system\'s colours">' + lib.map(item).join('') + '</div></div>');
       var box = row.nextElementSibling, q = box.querySelector('[data-ts-lib-find]'), clr = box.querySelector('.cc-search-clear'), field = row.querySelector('.cc-ts-tok-field') || row;
       box._for = forVar; box._mode = forMode; libOpen = box; box.showPopover();
       var place = function () {
@@ -2049,8 +2042,8 @@
     // Outside the list, a click closes it (its own button toggles it); Escape closes it and gives the focus back; the
     // panel scrolling moves its field away, so it closes too.
     // Wired once per editor opened: the last one's taken off first, so they never pile up.
-    var libDown = function (e) { if (libOpen && !libOpen.contains(e.target) && !(e.target.closest && e.target.closest('[data-lib], [data-te-place]'))) closeLib(); };
-    var libKey = function (e) { if (e.key === 'Escape' && libOpen) { var f = libOpen.previousElementSibling; e.preventDefault(); e.stopPropagation(); closeLib(); var b = f && f.querySelector('[data-lib], [data-te-place]'); if (b) b.focus(); } };
+    var libDown = function (e) { if (libOpen && !libOpen.contains(e.target) && !(e.target.closest && e.target.closest('[data-lib]'))) closeLib(); };
+    var libKey = function (e) { if (e.key === 'Escape' && libOpen) { var f = libOpen.previousElementSibling; e.preventDefault(); e.stopPropagation(); closeLib(); var b = f && f.querySelector('[data-lib]'); if (b) b.focus(); } };
     if (window._tsLibOff) window._tsLibOff();
     document.addEventListener('pointerdown', libDown, true); document.addEventListener('keydown', libKey, true);
     window._tsLibOff = function () { closeLib(); document.removeEventListener('pointerdown', libDown, true); document.removeEventListener('keydown', libKey, true); };
@@ -2302,8 +2295,7 @@
       if (id === 'ts-base') { baseTheme = e.target.value; draft.base = baseTheme; keep(); draw(box.getAttribute('data-screen')); seed(true); }
       if (id === 'ts-refs') { var n = e.target.files ? e.target.files.length : 0; err('ts-refs', ''); var hr = e.target.parentNode.querySelector('.cc-ts-hint'); if (hr && n) hr.textContent = n + ' picture' + (n === 1 ? '' : 's') + ' chosen. Reading them into a theme comes next.'; }
       if (id === 'ts-file') { if (e.target.files && e.target.files.length) readChosen(e.target); return; }
-      if (id === 'ts-read-theme') { CHOSEN.theme = e.target.value; CHOSEN.start = null; readAs(); var tq = $('ts-read-theme'), tb = tq && tq.parentNode.querySelector('button'); if (tb) tb.focus(); return; }
-      if (id === 'ts-read-base') { CHOSEN.start = e.target.value; return; }
+      if (id === 'ts-read-theme') { CHOSEN.theme = e.target.value; readAs(); var tq = $('ts-read-theme'), tb = tq && tq.parentNode.querySelector('button'); if (tb) tb.focus(); return; }
       repaint();
     });
     // Closed: the page is the system's again.
@@ -2319,8 +2311,8 @@
       Array.prototype.forEach.call(root.querySelectorAll('[data-te-copy], [data-te-ask]'), function (b) { b.disabled = !link; });
       var ask = root.querySelector('[data-te-ask]'); if (link) ask.setAttribute('data-copy', CC.engine + ' run this command as it is. It reads the variables of a Figma file and opens the theme editor filled in: ' + command(link)); else ask.removeAttribute('data-copy');
     };
-    var CHOSEN = { files: null, theme: null, start: null, as: null, starts: [] }, openBtn = function (on) { var b = panel.el.querySelector('.cc-ts-actions [data-ts="create"]'); if (b) b.disabled = !on; return b; };
-    if (source === 'figma') openBtn(false).hidden = true;   // nothing to open until the engine has read the file
+    var CHOSEN = { files: null, theme: null, as: null }, openBtn = function (on) { var b = panel.el.querySelector('.cc-ts-actions [data-ts="create"]'); if (b) b.disabled = !on; return b; };
+    if (source === 'figma' || source === 'file') openBtn(false).hidden = true;   // a file of one theme opens by itself
     var readOut = function () { return root.querySelector('[data-pane="' + source + '"] .cc-te-read'); };
     var readChosen = function (input) {
       var id = input.id, list = Array.prototype.slice.call(input.files), says = root.querySelector('[data-te-chosen="' + id + '"]'); err(id, ''); CHOSEN.as = null; openBtn(false); readOut().innerHTML = ''; var turn = CHOSEN.turn = (CHOSEN.turn || 0) + 1;
@@ -2329,20 +2321,23 @@
         if (!root.isConnected || CHOSEN.turn !== turn) return;   // closed, or another chosen since
         if (!x[1]) return err(id, 'This page could not load what reads a file. Open the control center again and try once more.');
         if (!x[0].files.length) return err(id, 'No tokens file there. Choose .json, .css, .scss or a .zip of them.');
-        CHOSEN.files = x[0].files; CHOSEN.refused = x[0].refused; CHOSEN.make = x[1]; CHOSEN.theme = null; CHOSEN.start = null; readAs();
+        CHOSEN.files = x[0].files; CHOSEN.refused = x[0].refused; CHOSEN.make = x[1]; CHOSEN.theme = null; openRead();
       }).catch(function () { err(id, 'This file could not be read.'); });
     };
     var readAs = function () {
       var id = source === 'figma' ? 'ts-fig-read' : 'ts-file', r = CHOSEN.make(CHOSEN.files, systemSays(), { theme: CHOSEN.theme }), n = r.filled.length + r.unmatched.length + r.unread.length, out = readOut();
-      if (!n) { CHOSEN.as = null; openBtn(false); out.innerHTML = ''; return err(id, 'No tokens could be read from ' + CHOSEN.name + '.'); }
-      CHOSEN.as = r; CHOSEN.theme = r.theme; CHOSEN.starts = (CC.themeList ? CC.themeList() : []); if (!CHOSEN.starts.length) CHOSEN.starts = [{ name: ownName(), key: '', base: '' }];
-      // Over the theme of the same name when the system has it, else the one the file says it is over, else the system's own.
-      if (CHOSEN.start == null) { var has = function (k) { return CHOSEN.starts.some(function (x) { return x.key === k && !x.made; }); }; CHOSEN.start = r.theme && has(r.theme) ? r.theme : r.parent && has(r.parent) ? r.parent : ''; }
-      var no = r.notRead.concat(CHOSEN.refused), by = function (k) { return CHOSEN.starts.filter(function (x) { return x.key === k; })[0]; };
-      out.innerHTML = (r.themes.length > 1 ? row('Theme', 'ts-read-theme', select('ts-read-theme', r.themes.map(function (t) { return [t.key, t.name]; }), r.theme, 'Theme'), 'The file holds several. Only what the one chosen sets itself is read.') : '') +
-        row('Starts from', 'ts-read-base', select('ts-read-base', CHOSEN.starts.map(function (t) { return [t.key, t.name]; }), (by(CHOSEN.start) || CHOSEN.starts[0]).key, 'Starts from'), 'What the file does not set stays as this theme has it.') +
-        '<div class="pg-ctl"><span class="cc-mode-label">Found</span><div class="cc-ts-field"><dl class="cc-kv cc-te-found" role="status"><div><dt>Matched by name</dt><dd>' + r.filled.length + '</dd></div>' + (r.unmatched.length ? '<div><dt>For you to place</dt><dd>' + r.unmatched.length + '</dd></div>' : '') + (r.unread.length ? '<div><dt>Not read</dt><dd>' + r.unread.length + '</dd></div>' : '') + '</dl>' + (no.length ? '<p class="cc-ts-hint">' + esc('No tokens in ' + no.join(', ') + '.') + '</p>' : '') + '</div></div>';
-      dropdowns(out); openBtn(true);
+      CHOSEN.as = r.filled.length ? r : null; CHOSEN.theme = r.theme; openBtn(!!CHOSEN.as).hidden = r.themes.length < 2; out.innerHTML = '';
+      err(id, CHOSEN.as ? '' : n ? 'None of the ' + many(n, 'token') + ' of ' + CHOSEN.name + ' has a name and a value this system can use.' : 'No tokens could be read from ' + CHOSEN.name + '.');
+      if (r.themes.length < 2) return;
+      out.innerHTML = row('Theme', 'ts-read-theme', select('ts-read-theme', r.themes.map(function (t) { return [t.key, t.name]; }), r.theme, 'Theme'), 'The file holds several. Choose the one to open.'); dropdowns(out);
+    };
+    // Read, and opened at once: only a file of several themes waits, for the one to open.
+    var openRead = function () { readAs(); if (CHOSEN.as && CHOSEN.as.themes.length < 2) create(); };
+    // What the file does not say comes from the theme of its name when the system has it, else the one the file says it is
+    // over, else the system's own.
+    var startsAt = function () {
+      var l = (CC.themeList ? CC.themeList() : []).filter(function (x) { return !x.made; }), by = function (k) { return l.filter(function (x) { return x.key === k; })[0]; }, r = CHOSEN.as;
+      return (r.theme && by(r.theme)) || (r.parent && by(r.parent)) || by('') || { name: ownName(), key: '', base: '' };
     };
     var loads = function (say) { return '<div class="cc-te-loading" role="status"><span class="cc-te-bar" aria-hidden="true"></span><p class="cc-ts-hint">' + esc(say) + '</p></div>'; };
     if (source === 'figma') {
@@ -2359,48 +2354,9 @@
       var came = arrived; arrived = null; try { localStorage.setItem('cc-theme-read', String(Date.now())); } catch (e) { /* the tab that asked goes on waiting */ }
       var asks = root.querySelector('.cc-te-ask'); asks.hidden = true;   // read already: only what was read is left to say
       readOut().innerHTML = loads('Opening ' + came.name + '.');
-      CC.fileTokens.reader().then(function (make) { if (!root.isConnected) return; if (!make) throw new Error('no reader'); CHOSEN.files = [{ path: came.name + '.json', text: came.text }]; CHOSEN.refused = []; CHOSEN.make = make; CHOSEN.name = came.name; readAs(); openBtn(!!CHOSEN.as).hidden = false; if (CHOSEN.as && CHOSEN.as.themes.length < 2) create(); })
+      CC.fileTokens.reader().then(function (make) { if (!root.isConnected) return; if (!make) throw new Error('no reader'); CHOSEN.files = [{ path: came.name + '.json', text: came.text }]; CHOSEN.refused = []; CHOSEN.make = make; CHOSEN.name = came.name; openRead(); if (!CHOSEN.as && !root.querySelector('#ts-read-theme')) asks.hidden = false; })
         .catch(function () { asks.hidden = false; readOut().innerHTML = ''; err('ts-fig-read', 'What was read from Figma could not be opened. Read it again.'); });
     }
-    // ── What a person places ──
-    var PLACED = {}, KEPT = ['alias', 'light', 'dark', 'all', 'detached'];
-    // The theme's main settings a token can be one of: its own field takes the value, as typed there.
-    var fieldOf = function (n) {
-      var hit = [[PRIMARY, 'ts-primary'], [SECONDARY, 'ts-secondary'], [APP_BG, 'ts-bg'], [HEADER_BG, 'ts-hbg']].concat(STOPS.map(function (st) { return [st, st.id]; })).filter(function (x) { return x[0] && x[0].v === n && $(x[1] + '-hex'); })[0]; if (hit) return { light: $(hit[1] + '-hex'), dark: $(hit[1] + '-d-hex') };
-      hit = [[BTN, 'ts-btn-r'], [CARD, 'ts-card-r'], [BORDER, 'ts-border']].filter(function (x) { return x[0] && x[0].v === n && $(x[1] + '-num'); })[0]; return hit ? { light: $(hit[1] + '-num') } : null;
-    };
-    var typeIn = function (f, x) { f.value = x; f.dispatchEvent(new Event('input', { bubbles: true })); };
-    var showPlaces = function () { Array.prototype.forEach.call(root.querySelectorAll('[data-te-at]'), function (f) { var i = +f.getAttribute('data-te-at'); f.innerHTML = placeField(filled.read.unmatched[i], i, PLACED[i] && BYVAR[PLACED[i].v]); }); changed(); repaint(); if (picked) setTimeout(function () { if (picked) pick(picked, true); }, 80); };
-    var unplace = function (i) {
-      var p = PLACED[i]; if (!p) return; delete PLACED[i]; var was = JSON.parse(p.was), f = fieldOf(p.v);
-      KEPT.forEach(function (k, n) { if (was.tok[n] == null) delete tokOver[k][p.v]; else tokOver[k][p.v] = was.tok[n]; }); if (was.bp) tokOver.bp[p.v] = was.bp; else delete tokOver.bp[p.v];
-      if (f && was.f) { typeIn(f.light, was.f[0]); if (f.dark) { f.dark.dataset.hand = was.f[2] || ''; typeIn(f.dark, was.f[1]); } }
-    };
-    var place = function (i, n) {
-      var u = filled.read.unmatched[i], v = BYVAR[n], t = u.place(n), h = heldAs(t, v), f = fieldOf(n), link = function (x) { return (String(x == null ? '' : x).match(/^var\((--[\w-]+)\)$/) || [])[1]; };
-      unplace(i);
-      PLACED[i] = { v: n, was: JSON.stringify({ tok: KEPT.map(function (k) { return tokOver[k][n]; }), bp: tokOver.bp[n], f: f && [f.light.value, f.dark && f.dark.value, f.dark && f.dark.dataset.hand] }) };
-      var colour = tokKind(v) === 'colour';
-      ['light', 'dark'].forEach(function (md) {
-        var x = h[md]; if (x == null) return;
-        if (link(x)) { tokOver.alias[n] = linkSet(tokOver.alias[n], md, link(x)); delete tokOver[md][n]; delete tokOver.all[n]; delete tokOver.detached[n]; }
-        else if (f && f[md]) { if (md === 'dark') f.dark.dataset.hand = '1'; typeIn(f[md], colour ? x : parseFloat(x)); }
-        else if (colour) { tokOver[md][n] = x; if (tokOver.alias[n]) delete tokOver.alias[n]; tokOver.detached[n] = 1; }
-        else if (md === 'light') { tokOver.all[n] = x; tokOver.detached[n] = 1; }
-      });
-      if (Object.keys(h.bp).length) tokOver.bp[n] = Object.assign({}, tokOver.bp[n], h.bp);
-    };
-    var fileBox = root.querySelector('.cc-te-file');
-    if (fileBox) fileBox.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-te-place]'), i;
-      if (b) {
-        i = +b.getAttribute('data-te-place'); var u = filled.read.unmatched[i], used = Object.keys(PLACED).filter(function (k) { return +k !== i; }).map(function (k) { return PLACED[k].v; });
-        openLib(b, { row: b.closest('.cc-te-place'), key: 'place:' + i, say: 'Search the system\'s tokens', none: 'No token of the system can hold this value.', vars: LISTED.filter(function (v) { if (used.indexOf(v.var) >= 0 || !tokKind(v)) return false; var t = u.place(v.var); return t && (t.all != null || Object.keys(t.modes).length); }), attrs: function (v) { return ' data-te-put="' + esc(v.var) + '" data-for="' + i + '"'; } }); return;
-      }
-      b = e.target.closest('[data-te-put]'); if (b) { i = +b.getAttribute('data-for'); closeLib(); place(i, b.getAttribute('data-te-put')); showPlaces(); var un = fileBox.querySelector('[data-te-unplace="' + i + '"]'); if (un) un.focus(); return; }
-      b = e.target.closest('[data-te-unplace]'); if (b) { i = +b.getAttribute('data-te-unplace'); unplace(i); showPlaces(); var ch = fileBox.querySelector('[data-te-place="' + i + '"]'); if (ch) ch.focus(); return; }
-      b = e.target.closest('[data-te-more]'); if (b) { var rows = fileBox.querySelectorAll('.cc-te-place[hidden]'); Array.prototype.forEach.call(rows, function (x) { x.hidden = false; }); b.remove(); if (rows[0]) rows[0].querySelector('button').focus(); }
-    });
     root.addEventListener('click', function (e) {
       var b = e.target.closest('[data-te-choose]'); if (b) { var ch = $(b.getAttribute('data-te-choose')); ch.value = ''; ch.click(); return; }   // emptied first, so the same file can be chosen again
       b = e.target.closest('[data-te-copy]'); if (b) { CC.copyText(command(figmaLink()), b, b.parentNode.querySelector('[role="status"]')); waits('Waiting for Figma. Run the command in a terminal, and the editor opens filled in, in a new tab.'); }
@@ -2412,7 +2368,7 @@
       if (source === 'figma' || source === 'file') {
         if (!CHOSEN.as) return;
         draft = { source: source, name: '', url: $('ts-url').value.trim() || draft.url, brief: null, screen: draft.screen, base: null }; keep();
-        return openFilled(CHOSEN.as, CHOSEN.starts.filter(function (x) { return x.key === CHOSEN.start; })[0] || CHOSEN.starts[0], CHOSEN.name, from);
+        return openFilled(CHOSEN.as, startsAt(), CHOSEN.name, from, CHOSEN.as.notRead.concat(CHOSEN.refused));
       }
       if (source === 'references') {
         req.name = need('ts-ref-name', 'Give the theme a name.');
