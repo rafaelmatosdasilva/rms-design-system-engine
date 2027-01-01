@@ -269,7 +269,7 @@ button.cc-ts-alias-chip:hover .cc-ts-chip > span:last-child { text-decoration: u
 .cc-te-wait { display: grid; box-sizing: border-box; min-height: 100vh; }
 .cc-te-wait > * { grid-area: 1 / 1; }
 #cc-theme-panel .cc-ts-split > .cc-te-wait.cc-ts-preview:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { padding: var(--cc-space-xl); }
-.cc-te-wait-say { place-self: center; display: flex; flex-direction: column; align-items: center; gap: var(--cc-space-xs); width: max-content; max-width: 80%; padding: var(--cc-space-l); border-radius: var(--cc-radius); background: var(--cc-bg); text-align: center; }
+.cc-te-wait-say { place-self: center; display: flex; flex-direction: column; align-items: center; gap: var(--cc-space-xs); width: max-content; max-width: 30%; box-sizing: border-box; padding: var(--cc-space-l); border-radius: var(--cc-radius); background: var(--cc-bg); text-align: center; }
 .cc-te-wait-say > svg { width: 2rem; height: 2rem; margin-bottom: var(--cc-space-xs); color: var(--cc-muted); }
 .cc-te-wait-say > p { margin: 0; }
 .cc-te-boxes { display: flex; flex-direction: column; gap: var(--cc-space-l); }
