@@ -38,6 +38,8 @@ test('one long word has nowhere to break, unless the page breaks its words itsel
 test('a number, a code, an address, a file and initials are never translated', () => {
   for (const t of ['42%', '12:30', '3 kg', 'EUR', 'AB', 'a@b.example', 'https://a.example/x', 'report.pdf', '#1a2b3c', 'user_name', '—', 'X']) assert.equal(translatable(t), false, t);
   for (const t of ['Save', 'Add 3 files', 'OK, go on', 'Größe', 'Terms of use']) assert.equal(translatable(t), true, t);
+  for (const t of ['item-12', 'user_1-x', 'h1']) assert.equal(translatable(t), false, t);
+  const began = performance.now(); translatable('0-' + '0_'.repeat(20000) + 'né!'); assert.ok(performance.now() - began < budget(1000), 'a long odd text is read at once');
 });
 
 async function drawIt(body, css, roots, opts = {}) {
