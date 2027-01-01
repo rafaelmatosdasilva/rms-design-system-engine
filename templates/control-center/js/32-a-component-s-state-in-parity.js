@@ -208,7 +208,7 @@
       var done = '<p class="cc-health-done"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.25"/><path d="M5.5 8.2l1.7 1.7 3.3-3.4"/></svg><b>' + o.doneN + '</b> of ' + o.total + ' complete</p>';
       // The share done, big, after a green dot that ties it to the green of the bar, and its word beside it (51% Match).
       var count = '<div class="cc-health-count"><p class="cc-health-num">' + (o.pct == null ? '–' : (o.pct ? '<span class="cc-health-dot" aria-hidden="true"></span>' : '') + '<span class="cc-health-pct">' + o.pct + '<span class="cc-health-side"><span class="cc-health-unit">%</span><span class="cc-health-out">' + esc(o.pctWord) + '</span></span></span>') + '</p></div>';
-      return '<div class="cc-health-tile"><div class="cc-health-top"><p class="cc-health-label">' + esc(o.title) + '</p>' + tip + '</div>' + count + barHTML + legend + readWords(o.read) + '<div class="cc-health-go">' + done + '</div></div>';
+      return '<div class="cc-health-tile"><div class="cc-health-top"><p class="cc-health-label">' + esc(o.title) + '</p>' + tip + '</div>' + count + barHTML + legend + '<div class="cc-health-go">' + done + '</div></div>';
     };
     // Every card counts over the same whole: everything the table lists, as its All filter does. Parity compares only
     // what the code has built; Accessibility tries only that, in a browser.
@@ -266,11 +266,6 @@
       ['Not counted', 'What the engine writes itself: that a page exists, and its properties']];
     aT.howParts = [['Counted from', 'Each component tried in this browser, against WCAG 2.2 AA'], ['Last tried', buildRead],
       ['Not counted', aT.untested ? plural(aT.untested, 'component') + ' this browser has not tried yet' : '']];
-    // What the last check read, and what it left out of the one before (read-from.mjs): Code and Documentation are read
-    // whole on every build, so only these two can read less. Parity's components are the card's own count.
-    var RF = DATA.readFrom || {}, parRead = builtRows.filter(function (o) { return o.par && o.par.say !== 'N/A'; }).length, parThemes = (RF.parity || {}).themes;
-    aT.read = RF.a11y;
-    pT.read = { line: parRead > 0 ? 'Read from ' + plural(parRead, 'component') + (parThemes ? ' and ' + plural(parThemes, 'theme') : '') + '.' : null, less: (RF.parity || {}).less };
     // In the menu's order: Documentation before Accessibility, as their pages are (the owner's, 15 November 2026).
     // A card with nothing counted (built from the code alone: no Figma to compare, no documentation to count) is left
     // out, never a dash over 0 of everything: the page shows what it knows. Accessibility stays while a browser has

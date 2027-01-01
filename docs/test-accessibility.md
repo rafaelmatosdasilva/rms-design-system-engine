@@ -597,10 +597,10 @@ look at, **how to look at it**, and keeps the answer only while it is still true
 
 A score can go up because a problem was fixed, or because the part with the problem was not checked. Each result now says which.
 
-- **Beside each score**, how many components, states, themes, pages and WCAG criteria it was read from. You see it in the report, in the summary for your merge request, in `--health`, and on the Status and Accessibility pages.
+- **With each score**, how many components, states, themes, pages and WCAG criteria it was read from. You see it in the report, in the summary for your merge request, in `--health`, and in the Info panel of the Status and Accessibility pages (the i beside the title).
 - **When a run read less than the one before**, it says so with the score. It names what was left out and why, and counts the blockers again on what both runs read.
 - **A component you removed is not left out.** The engine looks at your Figma file and your code. When neither has the component any more, it is said apart. When that list cannot be read, the component counts as left out.
-- **A run that stopped halfway never replaces a whole one.** Neither does a run of a few components (`--component`). The last whole result stays, with its date, and the page says the later run is not counted.
+- **A run that stopped halfway never replaces a whole one.** Neither does a run of a few components (`--component`). The last whole result stays, with its date, and the Info panel says the later run is not counted.
 - **Results kept before this was recorded** say nothing of what they read. The next run says the two cannot be compared, and never assumes they match.
 
 ### Accessibility never gets worse

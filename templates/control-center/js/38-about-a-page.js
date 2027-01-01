@@ -151,6 +151,13 @@
       // The cards' own words are not said again here: the cards say them (the owner's, 3 December 2026).
       // An empty page has nothing updated to date (the owner's, 1 December 2026)
       (built && !isComp && !sec.querySelector('.cc-page-none, .cc-soon-page') ? part('Updated', '<p class="cc-about-text">' + esc(built) + '</p>') : '') +
+      // What the page's scores were read from, and what the last check left out (read-from.mjs): here and never on the
+      // cards, which keep their number alone (the owner's, 1 January 2027).
+      (function () {
+        var R = D.readFrom || {}, said = function (x) { return x ? [x.line, x.less].filter(Boolean).join(' ') : ''; };
+        var rows = (id === 'status' ? [['Parity', said(R.parity)], ['Accessibility', said(R.a11y)]] : id === 'accessibility' ? [['', said(R.a11y)]] : []).filter(function (x) { return x[1]; });
+        return rows.length ? part('Last check', rows.map(function (x) { return '<p class="cc-about-text">' + (x[0] ? '<b>' + esc(x[0]) + '.</b> ' : '') + esc(x[1]) + '</p>'; }).join('')) : '';
+      })() +
       (learn || (!isComp && COUNTED[id]) ? part('Learn more', '<div class="cc-about-links">' + (learn ? btn('How it works', DOCS + learn) : '') + (!isComp && COUNTED[id] ? btn('How the numbers are counted', DOCS + 'collaboration.md#' + COUNTED[id]) : '') + '</div>') : '') + '</div>';
     // Its breadcrumb says where you are (the page's area, or the page a side panel was opened from, then this page), and
     // its title is Info, so the page's name is never said twice (the owner's, 1 December 2026).

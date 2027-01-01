@@ -1256,7 +1256,6 @@ html:not(#cc-none) { scrollbar-color: color-mix(in srgb, var(--cc-text) 40%, var
 .cc-bold-words .is-none i { background: var(--cc-status-grey); }
 /* A card's count at its foot quieter than the words under its bar (the owner's, 1 December 2026). */
 .cc-health-done:not(#cc-none), .cc-health-done b:not(#cc-none) { color: var(--cc-label-colour); }   /* the labels' grey: quieter than the words over it, one grey fewer */
-.cc-health-read:not(#cc-none) { margin: 0; color: var(--cc-label-colour); font-size: var(--cc-xs); }   /* what the score was read from, as quiet as the count at the card's foot */
 .cc-health-done:not(#cc-none) { font-size: var(--cc-xs); }
 .cc-health-unit:not(#cc-none) { font-size: calc(var(--cc-h1) * 1.2 * var(--cc-size-step) + var(--cc-space-s)); }   /* the % 8px bigger (the owner's, 1 December 2026) */
 .cc-bold-bar:not(#cc-none) { height: calc(var(--cc-space-l) + var(--cc-space-xs)); }   /* the bar 20px tall (the owner's, 1 December 2026) */

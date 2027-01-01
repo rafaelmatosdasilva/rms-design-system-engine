@@ -513,11 +513,6 @@
     if (!parts.some(function (x) { return x.n > 0; })) return '';   // nothing left: no line
     return '<p class="cc-bold-words">' + parts.filter(function (x) { return x.n > 0; }).map(function (x) { return '<span class="is-' + x.cls + '"><i aria-hidden="true"></i>' + esc(x.line) + '</span>'; }).join('') + '</p>';
   }
-  // What a score was read from, under its words, and after it what the last run read less of, so a number that rose because
-  // less was checked never looks like good news (read-from.mjs cardWords).
-  function readWords(x) {
-    return x && (x.line || x.less) ? '<p class="cc-health-read">' + esc([x.line, x.less].filter(Boolean).join(' ')) + '</p>' : '';
-  }
   // A page's card: how much is done, big, then the bold bar and its words. words: the page's own for what is done, to
   // check and to fix (Done, Review, Missing on Documentation, Met, Review, Issues on Accessibility, Done, Decide, Fix on
   // Rules). items: [{ state: 'done' | 'check' | 'fix' }]. how: what the number counts, in the tip at the card's top right.
@@ -551,7 +546,7 @@
       + (stale ? outdatedFlag(stale, title) : '')
       + (how ? tipHTML(how, 'How ' + title + ' is counted') : '') + '</div>'
       + '<div class="cc-health-count"><p class="cc-health-num">' + (all.done ? '<span class="cc-health-dot" aria-hidden="true"></span>' : '') + '<span class="cc-health-pct">' + pct + '<span class="cc-health-side"><span class="cc-health-unit">%</span><span class="cc-health-out">' + esc(words[0]) + '</span></span></span></p></div>'   // beside the number its word only, as Status's Match is (the owner's, 1 December 2026)
-      + boldBar(parts) + boldWords(parts.slice(1)) + readWords(reads && reads.said)
+      + boldBar(parts) + boldWords(parts.slice(1))
       // At its foot the count, on the line and in the look Status's cards have it (14 of 36 complete).
       + ('<div class="cc-health-go"><p class="cc-health-done"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.25"/><path d="M5.5 8.2l1.7 1.7 3.3-3.4"/></svg><b>' + all.done + '</b> of ' + t + ' ' + esc(words[0].toLowerCase()) + '</p>'
       + '</div></div>');   // what is done is the big number, with its dot: the words say only what is left

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { readRecord, compareReads, inBoth, sinceResult, readLine, lessLines, removedLines, asideLine, cardWords, wholeOf, writeWhole } from '../lib/read-from.mjs';
+import { readRecord, compareReads, inBoth, sinceResult, readLine, lessLines, removedLines, asideLine, infoWords, wholeOf, writeWhole } from '../lib/read-from.mjs';
 import { criteriaRead, pageName, a11ySummaryLines } from '../lib/a11y-check.mjs';
 import { a11yView } from '../lib/control-center-data.mjs';
 import { notReadNow } from '../lib/run-diff.mjs';
@@ -60,13 +60,13 @@ test('a finding with no component is in neither count where a component was miss
   assert.equal(inBoth(rec(), less)(bad('acmeButton')), true);
 });
 
-test('a card of the control center: what it was read from, what was left out and why, and a later run set aside', () => {
+test('the Info panel of the control center: what it was read from, what was left out and why, and a later run set aside', () => {
   const now = { readFrom: rec({ read: { components: ['acmeButton'] }, stopped: null }), issues: [] };
-  const w = cardWords({ readFrom: now.readFrom, since: sinceResult(was, { ...now, checkedAt: 'x' }), aside: { checkedAt: '2027-01-01T10:00:00.000Z', readFrom: rec({ stopped: 'the browser closed' }) } });
-  assert.equal(w.line, 'The last check read 1 component, 2 states, 2 themes, 1 page and 2 criteria.');
+  const w = infoWords({ at: '2027-01-01T10:00:00.000Z', did: 'tried', readFrom: now.readFrom, since: sinceResult(was, { ...now, checkedAt: 'x' }), aside: { checkedAt: '2027-01-01T10:00:00.000Z', readFrom: rec({ stopped: 'the browser closed' }) } });
+  assert.equal(w.line, 'On 1 Jan it tried 1 component in 2 themes, against 2 WCAG criteria.');
   assert.equal(w.less, 'It read less than the run of 28 Dec. Left out: 2 components (acmeCard and acmeMenu), because nothing this run opened shows them. On what both read: 0 blockers now, 1 then. The run of 1 Jan stopped halfway, so it is not counted here.');
-  assert.equal(cardWords({ readFrom: rec({ stopped: 'the browser closed' }) }).less, 'It stopped halfway, because the browser closed.', 'the first result there is, kept though it was not whole');
-  assert.equal(cardWords({}), null, 'nothing known, nothing said');
+  assert.equal(infoWords({ readFrom: rec({ stopped: 'the browser closed' }) }).less, 'It stopped halfway, because the browser closed.', 'the first result there is, kept though it was not whole');
+  assert.equal(infoWords({}), null, 'nothing known, nothing said');
   assert.ok(!JSON.stringify(w).includes(';'));
   assert.equal(asideLine({ checkedAt: '2027-01-01', readFrom: rec({ scope: ['acmeCard'] }) }), 'The run of 1 Jan was for acmeCard only, so it is not counted here.');
 });
