@@ -64,6 +64,20 @@ test('nesting gate: a sub-component the rendered page shows inside the parent co
   assert.equal(after.code, 0, after.out);
 });
 
+test('composition gate: what Figma lists through a nested component is that component’s, in code too', () => {
+  const files = (button) => ({
+    'ds-config.json': JSON.stringify({ paths: {}, componentSrcDirs: ['src'] }),
+    'component-composition.snapshot.json': JSON.stringify({ Card: ['Button', 'Badge'], Button: ['Badge'] }),
+    'src/Card.jsx': "import { Button } from './Button';\nexport function Card() { return <div><Button /></div>; }\n",
+    'src/Button.jsx': button, 'src/Badge.jsx': 'export function Badge() { return <b />; }\n',
+  });
+  const held = run(makeFixture(files("import { Badge } from './Badge';\nexport function Button() { return <button><Badge /></button>; }\n")), 'component-composition-check.mjs');
+  assert.equal(held.code, 0, held.out);
+  const gone = run(makeFixture(files('export function Button() { return <button />; }\n')), 'component-composition-check.mjs');
+  assert.equal(gone.code, 1, gone.out);
+  assert.match(gone.out, /Card: Figma nests "Badge"/);
+});
+
 test('coverage gate: reports what the code capture read, or that it is missing or out of date', async () => {
   const files = {
     'ds-config.json': JSON.stringify({ paths: { themeCSS: 'theme.css', snapshotStructure: 'figma-structure.snapshot.json' } }),
