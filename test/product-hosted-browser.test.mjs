@@ -103,10 +103,10 @@ test('in the browser: a product panel opens with no console error, with a hosted
     };
     const a = await panelOf('Acme Live');
     assert.deepEqual(a.link, [live, '_blank', 'noopener', 'Open'], 'Open goes to the address it is hosted at');
-    assert.match(a.text, /Taken from its hosted page on 5 Dec/, 'the thumbnail says where it is from');
+    assert.match(a.text, /Taken from its hosted page on 5 Dec( 2026)?/, 'the thumbnail says where it is from');
     const d = await panelOf('Acme Down');
     assert.match(d.text, /The page did not answer: it answered 503\./, 'a page that did not answer says so');
-    assert.match(d.text, /The picture kept is from 1 Dec\./, 'and the last picture stays, with its date');
+    assert.match(d.text, /The picture kept is from 1 Dec( 2026)?\./, 'and the last picture stays, with its date');
     const n = await panelOf('Acme Nolink');
     assert.match(n.link[0], /^\?product=/, 'hosted nowhere, Open goes to its own address on the control center');
     assert.match(n.text, /no hosted link and no web page of its own to picture, so it has no thumbnail/, 'and the panel says why it has no thumbnail');
