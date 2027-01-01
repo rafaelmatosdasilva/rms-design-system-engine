@@ -381,7 +381,7 @@ test('the signature follows what decides a result, not every line that lives nea
   same('a11y-check.mjs', (s) => s.replace('// Structured record for --json', '// Structured record for the json output'), 'a whole-line comment re-checks nothing');
   // A comment after code is kept on purpose: finding where it really begins means reading the strings around it, and a
   // signature that guessed wrong would put back results the engine should have checked again.
-  differs('a11y-check.mjs', (s) => s.replace("const WORDS = ['a11y-words.mjs', 'where.mjs'];", "const WORDS = ['a11y-words.mjs', 'where.mjs'];  // a note"), 'a trailing comment is kept: never guess where one starts');
+  differs('a11y-check.mjs', (s) => s.replace("const WORDS = ['a11y-words.mjs', 'where.mjs', 'read-from.mjs'];", "const WORDS = ['a11y-words.mjs', 'where.mjs', 'read-from.mjs'];  // a note"), 'a trailing comment is kept: never guess where one starts');
   // What the check measures, and what it measures with: both decide, so both sign.
   differs('a11y-check.mjs', (s) => s.replace('AXE_VERSION', 'AXE_VERSION_CHANGED'), 'the rules it runs decide a result');
   differs('wcag-page.js', (s) => `${s}\n// a line of code\nconst nothing = 1;`, 'the page script decides a result');

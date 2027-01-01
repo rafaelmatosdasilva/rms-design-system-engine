@@ -593,6 +593,16 @@ look at, **how to look at it**, and keeps the answer only while it is still true
 - **Live pages are always tried.** A page from a dev server or a link can change without the engine knowing, so it is never reused.
 - `--fresh` (or `a11y.reuse: false`) tries every page again.
 
+### What a score was read from
+
+A score can go up because a problem was fixed, or because the part with the problem was not checked. Each result now says which.
+
+- **With each score**, how many components, states, themes, pages and WCAG criteria it was read from. You see it in the report, in the summary for your merge request, in `--health`, and in the Info panel of the Status and Accessibility pages (the i beside the title).
+- **When a run read less than the one before**, it says so with the score. It names what was left out and why, and counts the blockers again on what both runs read.
+- **A component you removed is not left out.** The engine looks at your Figma file and your code. When neither has the component any more, it is said apart. When that list cannot be read, the component counts as left out.
+- **A run that stopped halfway never replaces a whole one.** Neither does a run of a few components (`--component`). The last whole result stays, with its date, and the Info panel says the later run is not counted.
+- **Results kept before this was recorded** say nothing of what they read. The next run says the two cannot be compared, and never assumes they match.
+
 ### Accessibility never gets worse
 
 A conformance claim holds only if the next release keeps it. So a merge request (GitLab) or pull request (GitHub) can fail when it adds an accessibility problem the last build did not have.
@@ -612,7 +622,10 @@ What you get:
 | No build kept a result yet | 0 | That there is nothing to compare, so it passes |
 | This run has no result of its own | 2 | That the check did not measure anything, so nothing can be compared |
 
-- **A component this run could not read** is listed as not checked, never as fixed.
+- **Anything this run did not read** (a component, a theme, a state) is listed as not checked, never as fixed.
+- **A component you removed** takes its blockers with it. They are listed as removed, never as fixed.
+- **A record kept before builds said what they read** cannot tell fixed from not checked, so its missing blockers are listed as not found.
+- **`--record` keeps the better record.** A build that stopped halfway, or checked a few components only, leaves the last one in place and says so.
 - **It only reports.** It never changes your code. Your pipeline decides what a failing exit stops.
 
 #### Set it up in CI
