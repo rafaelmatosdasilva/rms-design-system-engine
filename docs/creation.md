@@ -204,7 +204,7 @@ An agent building generative UI with [A2UI](https://a2ui.org) may place only the
 
 - **Only for the version you declare.** Set it in `ds-config.json`: `"a2ui": { "version": "1.0" }`. It writes 0.9 (0.9.1) and 1.0, whose catalog shapes are published in full, and never guesses the newest.
 - **Where it goes.** `contracts/a2ui-catalog.json`, beside `catalog.json`, written again with the contracts.
-- **What it holds.** Your real components with their allowed values and defaults, under the names your code takes. A component you removed is left out, and one on its way out says what replaces it.
+- **What it holds.** Your real components with their allowed values and defaults, under the names your code takes. A component you removed is left out, and one on its way out says what replaces it. Its retired props and values are left out.
 - **Its id.** `"a2ui": { "catalogId": "…" }` names your own. Without one it is `urn:<your system>:a2ui-catalog:<version>`, and the run says so.
 - **Names A2UI cannot carry.** A name with a space (a Figma property with no code name) is left out and listed, never renamed.
 
@@ -243,6 +243,7 @@ Nothing to set up in the product:
 
 - **It is found by where it is.** A folder next to your system whose `package.json` depends on its package (by its name or its repository) is read as one of its products or prototypes. `pluginDirs` and `products` in `ds-config.json` still name the ones that sit elsewhere.
 - **A prototype or a product, never guessed from its name.** Listed in `pluginDirs` or `products`, it is a product. Holding the pin (`design-system-pin.json`), it is a prototype. Named by a pattern in `prototype.beside` (`"beside": ["proto-*"]`), it is a prototype. Anything else is a product. A prototype's use of a component is said apart from the products' (`in prototypes:`), so what ships and what is only being tried are never counted together. The same holds for the prototypes in your system's own prototype folder.
+- **What a product makes stays the product's.** A component only a product or a prototype has gets no contract, no place in the catalog and no count as the system's, in Vue, React, Angular and Web Components alike. It holds whether the product was fetched, sits beside the system, or is named in `pluginDirs`, `products`, `codeRoots` or `paths.plugins`, in the same repository too. A file named in `componentFiles`, a folder in `componentSrcDirs` and the folder that holds your theme stay the system's.
 - **The engine works from its folder.** Run there, any command works on your system and reads a file you name as the product's own (`--edit-check src/Page.vue`). Only setting up (`--init`) stays where it is run, since a new system may install another.
 - **The hooks follow.** The first time the engine runs in the product, or runs in your system, the product gets the same hooks your system has, so an agent working in the product's folder has each edit checked against your system. `--install-hooks` does it at once. The product's git hooks stay its own team's.
 - **What it finds stays with your system** (`edit-findings.json`, Requests), never in the product.
@@ -608,7 +609,7 @@ What you hand over is a tag, and whoever receives it should get the same answer 
 - **Renamed, not missing.** An icon or a token the system renamed is said by its new name ("the system renamed this icon to `bag`"), read from the system's own history: an icon's file renamed, or a token's declaration moved to a new name with the same value. Nothing is guessed from the names.
 - **Check it at its tag.** `--prototype prototypes/Orders.vue --at handoff/orders/v1` reads the page as the tag has it, not as the folder has it today.
 - **Evidence or a draft.** The report opens by saying which. It is evidence only at a tag, with the system and the intent layer in front of it the ones pinned. Otherwise it says what is missing, such as "the system here is v2.2.0, the prototype pinned v2.3.0", or the files changed by hand in the system's folder, each named.
-- **What it added.** Every dependency the project's `package.json` gained or moved since the work began, with its version, for the building team to accept or refuse.
+- **What it added.** Every dependency the project's `package.json` gained or moved since the work began, with its version, for the building team to accept or refuse. One that names no version says what it is instead: a copy on one computer (not ready to ship), a package of the same repository, or whatever is newest on the day it installs.
 - **Its demonstration code.** With your convention set, the check keeps the product's code apart from code that only simulates a service or stages the demonstration. A file named as demonstration code among the product's is a finding. A product file with demonstration branches lists the lines to take out.
 - **The copy of the system it holds**, held to the release it pinned. See [A copy of the system inside a product](audit.md#a-copy-of-the-system-inside-a-product).
 - **Which release it was held to.** The record kept beside each prototype (`<name>.check.json`) and its handoff page name the system's release and the commits read, so a pass opened months later never reads as a current one.
@@ -1107,6 +1108,7 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - An edit that uses a CSS variable declared nowhere.
 - An edit that writes a web component's tag a letter or two off one of the system's.
 - An edit that writes a system component's prop under a name the code does not use.
+- An edit that writes a prop, or a value of one, the code marks as on its way out is answered with what replaces it.
 - An edit that gives a system component's prop a value it does not take.
 - An edit that writes a Tailwind arbitrary value outside the theme.
 - An edit that declares a new token with a value of its own Figma has no variable for.
@@ -1153,6 +1155,7 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - A plan with a part that names no component at all is refused.
 - A plan that gives a component a prop it does not have is refused.
 - A plan that writes a part's id, children or component inside its props is refused.
+- A plan that gives a component a prop, or a value of one, on its way out is answered with what replaces it.
 - A plan that gives an enum prop a value that is not one of its options is refused.
 - A plan that gives a boolean prop something other than true or false is refused.
 - A plan that uses a retired component is told what replaces it.

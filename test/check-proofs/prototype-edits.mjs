@@ -33,6 +33,7 @@ const G = 'maintain-usage-guidelines';
 const truth = steeringTruth({ catalog: { components: { chip: { props: {} }, button: { props: {} } } }, cssVars: ['--text-primary'] });
 const base = { truth, tokenByValue: new Map() };
 const TAGS = tagFacts([{ name: 'tile', tag: 'acme-tile' }, { name: 'row', tag: 'acme-row' }]);
+const RETIRING = tagFacts([{ name: 'chip', tag: 'acme-chip', props: { compact: { type: 'boolean' } }, retiredProps: { dense: { useInstead: 'compact' } } }]);
 const edit = (lines, more = {}, opts = {}) => editFindings(lines, lines.join('\n'), { ...base, ...more }, opts);
 const editAt = (full, at, more = {}, opts = {}) => { const l = full.split('\n'); return editFindings(at.map((i) => l[i]), full, { ...base, ...more }, opts); };
 
@@ -136,6 +137,7 @@ const flagGuard = (label, re, command, asked, notAsked = 'fix the tile padding')
 
 // ── ui-catalog.mjs ────────────────────────────────────────────────────────────────────────────────────────────────
 const catalog = { components: {
+  Retiring: { props: { compact: { type: 'boolean' } }, retiredProps: { dense: { useInstead: 'compact' } } },
   Page: { props: {}, children: ['Button', 'Tile'] },
   Tile: { props: { tone: { type: 'enum', values: ['calm', 'loud'] }, dense: { type: 'boolean' } }, neverCombineWith: ['Tile'] },
   Button: { props: { variant: { type: 'enum', values: ['primary', 'secondary'] } } },
@@ -224,6 +226,10 @@ export const proofs = {
   'edit-check.mjs:prop-name': {
     planted: () => said(edit(['<Chip Size="L" />'], colours)),
     clean: () => said(edit(['<Chip size="L" />'], colours)),
+  },
+  'edit-check.mjs:retired-prop': {
+    planted: () => said(edit(['<acme-chip dense></acme-chip>'], { tags: RETIRING })),
+    clean: () => said(edit(['<acme-chip compact></acme-chip>'], { tags: RETIRING })),
   },
   'edit-check.mjs:prop-value': {
     planted: () => said(edit(['<Chip size="md" />'], colours)),
@@ -343,6 +349,10 @@ export const proofs = {
   'ui-catalog.mjs:prop-misplaced': {
     planted: () => ui(page({ component: 'Button', props: { id: 'save' } })),
     clean: () => ui(page({ component: 'Button', id: 'save' })),
+  },
+  'ui-catalog.mjs:retired-option': {
+    planted: () => ui(page({ component: 'Retiring', props: { dense: true } })),
+    clean: () => ui(page({ component: 'Retiring', props: { compact: true } })),
   },
   'ui-catalog.mjs:bad-option': {
     planted: () => ui(page({ component: 'Button', props: { variant: 'ghost' } })),

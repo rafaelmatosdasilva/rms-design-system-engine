@@ -37,6 +37,8 @@ Each prop says what it is for the same way. A Figma property paired with a code 
 
 A prop only the code has (`codeOnly`) carries the code's description too.
 
+**Which file is read.** The component's own, never an index that only hands on what other files hold, even when two components share a root class.
+
 **Whether the list is whole.** A component often takes more than its own file says: its props type builds on another, or it hands on whatever it is given. The engine follows both through your project's files, in Vue, React, Angular and Web Components alike. Where a type comes from a library, it asks the TypeScript your project already has. The contract then says which it is (`propList`):
 
 - `"whole": true`: every prop it takes is listed. With `elements`, it takes that HTML element's attributes too (`<button>`'s `disabled`).
@@ -1127,8 +1129,16 @@ Each of these is a finding with the decision it is about, gives the same answer 
 A component's stage is read once, the same way everywhere: its page in the control center, the text published beside it, Ask, the contracts, `llms.txt`, `--query` and the MCP server never tell two stories.
 
 - **Where it is read, first to last.** `status` and `supersededBy` in `contract.authored.json`, then Figma's description and annotations (a tag such as `@deprecated` and `@use-instead`, or a line such as `Status: deprecated`), then the comment on the component itself in its code, then its Storybook tags. Each piece comes from the first place that says it.
-- **Only the component itself.** A `@deprecated` on one of its props, a method or another export of its file is about that alone, never the component.
+- **Only the component itself.** A `@deprecated` on one of its props, a method or another export of its file is about that alone, never the component. It is kept as [a retired prop or value](#when-a-prop-or-a-value-is-being-retired).
 - **What replaces it.** Named by `supersededBy` or `@use-instead`, or by a line that names one of your components: "use chip instead", "replaced by chip", "in favour of chip", "migrate to chip", a linked `{@link Chip}` or a tag `<Chip />`. A name your system does not have is never guessed, and none is said only when none is written.
+
+### When a prop or a value is being retired
+
+A prop, or one value of it, marked `@deprecated` in the code is a fact of its own in the contract, in Vue, React, Angular and Web Components alike.
+
+- **What is kept.** On the prop, `retired` says since when, what to use instead and why, each only when the comment says it. A value goes under `retiredValues`, by its name.
+- **Never offered.** An agent does not see it among the props and values to choose from, in the catalog or in a suggestion. `llms.txt` lists it apart, as never to be written.
+- **Still known.** A use of it is answered with what replaces it, while an agent writes, in a plan, in a page check and in `--query`. It is never called a prop that does not exist.
 
 ### What the replacement cannot do yet
 
