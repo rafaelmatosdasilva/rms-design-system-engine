@@ -723,7 +723,7 @@ Ask for an adoption plan and the engine turns what it found about a product into
 - The steps put what needs no decision first, so the product's count falls at once.
 - Each step ends on the engine check that goes quiet once it is done, such as the census listing no value a token says.
 - The engine changes nothing in the product: the plan is written to `.design-system-engine-out/handback/adoption-<product>.md`.
-- When its running pages were read (below), the plan says beside it how much of what the page shows comes from the system, and how much of what the code writes.
+- When its running pages were read (below), the plan says beside it how much of what the product sets on its pages comes from the system, and how much of what the code writes. The figure is worked out again from the reading, so it is always the one below.
 
 #### What a running product uses
 
@@ -731,10 +731,13 @@ Give a product's address and the engine reads its running pages (`rms-design-sys
 
 - Each page is opened at a desktop's width (1280px) and a phone's (390px) in a throwaway Chrome profile, read, and closed. Nothing is changed or sent.
 - **The system's components on the page**: each one drawn with the system's class or tag, counted where it shows.
-- **Its values**: each colour, spacing, corner radius and font size the page shows, as one of the system's values (in any of its modes) or typed by hand. Of those typed by hand, it says how many are written on the element itself. A value the browser draws on its own, such as a button's grey, was typed by nobody and is left out.
-- **Beside what the code says**: the components the product's code uses, and the values its styles take from the system's variables or type by hand. The share that comes from the system is given for each side.
+- **Web components**: what is inside an open shadow root is read like the rest of the page, its components and its values. A closed one cannot be read.
+- **Its values**: each colour, spacing, corner radius and font size the product sets, as one of the system's values (in any of its modes) or typed by hand. Of those typed by hand, it says how many are written on the element itself. A value the browser draws on its own, such as a button's grey, was typed by nobody and is left out.
+- **What the system's components draw is counted apart**: the product wrote none of those values, so they are in neither side of its share, and using more of the system never lowers it. What the product puts inside a component, or sets on one from outside, is still the product's. An outside class on the component's own element counts as the product's too, except in a Tailwind project, where a component is written in the same classes.
+- **Beside what the code says**: the components the product's code uses, and the values its styles take from the system's variables or type by hand. The share that comes from the system is given for each side. A product that sets no value of its own has no share on its pages, and the report says so.
 - **What only one side shows**: a component only on the page (the build adds it, or the code that draws it was not read), or only in the code (not on these pages, or the build drops it).
-- A page that does not open says so. A page that sends the browser elsewhere, such as a sign-in, says where it landed, so the figure is not taken for the product's.
+- A page that does not open says so. A page that sends the browser elsewhere, such as a sign-in or another site, is left out of every figure, the values most often typed by hand included. The report says where it landed and how many pages were left out, and gives no share when none remain.
+- One reading goes through 5,000 elements at most. When a page has more, the report says the reading stopped there.
 - A live address is read, and said as live: a test environment is better.
 - The figures are written to `.design-system-engine-out/running.json`, which the adoption plan reads.
 

@@ -515,6 +515,22 @@ rms-design-system-engine --figma-branch "<the branch's link>" --name "<what the 
 - **Where the team reviews.** The report is written to `.design-system-engine-out/figma-branch-changes.md`, to paste into the branch's review in Figma and into the merge request. The engine reads Figma and never writes to it, so it posts no comment there itself.
 - **On the control center.** Activity lists each contract the branch would change, under Documentation as a contract proposed, the branch named, from the next build.
 
+### What a library update takes from the designs, before it is published
+
+A text layer split in two or a property made a slot looks like a small change in the library. In each design that uses it, the words typed there and the icon picked there go when the update is accepted. Ask before you publish:
+
+```bash
+rms-design-system-engine --library-losses
+```
+
+- **Keep what is published now.** Run `--library-losses --published` right after each publish, and commit the snapshot it writes. An earlier version is read from Figma's history with a `FIGMA_TOKEN`: `--published <version id or date>`.
+- **Name the files that use the library.** List them in `ds-config.json`: `"productFiles": [{ "name": "Checkout", "figma": "<the file's link>" }]`.
+- **Each loss, where it happens.** The component, what changed in it, the file, the screen and what was set there: the words typed, the component swapped in, the value picked, what fills a slot. A screen that set nothing on what changed is not listed.
+- **A rename is asked, never guessed.** One that Figma's own ids confirm is listed as at risk. A name gone with a new one beside it is a question for whoever changed the library, answered with `--answer "Card/layer/Heading=Title"`.
+- **Old and new names as a map.** `library-renames.json` keeps each pair and who confirmed it, for whatever puts the settings back.
+- **What was not read is said.** A file nobody could open is listed as not read, never as safe.
+- **It only reads.** Without a token it writes a read-only script to run in Figma, one file at a time. No model is used, and the same readings give the same report.
+
 ### Which option changes which part
 
 A developer read which option moves which part from the list of variants, one at a time, and a binding lost in a variant nobody opened stayed hidden. Each contract now carries `optionParts`, read from how Figma builds each variant:
@@ -744,23 +760,33 @@ A line becomes a check when one can hold it:
 
 | Your page says | The check |
 |---|---|
-| Use "sign in", not "log in" · Avoid "please" and "simply" · Prefer "save" over "submit" | A term to avoid, and what to say instead |
+| Use "sign in", not "log in" · Avoid "see", use "view" instead · Avoid "please" and "simply" | A term to avoid, and what to say instead |
+| No exclamation marks · No emoji · Use "and", not "&" · No full stop at the end of a button | The mark itself, in the parts the line names |
 | Buttons start with a verb | A button or link that starts with an article, a possessive, a yes or a no |
 | Errors never blame the person | An error, alert or toast that says "you entered", "invalid", "wrong" |
 | Write in sentence case (or title case) | A heading or label in the other case |
 
-**In Portuguese**, European or Brazilian, the same four checks come from lines such as:
+**In Portuguese**, European or Brazilian, the same checks come from lines such as:
 
 | Your page says | The check |
 |---|---|
-| Use "iniciar sessão", não "fazer login" · Evite "clique aqui" · Não use "ups" | A term to avoid, and what to say instead |
+| Use "iniciar sessão", não "fazer login" · Evite "clique aqui" · Não use "ups", use "erro" | A term to avoid, and what to say instead |
+| Sem pontos de exclamação · Não use emojis · Os botões não terminam com ponto final | The mark itself, in the parts the line names |
 | Os botões começam com um verbo | Verb first |
 | Os erros nunca culpam a pessoa | No blame |
 | Use maiúscula apenas na primeira palavra | Sentence case |
 
-In a Portuguese line, the word to avoid goes in quotes. Copy is read in both languages, whichever one the rule is written in.
+How a line is read, in both languages:
 
-Each prototype check prints a ✍️ COPY section. Each finding names its rule and the page it comes from, for example: `"Log in" says "log in", which Content says to avoid: say "sign in"`. The findings go into the prototype's check, so the Prototypes page shows it as Fix, each one with a Copy fix. A line no check can hold (sound like a helpful colleague) is never guessed at: the check counts it, for whoever reviews the copy.
+- **The word to avoid goes in quotes,** straight or curly. Without them, "avoid jargon" is a kind of writing, and no check can hold it.
+- **The word to say is never flagged,** even when it holds the one to avoid: with Use "email address", not "email", the label "Email address" passes.
+- **The marks a rule can name** are exclamation marks, question marks, emoji, ampersands, semicolons, ellipses and full stops. A full stop is looked for at the end of a text.
+- **A rule about a mark** can be for buttons, links or errors. One for another part, such as headings, is not checked.
+- **A line with a condition,** such as Avoid "please" unless you ask for something hard, is not checked.
+
+Copy is read in both languages, whichever one the rule is written in.
+
+Each prototype check prints a ✍️ COPY section. Each finding names its rule and the page it comes from, for example: `"Log in" says "log in", which Content says to avoid: say "sign in"`. The findings go into the prototype's check, so the Prototypes page shows it as Fix, each one with a Copy fix. A line no check can hold (sound like a helpful colleague) is never guessed at, nor counted as held: the check says how many are not checked and shows the first ones, for whoever reviews the copy. When no line can be held, it says that nothing was checked.
 
 Both kinds of prototype are checked: a composition, word by word, and a page of your code, from what its components show (label, text, title, placeholder, and the words inside a button or a link). With no content guidance in the intent layer, the check says nothing. A rule that does not fit a screen is the team's to change on its page, never the prototype's to ignore.
 
@@ -938,6 +964,7 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - An example, on a page or in a story or example file, that writes a colour or a size by hand where a token holds it, an inline style, a class the system does not define, or a value in brackets.
 - A list of props, components or tokens copied into the layer that will go out of date.
 - Copy that uses a word the content guidance says to avoid.
+- Copy with a mark the content guidance rules out: an exclamation mark, an emoji, an ampersand, or a full stop at the end of a button.
 - A button whose label does not start with a verb where the guidance asks for one.
 - An error message that blames the person where the guidance rules it out.
 - Copy in title case where the guidance asks for sentence case, or the other way round.
@@ -1095,6 +1122,53 @@ A component's stage is read once, the same way everywhere: its page in the contr
 - **Where it is read, first to last.** `status` and `supersededBy` in `contract.authored.json`, then Figma's description and annotations (a tag such as `@deprecated` and `@use-instead`, or a line such as `Status: deprecated`), then the comment on the component itself in its code, then its Storybook tags. Each piece comes from the first place that says it.
 - **Only the component itself.** A `@deprecated` on one of its props, a method or another export of its file is about that alone, never the component.
 - **What replaces it.** Named by `supersededBy` or `@use-instead`, or by a line that names one of your components: "use chip instead", "replaced by chip", "in favour of chip", "migrate to chip", a linked `{@link Chip}` or a tag `<Chip />`. A name your system does not have is never guessed, and none is said only when none is written.
+
+### What the replacement cannot do yet
+
+A team retires a component and names its replacement, then finds out product by product that the new one cannot do something the old one did. `rms-design-system-engine --replacement-gaps` says it before anyone moves. Add a component's name to ask about that one alone, and `--json` for a script to read. No AI model is asked, and the same code gives the same answer.
+
+**The two contracts, side by side.** Each option, value, state, slot and event of the old one is one of these in the new one:
+
+- **The same.** The same name, taking the same values.
+- **Renamed.** Another name or value, where your team said so.
+- **No equivalent.** Nothing in the new one does it.
+- **A question.** Something in the new one may do it, and nobody has said so. Two names that sound alike are never paired by themselves.
+
+**Your team answers once**, in `contract.authored.json`. The engine writes the questions out ready to fill in, each with a `"?"`:
+
+```json
+{
+  "components": {
+    "OldCard": {
+      "status": "deprecated",
+      "supersededBy": "Card",
+      "equivalents": {
+        "options": {
+          "kind": { "to": "tone", "values": { "ghost": "quiet" } },
+          "dense": null,
+          "legacy": { "drop": true }
+        },
+        "slots": { "header": "top" },
+        "events": { "close": "dismiss" },
+        "needs": { "label": "Details" }
+      }
+    }
+  }
+}
+```
+
+- **A name** is what does it in the new one, and `values` pairs the values that changed.
+- **`null`** means nothing does it. Add `instead` to an answer to say how to do without.
+- **`drop`** means it goes, and nothing is lost.
+- **`needs`** is what to write for an option the new one cannot be used without.
+
+**Every use in your products** is read against that list, in Vue, React, Angular and Web Components alike:
+
+- **It can move.** Everything it uses has an equivalent, so the engine writes a patch: the tag, its options, its slots, its events and its import. A default that differs is written out, so the use stays as it was.
+- **It is held back.** Something it uses has no equivalent or is still a question. These are listed under what holds them, the most used first, so your team can add it, retire it or say how to do without.
+- **It needs a person.** Its options come from an object, a value or a name is worked out as the page runs, or a reference holds on to it. It is never patched by a guess.
+
+**What it writes**, in `.design-system-engine-out/handback/`: `replacements.md` with the lists and the questions, `replacements.diff` for the system's own repository and `replacements-<product>.diff` for a product in another one. The patches are never applied for you. Uses in Markdown and MDX pages are not read.
 
 ### What the team already decided
 

@@ -50,11 +50,11 @@ export const COMMANDS = [
   // reached every flag of --prototype and never the page, which is how it crashed on every project for a week.
   '--check-ui apps/demo/src/App.vue', '--prototype apps/demo/src/App.vue --no-browser',
   '--prototype --catalog', '--prototype --rules', '--prototype --coverage', '--prototype --loop',
-  '--prototype --consistency', '--prototype --flow', '--baseline', '--checked', '--ci-changed', '--a11y-no-worse', '--pictures', '--contract-changes', '--figma-branch', '--code-connect-draft', '--code-connect',
+  '--prototype --consistency', '--prototype --flow', '--baseline', '--checked', '--ci-changed', '--a11y-no-worse', '--pictures', '--contract-changes', '--figma-branch', '--library-losses', '--code-connect-draft', '--code-connect',
   '--contracts-out', '--docs', '--extract', '--intent', '--profile-export', '--rename-sweep', '--review-drafts',
   '--showroom-compare', '--update', '--check-update', '--from-figma-cli', '--figma-screens', '--figma-effects',
   '--figma-motion', '--figma-examples', '--figma-brands', '--brands-css', '--refresh-snapshots', '--lessons',
-  '--outputs', '--wordpress', '--figma-guidelines',
+  '--outputs', '--wordpress', '--figma-guidelines', '--replacement-gaps',
 ];
 
 // A home of their own: --update links the /rms-design-system-engine command in ~/.claude/commands, and run with the
