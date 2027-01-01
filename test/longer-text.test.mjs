@@ -39,7 +39,8 @@ test('a number, a code, an address, a file and initials are never translated', (
   for (const t of ['42%', '12:30', '3 kg', 'EUR', 'AB', 'a@b.example', 'https://a.example/x', 'report.pdf', '#1a2b3c', 'user_name', '—', 'X']) assert.equal(translatable(t), false, t);
   for (const t of ['Save', 'Add 3 files', 'OK, go on', 'Größe', 'Terms of use']) assert.equal(translatable(t), true, t);
   for (const t of ['item-12', 'user_1-x', 'h1']) assert.equal(translatable(t), false, t);
-  const began = performance.now(); translatable('0-' + '0_'.repeat(20000) + 'né!'); assert.ok(performance.now() - began < budget(1000), 'a long odd text is read at once');
+  // Texts that reach every part of it: two letters together, then a run that almost fits.
+  for (const t of ['ab ' + '0_'.repeat(20000) + 'né!', '0-' + '0_'.repeat(20000) + 'né!', '1'.repeat(40000) + ' words', 'ab@' + '.a'.repeat(20000) + ' x', 'ab' + '@.a'.repeat(15000), 'ab' + '.a'.repeat(20000) + '!']) { const began = performance.now(); translatable(t); assert.ok(performance.now() - began < budget(300), `a long odd text is read at once: ${t.slice(0, 12)} took ${Math.round(performance.now() - began)} ms`); }
 });
 
 async function drawIt(body, css, roots, opts = {}) {
@@ -85,7 +86,8 @@ test('in a real browser: a calendar, words this engine filled in, a count on a b
   assert.ok(of(got, '.bell-off').some((f) => f.fault === 'overlap'), 'one placed beside it and grown over it: ' + say(got));
   assert.deepEqual(of(got, '.sheet'), [], 'the rest is a scroll away: ' + say(got));
   assert.deepEqual(of(got, '.snug'), [], 'room for the taller letters: ' + say(got));
-  assert.equal(of(got, '.tight').length, 1, say(got));
+  if (got.tried.includes('script')) assert.equal(of(got, '.tight').length, 1, say(got));
+  else assert.match(got.not.script, /no font/);
 });
 
 test('in a real browser: words cut, spilt, overlapping and an icon squeezed are each said once, with their condition, variant and patch', { skip, timeout: budget(120000) }, async () => {
