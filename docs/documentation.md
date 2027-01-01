@@ -1106,6 +1106,53 @@ A component's stage is read once, the same way everywhere: its page in the contr
 - **Only the component itself.** A `@deprecated` on one of its props, a method or another export of its file is about that alone, never the component.
 - **What replaces it.** Named by `supersededBy` or `@use-instead`, or by a line that names one of your components: "use chip instead", "replaced by chip", "in favour of chip", "migrate to chip", a linked `{@link Chip}` or a tag `<Chip />`. A name your system does not have is never guessed, and none is said only when none is written.
 
+### What the replacement cannot do yet
+
+A team retires a component and names its replacement, then finds out product by product that the new one cannot do something the old one did. `rms-design-system-engine --replacement-gaps` says it before anyone moves. Add a component's name to ask about that one alone, and `--json` for a script to read. No AI model is asked, and the same code gives the same answer.
+
+**The two contracts, side by side.** Each option, value, state, slot and event of the old one is one of these in the new one:
+
+- **The same.** The same name, taking the same values.
+- **Renamed.** Another name or value, where your team said so.
+- **No equivalent.** Nothing in the new one does it.
+- **A question.** Something in the new one may do it, and nobody has said so. Two names that sound alike are never paired by themselves.
+
+**Your team answers once**, in `contract.authored.json`. The engine writes the questions out ready to fill in, each with a `"?"`:
+
+```json
+{
+  "components": {
+    "OldCard": {
+      "status": "deprecated",
+      "supersededBy": "Card",
+      "equivalents": {
+        "options": {
+          "kind": { "to": "tone", "values": { "ghost": "quiet" } },
+          "dense": null,
+          "legacy": { "drop": true }
+        },
+        "slots": { "header": "top" },
+        "events": { "close": "dismiss" },
+        "needs": { "label": "Details" }
+      }
+    }
+  }
+}
+```
+
+- **A name** is what does it in the new one, and `values` pairs the values that changed.
+- **`null`** means nothing does it. Add `instead` to an answer to say how to do without.
+- **`drop`** means it goes, and nothing is lost.
+- **`needs`** is what to write for an option the new one cannot be used without.
+
+**Every use in your products** is read against that list, in Vue, React, Angular and Web Components alike:
+
+- **It can move.** Everything it uses has an equivalent, so the engine writes a patch: the tag, its options, its slots, its events and its import. A default that differs is written out, so the use stays as it was.
+- **It is held back.** Something it uses has no equivalent or is still a question. These are listed under what holds them, the most used first, so your team can add it, retire it or say how to do without.
+- **It needs a person.** Its options come from an object, a value or a name is worked out as the page runs, or a reference holds on to it. It is never patched by a guess.
+
+**What it writes**, in `.design-system-engine-out/handback/`: `replacements.md` with the lists and the questions, `replacements.diff` for the system's own repository and `replacements-<product>.diff` for a product in another one. The patches are never applied for you. Uses in Markdown and MDX pages are not read.
+
 ### What the team already decided
 
 Every decision somebody makes is recorded where it is made: a difference kept on purpose with its reason, a proposal answered yes or no, a difference accepted for now, a component checked by hand, a need nothing in the system fitted with what was looked at and why. Nothing gathered them, so a decision was only ever seen by whoever ran the command that made it.

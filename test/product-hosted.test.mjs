@@ -90,6 +90,34 @@ test('whether a page answers: a page, a page behind a redirect, a missing one an
   assert.equal(down.ok, false); assert.match(down.why, /could not be reached|did not answer/);
 });
 
+test('an answer from another site is never kept as the product\'s picture, and neither is an old one of it', async () => {
+  const signIn = await host(), shop = createServer((req, res) => { res.statusCode = 302; res.setHeader('location', `${signIn.base}/start?state=secret`); res.end(); });
+  await new Promise((r) => shop.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${shop.address().port}/`, root = tempDir('hosted-away-');
+  try {
+    // By a redirect, which the address's own answer shows: nothing is pictured.
+    const out = await takeHosted(root, [{ key: 'a', url }], { shots: async () => assert.fail('nothing is opened') });
+    assert.equal(out.a.ok, false);
+    const h = hostedOf(root, 'a', url, { pictures: true });
+    assert.equal(h.state, 'unanswered'); assert.equal(h.light, undefined);
+    assert.match(h.why, /^it sent the browser to 127\.0\.0\.1:\d+\/start, which is not the product's page$/);
+  } finally { await signIn.stop(); await new Promise((r) => shop.close(r)); }
+  // By the page itself, which only the browser sees.
+  const at = 'https://proto.example.com/acme/', up = async () => ({ ok: true }), from = (landed) => async (items) => { const got = await shot(1)(items); for (const k of Object.keys(got)) got[k].landed = landed; return got; };
+  await takeHosted(root, [{ key: 'b', url: at }], { shots: from('https://login.example.com/'), check: up });
+  assert.deepEqual([hostedOf(root, 'b', at).state, hostedOf(root, 'b', at).kept], ['unanswered', undefined]);
+  // A picture taken on the product's own page stays when the address later sends the browser away.
+  await takeHosted(root, [{ key: 'b', url: at }], { shots: from(at), check: up });
+  assert.equal(hostedOf(root, 'b', at).state, 'pictured');
+  await takeHosted(root, [{ key: 'b', url: at }], { shots: from('https://login.example.com/'), check: up });
+  assert.deepEqual([hostedOf(root, 'b', at).state, hostedOf(root, 'b', at).kept], ['unanswered', true]);
+  // One kept with nobody knowing where it was taken may be of the other page: it goes.
+  await takeHosted(root, [{ key: 'c', url: at }], { shots: shot(1), check: up });
+  assert.equal(hostedOf(root, 'c', at).state, 'pictured');
+  await takeHosted(root, [{ key: 'c', url: at }], { shots: from('https://login.example.com/'), check: up });
+  assert.deepEqual([hostedOf(root, 'c', at).kept, hostedOf(root, 'c', at).at], [undefined, undefined]);
+});
+
 test('the thumbnail is kept, and kept when the page stops answering, for the same address only', async () => {
   const root = tempDir('hosted-keep-');
   const url = 'http://127.0.0.1:9/p/';
@@ -155,6 +183,13 @@ test('a hosted page is pictured in Chrome from its address, as it is served, nev
     // productShots on its own, for an address.
     const shots = await productShots(root, [{ key: 'x', url: h.base + '/', size: { w: 400, h: 300 } }], [], { chromePath, settleMs: 100 });
     assert.equal(shots.x.from, 'page');
+    assert.equal(shots.x.landed, h.base + '/', 'and where it was taken');
+    // A page that sends the browser on by itself: only the browser sees it, and it is not pictured.
+    const away = createServer((req, res) => { res.setHeader('content-type', 'text/html'); res.end(`<!doctype html><script>location.replace(${JSON.stringify(h.base + '/')})</script>`); });
+    await new Promise((r) => away.listen(0, '127.0.0.1', r));
+    const awayAt = `http://127.0.0.1:${away.address().port}/`;
+    try { await takeHosted(root, [{ key: 'away', url: awayAt }], { chromePath }); } finally { away.closeAllConnections?.(); await new Promise((r) => away.close(r)); }
+    assert.deepEqual([hostedOf(root, 'away', awayAt).state, hostedOf(root, 'away', awayAt).kept], ['unanswered', undefined]);
   } finally { await h.stop(); }
 });
 
