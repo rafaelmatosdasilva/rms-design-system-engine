@@ -186,7 +186,7 @@ test('a whole system: its code first, then the markup it is drawn with, then Fig
   const components = [{ name: 'card', file: 'Card.jsx', cls: 'card' }, { name: 'badge', file: 'Badge.jsx' }, { name: 'tile', cls: '.tile', markup: '<div class="tile"><b class="mark"></b></div>' }, { name: 'mark', cls: '.mark', markup: '<b class="mark"></b>' },
     { name: 'panel', cls: '.panel' }, { name: 'icon-button' }, { name: 'icon/close' }, { name: 'strip', kept: ['mark', 'left'] }];
   const all = builtFromAll(dir, {}, { components, figma: { card: ['mark'], tile: ['badge'], panel: ['badge', 'icon/close', 'panel'] } });
-  assert.deepEqual(all.card, { uses: ['badge'], from: 'code' }, 'what only Figma nests is not in the code');
+  assert.deepEqual(all.card, { uses: ['badge'], from: 'code', times: { badge: 1 } }, 'what only Figma nests is not in the code');
   assert.deepEqual(all.tile, { uses: ['mark'], from: 'drawn' });
   assert.deepEqual(all.panel, { uses: ['badge'], from: 'figma' });
   assert.deepEqual(all.strip, { uses: ['mark'], from: 'drawn' }, 'kept from the last drawn markup, less what the system no longer has');
