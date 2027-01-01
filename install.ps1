@@ -30,7 +30,8 @@ if (($Client -or $Profile) -and -not ($Client -and $Profile)) {
 }
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Write-Host '❌  git is required (https://git-scm.com/download/win).'; exit 1 }
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Write-Host '❌  Node.js 22 or newer is required (https://nodejs.org).'; exit 1 }
-$NodeMajor = [int](node -p 'process.versions.node.split(".")[0]')
+# Nothing with quotes inside is handed to node: the PowerShell every Windows comes with (5.1) takes them out on the way.
+$NodeMajor = [int]((node -p 'process.versions.node') -split '\.')[0]
 if ($NodeMajor -lt 22) {
   Write-Host "❌  Node.js 22 or newer is required: this is $(node -v). The engine talks to Chrome over Node's built-in WebSocket, which older versions do not have."
   Write-Host '    Install it from https://nodejs.org.'

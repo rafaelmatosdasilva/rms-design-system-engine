@@ -79,6 +79,12 @@ test('the installer run over an older install, or one stopped before its files w
   whole(old); whole(stopped);
 });
 
+// Windows PowerShell 5.1 drops the double quotes inside an argument it hands to a program: the Node check written with
+// them refused every Node there.
+test('the Windows installer hands no program an argument with double quotes inside', () => {
+  for (const l of read('install.ps1').split('\n')) if (/^\s*[^#]*\b(?:node|git)\s+-/.test(l)) assert.doesNotMatch(l, /\b(?:node|git)\s[^|;]*'[^']*"[^']*'/, l);
+});
+
 // The modules that open a file under test/: each is a command of this repository's own work, run by hand or by its
 // workflows. Nothing a person's run loads may be one of them, or import one.
 const MAINTAINERS = ['act-rules', 'dsds-release', 'override-fix', 'wp-schema'];
