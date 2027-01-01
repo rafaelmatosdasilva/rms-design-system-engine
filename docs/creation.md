@@ -65,9 +65,12 @@ The page also makes and keeps themes:
 
 Either way:
 
-- **Matched by name.** Each token is matched to your system's own by its name. A reference to one of your tokens stays a reference.
-- **What the file does not say.** A note at the top of the editor says how many tokens come from the file and how many use your system's own theme. A theme your system already has by that name gives them instead.
-- **What is left out.** The same note counts the tokens of the file your system has none of, and the values that could not be read. No token is added to your system, and no value is guessed.
+- **The same name first.** Each token is matched to your system's own by its name. A reference to one of your tokens stays a reference.
+- **Then a similar one.** What is left is matched by what its name says: the component, whether it is the primary one, its part, its state and what it tells. So a file of another system still fills yours in: its `Dialog / Stroke` is your `modal/border`, and the colour it calls primary is your main button's. All of these must agree, so a hover never stands for a rest state. Two that fit as well and differ are both left out.
+- **Scales that count the other way.** When 100 is the darkest step in your system and the lightest in the file, the steps are matched by how light they are.
+- **Text stays readable.** Where a similar name would leave text or an icon too close to the colour behind it, that component keeps your system's colours.
+- **What the file does not say.** A note at the top of the editor says how many tokens come from the file, how many of them by a similar name, and how many use your system's own theme. A theme your system already has by that name gives them instead.
+- **What is left out.** The same note counts the tokens of the file your system has none like, and the values that could not be read. No token is added to your system, and no value is guessed.
 
 ### What the form sets
 

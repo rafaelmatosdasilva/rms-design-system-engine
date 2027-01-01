@@ -753,13 +753,13 @@
   var fileSays = function () {
     if (!filled) return '';
     var r = filled.read, set = {}, from = filled.file, over = filled.over, more = []; r.filled.forEach(function (f) { set[f.var] = 1; });
-    var n = Object.keys(set).length, rest = LISTED.filter(function (v) { return !set[v.var]; }).length;
-    if (r.unmatched.length) more.push(many(r.unmatched.length, 'token') + ' of the file ' + (r.unmatched.length === 1 ? 'is' : 'are') + ' left out, since this system has none of that name.');
+    var n = Object.keys(set).length, near = r.filled.filter(function (f) { return f.similar; }).length, rest = LISTED.filter(function (v) { return !set[v.var]; }).length;
+    if (r.unmatched.length) more.push(many(r.unmatched.length, 'token') + ' of the file ' + (r.unmatched.length === 1 ? 'is' : 'are') + ' left out, since this system has none like ' + (r.unmatched.length === 1 ? 'it' : 'them') + '.');
     if (r.unread.length) more.push(many(r.unread.length, 'value') + ' could not be read, so ' + over + ' gives ' + (r.unread.length === 1 ? 'it' : 'them') + '.');
     if (r.oneMode && COLOUR_AXIS) more.push('The file says nothing for dark, so dark stays as ' + over + ' has it.');
     if (r.leftModes.length) more.push('Left out, since this system has no such mode: ' + r.leftModes.join(', ') + '.');
     if (filled.no.length) more.push('No tokens in ' + filled.no.join(', ') + '.');
-    return '<p class="cc-info cc-te-file" role="status"><b>' + esc(many(n, 'token') + (n === 1 ? ' comes' : ' come') + ' from ' + from + (rest ? ', and ' + rest + (rest === 1 ? ' uses ' : ' use ') + over + '\u2019s value' + (rest === 1 ? '' : 's') : '') + '.') + '</b>' + (more.length ? ' ' + esc(more.join(' ')) : '') + '</p>';
+    return '<p class="cc-info cc-te-file" role="status"><b>' + esc(many(n, 'token') + (n === 1 ? ' comes' : ' come') + ' from ' + from + (near ? ', ' + near + ' of them by a similar name' : '') + (rest ? ', and ' + rest + (rest === 1 ? ' uses ' : ' use ') + over + '\u2019s value' + (rest === 1 ? '' : 's') : '') + '.') + '</b>' + (more.length ? ' ' + esc(more.join(' ')) : '') + '</p>';
   };
   // The system as the reader matches a file against it: its tokens, their modes with what switches each, and its themes.
   var systemSays = function () {
@@ -775,6 +775,9 @@
   // field for, where the file says something else than the system.
   var heldAs = function (x, v) {
     var out = { bp: {}, left: [] }, L = MODES[modeIndex('light')], D = COLOUR_AXIS ? MODES[modeIndex('dark')] : null; if (x.all != null) { out.light = x.all; if (D) out.dark = x.all; }
+    // A size the same on every screen is one value, as the sliders hold it: the card roundness shows what the file says.
+    var ms = v.modes || [], one = ms.length > 1 && SIZE_AXIS && ms.every(function (m) { return x.modes[m] != null && x.modes[m] === x.modes[ms[0]] && SIZE_AXIS.values.some(function (y) { return String(y.label).toLowerCase() === m.toLowerCase(); }); });
+    if (one) { out.light = x.modes[ms[0]]; if (D) out.dark = out.light; return out; }
     Object.keys(x.modes).forEach(function (m) {
       var at = (v.modes || []).indexOf(m), size = SIZE_AXIS && SIZE_AXIS.values.some(function (y) { return String(y.label).toLowerCase() === m.toLowerCase(); });
       if (m === L) out.light = x.modes[m]; else if (m === D) out.dark = x.modes[m];
@@ -805,7 +808,7 @@
     var screenKey = (screens.filter(function (s) { return s.key === draft.screen; })[0] || screens[0] || {}).key;
     var form = '<div class="cc-ts">' +
       '<div class="pg-inspect cc-token-card" data-pane="figma"' + (source === 'figma' ? '' : ' hidden') + '><div class="pg-controls">' +
-        '<div class="cc-te-ask"><p class="cc-ts-hint cc-te-lead">Reads the file\'s variables, not its components, and matches them by name to this system\'s tokens. The editor then opens filled in.</p>' +
+        '<div class="cc-te-ask"><p class="cc-ts-hint cc-te-lead">Reads the file\'s variables, not its components, and matches each to this system\'s tokens, by the same name or else a similar one. The editor then opens filled in.</p>' +
         row('Figma link', 'ts-url', '<input type="url" class="cc-input" id="ts-url" value="' + esc(draft.url || '') + '" placeholder="Paste the file\'s link">') +
         '<div class="pg-ctl cc-te-go"><div class="cc-ts-field">' + CC.sysButton('button', 'Read from Figma', ' data-te-ask data-tone="primary"') + '<span class="cc-decide-said"></span></div></div></div>' +
         '<p class="cc-ts-error" id="ts-fig-read-error" role="alert" hidden></p>' +
@@ -846,8 +849,7 @@
     var box = function (c) { return '<i class="cc-te-box' + (c ? ' cc-te-box--' + c : '') + '"></i>'; }, boxes = function (n, c) { return new Array(n + 1).join(box(c)); };
     var waiting = '<div class="cc-ts-preview cc-te-wait"><div class="cc-te-boxes" aria-hidden="true">' +
       '<div class="cc-te-boxes-row">' + box('tall') + box('tall') + '</div><div class="cc-te-boxes-row">' + boxes(4, 'line') + '</div><div class="cc-te-boxes-row">' + boxes(3, 'card') + '</div><div class="cc-te-boxes-row">' + boxes(3, 'card') + '</div></div>' +
-      '<div class="cc-te-wait-say"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 8S4 3.5 8 3.5c1 0 1.9.3 2.7.7M14.5 8S12 12.5 8 12.5c-1 0-1.9-.3-2.7-.7M6.5 9.5a2.1 2.1 0 0 1 3-3M2.5 13.5l11-11"/></svg>' +
-      '<p class="cc-empty-title">Nothing to preview</p><p class="cc-ts-hint">The preview is available when the ' + (source === 'figma' ? 'Figma file' : 'tokens file') + ' is read.</p></div></div>';
+      '<div class="cc-empty cc-te-wait-say">' + CC.emptyHTML(CC.navMark('themes'), 'Nothing to preview', 'The preview is available when the ' + (source === 'figma' ? 'Figma file' : 'tokens file') + ' is read.') + '</div></div>';
     // Nothing of the system can be drawn: said, never a blank place beside the form.
     var preview = source === 'figma' || source === 'file' ? waiting : !screens.length ? '<div class="cc-ts-preview cc-ts-none"><p class="cc-empty"><span class="cc-empty-title">Nothing to preview</span><span class="cc-empty-hint">None of the system\u2019s components could be drawn from its code. What you change is still saved in the theme.</span></p></div>' : '<div class="cc-ts-preview pg-inspect cc-token-card"><div class="pg-inspect-head cc-ts-preview-head"><span class="cc-te-pv-w">' + select('cc-te-show', [['', 'Components']].concat((CC.products || []).filter(function (x) { return x.page != null; }).map(function (x) { return [x.key, x.name]; })).concat((CC.products || []).filter(function (x) { return x.page == null; }).map(function (x) { return ['none:' + x.key, x.name, NO_SCREENS]; })), '', 'Preview').replace('cc-hidden-text', 'cc-hidden-text cc-dd-named') + '</span>' + '<span class="cc-te-pv-n">Preview</span><span class="cc-switch cc-switch--default cc-ts-seg cc-te-pv-s" role="group" aria-label="What the preview shows" hidden><button type="button" data-te-scope="only" aria-pressed="true">Affected<span class="cc-count"></span></button><button type="button" data-te-scope="all" aria-pressed="false">Everything</button></span>' +
         (screens.length > 1 ? select('ts-screen', screens.map(function (s) { return [s.key, s.title || s.key]; }), screenKey, 'Screen') : screens[0].key === 'cc-row' || screens[0].key === 'cc-specimen' ? '' : '<span>' + esc(screens[0].title || screens[0].key) + '</span>') +

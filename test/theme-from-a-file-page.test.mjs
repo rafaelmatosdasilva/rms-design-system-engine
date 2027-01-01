@@ -56,7 +56,7 @@ test('a tokens file opens the editor filled in, says what Standard gives, and a 
     const at = (id) => run(`document.getElementById('${id}').value`);
     assert.equal(await until(`document.getElementById('ts-name')?.value`), 'Reef', 'named as the file is');
     const says = await run(`${P}.querySelector('.cc-te-file').textContent`); console.log(says);
-    assert.match(says, /^2 tokens come from reef\.zip, and \d+ use Standard’s values\. 2 tokens of the file are left out, since this system has none of that name\. 1 value could not be read, so Standard gives it\./);
+    assert.match(says, /^2 tokens come from reef\.zip, and \d+ use Standard’s values\. 2 tokens of the file are left out, since this system has none like them\. 1 value could not be read, so Standard gives it\./);
     assert.equal(await run(`${P}.querySelectorAll('.cc-te-file button').length`), 0, 'nothing there is for a person to do');
 
     // The rest of the editor works as in any theme: a component opens on its own tokens, and back.

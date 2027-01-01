@@ -105,3 +105,48 @@ test('the page reads with the same code', () => {
   const make = new Function(makerSource())(), r = make.read([{ path: 'x.css', text: ':root { --spacing-s: 3px }' }], SYS);
   assert.deepEqual(got(r), { '--spacing-s': '3px' });
 });
+
+// Another team's file: the same things under other names, and a ramp that counts the other way. Every name is invented.
+const N = (n, light, dark) => V(`primitives/Neutral ${n}`, [light, dark]);
+const OURS = { ...SYS, vars: [
+  N(1000, '#ffffff', '#1c1c1c'), N(700, '#d6d6d6', '#303030'), N(400, '#595959', '#878787'), N(200, '#2b2b2b', '#dbdbdb'), N(100, '#0a0a0a', '#f5f5f5'),
+  V('awTilePrimary/fill/color', ['#2b2b2b', '#dbdbdb'], { aliases: ['primitives/Neutral 200', 'primitives/Neutral 200'] }), V('awTilePrimary/words/color', ['#ffffff', '#1c1c1c'], { aliases: ['primitives/Neutral 1000', 'primitives/Neutral 1000'] }),
+  V('awTilePrimary/fill/hover/color', ['#0a0a0a', '#f5f5f5']), V('modal/border/color', ['#d6d6d6', '#303030']), V('toast/background/success/color', ['#00804b', '#0cdf88']), V('awHint/fill/color', ['#ffffff', '#1c1c1c']), V('awHint/words/color', ['#0a0a0a', '#f5f5f5']),
+  V('radii/card', ['12px']), V('icon/fill', ['#e3e3e3', '#e3e3e3']), V('font-family', ['inter'], { type: 'STRING' }),
+] };
+const two = (light, dark) => ({ $type: 'color', $value: light, $extensions: { [NS]: { collection: 'Mode', modes: { Light: light, Dark: dark } } } }), one = ($value) => ({ $value });
+const THEIRS = {
+  Theme: { Primary: two('#7a1fa2', '#ce7bff'), Secondary: one('{Primitives.Neutral 000}') },
+  Primitives: { 'Neutral 000': two('#ffffff', '#19161c'), 'Neutral 100': two('#f7f4f9', '#151216'), 'Neutral 300': two('#e2d9e8', '#3e3743'), 'Neutral 400': two('#d9cbe0', '#504757'), 'Neutral 700': two('#7c5591', '#7e7089'), 'Neutral 1000': two('#392743', '#d4cfd8') },
+  Components: {
+    AwTilePrimary: { Default: { Background: one('{Theme.Primary}'), Content: one('{Primitives.Neutral 100}') } }, Dialog: { Stroke: one('{Primitives.Neutral 300}') }, ToastPositive: { Background: two('#2e8f20', '#55d455') },
+    Card: { Radius: one('32px') }, 'Card backup': { Radius: one('2px') }, AwHint: { Background: two('#111111', '#eeeeee') },
+  },
+  Semantic: { Content: { Background: one('{Primitives.Neutral 100}') } }, Typography: { 'Font-Family': one('Work Sans') },
+};
+
+test('another team\'s names: the same name first, then one that means the same', () => {
+  const r = readTheme([{ path: 'tokens.json', text: JSON.stringify(THEIRS) }], OURS), x = got(r), by = Object.fromEntries(r.filled.map((f) => [f.var, f]));
+  assert.deepEqual(x['--awtileprimary-fill-color'], { Light: '#7a1fa2', Dark: '#ce7bff' }, 'the main tile is the colour the file calls primary, in both modes');
+  assert.deepEqual([x['--radii-card'], x['--font-family']], ['32px', 'Work Sans'], 'a set-aside copy is not read');
+  assert.ok(x['--modal-border-color'] && x['--toast-background-success-color'], 'a dialog is a modal, a stroke a border, positive a success');
+  assert.ok(r.filled.filter((f) => !f.var.includes('neutral')).every((f) => f.similar), 'each says it came by a similar name');
+  assert.equal(x['--awtileprimary-fill-hover-color'], undefined, 'a rest state never stands for a hover');
+  assert.equal(x['--icon-fill'], undefined, 'a part alone says too little');
+  assert.equal(by['--awhint-fill-color'], undefined, 'a fill its words could no longer be read on is not taken');
+});
+
+test('a ramp that counts the other way is matched by how light its steps are', () => {
+  const x = got(readTheme([{ path: 'tokens.json', text: JSON.stringify(THEIRS) }], OURS));
+  assert.deepEqual([x['--primitives-neutral-1000'], x['--primitives-neutral-100']], [{ Light: '#ffffff', Dark: '#19161c' }, { Light: '#392743', Dark: '#d4cfd8' }], 'the lightest is the lightest, the darkest the darkest');
+  assert.deepEqual([x['--primitives-neutral-700'].Light, x['--primitives-neutral-400'].Light], ['#e2d9e8', '#d9cbe0'], 'the one nearest in lightness, each used once and in order');
+  assert.deepEqual(x['--primitives-neutral-200'], { Light: '#7c5591', Dark: '#7e7089' }, 'a step only the system has is not left with its old colour');
+  assert.deepEqual(x['--modal-border-color'], { Light: 'var(--primitives-neutral-700)', Dark: 'var(--primitives-neutral-700)' }, 'what points at a step follows it to its new place');
+  const same = got(readTheme([{ path: 'tokens.json', text: JSON.stringify({ primitives: Object.fromEntries([1000, 700, 400, 200, 100].map((n, i) => ['Neutral ' + n, two(['#fefefe', '#cccccc', '#666666', '#333333', '#111111'][i], '#777777')])) }) }], OURS));
+  assert.equal(same['--primitives-neutral-1000'].Light, '#fefefe', 'one that counts the same way is matched by its numbers');
+});
+
+test('two that fit as well and differ are neither', () => {
+  const r = readTheme([{ path: 'tokens.json', text: JSON.stringify({ Dialog: { Stroke: two('#111111', '#222222'), Outline: two('#333333', '#444444') } }) }], OURS);
+  assert.deepEqual([r.filled.length, r.unmatched.length], [0, 2]);
+});

@@ -24,6 +24,7 @@ test('the formats as people say them, one, several or all, and a word that is no
   assert.deepEqual(formatsAsked('all').formats, ALL);
   assert.deepEqual(formatsAsked('css,pdf'), { formats: ['css'], unknown: ['pdf'] });
   assert.equal(fileNameOf(LINK), 'Acme Design System');
+  assert.equal(fileNameOf('https://www.figma.com/design/AcmeKey0123456/Acme---Mobile-App?node-id=1-5'), 'Acme Mobile App', 'a dash in its name is no gap of three spaces');
   assert.equal(fileNameOf('https://www.figma.com/design/AcmeKey0123456/branch/Br4nchKey01/Acme'), null);
 });
 
