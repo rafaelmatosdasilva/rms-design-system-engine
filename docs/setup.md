@@ -157,6 +157,7 @@ Some systems do not declare their token values in a file in the repository: the 
 Everything the engine measures is compared against those values, so that one file matters more than any other:
 
 - **The address is kept.** `paths.themeCSSFrom` records where the stylesheets came from. One mode's address is enough — the engine asks for the rest by itself.
+- **Only what your product loads.** An address written in a test or a story is never taken for one of them.
 - **A run that measures finds it gone and takes it again.** The file is the engine's own, so it rebuilds it rather than measuring against nothing. A command that reads no token values (writing a CI job, adding a guidelines link) is not held up by it.
 - **A run that cannot take it again stops.** Without the token values, every token reads as undeclared and every component as different from Figma: a page that says your system is broken when nothing is. The run says which file is missing instead.
 - **The stylesheets are kept as they are published too**, in `src/styles/tokens.hosted.snapshot.json`, so [Download tokens](documentation.md#a-theme-in-your-own-token-files) gives you back the files you publish and not the merged copy.
