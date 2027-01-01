@@ -87,6 +87,7 @@ export const proofs = {
   'example-system.mjs:offsystem': { planted: async () => exampleOf('<tile-one style="padding: 12px"></tile-one>'), clean: async () => exampleOf('<tile-one tone="calm"></tile-one>') },
   'copied-lists.mjs:copy': { planted: async () => copiedLists(propTable(['size', 'tone', 'dense', 'label']), listFacts, { component: 'tileOne' }), clean: async () => copiedLists({ sections: [{ title: 'Props', text: 'See its contract for the props.' }] }, listFacts, { component: 'tileOne' }) },
   'content-guidance.mjs:term': { planted: async () => copy('Use "sign in", not "log in".', 'Log in to Acme'), clean: async () => copy('Use "sign in", not "log in".', 'Sign in to Acme') },
+  'content-guidance.mjs:mark': { planted: async () => copy('No exclamation marks.', 'Saved!'), clean: async () => copy('No exclamation marks.', 'Saved') },
   'content-guidance.mjs:verb': { planted: async () => copy('Buttons start with a verb.', 'Your account', 'button'), clean: async () => copy('Buttons start with a verb.', 'Open account', 'button') },
   'content-guidance.mjs:blame': { planted: async () => copy('Errors never blame the person.', 'You entered an invalid email', 'error'), clean: async () => copy('Errors never blame the person.', 'This email has no @ in it', 'error') },
   'content-guidance.mjs:case': { planted: async () => copy('Write in sentence case.', 'Recent Orders Overview'), clean: async () => copy('Write in sentence case.', 'Recent orders overview') },
