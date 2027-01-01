@@ -231,7 +231,7 @@ test('the theme format: the file New theme reads, with the themes of the Figma f
   const dir = tempDir('export-theme-');
   const r = await exportTokens({ link: LINK, as: 'theme', cwd: dir, env: {}, deps: { figmaFile: async () => null, readWithRunner: async (cwd, out) => { mkdirSync(join(out, '.design-system-engine-out', 'export'), { recursive: true }); writeFileSync(join(out, '.design-system-engine-out', 'export', 'figma-vars.snapshot.json'), readFileSync(DEMO, 'utf8')); return { ok: true, via: 'a test', brands: snap }; } } });
   assert.ok(r.ok, r.error); assert.deepEqual(r.files, [join(dir, 'tokens', 'theme-tokens.json')]);
-  assert.match(r.lines.join('\n'), /holds 2 themes of the file: Harbour, Reef[\s\S]*New theme, From a Figma file/);
+  assert.match(r.lines.join('\n'), /holds 2 themes of the file: Harbour, Reef[\s\S]*New theme, From a tokens file/);
   const sys = { vars: [{ var: '--button-background-color', figma: 'button/background/color', modes: ['Light', 'Dark'], values: ['#1f5fd6', '#5b8def'] }, { var: '--surface-page-color', figma: 'surface/page/color', modes: ['Light', 'Dark'], values: ['#fff', '#000'] }, { var: '--padding-s', figma: 'padding/s', modes: ['Value'], values: ['8px'] }], axes: [[{ name: 'Light', cssSelector: 'root' }, { name: 'Dark', cssSelector: 'data:mode=dark' }]], themes: [{ key: '', name: 'Standard' }, { key: 'harbour', name: 'Harbour' }] };
   const t = readTheme([{ path: 'theme-tokens.json', text: readFileSync(r.files[0], 'utf8') }], sys);
   assert.deepEqual([t.theme, t.name, t.parent, t.filled.map((f) => [f.var, f.modes])], ['reef', 'Reef', 'harbour', [['--button-background-color', { Light: '#ff7f50' }]]]);

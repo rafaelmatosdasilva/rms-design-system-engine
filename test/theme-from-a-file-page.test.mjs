@@ -10,6 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { deflateRawSync } from 'node:zlib';
 import { systemSlug } from '../lib/theme-editor.mjs';
+import { openTheme, pageAsked } from '../lib/theme-open.mjs';
 import { fixtureProject, budget, tempDir } from './helpers.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -83,18 +84,27 @@ test('a tokens file opens the editor filled in, with what it could not match to 
     assert.deepEqual([light['--padding-s'], light['--padding-m']], ['11px', '21px'], 'the file\'s value over Harbour\'s, and Harbour\'s where it says nothing');
     assert.doesNotMatch(css, /--sea|--page-sheen|color-mix\(in srgb, red/);
 
-    // From a Figma file: the command of the link alone, and the file it writes read as any other.
+    // From a Figma file: its link alone, sent to the agent as the one command that reads it, and a sign that it is awaited.
     await until(`!document.querySelector('dialog.cc-dialog[open]')`); await run(`location.hash = '#themes'`);
     await start('figma'); await until(`!!document.getElementById('ts-url')?.offsetParent`);
-    const type = (v) => run(`(() => { const u = document.getElementById('ts-url'); u.value = ${JSON.stringify(v)}; u.dispatchEvent(new Event('input', { bubbles: true })); return document.getElementById('ts-cmd').textContent + '|' + ${P}.querySelector('[data-te-copy]').disabled; })()`);
-    assert.equal(await type('https://www.figma.com/design/AcmeKey0123456/Acme-Reef?node-id=0-1"; rm -rf ~'), 'rms-design-system-engine --export-tokens "https://www.figma.com/design/AcmeKey0123456/Acme-Reef" --as theme|false');
-    assert.match(await type('https://example.com/x'), /<the link>.*\|true$/); assert.match(await at('ts-url'), /example/);
-    const ns = 'com.rms.design-system-engine';
-    await choose('ts-fig-file', put('theme-tokens.json', JSON.stringify({ padding: { s: { $type: 'dimension', $value: { value: 8, unit: 'px' } } }, $extensions: { [ns]: { themes: [{ key: 'atoll', name: 'Atoll', parent: null, tokens: { 'padding.s': { '': 3 } } }, { key: 'lagoon', name: 'Lagoon', parent: 'atoll', tokens: { 'padding.m': { '': 9 } } }] } } })));
+    const type = (v) => run(`(() => { const u = document.getElementById('ts-url'); u.value = ${JSON.stringify(v)}; u.dispatchEvent(new Event('input', { bubbles: true })); const b = ${P}.querySelector('[data-te-ask]'); return (b.dataset.copy || '') + '|' + b.disabled; })()`);
+    assert.match(await type('https://example.com/x'), /^\|true$/);
+    const asked = await type('https://www.figma.com/design/AcmeKey0123456/Acme-Reef?node-id=0-1"; rm -rf ~');
+    assert.ok(asked.endsWith(`: rms-design-system-engine --export-tokens "https://www.figma.com/design/AcmeKey0123456/Acme-Reef" --as theme --open "${await run(`location.href.replace(/#.*/, '')`)}"|false`), asked);
+    await run(`(() => { localStorage.setItem('cc-agent', 'copy'); ${P}.querySelector('[data-te-ask]').click(); })()`);
+    assert.match(await until(`${P}.querySelector('.cc-te-loading')?.textContent`), /^Waiting for Figma/);
+
+    // What the engine read opens the page's editor: one theme at once, several with the one to open asked for first.
+    const page = pageAsked(await run('location.href')), padding = { s: { $type: 'dimension', $value: { value: 8, unit: 'px' } } }, ns = 'com.rms.design-system-engine';
+    const arrive = async (tokens) => { const o = openTheme({ page, name: 'Acme Reef', text: JSON.stringify(tokens), dir: files, run: () => ({ status: 0 }) }); await send('Page.navigate', { url: `file://${o.file}` }, sessionId); await waitForTrue(send, sessionId, FILE_PAGE_LOADED, { tolerateErrors: true }); };
+    await arrive({ padding }); assert.equal(await until(`document.getElementById('ts-name')?.value`), 'Acme Reef');
+    assert.match(await run(`${P}.querySelector('.cc-te-file').textContent`), /^1 token of Acme Reef is filled in, over Standard\./);
+    assert.equal(await run('location.hash'), '#themes', 'the values leave the address');
+    await arrive({ padding, $extensions: { [ns]: { themes: [{ key: 'atoll', name: 'Atoll', parent: null, tokens: { 'padding.s': { '': 3 } } }, { key: 'lagoon', name: 'Lagoon', parent: 'atoll', tokens: { 'padding.m': { '': 9 } } }] } } });
     assert.deepEqual(await until(`document.getElementById('ts-read-theme') && [...document.getElementById('ts-read-theme').options].map((o) => o.textContent)`), ['Atoll', 'Lagoon', 'Values of no theme']);
     await run(`(() => { const s = document.getElementById('ts-read-theme'); s.value = 'lagoon'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     await run(`${go}.click()`); assert.equal(await until(`document.getElementById('ts-name')?.value`), 'Lagoon');
-    assert.match(await run(`${P}.querySelector('.cc-te-file').textContent`), /^2 tokens of theme-tokens\.json are filled in, over Standard\./, 'a theme the system has not under it is the theme\'s too');
+    assert.match(await run(`${P}.querySelector('.cc-te-file').textContent`), /^2 tokens of Acme Reef are filled in, over Standard\./, 'a theme the system has not under it is the theme\'s too');
     assert.deepEqual(errors, [], 'the page threw nothing');
     close();
   } finally { c.kill(); }

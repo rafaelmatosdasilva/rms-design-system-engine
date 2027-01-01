@@ -229,6 +229,7 @@
     };
   }
   function agentSend(way, text, btn) {
+    btn.dispatchEvent(new CustomEvent('cc-agent-sent', { bubbles: true, detail: way.id }));   // for a page that waits for the answer (36-theme-editor.js)
     var back = agentMark(btn, way);
     if (!way.link || text.length > way.max) { copyText(text, btn, null, null, null, back); return; }
     copyText(text, btn, null, null, 'Opened', back);

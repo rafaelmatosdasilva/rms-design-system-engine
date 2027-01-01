@@ -268,7 +268,6 @@ button.cc-ts-alias-chip:hover .cc-ts-chip > span:last-child { text-decoration: u
 .cc-ts .cc-te-lead { padding: var(--cc-space-m) 0; }
 .cc-te-acts { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-s); }
 .cc-te-chosen { min-width: 0; font-size: var(--cc-s); overflow-wrap: anywhere; }
-.cc-te-cmd { padding: var(--cc-space-s) 0; font-size: var(--cc-s); overflow-wrap: anywhere; }
 .cc-te-file { padding-top: var(--cc-space-m); }
 .cc-te-file > .cc-ts-tok-group { display: flex; align-items: center; gap: var(--cc-space-s); }
 .cc-te-file > .cc-ts-hint { padding-bottom: var(--cc-space-s); }
@@ -286,3 +285,12 @@ button.cc-ts-alias-chip:hover .cc-ts-chip > span:last-child { text-decoration: u
 .cc-te-unread > li { align-items: baseline; padding: var(--cc-space-s) 0; }
 .cc-te-unread > li > .cc-te-name { flex: 1 1 50%; }
 .cc-te-why { flex: 1 1 50%; min-width: 0; color: var(--cc-text-2); }
+.cc-te-loading { display: flex; flex-direction: column; gap: var(--cc-space-s); margin-top: var(--cc-space-l); }
+.cc-te-bar { position: relative; overflow: hidden; height: 2px; background: color-mix(in srgb, var(--cc-text) 12%, transparent); }
+.cc-te-bar::after { content: ''; position: absolute; inset: 0 60% 0 0; background: var(--cc-text); animation: cc-te-bar 1.2s ease-in-out infinite; }
+@keyframes cc-te-bar { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) { .cc-te-bar::after { inset: 0; animation: none; } }
+.cc-te-go { margin-top: var(--cc-space-m); }
+.cc-te-ask[hidden], #cc-theme-panel .cc-ts-actions [hidden] { display: none !important; }
+.cc-te-ask:has(~ .cc-te-read > .cc-te-loading) > .cc-te-alone { display: none; }   /* while it is read, only the waiting is said */
+.cc-ts .pg-controls .cc-te-alone { margin-top: var(--cc-space-xl); }

@@ -2,6 +2,8 @@
 // person's computer. What a file says is read by the engine's own code (lib/theme-from-file.mjs), which the page loads with
 // what writes its exports (token-maker.mjs), so a file is read by the rules it was written by.
 //   CC.fileTokens.texts(files)         → a promise of { files: [{ path, text }], refused: [name] }, a .zip as the files in it
+//   CC.fileTokens.sent                 → a promise of { name, text }: what the engine read from Figma and opened this page
+//                                        with (lib/theme-open.mjs), in the address; absent when it was opened as usual
 //   CC.fileTokens.reader()             → a promise of readTheme, null when the page cannot load it
 // Absent when the page has no tokens of its own to match.
 (function () {
@@ -22,7 +24,14 @@
     }
     return Promise.all(out.map(function (f) { return (f.how ? bytesOf(new Blob([f.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))) : Promise.resolve(f.data)).then(function (d) { return { path: f.name, text: td.decode(d) }; }); }));
   };
+  // Held to what a file is held to, and taken out of the address, so a page loaded again opens as usual.
+  var sent = (window.__ccThemeRead || (/[?&]theme-read=([\w-]+)/.exec(location.hash) || [])[1]), sentText = sent && function () {
+    var raw = atob(sent.replace(/-/g, '+').replace(/_/g, '/')), b = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) b[i] = raw.charCodeAt(i);
+    return bytesOf(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).then(function (d) { if (d.length > MOST) throw new Error('too much'); var x = JSON.parse(new TextDecoder().decode(d)); return { name: String(x.name || 'Figma').slice(0, 60), text: JSON.stringify(x.tokens) }; });
+  };
+  if (sent) { try { history.replaceState(null, '', '#themes'); } catch (e) { /* kept in the address */ } }
   CC.fileTokens = {
+    sent: sent ? Promise.resolve().then(sentText) : null,
     texts: function (list) {
       var refused = [];
       return Promise.all(Array.prototype.map.call(list, function (f) {

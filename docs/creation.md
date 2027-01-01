@@ -50,17 +50,18 @@ The page also makes and keeps themes:
 | Start | What it opens |
 |---|---|
 | From another theme | The form below, with what that theme sets |
-| From a Figma file | Three steps, then the form below, filled in from the file's variables |
+| From a Figma file | The form below, filled in from the variables of the file you paste the link of |
 | From a tokens file | The form below, filled in from the file |
 | From scratch | The form below, with your system's own values |
 
 **From a tokens file.** Choose one file, several, or a `.zip` of them: DTCG or Tokens Studio JSON, CSS or SCSS variables, or your system's own token files. The page reads them itself, so they stay on your computer.
 
-**From a Figma file.** The control center never opens Figma, so the engine reads the file first:
+**From a Figma file.** Paste the file's link and press **Read from Figma**. Your agent opens with the request written in: press Enter there, and the editor opens filled in, in a new tab.
 
-1. Paste the file's link.
-2. Open the file in Figma, then run the command the page gives you, or press **Ask your agent** to have your agent run it. It only reads.
-3. Choose the file it wrote, `tokens/theme-tokens.json`.
+- **Its variables only.** Colours, sizes and their modes. Its components and screens are not read.
+- **No agent needed to read it.** The agent only starts one command, and the engine does the reading, the same way every time. **Copy command** gives you that command for a terminal.
+- **The file opens by itself.** When Figma Desktop has another file in front, the engine opens the linked one and waits for it. You need access to the file.
+- **Several themes in one file.** When the file extends its collections, you are asked which theme to open. A theme your system already has under it is the one it starts from. One your system does not have gives its values too.
 
 Either way:
 

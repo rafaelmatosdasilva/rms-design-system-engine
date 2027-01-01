@@ -678,7 +678,7 @@
 
   // The controls, in the page's own rows (a name on the left, its control on the right).
   // under: what goes below the row's label and field, across its whole width (the spacing's list of tokens).
-  var NEEDED = ['ts-url', 'ts-fig-file', 'ts-file', 'ts-ref-name', 'ts-refs', 'ts-name'];   // From scratch asks for a name alone: the rest starts as the theme it is made from
+  var NEEDED = ['ts-url', 'ts-file', 'ts-ref-name', 'ts-refs', 'ts-name'];   // From scratch asks for a name alone: the rest starts as the theme it is made from
   var row = function (label, id, control, hint, under) { return '<div class="pg-ctl' + (under ? ' cc-ts-has-under' : '') + '"><label class="cc-mode-label" for="' + id + '">' + esc(label) + (NEEDED.indexOf(id) >= 0 ? ' <span class="cc-te-req">Required</span>' : '') + '</label><div class="cc-ts-field">' + control + (hint ? '<p class="cc-ts-hint">' + esc(hint) + '</p>' : '') + '<p class="cc-ts-error" id="' + id + '-error" hidden></p></div>' + (under || '') + '</div>'; };
   // On or off: the playground's own switch (pg-switch), so a switch reads the same everywhere on the page.
   var toggle = function (attrs, on) { return '<button type="button" class="pg-switch" role="switch" aria-checked="' + (on ? 'true' : 'false') + '"' + attrs + '></button>'; };
@@ -790,6 +790,7 @@
   };
   // The editor opened with what a file says over the theme it starts from (at, as the Themes page lists it): that theme's
   // own changes first, then the file's, each read back into the editor's fields against the theme under them all.
+  var arrived = null;   // { name, text }: what the engine read from Figma and opened the page with
   var openFilled = function (read, at, file, from) {
     var b = null, notHeld = [];
     readBase(at.base || '', function () {
@@ -810,10 +811,11 @@
     var screenKey = (screens.filter(function (s) { return s.key === draft.screen; })[0] || screens[0] || {}).key;
     var form = '<div class="cc-ts">' +
       '<div class="pg-inspect cc-token-card" data-pane="figma"' + (source === 'figma' ? '' : ' hidden') + '><div class="pg-controls">' +
-        '<p class="cc-ts-hint cc-te-lead">This page never opens Figma, so the engine reads the file on your computer, in three steps.</p>' +
-        row('1. Link', 'ts-url', '<input type="url" class="cc-input" id="ts-url" value="' + esc(draft.url || '') + '" placeholder="Paste the file\'s link">', 'In Figma: Share, then Copy link.') +
-        '<div class="pg-ctl"><span class="cc-mode-label">2. Read it</span><div class="cc-ts-field"><code class="cc-te-cmd" id="ts-cmd"></code><div class="cc-te-acts">' + CC.sysButton('button', 'Copy command', ' data-te-copy') + CC.sysButton('button', 'Ask your agent', ' data-te-ask title="Sends the request to your agent"') + '<span class="cc-hidden-text" role="status"></span></div><p class="cc-ts-hint">Open the file in Figma, then run this in a terminal, in any folder. It only reads. Your agent can run it for you.</p></div></div>' +
-        row('3. File it wrote', 'ts-fig-file', chooser('ts-fig-file', '.json,application/json'), 'theme-tokens.json, in the tokens folder it made.') +
+        '<div class="cc-te-ask"><p class="cc-ts-hint cc-te-lead">Reads the file\'s variables, not its components, and matches them by name to this system\'s tokens. The editor then opens filled in.</p>' +
+        row('Figma link', 'ts-url', '<input type="url" class="cc-input" id="ts-url" value="' + esc(draft.url || '') + '" placeholder="Paste the file\'s link">') +
+        '<div class="pg-ctl cc-te-go"><div class="cc-ts-field">' + CC.sysButton('button', 'Read from Figma', ' data-te-ask data-tone="primary"') + '<span class="cc-decide-said"></span></div></div>' +
+        '<div class="pg-ctl cc-te-alone"><span class="cc-mode-label">Without an agent</span><div class="cc-ts-field"><p class="cc-ts-hint">One command in a terminal does the same.</p><div class="cc-te-acts">' + CC.sysButton('button', 'Copy command', ' data-te-copy') + '<span class="cc-hidden-text" role="status"></span></div></div></div></div>' +
+        '<p class="cc-ts-error" id="ts-fig-read-error" role="alert" hidden></p>' +
         '<div class="cc-te-read"></div>' +
       '</div></div>' +
       '<div class="pg-inspect cc-token-card" data-pane="file"' + (source === 'file' ? '' : ' hidden') + '><div class="pg-controls">' +
@@ -2299,7 +2301,7 @@
       if (id === 'ts-screen') { draft.screen = e.target.value; keep(); draw(e.target.value); }
       if (id === 'ts-base') { baseTheme = e.target.value; draft.base = baseTheme; keep(); draw(box.getAttribute('data-screen')); seed(true); }
       if (id === 'ts-refs') { var n = e.target.files ? e.target.files.length : 0; err('ts-refs', ''); var hr = e.target.parentNode.querySelector('.cc-ts-hint'); if (hr && n) hr.textContent = n + ' picture' + (n === 1 ? '' : 's') + ' chosen. Reading them into a theme comes next.'; }
-      if (id === 'ts-file' || id === 'ts-fig-file') { if (e.target.files && e.target.files.length) readChosen(e.target); return; }
+      if (id === 'ts-file') { if (e.target.files && e.target.files.length) readChosen(e.target); return; }
       if (id === 'ts-read-theme') { CHOSEN.theme = e.target.value; CHOSEN.start = null; readAs(); var tq = $('ts-read-theme'), tb = tq && tq.parentNode.querySelector('button'); if (tb) tb.focus(); return; }
       if (id === 'ts-read-base') { CHOSEN.start = e.target.value; return; }
       repaint();
@@ -2310,14 +2312,15 @@
     // ── A file read into the theme ──
     // The Figma link's command, as it is typed: the link's own words only, so what is copied is that command and nothing else.
     var figmaLink = function () { var m = /^https:\/\/(?:www\.)?figma\.com\/(?:design|file)\/[A-Za-z0-9]{10,}(?:\/[\w%.~-]+)*/.exec($('ts-url').value.trim()); return m ? m[0].replace(/\/$/, '') : null; };
-    var command = function (link) { return 'rms-design-system-engine --export-tokens "' + link + '" --as theme'; };
+    var command = function (link) { return 'rms-design-system-engine --export-tokens "' + link + '" --as theme --open "' + location.href.replace(/#.*$/, '').replace(/["$`\\]/g, encodeURIComponent) + '"'; };
     var sayCommand = function () {
-      var link = figmaLink(), typed = !!$('ts-url').value.trim(); $('ts-cmd').textContent = command(link || '<the link>');
+      var link = figmaLink(), typed = !!$('ts-url').value.trim(); 
       err('ts-url', typed && !link ? 'That is not a Figma file\'s link (figma.com/design/…).' : '');
       Array.prototype.forEach.call(root.querySelectorAll('[data-te-copy], [data-te-ask]'), function (b) { b.disabled = !link; });
-      var ask = root.querySelector('[data-te-ask]'); if (link) ask.setAttribute('data-copy', CC.engine + ' read this Figma file for a new theme. Run: ' + command(link) + ' and tell me where theme-tokens.json is.'); else ask.removeAttribute('data-copy');
+      var ask = root.querySelector('[data-te-ask]'); if (link) ask.setAttribute('data-copy', CC.engine + ' run this command as it is. It reads the variables of a Figma file and opens the theme editor filled in: ' + command(link)); else ask.removeAttribute('data-copy');
     };
-    var CHOSEN = { files: null, theme: null, start: null, as: null, starts: [] }, openBtn = function (on) { var b = panel.el.querySelector('.cc-ts-actions [data-ts="create"]'); if (b) b.disabled = !on; };
+    var CHOSEN = { files: null, theme: null, start: null, as: null, starts: [] }, openBtn = function (on) { var b = panel.el.querySelector('.cc-ts-actions [data-ts="create"]'); if (b) b.disabled = !on; return b; };
+    if (source === 'figma') openBtn(false).hidden = true;   // nothing to open until the engine has read the file
     var readOut = function () { return root.querySelector('[data-pane="' + source + '"] .cc-te-read'); };
     var readChosen = function (input) {
       var id = input.id, list = Array.prototype.slice.call(input.files), says = root.querySelector('[data-te-chosen="' + id + '"]'); err(id, ''); CHOSEN.as = null; openBtn(false); readOut().innerHTML = ''; var turn = CHOSEN.turn = (CHOSEN.turn || 0) + 1;
@@ -2330,7 +2333,7 @@
       }).catch(function () { err(id, 'This file could not be read.'); });
     };
     var readAs = function () {
-      var id = source === 'figma' ? 'ts-fig-file' : 'ts-file', r = CHOSEN.make(CHOSEN.files, systemSays(), { theme: CHOSEN.theme }), n = r.filled.length + r.unmatched.length + r.unread.length, out = readOut();
+      var id = source === 'figma' ? 'ts-fig-read' : 'ts-file', r = CHOSEN.make(CHOSEN.files, systemSays(), { theme: CHOSEN.theme }), n = r.filled.length + r.unmatched.length + r.unread.length, out = readOut();
       if (!n) { CHOSEN.as = null; openBtn(false); out.innerHTML = ''; return err(id, 'No tokens could be read from ' + CHOSEN.name + '.'); }
       CHOSEN.as = r; CHOSEN.theme = r.theme; CHOSEN.starts = (CC.themeList ? CC.themeList() : []); if (!CHOSEN.starts.length) CHOSEN.starts = [{ name: ownName(), key: '', base: '' }];
       // Over the theme of the same name when the system has it, else the one the file says it is over, else the system's own.
@@ -2341,7 +2344,24 @@
         '<div class="pg-ctl"><span class="cc-mode-label">Found</span><div class="cc-ts-field"><dl class="cc-kv cc-te-found" role="status"><div><dt>Matched by name</dt><dd>' + r.filled.length + '</dd></div>' + (r.unmatched.length ? '<div><dt>For you to place</dt><dd>' + r.unmatched.length + '</dd></div>' : '') + (r.unread.length ? '<div><dt>Not read</dt><dd>' + r.unread.length + '</dd></div>' : '') + '</dl>' + (no.length ? '<p class="cc-ts-hint">' + esc('No tokens in ' + no.join(', ') + '.') + '</p>' : '') + '</div></div>';
       dropdowns(out); openBtn(true);
     };
-    if (source === 'figma') sayCommand();
+    var loads = function (say) { return '<div class="cc-te-loading" role="status"><span class="cc-te-bar" aria-hidden="true"></span><p class="cc-ts-hint">' + esc(say) + '</p></div>'; };
+    if (source === 'figma') {
+      sayCommand();
+      // Sent to the agent, or the command copied: the page says it is waiting, until another tab opens with what was read.
+      var waits = function (how) { err('ts-fig-read', ''); readOut().innerHTML = loads(how); };
+      root.addEventListener('cc-agent-sent', function (e) { waits(e.detail === 'copy' ? 'Waiting for Figma. Paste the request in your agent, and the editor opens filled in, in a new tab.' : 'Reading from Figma. Press Enter in your agent, and the editor opens filled in, in a new tab.'); });
+      var heard = function (e) { if (!root.isConnected) { window.removeEventListener('storage', heard); return; } if (e.key === 'cc-theme-read' && root.querySelector('.cc-te-loading')) readOut().innerHTML = '<p class="cc-ts-hint" role="status">Read. The editor opened in a new tab.</p>'; };
+      window.addEventListener('storage', heard);
+    }
+    // What the engine read from Figma and opened this page with: straight into the editor, or the theme asked for first when
+    // the file holds several.
+    if (source === 'figma' && arrived) {
+      var came = arrived; arrived = null; try { localStorage.setItem('cc-theme-read', String(Date.now())); } catch (e) { /* the tab that asked goes on waiting */ }
+      var asks = root.querySelector('.cc-te-ask'); asks.hidden = true;   // read already: only what was read is left to say
+      readOut().innerHTML = loads('Opening ' + came.name + '.');
+      CC.fileTokens.reader().then(function (make) { if (!root.isConnected) return; if (!make) throw new Error('no reader'); CHOSEN.files = [{ path: came.name + '.json', text: came.text }]; CHOSEN.refused = []; CHOSEN.make = make; CHOSEN.name = came.name; readAs(); openBtn(!!CHOSEN.as).hidden = false; if (CHOSEN.as && CHOSEN.as.themes.length < 2) create(); })
+        .catch(function () { asks.hidden = false; readOut().innerHTML = ''; err('ts-fig-read', 'What was read from Figma could not be opened. Read it again.'); });
+    }
     // ── What a person places ──
     var PLACED = {}, KEPT = ['alias', 'light', 'dark', 'all', 'detached'];
     // The theme's main settings a token can be one of: its own field takes the value, as typed there.
@@ -2383,7 +2403,7 @@
     });
     root.addEventListener('click', function (e) {
       var b = e.target.closest('[data-te-choose]'); if (b) { var ch = $(b.getAttribute('data-te-choose')); ch.value = ''; ch.click(); return; }   // emptied first, so the same file can be chosen again
-      b = e.target.closest('[data-te-copy]'); if (b) CC.copyText($('ts-cmd').textContent, b, b.parentNode.querySelector('[role="status"]'));
+      b = e.target.closest('[data-te-copy]'); if (b) { CC.copyText(command(figmaLink()), b, b.parentNode.querySelector('[role="status"]')); waits('Waiting for Figma. Run the command in a terminal, and the editor opens filled in, in a new tab.'); }
     });
 
     var create = function () {
@@ -2753,6 +2773,10 @@
       folder(false).then(function (h) { if (h) return writeTo(h, t); }).catch(function () { /* its file is written the next time it is saved */ });
       paintSaved(); listSaved();
     }
-  };
+  };  if (CC.fileTokens && CC.fileTokens.sent) CC.fileTokens.sent.catch(function () { return null; }).then(function (x) {
+    var go = function () { arrived = x || { name: 'Figma', text: '' }; open(null, 'figma'); };
+    if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
+  });
+
   document.dispatchEvent(new CustomEvent('cc-themes'));
 })();
