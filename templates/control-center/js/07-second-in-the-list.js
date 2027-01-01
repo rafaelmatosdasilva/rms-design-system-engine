@@ -779,7 +779,7 @@
   // area the same view as the page, in both ways of seeing it). LIST: the products shown. comp: the component whose area it
   // is, null on the page.
   function productsView(sec, LIST, comp) {
-    var stateOf = function (x) { return !x.uses || !x.latest || x.latestStale ? 'unknown' : x.behind ? 'behind' : 'current'; };
+    var stateOf = function (x) { return x.installs && x.installs.live ? 'current' : !x.uses || !x.latest || x.latestStale ? 'unknown' : x.behind ? 'behind' : 'current'; };
     var RELEASE = { behind: ['differs', 'Behind'], current: ['match', 'Up to date'], unknown: ['figma', 'Not known'] };
     var line = function (t) { return '<p class="cc-il-line">' + t + '</p>'; };
     var used = function (x) { return x.components.filter(function (c) { return !c.figmaOnly; }); };
@@ -810,8 +810,8 @@
     // owner's, 28 December 2026).
     var newerSaid = function (x) { return x.latestStale ? 'From an earlier read of the releases: a newer one may be out' : x.behind ? 'v' + String(x.latest).replace(/^v/, '') + ' is out' : ''; };
     var newerHTML = function (x) { var more = newerSaid(x); return more ? '<span class="cc-under">' + esc(more) + '</span>' : ''; };
-    // The release it builds with.
-    var versionHTML = function (x) { return x.uses ? releaseTag(x.uses) || esc(x.uses) : '<span class="pg-dim">Not known</span>'; };
+    // The release it builds with, or what it installs when it names none (system-install.mjs).
+    var versionHTML = function (x) { return x.uses ? releaseTag(x.uses) || esc(x.uses) : x.installs ? esc(x.installs.short) : '<span class="pg-dim">Not known</span>'; };
     // Open it, as an icon beside the arrow, on a row and on a card alike (the owner's, 9 December 2026).
     // The open icon and the arrow, one set for a row and a card alike: the row's own actions, lit as a row's are.
     var actsHTML = function (x, i) { return '<span class="cc-cell-acts">' + previewHTML(x, i) + '<span class="cc-btn cc-btn--icon" aria-hidden="true">' + USERS_ARROW + '</span></span>'; };
@@ -949,7 +949,7 @@
       var x = LIST[i]; if (!x) return;
       var m = panelShell('cc-prod-panel', 'Products'); m._key = 'prod:' + x.key;
       var card = panelCard, comps = used(x), byHand = x.components.filter(function (c) { return c.figmaOnly; });
-      var todo = (x.behind ? line(esc('Move it from ' + x.uses + ' to ' + x.latest + '.' + upgradeSays(x))) : '') + readFixes(x);
+      var todo = (x.behind ? line(esc('Move it from ' + x.uses + ' to ' + x.latest + '.' + upgradeSays(x))) : x.installs && x.installs.kind === 'path' ? line(esc('Install a release of the system in place of the copy, before it ships.')) : '') + readFixes(x);
       // Its picture first, right under its name, the one its card shows (the owner's, 26 December 2026), then the product
       // itself, by the same Open button as its card and row (the owner's, 10 December 2026). With no picture, Open leads.
       // What it is in its own words (its README's tagline and opening, product-list.mjs), under Open (the owner's, 10 December 2026).
@@ -966,7 +966,7 @@
         + card('Thumbnail', hostedLines(x))
         + card('Release', line(releaseHTML(x)))
         + card('Findings', x.findings ? line(esc(plural(x.findings, 'finding stands', 'findings stand') + ' in its files, from the edits checked there.')) : '')
-        + card('Version', line(versionHTML(x) + newerHTML(x)) + (x.uses || x.copy ? '' : line(esc('Its package.json names no release of the system.'))))
+        + card('Version', line(versionHTML(x) + newerHTML(x)) + (x.uses || x.copy ? '' : line(x.installs ? pillNamesIn(x.installs.says) : esc('Its package.json names no release of the system.'))))
         + card('Last updated', line(updatedHTML(x)));
       m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: ['Products'], title: x.name, body: body });
       m.querySelector('.cc-row-detail').addEventListener('click', function (e) {
@@ -985,7 +985,7 @@
         name: esc(x.name),
         // One quiet line (the owner's, 9 December 2026): its version. Whether it is up to date is the table's and the panel's to say (26 December 2026).
         // On a component's own page, which versions of that component it has of its own is what the card is there for.
-        after: '<p class="cc-prod-meta">' + releaseTag(x.uses, true) + ' <span class="pg-dim">' + esc([x.usesTheme ? themesOf(x).map(function (t) { return t.name; }).join(', ') + (x.usesTheme.names.length > 1 ? ' themes' : ' theme') : null, /\d/.test(x.uses || '') ? null : x.uses || (ownOf(x) ? 'Release not known' : null), comp ? ownOf(x) || null : null].filter(Boolean).join(' · ')) + '</span></p>'
+        after: '<p class="cc-prod-meta">' + releaseTag(x.uses, true) + ' <span class="pg-dim">' + esc([x.usesTheme ? themesOf(x).map(function (t) { return t.name; }).join(', ') + (x.usesTheme.names.length > 1 ? ' themes' : ' theme') : null, /\d/.test(x.uses || '') ? null : x.uses || (x.installs ? x.installs.short : ownOf(x) ? 'Release not known' : null), comp ? ownOf(x) || null : null].filter(Boolean).join(' · ')) + '</span></p>'
           // Open over its picture's lower right corner, apart from the name's arrow (the owner's, 10 December 2026).
           + (previewHTML(x, i) ? '<p class="cc-prod-preview">' + previewHTML(x, i) + '</p>' : '') });
     };
@@ -2197,7 +2197,7 @@
         var all = linesNow(), per = OVER.products.filter(inView).flatMap(function (p) { return [['places', 'component uses']].concat(p.tokens ? [['tokens', 'token uses']] : []).map(function (m) { return [p.name + ', ' + m[1], usageSeries(OVER, [p.key], m[0], S.r)]; }); });
         return [['Date'].concat(PARTS.map(function (l) { return l[1]; }), per.map(function (x) { return x[0]; }))].concat(all.components.map(function (w, i) { return [w.d].concat(PARTS.map(function (l) { return all[l[0]][i].v; }), per.map(function (x) { return x[1][i].v; })); }));
       },
-      product: function () { return [['Product', 'Version', 'Releases behind'].concat(both('Times components used'), both('Hardcoded'), both('Rebuilt'), OVER ? ['Times tokens used today'] : ['Times components used', 'Hardcoded', 'Rebuilt', 'Times tokens used'])].concat(chosen().map(function (p) { return [p.name, p.uses || '', p.gap ? p.gap.minors + p.gap.majors : 0].concat(OVER ? ends(p, 'places').concat(ends(p, 'hardcoded'), ends(p, 'own')) : [p.places ? usageSum(p.places) : '', p.hardcoded ? p.hardcoded.length : '', p.own ? p.own.length : ''], [p.tokens ? usageSum(p.tokens) : '']); })); },
+      product: function () { return [['Product', 'Version', 'Releases behind'].concat(both('Times components used'), both('Hardcoded'), both('Rebuilt'), OVER ? ['Times tokens used today'] : ['Times components used', 'Hardcoded', 'Rebuilt', 'Times tokens used'])].concat(chosen().map(function (p) { return [p.name, p.uses || (p.installs ? p.installs.short : ''), p.gap ? p.gap.minors + p.gap.majors : 0].concat(OVER ? ends(p, 'places').concat(ends(p, 'hardcoded'), ends(p, 'own')) : [p.places ? usageSum(p.places) : '', p.hardcoded ? p.hardcoded.length : '', p.own ? p.own.length : ''], [p.tokens ? usageSum(p.tokens) : '']); })); },
       component: function () { var at = usersAt('usedComponents', OVER ? OVER.names.components : []); return [['Component', 'Version', 'Products behind today'].concat(both('Products'), OVER ? [] : ['Products'], ['Times used today', 'Products changing it today', 'Rebuilt today', 'Deprecated', 'Use instead'])].concat(rowsOf(counts()).filter(function (x) { return x.type === 'component' && !x.outside; }).map(function (x) { return [x.name, compVersion(x.name), behindOn(x.name, chosen()).length].concat(OVER ? at(x.name) : [x.by.filter(Boolean).length], [x.n, x.ga ? x.ga.products : 0, x.own, x.retired ? 'Yes' : 'No', (x.retired && x.retired.instead) || '']); })); },
       token: function () { var at = usersAt('usedTokens', OVER ? OVER.names.tokens || NOW.tokens : []); return [['Token'].concat(both('Products typing it'), OVER ? [] : ['Products typing it'], ['Times used today', 'Products changing it today', 'Hardcoded today'])].concat(rowsOf(counts()).filter(function (x) { return x.type === 'token'; }).map(function (x) { return [x.name].concat(OVER ? at(x.name) : [x.by.filter(Boolean).length], [x.n, x.ga ? x.ga.products : 0, has('hardcoded') ? x.hand.length : '']); })); },
       outside: function () {
