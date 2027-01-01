@@ -807,8 +807,7 @@
       '<div class="pg-inspect cc-token-card" data-pane="figma"' + (source === 'figma' ? '' : ' hidden') + '><div class="pg-controls">' +
         '<div class="cc-te-ask"><p class="cc-ts-hint cc-te-lead">Reads the file\'s variables, not its components, and matches them by name to this system\'s tokens. The editor then opens filled in.</p>' +
         row('Figma link', 'ts-url', '<input type="url" class="cc-input" id="ts-url" value="' + esc(draft.url || '') + '" placeholder="Paste the file\'s link">') +
-        '<div class="pg-ctl cc-te-go"><div class="cc-ts-field">' + CC.sysButton('button', 'Read from Figma', ' data-te-ask data-tone="primary"') + '<span class="cc-decide-said"></span></div></div>' +
-        '<div class="pg-ctl cc-te-alone"><span class="cc-mode-label">Without an agent</span><div class="cc-ts-field"><p class="cc-ts-hint">One command in a terminal does the same.</p><div class="cc-te-acts">' + CC.sysButton('button', 'Copy command', ' data-te-copy') + '<span class="cc-hidden-text" role="status"></span></div></div></div></div>' +
+        '<div class="pg-ctl cc-te-go"><div class="cc-ts-field">' + CC.sysButton('button', 'Read from Figma', ' data-te-ask data-tone="primary"') + '<span class="cc-decide-said"></span></div></div></div>' +
         '<p class="cc-ts-error" id="ts-fig-read-error" role="alert" hidden></p>' +
         '<div class="cc-te-read"></div>' +
       '</div></div>' +
@@ -2308,7 +2307,7 @@
     var sayCommand = function () {
       var link = figmaLink(), typed = !!$('ts-url').value.trim(); 
       err('ts-url', typed && !link ? 'That is not a Figma file\'s link (figma.com/design/…).' : '');
-      Array.prototype.forEach.call(root.querySelectorAll('[data-te-copy], [data-te-ask]'), function (b) { b.disabled = !link; });
+      Array.prototype.forEach.call(root.querySelectorAll('[data-te-ask]'), function (b) { b.disabled = !link; });
       var ask = root.querySelector('[data-te-ask]'); if (link) ask.setAttribute('data-copy', CC.engine + ' run this command as it is. It reads the variables of a Figma file and opens the theme editor filled in: ' + command(link)); else ask.removeAttribute('data-copy');
     };
     var CHOSEN = { files: null, theme: null, as: null }, openBtn = function (on) { var b = panel.el.querySelector('.cc-ts-actions [data-ts="create"]'); if (b) b.disabled = !on; return b; };
@@ -2342,7 +2341,7 @@
     var loads = function (say) { return '<div class="cc-te-loading" role="status"><span class="cc-te-bar" aria-hidden="true"></span><p class="cc-ts-hint">' + esc(say) + '</p></div>'; };
     if (source === 'figma') {
       sayCommand();
-      // Sent to the agent, or the command copied: the page says it is waiting, until another tab opens with what was read.
+      // Sent to the agent: the page says it is waiting, until another tab opens with what was read.
       var waits = function (how) { err('ts-fig-read', ''); readOut().innerHTML = loads(how); };
       root.addEventListener('cc-agent-sent', function (e) { waits(e.detail === 'copy' ? 'Waiting for Figma. Paste the request in your agent, and the editor opens filled in, in a new tab.' : 'Reading from Figma. Press Enter in your agent, and the editor opens filled in, in a new tab.'); });
       var heard = function (e) { if (!root.isConnected) { window.removeEventListener('storage', heard); return; } if (e.key === 'cc-theme-read' && root.querySelector('.cc-te-loading')) readOut().innerHTML = '<p class="cc-ts-hint" role="status">Read. The editor opened in a new tab.</p>'; };
@@ -2359,7 +2358,6 @@
     }
     root.addEventListener('click', function (e) {
       var b = e.target.closest('[data-te-choose]'); if (b) { var ch = $(b.getAttribute('data-te-choose')); ch.value = ''; ch.click(); return; }   // emptied first, so the same file can be chosen again
-      b = e.target.closest('[data-te-copy]'); if (b) { CC.copyText(command(figmaLink()), b, b.parentNode.querySelector('[role="status"]')); waits('Waiting for Figma. Run the command in a terminal, and the editor opens filled in, in a new tab.'); }
     });
 
     var create = function () {

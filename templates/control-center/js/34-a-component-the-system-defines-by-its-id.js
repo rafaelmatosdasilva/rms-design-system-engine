@@ -801,7 +801,7 @@
     tokenReader: DATA.tokenMaker ? function (done) {
       var go = function () { var M = DATA.tokenMaker; try { done(M && M.code ? new Function(M.code)().read : null); } catch (e) { done(null); } };
       if (!needLater('tokenMaker', go)) go();
-    } : null, copyText: copyText, focusIn: focusIn,   // the keyboard put into a list just opened (00-start.js)
+    } : null, focusIn: focusIn,   // the keyboard put into a list just opened (00-start.js)
     marks: { figma: FIGMA_SVG, code: CODE_SVG },   // the page's own Figma and code marks, for a link drawn outside this script
     on: function (type, fn) { document.addEventListener(type, fn); }
   };

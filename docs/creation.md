@@ -59,7 +59,7 @@ The page also makes and keeps themes:
 **From a Figma file.** Paste the file's link and press **Read from Figma**. Your agent opens with the request written in: press Enter there, and the editor opens filled in, in a new tab.
 
 - **Its variables only.** Colours, sizes and their modes. Its components and screens are not read.
-- **No agent needed to read it.** The agent only starts one command, and the engine does the reading, the same way every time. **Copy command** gives you that command for a terminal.
+- **No agent needed to read it.** The agent only starts one command, and the engine does the reading, the same way every time. As with every request, you choose where it goes: Claude Code, a terminal, or only a copy of it.
 - **Any way you read Figma.** The Figma MCP server, Figma Console MCP or figma-cli, whichever you have. The Figma MCP server needs your agent. When figma-cli has another file open, the next one reads yours.
 - **Several themes in one file.** When the file extends its collections, you are asked which theme to open. A theme your system already has under it is the one it starts from. One your system does not have gives its values too.
 

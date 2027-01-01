@@ -326,10 +326,10 @@ var pgSelN = 0;
       var ownN = todos.length;   // what comes after these is the criterion's own, not a finding's
       if (act) todos.push(esc(act));
       // The few short things to do to see it (wcag21.mjs), so two people checking the same criterion check the same
-      // way, and the command that records it with who checked and what they checked with.
+      // way, and the request that records it, with who checked and what they checked with.
       if (r.k.steps && r.k.steps.length && r.st === 'check') {
-        todos.push('<ol class="pg-a11y-steps">' + r.k.steps.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' +
-          '<p class="pg-a11y-say">Then say so: <code>rms-design-system-engine --checked ' + esc(c.name) + ' ' + esc(r.k.sc) + ' --by "&lt;name&gt;" --with "&lt;browser and screen reader&gt;"</code></p>');
+        todos.push(stepsHTML(r.k.steps.map(esc)) +
+          '<div class="pg-a11y-say">' + copyAction('Mark as checked', ENGINE + ' I checked ' + c.name + ' ' + r.k.sc + '. Ask me what I checked it with.') + SAID + '</div>');
       }
       // A finding with no fix of its own: what the criterion asks, said where it is fixed (the colours in Figma and in the
       // code when the system has both, else the code), as Where says.
@@ -347,7 +347,7 @@ var pgSelN = 0;
       var heard = r.k.sc === '4.1.2' && WCAG && WCAG.heard ? WCAG.heard[c.name] : null;
       if (heard) {
         var hDay = heard.at, hWho = heard.reader + (heard.version ? ' (' + heard.version + ')' : '') + ' on ' + dayShort(hDay);
-        if (heard.stale) todos.push(esc('Hear ' + c.name + ' again with ' + heard.reader + ', it changed after ' + hWho + ':') + ' <code>rms-design-system-engine --hear --component ' + esc(c.name) + '</code>');
+        if (heard.stale) todos.push(esc('Hear ' + c.name + ' again with ' + heard.reader + ', it changed after ' + hWho + '.') + '<div class="pg-a11y-say">' + copyAction('Hear it again', ENGINE + ' run this command as it is: rms-design-system-engine --hear --component ' + c.name) + SAID + '</div>');
         else found += '<div class="pg-a11y-item pg-a11y-heard">' + esc('Heard with ' + hWho + ': ' + (heard.apart.length ? heard.same + ' of ' + heard.heard + ' controls said as the browser says them.' : 'every control said as the browser says it.') + ' A measurement of one reader, it decides nothing.') +
           (heard.apart.length ? '<ul class="pg-a11y-listed-list">' + heard.apart.map(function (l) { return '<li>' + esc(l.desc + ': the browser says "' + l.want + '" and ' + heard.reader + ' said "' + (l.said || 'nothing') + '"' + (l.why ? ', ' + l.why : '')) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
       }

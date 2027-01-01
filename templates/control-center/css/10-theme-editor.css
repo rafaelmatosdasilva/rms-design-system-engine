@@ -275,7 +275,6 @@ button.cc-ts-alias-chip:hover .cc-ts-chip > span:last-child { text-decoration: u
 @keyframes cc-te-bar { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 @media (prefers-reduced-motion: reduce) { .cc-te-bar::after { inset: 0; animation: none; } }
 .cc-te-go { margin-top: var(--cc-space-m); }
+.cc-ts-field > .cc-btn { align-self: flex-start; }   /* as wide as its words, as every button */
 .cc-te-ask[hidden], #cc-theme-panel .cc-ts-actions [hidden] { display: none !important; }
-.cc-te-ask:has(~ .cc-te-read > .cc-te-loading) > .cc-te-alone { display: none; }   /* while it is read, only the waiting is said */
-.cc-ts .pg-controls .cc-te-alone { margin-top: var(--cc-space-xl); }
 .cc-te-file { margin: var(--cc-space-l) 0; }

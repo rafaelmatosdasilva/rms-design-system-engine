@@ -285,14 +285,15 @@ td:has(+ .cc-a11y-on.cc-col-off) > .cc-a11y-under { display: block; margin-top: 
 td:has(~ .cc-il-file.cc-col-off) > .cc-il-under { display: block; margin-top: var(--cc-space-xs); color: var(--cc-text-2); overflow-wrap: anywhere; }
 td:has(+ .cc-a11y-on.cc-col-off) .cc-tip { display: none; }   /* what the criterion means is in the row's panel */
 /* The few short things a person does to check a criterion, numbered, and the command that records it. */
-.pg-a11y-steps { margin: var(--cc-space-xs) 0 0; padding-left: var(--cc-space-l); }
-.pg-a11y-steps li { margin: 0 0 var(--cc-space-xxs); }
+/* Steps in order: a column for the numbers, as wide as the widest, and one for the words, so none hangs outside. */
+.cc-steps { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--cc-space-xs) var(--cc-space-s); margin: var(--cc-space-s) 0 0; padding: 0; list-style: none; counter-reset: cc-step; }
+.cc-steps > li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; margin: 0; counter-increment: cc-step; }
+.cc-steps > li::before { content: counter(cc-step) "."; font-variant-numeric: tabular-nums; }
 .pg-a11y-say { margin: var(--cc-space-s) 0 0; color: var(--cc-muted); }
 /* The wordings a model listed for a person to look at first: a reading of the words, under what to do. */
 .pg-a11y-listed, .pg-a11y-heard { margin: var(--cc-space-s) 0 0; color: var(--cc-muted); }
 .pg-a11y-listed-list { margin: var(--cc-space-xxs) 0 0; padding-left: var(--cc-space-l); }
 .pg-a11y-listed-list li { margin: 0 0 var(--cc-space-xxs); }
-.pg-a11y-say code { word-break: break-word; }
 .cc-issues td.cc-todo-whocell .cc-todo-who { margin-bottom: 0; }
 /* A task that follows another person's: which step it is, so a row read on its own still says so. */
 .cc-issues .cc-todo-step { display: inline-flex; align-items: center; padding: var(--cc-space-xs) var(--cc-space-s); border: var(--cc-line); border-radius: var(--cc-radius-s); font-size: var(--cc-s); font-weight: var(--cc-text-weight); color: var(--cc-muted); margin-right: var(--cc-space-xs); vertical-align: middle; white-space: nowrap; }   /* the box of a name (.cc-name) */
