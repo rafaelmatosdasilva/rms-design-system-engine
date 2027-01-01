@@ -1,0 +1,6 @@
+.sh-rows { margin: 0; padding: 0; list-style: none; border: 1px solid var(--sh-border-subtle); border-radius: var(--sh-radius); background: var(--sh-surface); }
+.sh-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem; }
+.sh-row + .sh-row { border-top: 1px solid var(--sh-border-subtle); }
+.sh-row-title { font-weight: 600; overflow-wrap: anywhere; }
+.sh-row-detail { color: var(--sh-text-quiet); font-size: 0.875rem; line-height: 1.25rem; }
+.sh-row-end { flex: none; }

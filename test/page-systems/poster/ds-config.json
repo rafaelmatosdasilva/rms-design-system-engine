@@ -1,0 +1,18 @@
+{
+  "name": "Poster",
+  "figma": {
+    "modes": [
+      {
+        "name": "Light",
+        "snapshotKey": "light",
+        "cssSelector": "root"
+      }
+    ],
+    "namingConvention": {
+      "prefix": "--po-"
+    }
+  },
+  "paths": {
+    "themeCSS": "src/styles/tokens.css"
+  }
+}

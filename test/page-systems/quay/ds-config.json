@@ -1,0 +1,23 @@
+{
+  "name": "Quay",
+  "figma": {
+    "modes": [
+      {
+        "name": "Light",
+        "snapshotKey": "light",
+        "cssSelector": "root"
+      },
+      {
+        "name": "Dark",
+        "snapshotKey": "dark",
+        "cssSelector": "class:dark"
+      }
+    ],
+    "namingConvention": {
+      "prefix": "--qu-"
+    }
+  },
+  "paths": {
+    "themeCSS": "src/styles/tokens.css"
+  }
+}

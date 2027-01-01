@@ -1,0 +1,10 @@
+{
+  "name": "@acme/shelf",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "react": "19",
+    "react-dom": "19"
+  }
+}

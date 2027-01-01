@@ -1,0 +1,28 @@
+{
+  "name": "Signal",
+  "figma": {
+    "modes": [
+      {
+        "name": "Chapel",
+        "snapshotKey": "chapel",
+        "cssSelector": "root"
+      },
+      {
+        "name": "Chapel Dark",
+        "snapshotKey": "chapel-dark",
+        "cssSelector": "class:chapel-dark"
+      },
+      {
+        "name": "Harvest",
+        "snapshotKey": "harvest",
+        "cssSelector": "class:harvest"
+      }
+    ],
+    "namingConvention": {
+      "prefix": "--sg-"
+    }
+  },
+  "paths": {
+    "themeCSS": "src/styles/tokens.css"
+  }
+}

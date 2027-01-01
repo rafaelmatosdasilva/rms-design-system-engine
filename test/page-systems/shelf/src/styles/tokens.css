@@ -1,0 +1,13 @@
+:root {
+  --sh-space-xs: 0.25rem; --sh-space-s: 0.5rem; --sh-space-m: 1rem; --sh-space-l: 2rem; --sh-space-xl: 3rem;
+  --sh-screen-s: 20rem; --sh-screen-m: 42rem; --sh-screen-l: 66rem;
+  --sh-ground: #f7f8fb; --sh-surface: #ffffff; --sh-text: #1b2130; --sh-text-quiet: #525b70; --sh-border-subtle: #d5d9e4; --sh-border-strong: #747d92;
+  --sh-accent: #2f4fd0; --sh-on-accent: #ffffff; --sh-good-ground: #dff3e6; --sh-good-text: #17603a; --sh-wait-ground: #fdeecb; --sh-wait-text: #6b4700;
+  --sh-radius: 0.75rem;
+}
+.dark {
+  --sh-ground: #12151d; --sh-surface: #1c212d; --sh-text: #eef0f6; --sh-text-quiet: #aab2c5; --sh-border-subtle: #333a4b; --sh-border-strong: #8690a8;
+  --sh-accent: #9db1ff; --sh-on-accent: #10162c; --sh-good-ground: #143b27; --sh-good-text: #a9e6c2; --sh-wait-ground: #46330a; --sh-wait-text: #ffdf9c;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--sh-ground); color: var(--sh-text); font: 400 1rem/1.5 system-ui, sans-serif; }
