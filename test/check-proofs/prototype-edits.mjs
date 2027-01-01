@@ -19,6 +19,7 @@ import { withGuard, guardsOf } from '../../lib/lessons.mjs';
 import { ruleContext, pageRules, ruleProposals } from '../../lib/rule-checks.mjs';
 import { additionsOf, valueChangesOf, refusal, readHeld } from '../../lib/sign-off.mjs';
 import { judge } from '../../lib/guard.mjs';
+import { designRead, unexampled } from '../../lib/design-read.mjs';
 import { requestHolds, noteHold } from '../../lib/request-hold.mjs';
 import { checkUi, UI_SAID } from '../../lib/ui-catalog.mjs';
 import { useForRules } from '../../lib/use-for.mjs';
@@ -122,6 +123,15 @@ const unread = (reads) => {
   const v = judge({ cwd: root, session_id: 'session-a', transcript_path: t, tool_name: 'Write', tool_input: { file_path: join(root, 'src/Home.vue'), content: '<template><Chip /></template>' } }, { cfg: {}, root, userText: 'build the home page' });
   return v && /^(deny|ask)$/.test(v.decision) ? [/before reading what governs/.test(v.reason) ? 'read-first' : v.reason] : [];
 };
+// An edit made when the design came back only as a picture (planted), and with its data (clean), in design-read.mjs.
+const pictured = (tool, content) => {
+  const root = tempDir('proof-design-read-'), t = join(root, 't.jsonl');
+  writeFileSync(t, [{ type: 'user', message: { role: 'user', content: 'build the home page' } }, { type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', id: 'a', name: `mcp__figma__${tool}`, input: { nodeId: '1:1' } }] } }, { type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'a', content }] } }].map((e) => JSON.stringify(e)).join('\n') + '\n');
+  const v = judge({ cwd: root, session_id: 'session-a', transcript_path: t, tool_name: 'Write', tool_input: { file_path: join(root, 'src/Home.vue'), content: '<template><h1>Home</h1></template>' } }, { cfg: {}, root, userText: 'build the home page' });
+  return v && /^(deny|ask)$/.test(v.decision) ? [/a design whose data never arrived/.test(v.reason) ? 'picture-only' : v.reason] : [];
+};
+const DRAWN = '<div data-node-id="1:1" data-name="Home"><div data-name="Chip">New</div></div>';
+const examples = (text) => unexampled(designRead('mcp__figma__get_design_context', { nodeId: '1:1' }, [{ type: 'text', text }]), [{ file: 'src/Chip.figma.ts', nodeId: '7:1', id: 'Chip', tag: 'acme-chip' }]);
 // An edit held to what the request names (request-scope.mjs): the button edited on a request about the card (planted),
 // the card itself (clean).
 const scoped = (file) => {
@@ -322,6 +332,8 @@ export const proofs = {
   'guard.mjs:request-rule': { planted: () => ruled(), clean: () => ruled('Make it an exception, the checkout needs both') },
   'guard.mjs:request-scope': { planted: () => scoped('src/components/Button.vue'), clean: () => scoped('src/components/Card.vue') },
   'guard.mjs:read-first': { planted: () => unread([]), clean: () => unread(['rms-design-system-engine --query Chip']) },
+  'guard.mjs:picture-only': { planted: () => pictured('get_screenshot', [{ type: 'image' }]), clean: () => pictured('get_design_context', [{ type: 'text', text: DRAWN }]) },
+  'design-read.mjs:example-missing': { planted: () => examples(DRAWN), clean: () => examples(DRAWN.replace('<div data-name="Chip">New</div>', '<CodeConnectSnippet data-name="Chip"><acme-chip></acme-chip></CodeConnectSnippet>')) },
   'guard.mjs:pictures-file': fileGuard('pictures-file', /is an approved reference picture/, '.design-system-engine-refs/tile.png'),
   'guard.mjs:baseline-flag': flagGuard('baseline-flag', /accepted as debt/, 'rms-design-system-engine --baseline --findings', 'accept these as known debt'),
   'guard.mjs:signoff-flag': flagGuard('signoff-flag', /does not say who signs it off/, 'rms-design-system-engine --sign-off "the token --acme-alert" --by "Robin Acme"', 'Robin Acme signs it off'),

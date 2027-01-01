@@ -508,6 +508,15 @@ test('a link to the frames a team builds its pages from keeps them as templates;
   assert.deepEqual(r('use https://www.figma.com/design/AbC123/T instead').run, ["rms-design-system-engine --init --figma-url='https://www.figma.com/design/AbC123/T'"], 'a file with no frame named is the file to read');
 });
 
+test('a link to one Figma screen asked to be built, or asked about first, is checked before any code', () => {
+  const L = 'https://www.figma.com/design/AbC123/T?node-id=12-34';
+  for (const q of [`build this screen ${L}`, `implement this design from Figma ${L}.`, `is this screen ready to build? ${L}`, `can an agent build from ${L}?`, `check this Figma screen before we build it ${L}`, `turn this frame into code ${L}`, `constrói este ecrã ${L}`, `este ecrã está pronto para construir? ${L}`]) {
+    assert.deepEqual([r(q).recipe, r(q).run, r(q).question], ['build-from-figma', [`rms-design-system-engine --screen-ready '${L}'`], false], q);
+  }
+  // Another request that happens to carry a link keeps its own answer.
+  for (const q of [`prototype this screen ${L}`, `check the designed screens for accessibility ${L}`, `use these Figma frames as our page templates ${L}`, `build this screen https://www.figma.com/design/AbC123/T`, `build the control center from ${L}`]) assert.doesNotMatch(r(q).run.join(' '), /--screen-ready/, q);
+});
+
 test('a product added by its repository: the Products page\'s request, or said in words, runs --add-product then builds', () => {
   const sent = route('rms-design-system-engine add a product from its repository: https://github.com/acme/gallery-app, named "Gallery App"', { names: ['tidepool'] });
   assert.equal(sent.recipe, 'publish-control-center');

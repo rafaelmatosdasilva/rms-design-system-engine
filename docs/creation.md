@@ -186,6 +186,22 @@ An agent can place a component from memory, with the props it remembers. Before 
 
 In Cursor and Codex, which give the hooks no transcript, the shell commands and MCP calls the hooks saw are what the session read.
 
+### An edit held when the design arrived only as a picture
+
+A design read can fail without anyone noticing. The frame is too large and the answer is cut, Figma sends an outline in place of the data, or the agent only takes a screenshot. The code is then written from a picture, and every size, colour and component in it is a guess. Before a UI edit, the hooks look at what each Figma read of the session brought back.
+
+- **What counts as read.** The design's data, whole or frame by frame, a saved answer the agent then opened, a script run in Figma, or the engine's own facts of that component.
+- **When there is only a picture.** The edit is held once, and the agent hears what went wrong and the exact call that reads the design. When the frame is too large, that is the smaller frames [the screen check](#a-screen-checked-before-it-is-built) lists.
+- **When it cannot be read.** The same edit passes the second time, and the agent's reply has to say the code was written from a picture.
+- **Code Connect.** A component in the frame that has a Code Connect file, whose example Figma did not send, is named in the reply with its file, unless the agent opened that file.
+- **Precise before complete.** A session that read no design is never held, nor is a file that draws nothing, such as a test or a helper. `"hooks": false` turns it off.
+
+**In each agent:**
+
+- **Claude Code:** read from the session's own record.
+- **Codex and Cursor:** the engine keeps what a hook is told after each Figma call, so a project set up before gets that new hook on its next run, and Codex asks you to trust it once.
+- **Not yet seen running.** The Codex and Cursor parts follow what each tool's documentation says its hooks receive, and were tested with made-up calls, not in the tools themselves. Where a hook is not told the answer, nothing is held.
+
 ### An edit held to what the request names
 
 A request to change one card should not change three screens. Before a UI edit, the hooks put the file against what the person's request names.
@@ -1143,6 +1159,8 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - The guard asks before an agent changes an approved reference picture.
 - The guard holds a code edit while the request asks for what a team rule rules out and the person has not chosen a way.
 - The guard holds a UI edit that places a system component the session never read the contract, guidance or catalog answer of.
+- The guard holds a UI edit written from a picture of a Figma design whose data never arrived, with the call that reads it.
+- A component in the design read that has a Code Connect file whose example Figma did not send is named.
 - The guard holds a UI edit to a component or screen the request did not name, or one an earlier message of the session ruled out.
 - The guard asks before the engine accepts debt the person did not ask to accept.
 - The guard asks before a sign-off is recorded that the person did not give.
@@ -1304,6 +1322,33 @@ A system that exists only in Figma, built in code piece by piece, each piece che
   - **A plain custom element:** an element that draws into its own shadow root, each prop an attribute it watches, and everything it writes escaped.
   - **Your names.** The file, the class and the tag are named as your own components are (`acme-chip.component.ts`, `AcmeChipComponent`, the `acme-` prefix your tags share). A tag with no dash, which a custom element cannot have, is listed as yours to name.
 - **The shadcn/ui way, in a shadcn/ui project.** Each component is a `.tsx` in the ui folder `components.json` names, its options a `cva` call, joined with `cn()` from your utils alias, its root named by `data-slot`, and `asChild` through Radix's `Slot` when your project has it. A state Figma draws on the element (Disabled) is Tailwind's prefix for it (`disabled:`), and each value is written as the utility that reads its variable (`px-(--space-m)`), never as a value in brackets.
+
+### A screen checked before it is built
+
+A link to a screen in Figma says what it looks like, not whether it can be built from. Ask about it, or ask to build it, and the engine answers that first:
+
+```bash
+rms-design-system-engine --screen-ready "<link to the screen>"
+```
+
+- **A plain answer.** Yes, yes once a few things are settled, or not as one frame.
+- **How much it takes.** About how much of an agent's context the whole frame fills. When it does not fit in one answer, the smaller frames to give the agent instead, each with its link.
+- **What to settle in Figma.** The layers, values and parts an agent would have to guess, each with a link to the layer.
+- **What your contracts say.** The states the screen does not draw, the keys and the role of each component in it, taken from that component's contract.
+- **What nothing says.** Long text, an empty list, loading and errors, as questions for the designer. The engine never answers them for you.
+- **What it could not read.** A component with no contract is listed as not read, never passed.
+
+It only reads. With Figma's tools connected it writes a read-only script for them and then reads the answer. A project with no setup gets the same check, without the contracts.
+
+The size is an estimate from the number of layers, measured on real frames. It takes Claude Code's limit for one answer, or the one in `MAX_MCP_OUTPUT_TOKENS`.
+
+### What a screen is checked for
+
+- A frame too large for an agent to read in one answer is named, with the smaller frames that fit.
+- A copy detached from its component is named, since an agent cannot tell which component it is.
+- A layer with the name Figma gave it is named, since it says nothing of what it is.
+- A colour, size or text style with no variable or style behind it is named.
+- Parts placed by hand are named, since nothing says how they stretch and wrap.
 
 ### What it never does
 
