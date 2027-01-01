@@ -714,7 +714,7 @@
       // of its palette (its green, which is its positive) (the owner's, 2 December 2026). A palette's hue stands only
       // where no component names a primary.
       var primRank = function (t) { var n = String(t.figma); return /primary\/(background|bg|fill)|(^|\/)primary\/?$/i.test(n) ? 0 : /(^|\/)[a-z]*primary(\/|$)/i.test(n) && !/icon|text|label|border/i.test(n) ? 1 : /primary/i.test(n) ? 2 : 3; };
-      var anyChroma = function (t) { return [bkHex(t)].concat((t.values || []).map(function (v) { return hexOf(v); })).some(function (h) { return h && bkChroma(h) > 0.15; }) ? 1 : 0; };
+      var anyChroma = function (t) { return [bkHex(t)].concat((t.values || []).map(function (v) { return bkHexPlain(String(v == null ? '' : v)); })).some(function (h) { return h && bkChroma(h) > 0.15; }) ? 1 : 0; };
       var compHues = bkCols.filter(function (t) { return ofComponent(t) && solid(t) && /primary|selected|accent|focus|active/i.test(t.figma) && !STATUS_HUE.test(t.figma); }).sort(function (a, b) { return primRank(a) - primRank(b) || anyChroma(b) - anyChroma(a) || (used[b.figma] || 0) - (used[a.figma] || 0) || (a.figma < b.figma ? -1 : 1); });
       var colourOf = function (t) { return t && bkChroma(bkHex(t)) > 0.15; };
       var named = own.find(function (t) { return /(^|\/)(brand|primary)/i.test(t.figma); });
