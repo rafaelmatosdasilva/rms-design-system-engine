@@ -424,7 +424,7 @@ A prototype written in code uses the design system in your codebase. Figma is no
 
 A component can ask for a variable that none of the system's stylesheets declares. The part then draws without its margin, border or shadow, and it reads as the page's mistake. The engine names each one and the part it is on.
 
-- **The page is your code and nothing else.** No value is added in its place. The line is a request to the system's team.
+- **The page is your code and nothing else.** No value is added in its place. Each component that lacks values becomes a request on the control center's [Requests page](collaboration.md#requests).
 - **Built from a Figma screen**, the line also says which values exist in Figma and not in the code.
 
 A system can keep each width's values under an attribute in its stylesheets, such as `:root[data-size="phone"]`, and leave setting it to the product. The engine sets it from the window's width, so a phone is drawn with the values your code has for a phone.
