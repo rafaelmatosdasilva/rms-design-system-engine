@@ -148,6 +148,23 @@
    "release tag"
   ]
  },
+ "docs/audit.md#a-token-on-its-way-out": {
+  "q": [
+   "How do I stop a token being used in new work without deprecating it?",
+   "Who started using a token after we said not to?",
+   "Where do I write the token to use instead?",
+   "Does moving a file make an old use look new?",
+   "What happens to the places that already use a token on its way out?"
+  ],
+  "syn": [
+   "not for new work",
+   "discourage a token",
+   "phase out",
+   "sunset a token",
+   "token replacement",
+   "soft deprecation"
+  ]
+ },
  "docs/audit.md#check-your-figma-library-rules": {
   "q": [
    "Can I turn off the Figma file checks?",

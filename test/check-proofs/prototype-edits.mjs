@@ -35,6 +35,7 @@ const truth = steeringTruth({ catalog: { components: { chip: { props: {} }, butt
 const base = { truth, tokenByValue: new Map() };
 const TAGS = tagFacts([{ name: 'tile', tag: 'acme-tile' }, { name: 'row', tag: 'acme-row' }]);
 const RETIRING = tagFacts([{ name: 'chip', tag: 'acme-chip', props: { compact: { type: 'boolean' } }, retiredProps: { dense: { useInstead: 'compact' } } }]);
+const LEAVING = [{ id: '--acme-ink', name: 'acme.ink', names: ['acme.ink'], forms: ['--acme-ink'], deeper: new Set(), utilities: [], useUtilities: [], use: { id: '--acme-text', name: 'acme.text', side: 'file' } }];
 const edit = (lines, more = {}, opts = {}) => editFindings(lines, lines.join('\n'), { ...base, ...more }, opts);
 const editAt = (full, at, more = {}, opts = {}) => { const l = full.split('\n'); return editFindings(at.map((i) => l[i]), full, { ...base, ...more }, opts); };
 
@@ -224,6 +225,10 @@ export const proofs = {
   'edit-check.mjs:colour-not-in-system': {
     planted: () => said(edit(['.card { border: 1px solid hsl(140 60% 40%); }'], colours, { sheet: true })),
     clean: () => said(edit(['.card { border: 1px solid var(--text-primary); }'], colours, { sheet: true })),
+  },
+  'edit-check.mjs:leaving-token': {
+    planted: () => edit(['.a { color: var(--acme-ink); }'], { leaving: LEAVING }, { sheet: true, file: 'a.css', before: [''] }),
+    clean: () => edit(['.a { color: var(--acme-ink); }'], { leaving: LEAVING }, { sheet: true, file: 'a.css', before: ['.a { color: var(--acme-ink); }'] }),
   },
   'edit-check.mjs:undeclared-variable': {
     planted: () => said(edit(['.card { color: var(--text-primry); }'], colours, { sheet: true })),
