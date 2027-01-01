@@ -2300,8 +2300,8 @@
       if (id === 'ts-base') { baseTheme = e.target.value; draft.base = baseTheme; keep(); draw(box.getAttribute('data-screen')); seed(true); }
       if (id === 'ts-refs') { var n = e.target.files ? e.target.files.length : 0; err('ts-refs', ''); var hr = e.target.parentNode.querySelector('.cc-ts-hint'); if (hr && n) hr.textContent = n + ' picture' + (n === 1 ? '' : 's') + ' chosen. Reading them into a theme comes next.'; }
       if (id === 'ts-file' || id === 'ts-fig-file') { if (e.target.files && e.target.files.length) readChosen(e.target); return; }
-      if (id === 'ts-read-theme') { READ.theme = e.target.value; READ.start = null; readAs(); var tq = $('ts-read-theme'), tb = tq && tq.parentNode.querySelector('button'); if (tb) tb.focus(); return; }
-      if (id === 'ts-read-base') { READ.start = e.target.value; return; }
+      if (id === 'ts-read-theme') { CHOSEN.theme = e.target.value; CHOSEN.start = null; readAs(); var tq = $('ts-read-theme'), tb = tq && tq.parentNode.querySelector('button'); if (tb) tb.focus(); return; }
+      if (id === 'ts-read-base') { CHOSEN.start = e.target.value; return; }
       repaint();
     });
     // Closed: the page is the system's again.
@@ -2317,27 +2317,27 @@
       Array.prototype.forEach.call(root.querySelectorAll('[data-te-copy], [data-te-ask]'), function (b) { b.disabled = !link; });
       var ask = root.querySelector('[data-te-ask]'); if (link) ask.setAttribute('data-copy', CC.engine + ' read this Figma file for a new theme. Run: ' + command(link) + ' and tell me where theme-tokens.json is.'); else ask.removeAttribute('data-copy');
     };
-    var READ = { files: null, theme: null, start: null, as: null, starts: [] }, openBtn = function (on) { var b = panel.el.querySelector('.cc-ts-actions [data-ts="create"]'); if (b) b.disabled = !on; };
+    var CHOSEN = { files: null, theme: null, start: null, as: null, starts: [] }, openBtn = function (on) { var b = panel.el.querySelector('.cc-ts-actions [data-ts="create"]'); if (b) b.disabled = !on; };
     var readOut = function () { return root.querySelector('[data-pane="' + source + '"] .cc-te-read'); };
     var readChosen = function (input) {
-      var id = input.id, list = Array.prototype.slice.call(input.files), says = root.querySelector('[data-te-chosen="' + id + '"]'); err(id, ''); READ.as = null; openBtn(false); readOut().innerHTML = ''; var turn = READ.turn = (READ.turn || 0) + 1;
-      READ.name = list.length === 1 ? list[0].name : list.length + ' files'; says.textContent = list.length === 1 ? list[0].name : list.map(function (f) { return f.name; }).join(', ');
+      var id = input.id, list = Array.prototype.slice.call(input.files), says = root.querySelector('[data-te-chosen="' + id + '"]'); err(id, ''); CHOSEN.as = null; openBtn(false); readOut().innerHTML = ''; var turn = CHOSEN.turn = (CHOSEN.turn || 0) + 1;
+      CHOSEN.name = list.length === 1 ? list[0].name : list.length + ' files'; says.textContent = list.length === 1 ? list[0].name : list.map(function (f) { return f.name; }).join(', ');
       Promise.all([CC.fileTokens.texts(list), CC.fileTokens.reader()]).then(function (x) {
-        if (!root.isConnected || READ.turn !== turn) return;   // closed, or another chosen since
+        if (!root.isConnected || CHOSEN.turn !== turn) return;   // closed, or another chosen since
         if (!x[1]) return err(id, 'This page could not load what reads a file. Open the control center again and try once more.');
         if (!x[0].files.length) return err(id, 'No tokens file there. Choose .json, .css, .scss or a .zip of them.');
-        READ.files = x[0].files; READ.refused = x[0].refused; READ.make = x[1]; READ.theme = null; READ.start = null; readAs();
+        CHOSEN.files = x[0].files; CHOSEN.refused = x[0].refused; CHOSEN.make = x[1]; CHOSEN.theme = null; CHOSEN.start = null; readAs();
       }).catch(function () { err(id, 'This file could not be read.'); });
     };
     var readAs = function () {
-      var id = source === 'figma' ? 'ts-fig-file' : 'ts-file', r = READ.make(READ.files, systemSays(), { theme: READ.theme }), n = r.filled.length + r.unmatched.length + r.unread.length, out = readOut();
-      if (!n) { READ.as = null; openBtn(false); out.innerHTML = ''; return err(id, 'No tokens could be read from ' + READ.name + '.'); }
-      READ.as = r; READ.theme = r.theme; READ.starts = (CC.themeList ? CC.themeList() : []); if (!READ.starts.length) READ.starts = [{ name: ownName(), key: '', base: '' }];
+      var id = source === 'figma' ? 'ts-fig-file' : 'ts-file', r = CHOSEN.make(CHOSEN.files, systemSays(), { theme: CHOSEN.theme }), n = r.filled.length + r.unmatched.length + r.unread.length, out = readOut();
+      if (!n) { CHOSEN.as = null; openBtn(false); out.innerHTML = ''; return err(id, 'No tokens could be read from ' + CHOSEN.name + '.'); }
+      CHOSEN.as = r; CHOSEN.theme = r.theme; CHOSEN.starts = (CC.themeList ? CC.themeList() : []); if (!CHOSEN.starts.length) CHOSEN.starts = [{ name: ownName(), key: '', base: '' }];
       // Over the theme of the same name when the system has it, else the one the file says it is over, else the system's own.
-      if (READ.start == null) { var has = function (k) { return READ.starts.some(function (x) { return x.key === k && !x.made; }); }; READ.start = r.theme && has(r.theme) ? r.theme : r.parent && has(r.parent) ? r.parent : ''; }
-      var no = r.notRead.concat(READ.refused), by = function (k) { return READ.starts.filter(function (x) { return x.key === k; })[0]; };
+      if (CHOSEN.start == null) { var has = function (k) { return CHOSEN.starts.some(function (x) { return x.key === k && !x.made; }); }; CHOSEN.start = r.theme && has(r.theme) ? r.theme : r.parent && has(r.parent) ? r.parent : ''; }
+      var no = r.notRead.concat(CHOSEN.refused), by = function (k) { return CHOSEN.starts.filter(function (x) { return x.key === k; })[0]; };
       out.innerHTML = (r.themes.length > 1 ? row('Theme', 'ts-read-theme', select('ts-read-theme', r.themes.map(function (t) { return [t.key, t.name]; }), r.theme, 'Theme'), 'The file holds several. Only what the one chosen sets itself is read.') : '') +
-        row('Starts from', 'ts-read-base', select('ts-read-base', READ.starts.map(function (t) { return [t.key, t.name]; }), (by(READ.start) || READ.starts[0]).key, 'Starts from'), 'What the file does not set stays as this theme has it.') +
+        row('Starts from', 'ts-read-base', select('ts-read-base', CHOSEN.starts.map(function (t) { return [t.key, t.name]; }), (by(CHOSEN.start) || CHOSEN.starts[0]).key, 'Starts from'), 'What the file does not set stays as this theme has it.') +
         '<div class="pg-ctl"><span class="cc-mode-label">Found</span><div class="cc-ts-field"><dl class="cc-kv cc-te-found" role="status"><div><dt>Matched by name</dt><dd>' + r.filled.length + '</dd></div>' + (r.unmatched.length ? '<div><dt>For you to place</dt><dd>' + r.unmatched.length + '</dd></div>' : '') + (r.unread.length ? '<div><dt>Not read</dt><dd>' + r.unread.length + '</dd></div>' : '') + '</dl>' + (no.length ? '<p class="cc-ts-hint">' + esc('No tokens in ' + no.join(', ') + '.') + '</p>' : '') + '</div></div>';
       dropdowns(out); openBtn(true);
     };
@@ -2390,9 +2390,9 @@
       var req = { source: source, at: new Date().toISOString() }, ok = true;
       var need = function (id, text) { if (!String($(id).value || '').trim()) { err(id, text); ok = false; } return String($(id).value || '').trim(); };
       if (source === 'figma' || source === 'file') {
-        if (!READ.as) return;
+        if (!CHOSEN.as) return;
         draft = { source: source, name: '', url: $('ts-url').value.trim() || draft.url, brief: null, screen: draft.screen, base: null }; keep();
-        return openFilled(READ.as, READ.starts.filter(function (x) { return x.key === READ.start; })[0] || READ.starts[0], READ.name, from);
+        return openFilled(CHOSEN.as, CHOSEN.starts.filter(function (x) { return x.key === CHOSEN.start; })[0] || CHOSEN.starts[0], CHOSEN.name, from);
       }
       if (source === 'references') {
         req.name = need('ts-ref-name', 'Give the theme a name.');

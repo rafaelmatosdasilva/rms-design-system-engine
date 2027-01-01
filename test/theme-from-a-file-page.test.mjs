@@ -69,6 +69,10 @@ test('a tokens file opens the editor filled in, with what it could not match to 
     await run(`${P}.querySelector('[data-te-unplace="1"]').click()`); assert.equal(await run(`${pick}.textContent.trim()`), 'Choose a token');
     await run(`${pick}.click()`); await run(`${P}.querySelector('[data-te-put="--chip-text"]').click()`);
 
+    // The rest of the editor works as in any theme: a component opens on its own tokens, and back.
+    await run(`${P}.querySelector('[data-te-view="comp"]').click()`); await until(`!!${P}.querySelector('[data-te-comp="button"]')`); await run(`${P}.querySelector('[data-te-comp="button"]').click()`);
+    await until(`!!${P}.querySelector('[data-tok-done]')`); await run(`${P}.querySelector('[data-tok-done]').click()`); await run(`${P}.querySelector('[data-te-view="base"]').click()`);
+
     // Made: its own values, the theme's under it, and no token the system does not have.
     await run(`(() => { ${go}.click(); })()`); await until(`document.querySelector('dialog.cc-dialog[open]') && true`);
     await run(`document.querySelector('dialog.cc-dialog[open]').dispatchEvent(new Event('cancel', { cancelable: true }))`);

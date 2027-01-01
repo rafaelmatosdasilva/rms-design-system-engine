@@ -53,13 +53,13 @@ test('whatever a theme is started from, its components are drawn and the form sa
     const until = async (expr) => { const end = Date.now() + budget(30000); let x; while (Date.now() < end) { x = await run(expr); if (x) return x; await new Promise((r) => setTimeout(r, 100)); } assert.fail(`never ready: ${expr}`); };
     await until(`!!document.querySelector('#themes .cc-th-new [data-menu-open]')?.offsetParent && document.querySelectorAll('#themes [data-th-card]').length === 4`);
     const starts = await run(`(() => { document.querySelector('#themes .cc-th-new [data-menu-open]').click(); const k = [...document.querySelectorAll('#cc-th-start [data-key]')].map((x) => [x.dataset.key, x.textContent.trim()]); document.querySelector('#themes .cc-th-new [data-menu-open]').click(); return k; })()`);
-    assert.deepEqual(starts.map((x) => x[1]).sort(), ['From scratch', 'Harbour', 'Quay', 'Reef', 'Standard'], 'every start there is');
+    assert.deepEqual(starts.map((x) => x[1]).sort(), ['From a Figma file', 'From a tokens file', 'From scratch', 'Harbour', 'Quay', 'Reef', 'Standard'], 'every start there is');
     const says = { Standard: ['#1f5fd6', '#5b8def', '8'], 'From scratch': ['#1f5fd6', '#5b8def', '8'], Harbour: ['#0f766e', '#5eead4', '3'], Quay: ['#9a3412', '#fdba74', '11'], Reef: ['#6d28d9', '#c4b5fd', '5'] };
     const form = `(() => { const p = document.getElementById('cc-theme-panel'); if (!p || !p.classList.contains('is-open') || !document.getElementById('ts-primary-d-hex')?.value) return null;
       const d = p.querySelector('.cc-ts-stage iframe')?.contentDocument; const b = d && [...d.querySelectorAll('.button')].find((x) => x.getClientRects().length); if (!b) return null;   // one in view: every component is also there put away, for the Components tab
       return { fields: ['ts-primary-hex', 'ts-primary-d-hex', 'ts-btn-r-num'].map((id) => document.getElementById(id).value), drawn: '#' + d.defaultView.getComputedStyle(b).backgroundColor.match(/\\d+/g).slice(0, 3).map((n) => (+n).toString(16).padStart(2, '0')).join('') }; })()`;
     const shut = async () => { await run(`document.querySelector('#cc-theme-panel .cc-ts-actions [data-ts="cancel"]').click()`); await until(`!document.getElementById('cc-theme-panel').classList.contains('is-open')`); };
-    for (const [key, name] of starts) {
+    for (const [key, name] of starts.filter((x) => says[x[1]])) {   // a file's own start is test/theme-from-a-file-page.test.mjs's
       await run(`(() => { document.querySelector('#themes .cc-th-new [data-menu-open]').click(); const x = document.querySelector('#cc-th-start [data-key=${inPage(key)}]'); if (!x.getClientRects().length) document.querySelector('#cc-th-start [data-fold]').click(); x.click(); })()`);   // a theme is a step in, under From another theme
       const got = await until(form);
       assert.deepEqual(got, { fields: says[name], drawn: says[name][0] }, `started from ${name}`);
