@@ -84,6 +84,13 @@ The skill updates itself. Once a day, before an audit, it pulls the latest versi
 - A new version is published on GitHub once a week when something changed, listing everything that went into it. A security fix, or a fix for a problem that stops people, comes out at once. Your install does not wait for either: it follows the latest code once a day, so a change reaches you the day after it is merged. Watch the repository (**Watch → Custom → Releases**) to hear about each version.
 - `rms-design-system-engine --doctor` checks the install, axe-core included, and in a project says how many [layers of the agent harness](#which-layers-keep-an-agent-inside-your-system) are on. The install fetches axe-core, so the first accessibility check needs no network.
 
+The install holds the engine without its own tests: about 30 MB on disk instead of 290.
+
+- **Nothing is lost.** No check and no page reads the tests, and the install runs the same without them.
+- **An older install drops them by itself,** at its next update, and says so in one line.
+- **Your own work is never touched.** A copy with changes, another branch, a worktree or a stash keeps its tests, and so does any copy outside `~/.claude/skills/rms-design-system-engine`.
+- **To have them there anyway,** run `git -C ~/.claude/skills/rms-design-system-engine sparse-checkout disable`. They stay from then on.
+
 Keep a single copy. Link anything that needs the skill's files to `~/.claude/skills/rms-design-system-engine`, the folder that updates itself, instead of keeping a clone of your own.
 
 ## Run it

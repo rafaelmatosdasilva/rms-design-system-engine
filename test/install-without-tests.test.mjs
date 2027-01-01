@@ -1,0 +1,94 @@
+// What people install is the engine without its own tests: install.sh run whole into a home of its own, from a
+// repository that stands for the engine's, and nothing a run reads looks into test/. The Windows installer is run on
+// Windows itself (.github/workflows/windows.yml).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { chmodSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { delimiter, join } from 'node:path';
+import { execFile, execFileSync } from 'node:child_process';
+import { promisify } from 'node:util';
+import { makeFixture } from './helpers.mjs';
+
+const ENGINE = join(import.meta.dirname, '..');
+const read = (f) => readFileSync(join(ENGINE, f), 'utf8');
+const win = process.platform === 'win32' ? 'install.sh is for macOS and Linux; windows.yml runs install.ps1' : false;
+const ID = ['-c', 'user.name=t', '-c', 'user.email=t@example.com'];
+const git = (dir, ...a) => execFileSync('git', ['-C', dir, ...ID, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+
+// The engine's repository in small: its real update code, and stand-ins for what the installer calls after the clone.
+function origin({ filters = true } = {}) {
+  const dir = makeFixture({
+    'rms-design-system-engine.md': 'guide\n', 'audit.mjs': '', 'lib/codex-skill.mjs': '', 'lib/a11y-check.mjs': '', 'lib/web-features-data.mjs': '',
+    'lib/project-typescript.mjs': 'export const usableTypeScript = () => true;\n', 'lib/names.mjs': read('lib/names.mjs'), 'lib/self-update.mjs': read('lib/self-update.mjs'),
+    'test/a.test.mjs': '// v1\n', 'test/fixtures/big.json': '{}\n',
+  });
+  git(dir, 'init', '-q', '-b', 'main');
+  if (filters) { git(dir, 'config', 'uploadpack.allowFilter', 'true'); git(dir, 'config', 'uploadpack.allowAnySHA1InWant', 'true'); }
+  git(dir, 'add', '-A'); git(dir, 'commit', '-qm', 'v1');
+  return dir;
+}
+const home = () => { const dir = makeFixture({ x: '' }); return { dir, engine: join(dir, '.claude/skills/rms-design-system-engine') }; };
+async function install(from, at, { path = process.env.PATH, ref = '' } = {}) {
+  const env = { ...process.env, HOME: at.dir, PATH: path, CI: '1', RMS_DSE_REPO: `file://${from}`, RMS_DSE_REF: ref, CODEX_HOME: join(at.dir, '.codex') };
+  const { stdout, stderr } = await promisify(execFile)('bash', [join(ENGINE, 'install.sh')], { env, encoding: 'utf8' });
+  return stdout + stderr;
+}
+const holds = (dir, id) => git(dir, 'cat-file', '--batch-all-objects', '--batch-check=%(objectname)').includes(id);
+const whole = (at) => {
+  assert.equal(existsSync(join(at.engine, 'test')), false, 'no test/');
+  assert.ok(existsSync(join(at.engine, 'lib/self-update.mjs')) && existsSync(join(at.engine, 'audit.mjs')), 'the engine is whole');
+  assert.equal(git(at.engine, 'status', '--porcelain'), '', 'clean, so it updates itself');
+};
+
+test('a new install neither downloads the tests nor writes them, and the installer run again keeps it so', { skip: win }, async () => {
+  const from = origin(), at = home();
+  const out = await install(from, at);
+  whole(at);
+  assert.match(out, /The engine, in one folder, without its own tests/);
+  assert.equal(holds(at.engine, git(from, 'rev-parse', 'HEAD:test/a.test.mjs')), false, 'not downloaded');
+  writeFileSync(join(from, 'test/a.test.mjs'), '// v2 of the test\n'); writeFileSync(join(from, 'audit.mjs'), '// v2\n');
+  git(from, 'commit', '-qam', 'v2');
+  await install(from, at);
+  whole(at);
+  assert.equal(readFileSync(join(at.engine, 'audit.mjs'), 'utf8'), '// v2\n');
+  assert.equal(holds(at.engine, git(from, 'rev-parse', 'HEAD:test/a.test.mjs')), false);
+});
+
+test('a version by its tag, and a host that refuses filters, install without the tests too', { skip: win }, async () => {
+  const from = origin(), at = home(), refuses = origin({ filters: false }), there = home();
+  git(from, 'tag', 'v1.0.0');
+  await Promise.all([install(from, at, { ref: 'v1.0.0' }), install(refuses, there)]);
+  whole(at); whole(there);
+});
+
+test('a git that knows no filter gets the plain clone', { skip: win }, async () => {
+  const from = origin(), at = home(), real = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+  const bin = makeFixture({ git: `#!/bin/sh\nfor a in "$@"; do case "$a" in --filter*) echo "error: unknown option \\\`filter'" >&2; exit 129;; esac; done\nexec "${real}" "$@"\n` });
+  chmodSync(join(bin, 'git'), 0o755);
+  const out = await install(from, at, { path: bin + delimiter + process.env.PATH });
+  assert.match(out, /plain clone/);
+  whole(at);
+});
+
+test('the installer run over an older install, or one stopped before its files were written, leaves it whole', { skip: win }, async () => {
+  const from = origin(), old = home(), stopped = home();
+  for (const at of [old, stopped]) execFileSync('git', ['clone', '-q', '--depth', '1', ...(at === stopped ? ['--no-checkout'] : []), `file://${from}`, at.engine]);
+  assert.ok(existsSync(join(old.engine, 'test')));
+  rmSync(join(stopped.engine, '.git', 'index'), { force: true });
+  await Promise.all([install(from, old), install(from, stopped)]);
+  whole(old); whole(stopped);
+});
+
+// The modules that open a file under test/: each is a command of this repository's own work, run by hand or by its
+// workflows. Nothing a person's run loads may be one of them, or import one.
+const MAINTAINERS = ['act-rules', 'dsds-release', 'override-fix', 'wp-schema'];
+test('nothing a person runs reads test/', () => {
+  const mods = readdirSync(join(ENGINE, 'lib')).filter((f) => f.endsWith('.mjs'));
+  const code = Object.fromEntries(mods.map((f) => [f.slice(0, -4), read(`lib/${f}`).split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n')]));
+  const opens = Object.keys(code).filter((m) => /(?:join|resolve)\([^)\n]*['"`]test['"`/]|\.\.\/test\//.test(code[m]));
+  assert.deepEqual(opens, MAINTAINERS);
+  for (const [m, text] of Object.entries(code)) for (const x of MAINTAINERS) {
+    if (m !== x) assert.doesNotMatch(text, new RegExp(`(?:from|import\\()\\s*['"]\\./${x}\\.mjs`), `${m} loads ${x}, which reads test/`);
+  }
+  for (const f of ['audit.mjs', 'guard.mjs', 'mcp.mjs']) assert.doesNotMatch(read(f), /test\//);
+});
