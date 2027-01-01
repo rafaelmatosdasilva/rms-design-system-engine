@@ -11,6 +11,7 @@ import { tempDir } from './helpers.mjs';
 import { requestKey, requestsFrom, decideRequest, exportRequests, readDecisions, requestLines } from '../lib/requests.mjs';
 import { decisionsFrom } from '../lib/decisions.mjs';
 import { mergeGaps } from '../lib/prototype-pieces.mjs';
+import { lostGaps } from '../lib/lost-values.mjs';
 
 const ENGINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const merged = mergeGaps({
@@ -100,6 +101,8 @@ test('the control center has a Requests page beside Status: a row a need, its pa
   assert.match(tpl, /navLink\('requests'\)/);
   assert.match(tpl, /section\('requests', 'Requests', 'Requests'/);
   assert.match(tpl, /card\('What to do', todo\)[\s\S]*card\('Asked by'[\s\S]*card\('Decision'[\s\S]*card\('Status'/, 'what to do, then the table\'s columns in its order, each a card by its name');
+  assert.match(tpl, /nothing fitted|Nothing in the system fits/, 'that nothing fitted is the request itself, never a decision that ruled it out');
+  assert.match(tpl, /Declare these values in the system/, 'missing values say the fix');
   assert.match(tpl, /data-chip="' \+ esc\(x\.status === 'merged' \? 'closed' : x\.status\)/, 'a merged request is filtered with the closed');
   assert.match(tpl, /NAV_MARK\.requests = /);
   assert.match(readFileSync(new URL('../lib/control-center-gen.mjs', import.meta.url), 'utf8'), /view\.requests = rows\.map/);
@@ -113,4 +116,20 @@ test('a request that names a component shows on that component\'s page, in the R
   assert.match(tpl, /REQ_PAGE\.tableHTML\(compReq\)/);
   assert.match(tpl, /requests: 'requests', decisions: 'decisions', log: 'history'/, 'its own address, #c-<name>/requests');
   assert.match(tpl, /REQ_PAGE\.wire\(sec\.querySelector\('\.pg-area\[data-area="requests"\] \.pg-doc'\), compReq\)/);
+});
+
+test('a request keeps why each prototype asks, what it looked at and the style values it lacks', () => {
+  const lost = lostGaps([{ where: '.bar', property: 'margin', variable: '--bar-gap' }, { where: '.bar', property: 'color', variable: '--bar-ink' }, { where: '.loose', property: 'border', variable: '--loose-line' }],
+    [{ name: 'Bar', file: 'src/ui/bar/Bar.vue', text: '.bar { margin: var(--bar-gap); color: var(--bar-ink) }' }, { name: 'Page', file: 'src/ui/page/Page.vue', text: "import Bar from '@/ui/bar/Bar'" }, { name: 'Elsewhere', file: 'src/ui/else/Else.vue', text: 'a { border: var(--loose-line) }' }], ['Page']);
+  assert.equal(lostGaps([{ where: '.x', property: 'color', variable: '--pick-list-ink' }], [{ name: 'pickList', file: 'a/b/c/List.vue', text: 'var(--pick-list-ink)' }])[0].used, 'pickList', 'a value named after the component that asks for it is its own');
+  assert.deepEqual(lost.map((g) => [g.need, g.kind, g.used, g.values]), [['Style values for Bar', 'token', 'Bar', ['--bar-gap', '--bar-ink']], ['Style values under --loose', 'token', null, ['--loose-line']]]);
+  const rows = requestsFrom({ merged: mergeGaps({
+    Orders: [lost[0], { need: 'Two columns', kind: 'component', why: 'every part takes the whole row', searched: 'Stack, Card' }],
+    Signup: [{ ...lost[0], values: ['--bar-gap', '--bar-line'] }, { need: 'two columns', kind: 'component', why: 'the form is long' }],
+  }) });
+  const bar = rows.find((r) => r.used === 'Bar'), columns = rows.find((r) => r.kind === 'component');
+  assert.deepEqual([bar.count, bar.values], [2, ['--bar-gap', '--bar-ink', '--bar-line']], 'one request however many prototypes meet it');
+  assert.deepEqual([columns.reasons, columns.searched], [['every part takes the whole row', 'the form is long'], ['Stack, Card']]);
+  const dir = tempDir('requests-');
+  assert.deepEqual(JSON.parse(readFileSync(exportRequests(dir, rows).file, 'utf8')).requests.find((r) => r.key === bar.key).values, bar.values, 'a team\'s tracker gets them too');
 });

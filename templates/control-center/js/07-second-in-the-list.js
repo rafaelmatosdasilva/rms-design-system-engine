@@ -568,7 +568,8 @@
   var REQ = DATA.requests || [], REQ_PAGE = null;
   // A decision that already ruled out what a prototype lacks or a request asks for (decisions.mjs): agents are told it
   // before they build, and now a person sees it too, first in the panel, with its why. Found by the words the need and
-  // the decision share (two, or every word of a need that has fewer), on the same component when both name one.
+  // the decision share (half of the need's, two at least, or every word of a need that has fewer), on the same component
+  // when both name one. That nothing fitted the need is the request itself, never a decision on it.
   var RULED_STOP = /^(the|and|for|with|that|this|from|into|its|not|system|component|asking|stays|out|add|dont|don|declined|keep|kept|use)$/;
   var ruledWords = function (t) { return (String(t || '').toLowerCase().match(/[a-z0-9]{3,}/g) || []).filter(function (w) { return !RULED_STOP.test(w); }).map(function (w) { return w.replace(/(?<=[a-z]{3})s$/, ''); }); };
   var ruledBefore = function (needs, component, skip) {
@@ -576,7 +577,7 @@
       if (d.reads !== 'ruledOut' || !decHolds(d) || (skip && skip(d))) return false;
       if (component && d.component && d.component !== component) return false;
       var dw = ruledWords([d.title, d.what].concat(d.ruledOut || []).join(' '));
-      return needs.some(function (n) { var nw = ruledWords(n); return nw.length && nw.filter(function (w) { return dw.indexOf(w) >= 0; }).length >= Math.min(2, nw.length); });
+      return needs.some(function (n) { var nw = ruledWords(n).filter(function (w, i, a) { return a.indexOf(w) === i; }); return nw.length && (d.title || '') !== 'Nothing in the system fits "' + n + '"' && nw.filter(function (w) { return dw.indexOf(w) >= 0; }).length >= Math.min(nw.length, Math.max(2, Math.ceil(nw.length / 2))); });
     });
   };
   // The card that says it: each decision by its title, as the mark that opens its card (DEC_MARK), with why and who.
@@ -1173,7 +1174,8 @@
       var line = function (t) { return '<p class="cc-il-line">' + esc(t) + '</p>'; };
       // Deciding a request from the page is coming soon (the owner's, 23 November 2026): a label where its command will be.
       var soon = '<p class="cc-il-line">' + soonLabel() + '</p>';
-      var todo = x.status === 'new' ? line('Decide it. Keep it out of the system with its reason, accept it in the product, accept it for now with a day to look again, or bring it into the system.') + soon
+      var todo = x.values && x.values.length && (x.status === 'new' || x.status === 'decided' && x.decision === 'system') ? line('Declare these values in the system\'s stylesheets, or take them out of the styles that ask for them. The request leaves once a prototype is drawn with them.')
+        : x.status === 'new' ? line('Decide it. Keep it out of the system with its reason, accept it in the product, accept it for now with a day to look again, or bring it into the system.') + soon
         : x.status === 'look again' ? line('Its day to look again has come. Decide it again.') + soon
         : x.status === 'decided' && x.decision === 'system' ? line('Build it in the system. It is Built by itself once no prototype lacks it.') : '';
       var decided = x.decisionSaid ? line(capital(x.decisionSaid) + (x.why ? '. ' + x.why : '')) + (x.by || x.at ? line([x.by, x.at ? dayShort(x.at) : null].filter(Boolean).join(', ')) : '') + (x.lookAgain ? line('Look again on ' + dayShort(x.lookAgain)) : '') : '';
@@ -1187,6 +1189,10 @@
         + card('Asked by', x.asked && x.asked.length ? '<p class="cc-il-line">' + namePills(x.asked) + '</p>' : line('No prototype asks for it now'))
         + card('Decision', decided)
         + card('Status', status)
+        + card('Component', x.values && x.used ? '<p class="cc-il-line">' + namePills([x.used]) + '</p>' : '')
+        + card('Why', (x.reasons || []).map(function (t) { return line(capital(t)); }).join(''))
+        + card('Looked at', (x.searched || []).map(line).join(''))
+        + card(x.values && x.values.length === 1 ? 'Missing value' : 'Missing values' + (x.values ? ' (' + x.values.length + ')' : ''), x.values ? x.values.map(function (v) { return '<p class="cc-il-line"><code>' + esc(v) + '</code></p>'; }).join('') : '')
         + card('Nearest in the system', x.closest ? '<p class="cc-il-line">' + namePills([x.closest]) + '</p>' : '')
         + card('In the team\'s tracker', ticket)
         + card('Its key', '<p class="cc-il-line"><code>' + esc(x.key) + '</code></p>');
