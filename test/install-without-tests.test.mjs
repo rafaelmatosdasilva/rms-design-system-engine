@@ -24,6 +24,7 @@ const git = (dir, ...a) => execFileSync('git', ['-C', dir, ...ID, ...a], { encod
 // The engine's repository in small: its real update code, and stand-ins for what the installer calls after the clone.
 function origin({ filters = true } = {}) {
   const dir = makeFixture({
+    '.gitattributes': read('.gitattributes'),   // what keeps an install clean where git writes Windows line endings
     'rms-design-system-engine.md': 'guide\n', 'audit.mjs': '', 'lib/codex-skill.mjs': '', 'lib/a11y-check.mjs': '', 'lib/web-features-data.mjs': '',
     'lib/project-typescript.mjs': 'export const usableTypeScript = () => true;\n', 'lib/names.mjs': read('lib/names.mjs'), 'lib/self-update.mjs': read('lib/self-update.mjs'),
     'test/a.test.mjs': '// v1\n', 'test/fixtures/big.json': '{}\n',
@@ -33,7 +34,8 @@ function origin({ filters = true } = {}) {
   git(dir, 'add', '-A'); git(dir, 'commit', '-qm', 'v1');
   return dir;
 }
-const home = () => { const dir = makeFixture({ x: '' }); return { dir, engine: join(dir, '.claude/skills/rms-design-system-engine') }; };
+// A home whose git turns line endings into Windows' own, as Git for Windows is set up, on every system.
+const home = () => { const dir = makeFixture({ '.gitconfig': '[core]\n\tautocrlf = true\n' }); return { dir, engine: join(dir, '.claude/skills/rms-design-system-engine') }; };
 async function install(from, at, { shim = '', ref = '' } = {}) {
   const env = { ...process.env, HOME: at.dir, USERPROFILE: at.dir, SHIM: shim, CI: '1', RMS_DSE_REPO: pathToFileURL(from).href, RMS_DSE_REF: ref, CODEX_HOME: join(at.dir, '.codex') };
   const { stdout, stderr } = await promisify(execFile)(BASH, ['-c', RUN, join(ENGINE, 'install.sh')], { env, encoding: 'utf8' });
