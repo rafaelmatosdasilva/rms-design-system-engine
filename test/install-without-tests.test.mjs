@@ -1,17 +1,23 @@
 // What people install is the engine without its own tests: install.sh run whole into a home of its own, from a
-// repository that stands for the engine's, and nothing a run reads looks into test/. The Windows installer is run on
-// Windows itself (.github/workflows/windows.yml).
+// repository that stands for the engine's, and nothing a run reads looks into test/. On Windows install.sh
+// runs in Git Bash, and install.ps1 has its own job (.github/workflows/windows.yml).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chmodSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { delimiter, join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { execFile, execFileSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { makeFixture } from './helpers.mjs';
 
 const ENGINE = join(import.meta.dirname, '..');
 const read = (f) => readFileSync(join(ENGINE, f), 'utf8');
-const win = process.platform === 'win32' ? 'install.sh is for macOS and Linux; windows.yml runs install.ps1' : false;
+// Git Bash is the bin\bash.exe of the Git install that holds the git on the path, found up from it.
+const gitBash = () => { for (let d = dirname(execFileSync('where', ['git'], { encoding: 'utf8' }).split(/\r?\n/)[0]); d !== dirname(d); d = dirname(d)) if (existsSync(join(d, 'bin', 'bash.exe'))) return join(d, 'bin', 'bash.exe'); throw new Error('no Git Bash'); };
+const BASH = process.platform === 'win32' ? gitBash() : 'bash';
+// The installer, with a stand-in folder first on the path when one is given. It is put there from inside the shell:
+// Git Bash puts its own git ahead of whatever path it is started with.
+const RUN = 'export REAL_GIT="$(command -v git)"; if [ -n "$SHIM" ]; then PATH="$(cygpath -u "$SHIM" 2>/dev/null || echo "$SHIM"):$PATH"; fi; exec bash "$0"';
 const ID = ['-c', 'user.name=t', '-c', 'user.email=t@example.com'];
 const git = (dir, ...a) => execFileSync('git', ['-C', dir, ...ID, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
@@ -28,9 +34,9 @@ function origin({ filters = true } = {}) {
   return dir;
 }
 const home = () => { const dir = makeFixture({ x: '' }); return { dir, engine: join(dir, '.claude/skills/rms-design-system-engine') }; };
-async function install(from, at, { path = process.env.PATH, ref = '' } = {}) {
-  const env = { ...process.env, HOME: at.dir, PATH: path, CI: '1', RMS_DSE_REPO: `file://${from}`, RMS_DSE_REF: ref, CODEX_HOME: join(at.dir, '.codex') };
-  const { stdout, stderr } = await promisify(execFile)('bash', [join(ENGINE, 'install.sh')], { env, encoding: 'utf8' });
+async function install(from, at, { shim = '', ref = '' } = {}) {
+  const env = { ...process.env, HOME: at.dir, USERPROFILE: at.dir, SHIM: shim, CI: '1', RMS_DSE_REPO: pathToFileURL(from).href, RMS_DSE_REF: ref, CODEX_HOME: join(at.dir, '.codex') };
+  const { stdout, stderr } = await promisify(execFile)(BASH, ['-c', RUN, join(ENGINE, 'install.sh')], { env, encoding: 'utf8' });
   return stdout + stderr;
 }
 const holds = (dir, id) => git(dir, 'cat-file', '--batch-all-objects', '--batch-check=%(objectname)').includes(id);
@@ -40,7 +46,7 @@ const whole = (at) => {
   assert.equal(git(at.engine, 'status', '--porcelain'), '', 'clean, so it updates itself');
 };
 
-test('a new install neither downloads the tests nor writes them, and the installer run again keeps it so', { skip: win }, async () => {
+test('a new install neither downloads the tests nor writes them, and the installer run again keeps it so', async () => {
   const from = origin(), at = home();
   const out = await install(from, at);
   whole(at);
@@ -54,25 +60,25 @@ test('a new install neither downloads the tests nor writes them, and the install
   assert.equal(holds(at.engine, git(from, 'rev-parse', 'HEAD:test/a.test.mjs')), false);
 });
 
-test('a version by its tag, and a host that refuses filters, install without the tests too', { skip: win }, async () => {
+test('a version by its tag, and a host that refuses filters, install without the tests too', async () => {
   const from = origin(), at = home(), refuses = origin({ filters: false }), there = home();
   git(from, 'tag', 'v1.0.0');
   await Promise.all([install(from, at, { ref: 'v1.0.0' }), install(refuses, there)]);
   whole(at); whole(there);
 });
 
-test('a git that knows no filter gets the plain clone', { skip: win }, async () => {
-  const from = origin(), at = home(), real = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
-  const bin = makeFixture({ git: `#!/bin/sh\nfor a in "$@"; do case "$a" in --filter*) echo "error: unknown option \\\`filter'" >&2; exit 129;; esac; done\nexec "${real}" "$@"\n` });
+test('a git that knows no filter gets the plain clone', async () => {
+  const from = origin(), at = home();
+  const bin = makeFixture({ git: `#!/bin/sh\nfor a in "$@"; do case "$a" in --filter*) echo "error: unknown option \\\`filter'" >&2; exit 129;; esac; done\nexec "$REAL_GIT" "$@"\n` });
   chmodSync(join(bin, 'git'), 0o755);
-  const out = await install(from, at, { path: bin + delimiter + process.env.PATH });
+  const out = await install(from, at, { shim: bin });
   assert.match(out, /plain clone/);
   whole(at);
 });
 
-test('the installer run over an older install, or one stopped before its files were written, leaves it whole', { skip: win }, async () => {
+test('the installer run over an older install, or one stopped before its files were written, leaves it whole', async () => {
   const from = origin(), old = home(), stopped = home();
-  for (const at of [old, stopped]) execFileSync('git', ['clone', '-q', '--depth', '1', ...(at === stopped ? ['--no-checkout'] : []), `file://${from}`, at.engine]);
+  for (const at of [old, stopped]) execFileSync('git', ['clone', '-q', '--depth', '1', ...(at === stopped ? ['--no-checkout'] : []), pathToFileURL(from).href, at.engine]);
   assert.ok(existsSync(join(old.engine, 'test')));
   rmSync(join(stopped.engine, '.git', 'index'), { force: true });
   await Promise.all([install(from, old), install(from, stopped)]);
