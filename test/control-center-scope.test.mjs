@@ -32,7 +32,7 @@ test('a nested component is found by the file its tag leads to (HbBadge for Figm
   writeFileSync(join(dir, 'HbBadge.vue'), '<template><b class="hb-badge" /></template>');
   writeFileSync(join(dir, 'HbButton.vue'), '<script setup>import HbBadge from \'./HbBadge.vue\'</script><template><button class="hb-button"><HbBadge /></button></template>');
   const components = [{ name: 'button', cls: 'hb-button', file: 'HbButton.vue' }, { name: 'badge', cls: 'hb-badge', file: 'HbBadge.vue' }];
-  assert.deepEqual(builtFromAll(dir, {}, { components }).button, { uses: ['badge'], from: 'code' });
+  assert.deepEqual(builtFromAll(dir, {}, { components }).button, { uses: ['badge'], from: 'code', times: { badge: 1 } });
 });
 
 test('a page of many components has a name a disk takes, the same each time and no other set\'s', () => {
