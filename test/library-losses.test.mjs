@@ -254,6 +254,9 @@ test('the same readings give the same report, whatever order the files come in',
   const [a, b] = [await p('A'), await p('B')];
   const one = losses({ published, now: is, products: [a, b] }), two = losses({ published, now: is, products: [b, a] });
   assert.equal(JSON.stringify(one), JSON.stringify(two)); assert.equal(lossMarkdown(one), lossMarkdown(two));
+  // A bar or a backslash in what a designer typed stays inside its cell.
+  const odd = structuredClone(one); odd.findings[0].lost = 'the words "a\\|b"';
+  assert.ok(lossMarkdown(odd).includes('the words "a\\\\\\|b"'));
   assert.deepEqual(changesOf(published.components[0], published.components[0]), { props: new Map(), options: new Map(), layers: new Map() });
 });
 

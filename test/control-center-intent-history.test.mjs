@@ -62,7 +62,7 @@ test('the layer\'s changes on History: a row each in its one table, linked to th
     assert.deepEqual(await run(`[...document.querySelectorAll('#history table.cc-log thead th')].map((th) => th.textContent)`), ['Date', 'Source', 'Action', 'Affects', 'Author', 'Open']);
     const rows = await run(`[...document.querySelectorAll('#history tr[data-chip="docs"]')].map((tr) => [...tr.cells].map((c) => c.innerText.replace(/\\s+/g, ' ').trim()))`);
     assert.equal(rows.length, 2);
-    assert.match(rows[0][0], /^3[01] Oct, \d\d:\d\d$/, 'its day and time, as the reader\'s clock says it, in the page\'s short form (whenShort)');
+    assert.match(rows[0][0], /^3[01] Oct(?: 2026)?, \d\d:\d\d$/, 'its day and time, as the reader\'s clock says it, in the page\'s short form (whenShort), with its year once that is over');
     assert.deepEqual(rows[0].slice(1), ['Documentation', 'Intent layer updated', 'button', 'Quokka · pushed by Wombat', '']);
     assert.deepEqual(rows[1].slice(1), ['Documentation', 'Intent layer updated', 'The whole system', '', '']);
     // What changed is said in the panel its row opens, with its commit.
@@ -122,7 +122,7 @@ test('the code on History: a row each commit, the issues it names, how many comm
     // The release it shipped in sits under the day it was made, in the page's own version tag, and nowhere else: a
     // commit no release holds yet carries none, and so does everything that ships in no release.
     const when = async () => run(`[...document.querySelectorAll('#history tr[data-chip="code"]:not([hidden])')].map((tr) => tr.cells[0].innerText.replace(/\\s+/g, ' ').trim())`);
-    assert.match((await when())[2], /^15 Oct, \d\d:\d\d v1\.0\.0$/, 'its day, its time, then the release it shipped in');
+    assert.match((await when())[2], /^15 Oct(?: 2026)?, \d\d:\d\d v1\.0\.0$/, 'its day, its time, then the release it shipped in');
     assert.equal(await run(`document.querySelectorAll('#history .cc-log-release').length`), 1, 'only the commit a release holds is tagged');
     assert.equal(await run(`!!document.querySelector('#history .cc-log-release .cc-status')`), true, 'the page\'s own version tag, as beside the system\'s name');
     // Sorted by Date, newest first, as the page opens; only the columns rows of one moment share can sort.
@@ -130,9 +130,9 @@ test('the code on History: a row each commit, the issues it names, how many comm
     assert.equal(await run(`document.querySelector('#history th[data-sort="Date"]').getAttribute('aria-sort')`), 'descending', 'newest first as it opens, and the head says so');
     await run(`document.querySelector('#history th[data-sort="Date"] .cc-mx-sort').click()`);
     assert.equal(await run(`document.querySelector('#history th[data-sort="Date"]').getAttribute('aria-sort')`), 'ascending');
-    assert.deepEqual((await when()).map((d) => d.split(',')[0]), ['15 Oct', '16 Oct', '17 Oct'], 'oldest first, clicked once');
+    assert.deepEqual((await when()).map((d) => d.split(',')[0].replace(' 2026', '')), ['15 Oct', '16 Oct', '17 Oct'], 'oldest first, clicked once');
     await run(`document.querySelector('#history th[data-sort="Date"] .cc-mx-sort').click()`);
-    assert.deepEqual((await when()).map((d) => d.split(',')[0]), ['17 Oct', '16 Oct', '15 Oct'], 'newest first again, clicked twice');
+    assert.deepEqual((await when()).map((d) => d.split(',')[0].replace(' 2026', '')), ['17 Oct', '16 Oct', '15 Oct'], 'newest first again, clicked twice');
     // An issue's count shows its commits alone, and a way back to every change.
     await run(`document.querySelector('#history tr[data-chip="code"] .tl-go').click()`);
     assert.equal(await waitForTrue(send, sessionId, `!!document.querySelector('#cc-tl-panel [data-ticket="#11"]')`), true, 'the panel counts the commits of each issue');
