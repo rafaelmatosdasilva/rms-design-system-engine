@@ -228,7 +228,10 @@ test('--build-library on a system the engine wrote down: the Figma script, the c
   const cli = (...args) => spawnSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), ...args], { cwd: dir, encoding: 'utf8', env: person });
   let r = cli('--build-library');
   assert.match(r.stdout, /Nothing to build from: no DSDS view/, 'none before the system is written down');
-  cli('--contracts');
+  // The command it names is the one that writes it, run as it is named.
+  const named = /rms-design-system-engine (--[a-z-]+)\), or name the folder/.exec(r.stdout)?.[1];
+  assert.ok(named, r.stdout);
+  cli(named);
   r = cli('--build-library');
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /📚 .*17 variables in 2 collections \(Light, Dark\), 2 text styles, 4 components/);
