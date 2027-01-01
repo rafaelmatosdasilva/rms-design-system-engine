@@ -233,6 +233,7 @@
 
 ─── Accessibility check (advisory — never blocks the build) ───
 
+Read from 3 components, 4 states, 2 themes, 1 page and 32 criteria.
 Found 5 things that would make this hard to use for some people (checked in 2 themes):
 
 • Blocker: 1 control does not show where the keyboard is
@@ -366,7 +367,7 @@ Fix first: chip. Run with --component chip, fix, run again.
 
 **Files read for the usage counts**: all 3.
 
-**Accessibility.** 1 blocker · 2 warnings · 2 advisories · WCAG 2.2 AA.
+**Accessibility.** 1 blocker · 2 warnings · 2 advisories · WCAG 2.2 AA. Read from 3 components, 4 states, 2 themes, 1 page and 32 criteria.
 - Blocker: 1 control does not show where the keyboard is
 - Warning: 1 component does not expose what its role requires
 - Warning: 1 component does not render what its Figma accessibility note says (chip)
