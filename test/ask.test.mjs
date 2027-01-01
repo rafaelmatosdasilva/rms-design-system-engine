@@ -647,6 +647,16 @@ test('in a built control center: Ask is in the search, and answers what people a
       assert.ok(got[3].sure && /safe channel/.test(got[3].text), got[3].text);
       await load(); await ev(`(() => { window.CC_DATA = ${asCode(CONTRACTED)}; })()`);
     });
+    await t.test('translated words and a page reversed: what the last accessibility check found, tried and did not try', async () => {
+      const ask = async (data, q) => { await load(); await ev(`(() => { window.CC_DATA = ${asCode(data)}; })()`); return ev(`(async () => { await CC_ASK._ready(); CC_ASK._reset(); const d = document.createElement('div'); d.innerHTML = CC_ASK._answer(${asCode(q)}); return d.textContent.replace(/\\s+/g, ' '); })()`); };
+      const with_ = (ran, kinds) => ({ ...CONTRACTED, components: CONTRACTED.components.map((c) => ({ ...c, a11y: { ...c.a11y, audited: { at: null, ran }, checked: { issues: c.name === 'pebbleTile' ? kinds.map((kind) => ({ kind, title: 'x', fix: 'x', details: [] })) : [] } } })) });
+      const words = await ask(with_(['longtext'], ['longtext']), 'do our components hold up when translated?');
+      assert.match(words, /1 component breaks with longer or other words/); assert.match(words, /pebbleTile/); assert.doesNotMatch(words, /reedTile/);
+      assert.match(await ask(with_(['longtext'], []), 'do our components hold up when translated?'), /No fault was found with longer words/);
+      assert.match(await ask(with_(['longtext', 'reversed'], ['reversed']), 'does it work right-to-left?'), /1 component breaks when the page is reversed/);
+      assert.match(await ask(with_(['longtext'], []), 'does it work right-to-left?'), /No component was tried with the page reversed.*rtl: true/, 'not tried is never told as passing');
+      await load(); await ev(`(() => { window.CC_DATA = ${asCode(CONTRACTED)}; })()`);
+    });
     await t.test('what changed since the check before: new, gone and changed, for all or for one component, or that there is none yet', async () => {
       const row = (component, plain) => ({ component, check: 'Token values', plain });
       const sinceLast = { from: '2026-12-01T09:00:00Z', at: '2026-12-20T09:00:00Z', n: { added: 2, gone: 1, changed: 0 }, added: [row('pebbleTile', 'The border is 2px in the code.'), row('reedTile', 'The gap is 9px in the code.')], gone: [row('pebbleTile', 'The height was 31px in the code.')], changed: [] };

@@ -21,7 +21,7 @@ const HAS_CHROME = !!CHROME && typeof WebSocket === 'function';
 const FORCED = ['forcedcontrast', 'forcedborder', 'forcedstate', 'forcedfocus'];
 
 test('the rows beyond A and AA name their findings, and no criterion claims one of them', () => {
-  assert.deepEqual(BEYOND_AA.map((b) => b.sc), ['Forced colours', 'Zoom and magnification', 'Reduced motion']);
+  assert.deepEqual(BEYOND_AA.map((b) => b.sc), ['Forced colours', 'Zoom and magnification', 'Translated words', 'Right to left', 'Reduced motion']);
   for (const b of BEYOND_AA) {
     assert.ok(b.kinds.length && b.says && b.name, b.sc);
     assert.ok(!/^\d/.test(b.sc), `${b.sc} carries no number: it is not a criterion`);
@@ -80,7 +80,8 @@ test('the control center gives each row its own line, as the audit made it', () 
   assert.match(src, /k\.extra && !k\.beyond/, 'a row beyond A and AA is not Done out of hand: the audit answers for it');
   const area = readFileSync(join(ENGINE, 'templates', 'control-center', 'js', '30-its-accessibility.js'), 'utf8');
   assert.match(area, /beyond WCAG 2\\\.2 at A and AA/, 'a finding of such a row finds its way to it');
-  assert.match(area, /'Forced colours': 'forcedstate', 'Reduced motion': 'motion'/, 'each row names the check that says it ran');
+  assert.match(area, /'Forced colours': 'forcedstate', 'Reduced motion': 'motion', 'Translated words': 'longtext', 'Right to left': 'reversed'/, 'each row names the check that says it ran');
+  assert.match(src, /k\.sc === 'Right to left' && !\(audited && audited\.ran\.indexOf\('reversed'\) >= 0\)\) st = null/, 'a system that supports no reversed page is not asked about one, and never reads Done');
 });
 
 test('in the browser: an edge drawn with a shadow disappears in high contrast mode, a real border holds', { timeout: budget(600000), skip: !HAS_CHROME && 'no Chrome' }, () => {
