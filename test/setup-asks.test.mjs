@@ -83,12 +83,15 @@ test('set up without Figma, only the code is checked and the summary says nothin
   writeFileSync(join(dir, 'src', 'theme.css'), ':root { --text: #111; }\nbody { color: var(--text); }\n');
   const r = init(dir, '--project=.');
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.match(r.stdout, /No Figma file: the checks of the code alone run; the checks against Figma wait until its link is added/);
+  assert.match(r.stdout, /No Figma file: the checks of the code alone run; the checks against Figma wait until its link is added\. To add it later: rms-design-system-engine --init --figma-url=<link>/);
   assert.equal(JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8')).figmaFileKey, '');
   const run = engine(dir);
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.match(run.stdout, /Only the accessibility check ran: there is no Figma file yet \(figmaFileKey in ds-config\.json\), so nothing was compared with Figma\./);
   assert.doesNotMatch(run.stdout, /Parity holds|refresh-figma/);
+  const later = init(dir, FIGMA);
+  assert.equal(later.status, 0, later.stdout + later.stderr);
+  assert.equal(JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8')).figmaFileKey, 'AbCdEf123456XyZ', 'the command it names adds the link');
 });
 
 test('the NEXT line never claims parity when there was no Figma to compare with', () => {

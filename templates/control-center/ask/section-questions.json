@@ -3590,7 +3590,8 @@
    "How do I make it enforce sentence case on headings?",
    "Will it catch error messages that blame the user?",
    "What happens if we have no content guidelines written?",
-   "Does it check button labels start with a verb?"
+   "Does it check button labels start with a verb?",
+   "Can it catch exclamation marks or emoji in our copy?"
   ],
   "syn": [
    "copy",
