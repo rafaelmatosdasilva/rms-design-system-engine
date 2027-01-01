@@ -68,3 +68,15 @@ test('the words of a piece nobody has opened are read, however deep it sits', as
   assert.deepEqual(example.texts, ['New this week']);
   assert.deepEqual(example.items.map((x) => [x.component, x.texts]), [['tile', ['Maps']], ['tile', ['Atlases']]]);
 });
+
+// Figma numbers the words it puts in by itself ("Label 1", "Title 2"): they say nothing more than the word alone, so an
+// example that holds only those comes after one somebody wrote.
+test('a placeholder with a number after it is still a placeholder: the example with words of its own comes first', async () => {
+  const use = (s) => node({ type: 'INSTANCE', name: 'tile', componentProperties: {}, getMainComponentAsync: async () => ({ name: 'tile' }) }, [label({ name: 'Label', characters: s })]);
+  const numbered = use('Label 1'), written = use('Pay');
+  const main = frame({ type: 'COMPONENT', id: '1:1', name: 'tile', componentPropertyDefinitions: {}, getInstancesAsync: async () => [numbered, written] }, []);
+  const figma = { root: { name: 'Acme', children: [node({ type: 'PAGE', id: '0:1', name: 'Parts' }, [main]), node({ type: 'PAGE', id: '0:2', name: 'Screens' }, [frame({ name: 'Home' }, [numbered, written])])] }, loadAllPagesAsync: async () => {}, getNodeByIdAsync: async () => null };
+  const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+  const snap = examplesSnapshot(await new AsyncFunction('figma', examplesCaptureScript())(figma));
+  assert.deepEqual(snap.components.tile.map((e) => e.texts), [['Pay'], ['Label 1']]);
+});
