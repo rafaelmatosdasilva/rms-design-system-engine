@@ -37,6 +37,13 @@ Each prop says what it is for the same way. A Figma property paired with a code 
 
 A prop only the code has (`codeOnly`) carries the code's description too.
 
+**Whether the list is whole.** A component often takes more than its own file says: its props type builds on another, or it hands on whatever it is given. The engine follows both through your project's files, in Vue, React, Angular and Web Components alike. Where a type comes from a library, it asks the TypeScript your project already has. The contract then says which it is (`propList`):
+
+- `"whole": true`: every prop it takes is listed. With `elements`, it takes that HTML element's attributes too (`<button>`'s `disabled`).
+- `"whole": false`: some could not be read, and `why` says what. A prop that is not listed is then a note in the checks, not an error.
+
+A type that names some values and takes others (`'primary' | 'danger' | (string & {})`) keeps its names as suggestions, with `open` beside them, and no other text is refused.
+
 ### What your Storybook already says
 
 A team with Storybook has already written much of a spec there. With a Storybook built to files (`storybook build`), the engine reads each story file as you wrote it, never Storybook's generated props table, which only repeats the code.
