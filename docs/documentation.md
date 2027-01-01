@@ -521,6 +521,22 @@ rms-design-system-engine --figma-branch "<the branch's link>" --name "<what the 
 - **Where the team reviews.** The report is written to `.design-system-engine-out/figma-branch-changes.md`, to paste into the branch's review in Figma and into the merge request. The engine reads Figma and never writes to it, so it posts no comment there itself.
 - **On the control center.** Activity lists each contract the branch would change, under Documentation as a contract proposed, the branch named, from the next build.
 
+### What a library update takes from the designs, before it is published
+
+A text layer split in two or a property made a slot looks like a small change in the library. In each design that uses it, the words typed there and the icon picked there go when the update is accepted. Ask before you publish:
+
+```bash
+rms-design-system-engine --library-losses
+```
+
+- **Keep what is published now.** Run `--library-losses --published` right after each publish, and commit the snapshot it writes. An earlier version is read from Figma's history with a `FIGMA_TOKEN`: `--published <version id or date>`.
+- **Name the files that use the library.** List them in `ds-config.json`: `"productFiles": [{ "name": "Checkout", "figma": "<the file's link>" }]`.
+- **Each loss, where it happens.** The component, what changed in it, the file, the screen and what was set there: the words typed, the component swapped in, the value picked, what fills a slot. A screen that set nothing on what changed is not listed.
+- **A rename is asked, never guessed.** One that Figma's own ids confirm is listed as at risk. A name gone with a new one beside it is a question for whoever changed the library, answered with `--answer "Card/layer/Heading=Title"`.
+- **Old and new names as a map.** `library-renames.json` keeps each pair and who confirmed it, for whatever puts the settings back.
+- **What was not read is said.** A file nobody could open is listed as not read, never as safe.
+- **It only reads.** Without a token it writes a read-only script to run in Figma, one file at a time. No model is used, and the same readings give the same report.
+
 ### Which option changes which part
 
 A developer read which option moves which part from the list of variants, one at a time, and a binding lost in a variant nobody opened stayed hidden. Each contract now carries `optionParts`, read from how Figma builds each variant:
