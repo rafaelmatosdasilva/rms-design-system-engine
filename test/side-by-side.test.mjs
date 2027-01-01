@@ -267,3 +267,10 @@ test('from the terminal: the rule is asked, a yes writes it and the hook holds i
   assert.equal(wrong.status, 1, wrong.stdout);
   assert.match(wrong.stdout, /The rule says where `Ribbon` sits, and no component is called that|No component, prop or name in the code or Figma is called that/);
 });
+
+test('no part that reads a page\'s rules loads in a loop: each loads first, on its own', () => {
+  for (const m of ['doc-source-dsds', 'intent-layer', 'rule-checks', 'lessons', 'page-check', 'contract-dsds', 'side-by-side']) {
+    const r = spawnSync(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(new URL(`../lib/${m}.mjs`, import.meta.url).href)})`], { encoding: 'utf8' });
+    assert.equal(r.status, 0, `${m}.mjs: ${r.stderr}`);
+  }
+});

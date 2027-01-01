@@ -5,7 +5,8 @@
     "style-dictionary": "5.8.1"
   },
   "overrides": {
-    "glob": "^14.0.7",
-    "minimatch": "^11.0.10"
+    "@isaacs/nonrecursive-glob-match": "^1.1.15",
+    "glob": "^15.0.21",
+    "minimatch": "^11.0.33"
   }
 }
