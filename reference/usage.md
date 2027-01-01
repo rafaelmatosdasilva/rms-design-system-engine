@@ -98,6 +98,8 @@ rms-design-system-engine --code-connect                  # list stale/invalid Fi
 rms-design-system-engine --code-connect-draft [--form=classic|template]  # a draft Code Connect file for each component paired in Figma and the code that has none, written from its contract into .design-system-engine-out/code-connect-drafts/ (never into the project); what it cannot be sure of is a TODO
 rms-design-system-engine --templates-from <Figma link>...  # each frame in the linked page, section or frame that places the system's components kept as a page template in ds-config.json (templates), what each places read at once; with no link it lists the templates set
 rms-design-system-engine --contract-changes [--record] [--base <folder>] [--fail-on=unaccounted|breaking|never]  # on a merge request: what it changes in each component's contract against the base (--record keeps it on the base branch), with the products that use each; fails only on a breaking change no sign-off, release or new major accounts for. A renamed prop or value is handed back in handback/renames.md, with a patch for each product.
+rms-design-system-engine --library-losses                # what each design would lose by accepting the next version of the Figma library, before it is published: words typed, components swapped in and settings, by product file and screen, with the old and new names as a map; reads the files in ds-config.json productFiles and changes nothing in Figma
+rms-design-system-engine --library-losses --published [<version id|YYYY-MM-DD>]  # keep the library as it was last published, to compare the next version with: right after publishing, or an earlier version from Figma's history with FIGMA_TOKEN
 rms-design-system-engine --proposals                     # the same override or detach in two or more products, drafted as a proposal with where it was seen and what it would reach, and a system component only one product uses offered back to it, each with the same four questions (handback/proposals.md)
 rms-design-system-engine --proposal <id> --accept|--reject "<why>"|--research --by "<who>"   # a person's decision on one, kept in design-system-engine-proposals.json
 rms-design-system-engine --needs                         # everything the products ask of the system in one list: the requests, the proposals and the adoption plans' Ask the system lines, one entry a need with each product that has it, seen in its design or its code, and how many places, the need most products share first (handback/needs.md)
@@ -1487,6 +1489,45 @@ Each component compared reads it twice, and the blame about log2 of the versions
 token's seat. A view or collaborator seat's token has a very low limit on them (a few a month); Figma then answers
 429, and the engine says the limit was reached rather than retrying for days. A token of a full or Dev seat is the
 one to use here.
+
+#### What a library update takes from the designs (`--library-losses`)
+
+Before a changed Figma library is published, `--library-losses` sets it beside the version published last and lists
+what each design that uses it loses when it accepts the update (`library-losses.mjs`). It only reads Figma, uses no
+model, and the same readings give the same report.
+
+1. **Keep the published version**, once after each publish: `--library-losses --published`. It is written to
+   `figma-library-published.snapshot.json` beside the variables snapshot, to commit. A version published earlier is
+   read from Figma's history with `FIGMA_TOKEN`: `--published <version id or YYYY-MM-DD>`. The engine never guesses
+   which version was published: with none kept it lists the file's named versions, and the answer is the team's.
+2. **Name the files that use the library** in `ds-config.json`, `productFiles`.
+3. **Before publishing, run `--library-losses`.** With `FIGMA_TOKEN` it reads everything. Without one it writes a
+   read-only script to `.design-system-engine-out/library-losses/read.js`: run it unchanged in the file it names, save
+   what it returns, pass that file back (`--library-losses <answer file>`), and go on until the report. A file nobody
+   can open: `--library-losses --compare` goes on without it and says it was not read.
+
+| What a design set | Lost when |
+|---|---|
+| words typed into a text layer | the layer was removed, split, or made again under the same name |
+| a component swapped in, by hand or through its property | the layer or property is gone, or the property became a slot |
+| a value on a property, an option of a variant | the property or the option is gone, or the property holds another type |
+| what fills a slot | the slot is gone |
+
+Each loss names the component, what changed, the product file, the screen and what was set, with a link to it. A screen
+that set nothing on what changed is not listed. A component removed from the library is said apart: its instances stay
+as they are and get no more updates.
+
+**A rename** Figma's own ids confirm (the same property, layer or variant under a new name) is `at risk`, not lost:
+check one design before publishing. A name gone with a new one beside it is a question, never a guess. Ask whoever
+changed the library, then run it again with each answer, `--answer "Card/layer/Heading=Title"`, `=Title + Kicker` for
+a split, `=gone` for no successor. An answer that is not one of the new names is refused, and the run exits 2.
+
+`library-losses.md` is the report, `library-losses.json` each loss as data, and `library-renames.json` the old and new
+names with who confirmed each (`figma` or `the team`), for whatever puts the settings back.
+
+**Not read is never safe.** A file the token cannot open, a component too large for one answer and a design standing on
+an older version than the one compared are listed under *Not read*. Exits 2 when no published version is kept or no
+product file is named, since nothing is known then. Losses alone exit 0.
 
 #### The construction grammar (`--query construction`, `--construction`, `--figma-fix`, `--construction-check`)
 
