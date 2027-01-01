@@ -67,6 +67,9 @@ test('the components hang together on a map: on each one’s page and on the Com
     await click('#c-button .cc-dep-node[data-node="c:header"] [data-dep-open]');
     assert.equal(await run('location.hash'), '#c-header/dependencies');
 
+    // What it holds only through another says so, in words that are seen.
+    assert.deepEqual(await run(`[...document.querySelectorAll('#c-header .cc-dep-sub')].map((e) => [e.closest('.cc-dep-node').dataset.node, e.textContent, e.offsetHeight > 8])`), [['c:badge', 'through others', true], ['c:button', 'through others', true]]);
+
     // A link only Figma has is dashed, and named as a difference.
     assert.equal(await run(`document.querySelectorAll('#c-header .cc-dep-line.is-faint').length > 0`), true);
     assert.match(await run(`document.querySelector('#c-header .cc-deps-more').textContent`), /Seen only in Figma[\s\S]*Only in Figma[\s\S]*chip/);

@@ -413,6 +413,7 @@
 .cc-dep--comps .cc-dep-heads > .cc-dep-col-head:not(#cc-none):not(#cc-none-2):not(#cc-none-3), .cc-dep--comps .cc-dep-cols > .cc-dep-col:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { min-width: calc(var(--cc-space-xxl) * 5 + var(--cc-space-l)); }
 .cc-dep--comps .cc-dep-go .cc-dep-words:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { flex-direction: column; align-items: flex-start; gap: 0; }
 .cc-dep--comps .cc-dep-go .cc-dep-name:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { white-space: normal; overflow-wrap: break-word; line-height: var(--cc-lh); }
+.cc-dep--comps .cc-dep-go .cc-dep-sub:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { flex: none; }
 .cc-dep--comps .cc-dep-node:is(.is-at, .is-lit) .cc-dep-places { display: none; }   /* its arrow takes the count's place */
 .cc-dep-nothing:not(#cc-none) { margin: 0; padding: var(--cc-space-m); font-size: var(--cc-s); color: var(--cc-muted); }
 .cc-dep-col:has(> .cc-dep-nothing):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { background: none; }
