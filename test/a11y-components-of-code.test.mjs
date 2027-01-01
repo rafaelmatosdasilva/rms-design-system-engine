@@ -17,6 +17,7 @@ import { nameColour, madeForDark, onPageSurface } from '../lib/contrast-swaps.mj
 import { elementOf } from '../lib/class-components.mjs';
 import { nextStep } from '../lib/next-step.mjs';
 import { unknownFlagLines } from '../lib/known-flags.mjs';
+import { inCode } from '../lib/markup-blocks.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const CHROME = findChrome({ playwright: true });
@@ -279,7 +280,7 @@ test('a part axe-core names is looked up in the component it is in, not in the f
   const draws = (tag, shadow) => `class ${tag.replace(/(^|-)(\w)/g, (_, d, c) => c.toUpperCase())} extends HTMLElement {\n  connectedCallback() { ${shadow ? "this.attachShadow({ mode: 'open' })" : 'this'}.innerHTML = \`<p class="note">Words</p>\`; }\n}\ncustomElements.define('${tag}', ${tag.replace(/(^|-)(\w)/g, (_, d, c) => c.toUpperCase())});\n`;
   const files = { 'src/acme-first.js': draws('acme-first', true), 'src/acme-second.js': draws('acme-second', true), 'src/acme-third.js': draws('acme-third', false) };
   const found = [{ id: 'acme-inside', target: [['acme-second', '.note']] }, { id: 'acme-beside', target: ['.note'] }];
-  const axe = `window.axe = { run: () => Promise.resolve({ violations: ${JSON.stringify(found.map((f) => ({ id: f.id, help: f.id, description: f.id, impact: 'serious', helpUrl: '', tags: ['wcag111'], nodes: [{ target: f.target, failureSummary: 'Fix it' }] })))} }) };\n// axe.run\n//${'-'.repeat(100001)}\n`;
+  const axe = `window.axe = { run: () => Promise.resolve({ violations: ${inCode(found.map((f) => ({ id: f.id, help: f.id, description: f.id, impact: 'serious', helpUrl: '', tags: ['wcag111'], nodes: [{ target: f.target, failureSummary: 'Fix it' }] })))} }) };\n// axe.run\n//${'-'.repeat(100001)}\n`;
   const dir = makeFixture({ ...files, 'axe.js': axe, 'package.json': { name: 'acme-tiles' }, 'ds-config.json': { a11y: { axePath: 'axe.js' } },
     'p.html': page(`<main><h1>Tiles</h1><div id="here"></div></main><script>${Object.values(files).join('')}document.getElementById('here').attachShadow({ mode: 'open' }).innerHTML = '<acme-first></acme-first><acme-second></acme-second>'; document.querySelector('main').append(document.createElement('acme-third'));</script>`) });
   const d = await new Promise((done) => execFile(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--url', pathToFileURL(join(dir, 'p.html')).href, '--component', 'acme-first,acme-second,acme-third', '--json'], { cwd: dir, encoding: 'utf8', timeout: budget(240000), maxBuffer: 1 << 26, env: { ...process.env, CHROME_PATH: CHROME ?? '' } },

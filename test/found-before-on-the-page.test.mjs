@@ -9,6 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { fixtureProject, bareEnv, budget } from './helpers.mjs';
 import { findChrome, launchChrome, connectCDP, openPage, waitForTrue } from '../lib/cdp.mjs';
+import { inCode } from '../lib/markup-blocks.mjs';
 
 const ENGINE = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const CHROME = findChrome({ playwright: true });
@@ -53,7 +54,7 @@ test('the faults once found on the page stay gone', { skip: CHROME && typeof Web
     const until = async (e) => assert.equal(await waitForTrue(send, sessionId, e, { attempts: 400, intervalMs: 50 }), true, `never so: ${e}`);
     const size = (width, height = 900) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 600 }, sessionId);
     await size(1280);
-    const box = (sel) => `(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; })()`;
+    const box = (sel) => `(() => { const r = document.querySelector(${inCode(sel)}).getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; })()`;
     // Once it is on the screen: the page puts a place back in the frame it draws, so read before that it is not there yet.
     const drawn = () => run('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))');
     const open = async (name) => { await run(`location.hash = '#c-${name}'`); await until(`(document.querySelector('#c-${name} .pg-preview > *') || { getBoundingClientRect: () => ({ width: 0 }) }).getBoundingClientRect().width > 0 && !!document.querySelector('#c-${name} .pg-stage-tools [data-zoom], #c-${name} [data-zoom="1"]')`); };
@@ -140,7 +141,7 @@ test('the faults once found on the page stay gone', { skip: CHROME && typeof Web
       await run(`[...document.querySelectorAll('[data-pick="api"]')].find((b) => b.getClientRects().length).click()`);
       const code = '#c-tileTag .pg-code-import .pg-import code';
       await until(`${box(code)}.width > 0`);
-      const line = await run(`(() => { const c = document.querySelector(${JSON.stringify(code)}), g = document.createRange(); g.selectNodeContents(c); return { words: c.textContent, rows: new Set([...g.getClientRects()].map((r) => Math.round(r.top))).size, width: c.getBoundingClientRect().width }; })()`);
+      const line = await run(`(() => { const c = document.querySelector(${inCode(code)}), g = document.createRange(); g.selectNodeContents(c); return { words: c.textContent, rows: new Set([...g.getClientRects()].map((r) => Math.round(r.top))).size, width: c.getBoundingClientRect().width }; })()`);
       assert.match(line.words, /@acme\/shelves-and-tiles-for-every-product-we-make/);
       assert.ok(line.rows <= 3 && line.width > 200, JSON.stringify(line));
     });
