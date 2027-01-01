@@ -265,6 +265,17 @@ button.cc-ts-alias-chip:hover .cc-ts-chip > span:last-child { text-decoration: u
 /* A theme from a file: the steps to read one alone on the page, and, over the filled editor's settings, what is left to a
    person: the tokens to place and the values not read, plain sections under their names. */
 @media (max-width: 1100px) { #cc-theme-panel .cc-ts-split.is-reading > .cc-ts-preview { display: none !important; } }   /* nothing of the file is drawn yet: the steps come first */
+/* The preview's place before a file is read: a note in the middle, over outlines only, since filled boxes read as a page that is loading. */
+.cc-te-wait { display: grid; box-sizing: border-box; min-height: 100vh; }
+.cc-te-wait > * { grid-area: 1 / 1; }
+#cc-theme-panel .cc-ts-split > .cc-te-wait.cc-ts-preview:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { padding: var(--cc-space-xl); }
+.cc-te-wait-say { place-self: center; display: flex; flex-direction: column; align-items: center; gap: var(--cc-space-xs); width: max-content; max-width: 80%; padding: var(--cc-space-l); border-radius: var(--cc-radius); background: var(--cc-bg); text-align: center; }
+.cc-te-wait-say > svg { width: 2rem; height: 2rem; margin-bottom: var(--cc-space-xs); color: var(--cc-muted); }
+.cc-te-wait-say > p { margin: 0; }
+.cc-te-boxes { display: flex; flex-direction: column; gap: var(--cc-space-l); }
+.cc-te-boxes-row { flex: 1 1 12rem; display: flex; gap: var(--cc-space-l); }
+.cc-te-boxes-row:has(> .cc-te-box--line) { flex: 0 0 var(--cc-control-h); }
+.cc-te-box { flex: 1 1 0; min-width: 0; border: var(--cc-line-width, 1px) dashed var(--cc-line-colour); border-radius: var(--cc-radius); }
 .cc-ts .cc-te-lead { padding: var(--cc-space-m) 0; }
 .cc-te-acts { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-s); }
 .cc-te-chosen { min-width: 0; font-size: var(--cc-s); overflow-wrap: anywhere; }

@@ -77,6 +77,9 @@ test('a tokens file opens the editor filled in, says what Standard gives, and a 
     await until(`!document.querySelector('dialog.cc-dialog[open]')`); await run(`location.hash = '#themes'`);
     await start('figma'); await until(`!!document.getElementById('ts-url')?.offsetParent`);
     assert.equal(await run(`!!${P}.querySelector('.cc-ts-preview') && !${P}.querySelector('.cc-te-ask .cc-te-read, .pg-controls .cc-ts-preview')`), true, 'the preview stands beside the form, never in it');
+    assert.deepEqual(await run(`[${P}.querySelectorAll('.cc-te-wait .cc-te-box').length > 5, ${P}.querySelectorAll('.cc-te-wait :is(button, a, input, iframe), .cc-ts-screen, .cc-te-zoom').length]`), [true, 0], 'before a file is read: empty boxes, and nothing of the system drawn or to press');
+    assert.match(await run(`${P}.querySelector('.cc-te-wait-say').textContent`), /No preview yet\s*Available when the Figma file is read\./);
+    assert.deepEqual(await run(`(() => { const at = (e) => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, a = at(${P}.querySelector('.cc-te-wait')), b = at(${P}.querySelector('.cc-te-wait-say')); return [Math.abs(a[0] - b[0]) < 2, Math.abs(a[1] - b[1]) < 2]; })()`), [true, true], 'the note stands in the middle of the preview');
     assert.ok(await run(`(() => { const b = ${P}.querySelector('[data-te-ask]'); return b.offsetWidth < b.parentNode.offsetWidth * 0.7; })()`), 'the button is as wide as its words');
     const type = async (v) => {   // typed as a person types it, never written into the page's code
       await run(`(() => { const u = document.getElementById('ts-url'); u.focus(); u.select(); })()`); await send('Input.insertText', { text: v }, sessionId);

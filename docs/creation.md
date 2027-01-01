@@ -56,7 +56,7 @@ The page also makes and keeps themes:
 
 **From a tokens file.** Choose one file, several, or a `.zip` of them: DTCG or Tokens Studio JSON, CSS or SCSS variables, or your system's own token files. The page reads them itself, so they stay on your computer.
 
-**From a Figma file.** Paste the file's link and press **Read from Figma**. Your agent opens with the request written in: press Enter there, and the editor opens filled in, in a new tab.
+**From a Figma file.** Paste the file's link and press **Read from Figma**. Your agent opens with the request written in: press Enter there, and the editor opens filled in, in a new tab. Until then, a note stands where the preview will be, as it does before a tokens file is read.
 
 - **Its variables only.** Colours, sizes and their modes. Its components and screens are not read.
 - **No agent needed to read it.** The agent only starts one command, and the engine does the reading, the same way every time. As with every request, you choose where it goes: Claude Code, a terminal, or only a copy of it.
