@@ -27,6 +27,7 @@ const KNOWN = {
   'listed in codeRoots': ['../gallery', { codeRoots: ['../gallery'] }, '{"name":"gallery"}'],
   'an app of the same repository': ['apps/gallery', { paths: { plugins: ['gallery'] } }, installs],
   'a package of the same repository': ['packages/gallery', { pluginDirs: { gallery: 'packages/gallery' } }, installs],
+  'an app of the same repository nobody named': ['clients/gallery', {}, '{"name":"gallery","private":true,"scripts":{"dev":"vite"},"dependencies":{"@acme/kit":"^1.0.0"}}'],
   'a prototype beside the system': ['../gallery', { prototype: { beside: ['gall*'] } }, installs],
 };
 const put = (root, files) => { for (const [f, t] of Object.entries(files)) { mkdirSync(dirname(join(root, f)), { recursive: true }); writeFileSync(join(root, f), t); } return root; };

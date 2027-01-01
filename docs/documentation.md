@@ -104,6 +104,24 @@ A use is followed to the component it really is, never taken from the tag's name
 - **One answer everywhere.** The control center, the text it publishes, Ask, the contracts, the catalog, `--query` and the MCP server all give this one.
 - **The same reading** finds a product's own component built beside the system's, a wrapper that only changes a look, and the places a retired component is still used.
 
+#### How far a change reaches
+
+Each contract and the catalog also say how the components hang together, from links that were read and never guessed:
+
+| Field | What it says |
+| --- | --- |
+| `livesIn.builtFrom` | The components this one is built from, each with where the link was read (`in`): `code` (its own code places it), `drawn` (its drawn markup holds it), `figma` (Figma nests it), `slot` (a Figma slot holds it by default). `times` is how many tags its own file writes, left out when it is also handed on as a value or placed by a piece of its own |
+| `livesIn.usedBy` | The same links from the other end: the components built from this one |
+| `livesIn.reach` | Every component a change gets to, through all the ones in between, by how many steps away. Then the products that use it directly (`products`), the ones reached only through another component (`productsThrough`), the prototypes and the templates |
+| `livesIn.loop` | The shortest way round, when a component leads back to itself |
+| `livesIn.unused` | `true` when nothing read uses it. `not known` when something that could use it was not read |
+| `livesIn.beside` | What its own stories show with it. A story is never a link and never counts in the reach |
+
+- **What was not read is said.** `reach.notRead` is how many other components could not be read whole, so the reach may be longer.
+- **A link only one side has** carries `only: "figma"` or `only: "code"`. It is said only when the other side was read whole and does not have the link through another component either. One accepted in `knownCompositionExceptions` carries nothing. The Sub-components match Figma check reports the same differences.
+- **Where the reach is read.** `--query` prints it. So do the report of a change made in Figma (`--figma-change`) and the comparison of the contracts (`--contract-changes`). Whether a change is local or shared counts the products reached through another component too.
+- **The same in React, Vue, Angular and Web Components**, Lit and plain custom elements alike.
+
 #### The files behind the count
 
 A count is only as good as the files behind it. Every full run says how many of each product's files were read and how many were not, in the terminal, in `summary.md` and on the product's panel in the control center. A file counts when it can use a component. Tests, stories, prototypes, builds and installed packages are left out on purpose.
