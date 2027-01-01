@@ -322,7 +322,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** What designers know becomes something teammates and agents can read.
 
-[39 deterministic checks](documentation.md#what-the-guidelines-are-checked-for)
+[40 deterministic checks](documentation.md#what-the-guidelines-are-checked-for)
 
 [How it works](documentation.md#maintain-usage-guidelines)
 
