@@ -10,6 +10,9 @@ import { agreedView, modeAxes, optionEffect, instanceMarkup, componentTokens, al
 import { fixtureProject, budget, tempDir } from './helpers.mjs';
 import { readPage } from '../lib/control-center-files.mjs';
 
+// A day of another year is said with its year (dayShort, whenShort), so what is expected follows the day the test runs.
+const YEAR = new Date().getFullYear() === 2026 ? '' : ' 2026';
+
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 
 // Waiting until the page is ready, for every test here that drives it in a browser. One implementation: each test
@@ -2199,7 +2202,7 @@ test('History: a row per change, newest first, whatever its type: a commit to th
   // on a row that ships in no release (a read of Figma, the intent layer, a decision, a commit no release holds yet).
   assert.deepEqual(fns.ROWS.map((x) => (x.release ? x.release.k : null)), [null, null, null, null, null, null, 'v2.0.0'], 'only the commit a release holds carries one');
   const released = fns.ROWS.at(-1).release;
-  assert.match(text(fns.dateCell('2026-10-20T08:00:00Z', released)), /^2[01] Oct, \d\d:\d\d v2\.0\.0$/, 'its day, its time, then the release, said short (whenShort)');
+  assert.match(text(fns.dateCell('2026-10-20T08:00:00Z', released)), new RegExp(`^2[01] Oct${YEAR}, \\d\\d:\\d\\d v2\\.0\\.0$`), 'its day, its time, then the release, said short (whenShort)');
   assert.match(fns.dateCell('2026-10-20T08:00:00Z', released), /href="https:\/\/example\.test\/x\/-\/tags\/v2\.0\.0"/, 'the release linked where the host keeps it');
   assert.match(fns.dateCell('2026-10-20T08:00:00Z', released), /title="Released on 21 Oct( 2026)?"/, 'the day it was released, which the tag alone does not say, said short (dayShort)');
   assert.equal(text(fns.dateCell('2026-10-25', null)), '2026-10-25', 'no release, no tag');
@@ -2210,7 +2213,7 @@ test('History: a row per change, newest first, whatever its type: a commit to th
   assert.equal(fns.figmaChange('property showLabel added'), 'showLabel added');
   assert.equal(fns.figmaChange('property textContent TEXT · March 1, 2025 → TEXT · 1 Mar 2025'), 'textContent "March 1, 2025" → "1 Mar 2025"', 'a text\'s old and new words, quoted');
   assert.equal(text(fns.dateCell('2026-10-25')), '2026-10-25', 'a day alone has no time');
-  assert.match(text(fns.dateCell('2026-10-20T08:00:00Z')), /^2[01] Oct, \d\d:\d\d$/, 'a moment: its day and its time, as the reader\'s clock says it, said short (whenShort)');
+  assert.match(text(fns.dateCell('2026-10-20T08:00:00Z')), new RegExp(`^2[01] Oct${YEAR}, \\d\\d:\\d\\d$`), 'a moment: its day and its time, as the reader\'s clock says it, said short (whenShort)');
   const many = fns.pillsHTML(Array.from({ length: 14 }, (_, i) => 'c' + i));
   assert.equal((many.match(/ hidden>/g) ?? []).length, 9, 'the first five shown');
   assert.match(many, /<button type="button" class="cc-btn cc-btn--s cc-btn--table cc-pills-more" data-pills-more><svg [^>]*><path d="M8 3\.5v9M3\.5 8h9"\/><\/svg>9 more<\/button>$/, 'the rest one click away, a pill as the ones beside it, a plus before its count');
