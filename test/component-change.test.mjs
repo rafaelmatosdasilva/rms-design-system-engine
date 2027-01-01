@@ -27,7 +27,7 @@ const values = { chipFilter: { hygiene: { binds: { 'V:1': { TEXT_FILL: 'size=s/C
 const captures = { props, skeleton, values, varNames };
 const structure = Object.fromEntries(Object.keys(skeleton).map((n) => [n, { layout: 'HORIZONTAL' }]));
 const grammar = grammarOf({ props, structure, values, varNames, skeleton }, { answers: { 'icons-are-instances': true } });
-const livesIn = { products: [{ name: 'Checkout', files: 3, uses: 7 }], inside: ['filterBar'], screens: [{ name: 'Search' }] };
+const livesIn = { products: [{ name: 'Checkout', files: 3, uses: 7 }], inside: ['filterBar'], screens: [{ name: 'Search' }], reach: { components: 2, steps: [['filterBar'], ['resultsPage']], products: ['Checkout'], productsThrough: ['Desk'], prototypes: [], templates: [] } };
 
 test('the few changes said in words: an option like another, a property on a layer, a rename, a removal, a binding', () => {
   const m = modelOf('chipFilter', captures);
@@ -67,6 +67,7 @@ test('the report: what changes, where it is used, what breaks, what it adds, and
   assert.deepEqual(ch.faults.map((f) => `${f.rule}: ${f.value}`), ['icons-are-instances: Content/Dot']);
   const lines = changeLines(ch).join('\n');
   assert.match(lines, /Where it is used: the code of Checkout \(3 files\); inside filterBar; 1 Figma screen\. Team files the engine does not read are not counted\./);
+  assert.match(lines, /How far it reaches: 2 components \(1 directly\), 2 products, through every component in between\. Desk only through another component\./);
   assert.match(lines, /Breaking \(1\), held for sign-off with what they break:\n {3}• the property showClose removed/);
   assert.match(lines, /Faults chipInput already has, not fixed by this change \(1;/);
 });
@@ -141,7 +142,7 @@ test('--figma-change: local or shared, who made it, never signed off by its auth
   const cli = (env, ...args) => { try { return execFileSync(process.execPath, [join(ENGINE, 'lib', 'audit.mjs'), ...args], { cwd: root, encoding: 'utf8', env: { ...process.env, CI: '', FIGMA_TOKEN: '', ...env } }); } catch (e) { return String(e.stdout ?? '') + String(e.stderr ?? ''); } };
   const asked = 'add dense to size like l, then rename Label layer to Text';
   const first = cli(person, '--figma-change', 'chipFilter', asked);
-  assert.match(first, /\nShared: chipFilter's Figma component is the system's: 1 product uses it \(Checkout\), [^\n]*It waits on Chips team\./);
+  assert.match(first, /\nShared: chipFilter's Figma component is the system's: 1 product uses it \(Checkout\) and 1 more gets it through another component \(Desk\), [^\n]*It waits on Chips team\./);
   assert.match(first, /Ask who \(Chips team decides for it in ds-config\.json owners; never your own name/);
   const file = join(root, '.design-system-engine-out/changes/chipFilter.change.json');
   assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')).author, { kind: 'person', name: 'Design lead' });
