@@ -295,6 +295,7 @@ rms-design-system-engine --a11y-no-worse        # after the audit on a merge req
 rms-design-system-engine --pictures             # after the audit on a merge request: which components draw differently from the base branch's last build
 rms-design-system-engine --contract-changes     # on a merge request: what it changes in each component's contract, failing on a breaking change nobody accounted for
 rms-design-system-engine --code-connect-draft   # a draft Code Connect file for each component that has none, in .design-system-engine-out/code-connect-drafts
+rms-design-system-engine --agent-files          # what an agent reads, inside each release: one folder for the package, as a patch
 ```
 
 - `--only` runs that part and nothing else, and the summary says so, so a part never reads as the whole system passing. A word it does not know prints the list of gates.
