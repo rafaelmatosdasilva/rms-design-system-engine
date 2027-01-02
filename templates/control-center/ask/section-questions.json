@@ -3608,7 +3608,9 @@
    "Will it catch error messages that blame the user?",
    "What happens if we have no content guidelines written?",
    "Does it check button labels start with a verb?",
-   "Can it catch exclamation marks or emoji in our copy?"
+   "Can it catch exclamation marks or emoji in our copy?",
+   "Can it read our table of words to avoid?",
+   "Can a word be avoided on screens but allowed in documentation?"
   ],
   "syn": [
    "copy",
@@ -3617,7 +3619,9 @@
    "tone of voice",
    "wording",
    "content style guide",
-   "terminology"
+   "terminology",
+   "word list",
+   "vocabulary"
   ]
  },
  "docs/documentation.md#the-states-each-component-owes": {
