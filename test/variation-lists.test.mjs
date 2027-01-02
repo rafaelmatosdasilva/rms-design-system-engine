@@ -218,7 +218,7 @@ test('the Rules page: one rule a side, a decision while something is open, and i
   assert.deepEqual(variationRules(read([cssSide([{ file: 'theme.css', text: BASE }])])), [], 'no variation, no rule');
   const shown = (answers) => constructionView({ tokens: [open[0]], code: [open[1]], answers }).rules.map((r) => [r.id, r.status]);
   assert.deepEqual(shown({ 'tokens-variation-list': true, 'code-variation-list': false }), [['tokens-variation-list', 'fix']]);
-  const dir = project(FAULT);
+  const dir = project(FAULT, { writes: { engine: 'yes' } });   // said, as on CI there is nobody to ask
   for (const id of Object.keys(CHOICES)) assert.equal(command(dir, '--construction', id, 'no').status, 0, `${id} takes an answer`);
   assert.equal(JSON.parse(readFileSync(join(dir, 'contract.authored.json'), 'utf8')).construction['code-variation-list'], false);
 });
