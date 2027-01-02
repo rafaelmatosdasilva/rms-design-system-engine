@@ -129,7 +129,7 @@ Click a component on the screen. The innermost one under the pointer is picked (
 | Your themes folder | One file per theme, `<name>.theme.json`, in a folder per system: `~/.claude/rms-design-system-engine-themes/<system>/` unless `controlCenter.themes` names another |
 | The team's themes store | Every theme the team made, when `stores.themes` is set: each build sends yours that it lacks |
 
-- The first save asks for the folder once (Chrome writes into it from then on). Other browsers download the file, to be put there by hand.
+- The first save asks for the folder once (Chrome and Edge write into it from then on). Other browsers download the file, to be put there by hand. A file that could not be written is said, and you can pick another folder or download it.
 - The next build reads the folder back into the page. A newer file replaces the browser's copy, and a theme you deleted is not brought back.
 - The address always says the theme on screen (`?theme=coral-reef`), so a copied link opens with it. The system's own look adds nothing to it.
 - An older link that names a theme as a brand (`?brand=coral-reef`) still opens it, and the address is corrected. A name nothing has opens the system's own look.
@@ -1387,6 +1387,17 @@ Give it a file instead of a component name, and it draws that page as a Figma fr
 - **Its texts.** Each one is set in the text style its class uses.
 - **Its spacing.** Each gap, padding, background and corner is bound to the variable it is written with.
 - **A frame, not a component.** It takes no variants. A component the page uses that Figma doesn't have is a question.
+
+### The system's tokens
+
+A system with no Figma at all starts from its tokens. `rms-design-system-engine --build-library` reads the custom properties your own stylesheets declare and shows what each becomes, before anything is written:
+
+- **Variables.** A collection for each kind (colour, spacing, corners, type, motion) and a mode for each theme your code sets. A token that points at another stays pointing at it. Each variable says where it applies and carries the code's own name, so Dev Mode shows `var(--color-primary)`.
+- **Text styles.** One for each class that sets only type, or for each step of your type scale when there are no such classes.
+- **Effect styles.** One for each shadow, its colour bound to the variable it is written with.
+- **What needs you.** A font your code leaves to the computer, or a value a theme never gives, is a question. A size that depends on where it is used (`%`, `em`, `vw`) or a gradient is listed, since a Figma variable holds neither.
+
+It is one script, or several when the system is large, run in an empty Figma file once you say yes. Run it again after a change and it writes only what your code changed. Each write has its way back. It never removes a variable your code no longer has.
 
 The full options are in [the reference](../reference/usage.md) (`--spec-from-code`).
 

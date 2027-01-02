@@ -562,7 +562,7 @@ test('in the browser: no script error, a control changes the real component, the
     // Built with only where the component is made of others (the chip is not); Used in only once products' pages are
     // read (this system names none). Decisions, since the difference this system kept on the chip is read at last.
     assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].map((b) => b.textContent.split(',')[0]).join()`), 'Playground,Audit,Build,Activity', 'five tabs at most, each the areas of one kind (the owner\'s, 12 December 2026), Adoption left out with nothing in it');
-    assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].map((b) => b.dataset.list ? JSON.parse(b.dataset.list).map((x) => x.label).join('+') : b.textContent.split(',')[0]).join()`), 'Playground,Parity+Rules+Accessibility+Documentation,Motion+Code,Activity', 'Specs is part of the Playground, not an area of its own, and Rules there since a rule to fix or to decide changes the chip');
+    assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-areas [data-v]')].map((b) => b.dataset.list ? JSON.parse(b.dataset.list).map((x) => x.label).join('+') : b.textContent.split(',')[0]).join()`), 'Playground,Parity+Rules+Accessibility+Documentation,Dependencies+Motion+Code,Activity', 'Specs is part of the Playground, not an area of its own, and Rules there since a rule to fix or to decide changes the chip');
     assert.equal(await run(`[...document.querySelectorAll('#c-chip .pg-area')].filter((a) => !a.hidden).map((a) => a.dataset.area).join()`), 'play');
     // Audit's tab opens its list, the page's one menu, every area with its dot; choosing Parity shows it and the tab
     // says so as a filter chip does ("Audit Parity"), its dot Parity's own; the list closes.
@@ -706,8 +706,9 @@ test('in the browser: no script error, a control changes the real component, the
     // Its card on the Components page (a page of Foundations since 9 December 2026): the name only, no line on Figma or accessibility.
     assert.equal(await run(`document.querySelector('#components .cc-card[href="#c-chip"] > .cc-cgrid-name').textContent.trim() + '|' + document.querySelector('#components .cc-card[href="#c-chip"]').querySelectorAll(':scope > :not(.cc-card-cell)').length`), 'chip|2', 'its picture and its name (the cells only the list table shows apart)');
     // The name stays beside the areas; each of Parity, Accessibility and Documentation carries its Status row's dot, its
-    // word said to a screen reader (componentStates), and the page no line about it.
-    assert.match(await run(`document.querySelector('#c-chip .pg-head > h2').textContent + '|' + ${areaSays('#c-chip', 'parity')} + '|' + ${areaSays('#c-chip', 'a11y')} + '|' + !!document.querySelector('#c-chip [data-area-go]')`), /^chip\|Parity, (Match|Partial|Differs)\|Accessibility, (Untested|Met|Issues|Review)\|false$/, 'its tabs say their Status state');
+    // word said to a screen reader (componentStates), and the page no line about it
+    // (the one line that opens an area is how far a change to it reaches).
+    assert.match(await run(`document.querySelector('#c-chip .pg-head > h2').textContent + '|' + ${areaSays('#c-chip', 'parity')} + '|' + ${areaSays('#c-chip', 'a11y')} + '|' + !!document.querySelector('#c-chip [data-area-go]:not(.cc-comp-reach > *)')`), /^chip\|Parity, (Match|Partial|Differs)\|Accessibility, (Untested|Met|Issues|Review)\|false$/, 'its tabs say their Status state');
     // Parity's table head stays in view under the areas as its rows scroll by.
     assert.equal(await run(`getComputedStyle(document.querySelector('#c-chip .pg-par-table th')).position`), 'sticky');
     // On a phone the areas scroll sideways in one row, never wrap; the one chosen scrolls into view.
@@ -1629,7 +1630,7 @@ test('status and coverage: only what the team said (Figma, the code, the authore
   assert.match(tpl, /'<div class="pg-areas-scroll">' \+ tabsHTML\(|<div class="pg-areas-scroll">' \+ tabsHTML\(/, 'the areas are tabs');
   // Five tabs, each the areas of one kind, named as the menu's areas, a tab with a list being the same tab (the owner's,
   // 12 December 2026): its list in the page's one menu, never a control of its own.
-  assert.match(tpl, /var AREA_GROUPS = \[\['play', 'Playground', \['play', 'variants'\]\], \['audit', 'Audit', \['parity', 'rules', 'a11y', 'docs'\]\], \['build', 'Build', \['parts', 'motion', 'api'\]\], \['activity', 'Activity', \['log'\]\], \['adoption', 'Adoption', \['used', 'protos', 'requests'\]\]\];/);
+  assert.match(tpl, /var AREA_GROUPS = \[\['play', 'Playground', \['play', 'variants'\]\], \['audit', 'Audit', \['parity', 'rules', 'a11y', 'docs'\]\], \['build', 'Build', \['deps', 'parts', 'motion', 'api'\]\], \['activity', 'Activity', \['log'\]\], \['adoption', 'Adoption', \['used', 'protos', 'requests'\]\]\];/);
   assert.match(tpl, /tabsHTML\(areaTabs\(AREAS\.filter\(/, 'the row is the groups, drawn by the one tabs control');
   assert.match(tpl, /if \(list\.length === 1\) return \{ v: list\[0\]\.v, label: g\[1\]/, 'a list of one is a plain tab');
   assert.match(tpl, /one: list\[0\]\.label === g\[1\] \? '' : list\[0\]\.label/, 'its area said after its name once chosen ("Adoption Products")');

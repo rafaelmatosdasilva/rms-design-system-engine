@@ -161,6 +161,17 @@ export const FJORD = {
     ['part', 'Numbers', 'Separate the parts of an invoice number with a thin space in tables.'],
     ['not', '', 'Do not shorten month names in a sentence.'],
   ] }],
+  // The team's words, from the lists in its writing guide (lib/words-page.mjs).
+  words: {
+    rows: [
+      { words: ['log in'], stance: 'avoid', use: 'sign in', note: null, check: 'held', page: 'Writing', url: 'https://git.example.com/fjord/guidance/writing.md', section: 'Words' },
+      { words: ['setup'], stance: 'avoid', use: 'set up', note: 'As a verb', check: 'where', page: 'Writing', url: null, section: 'Words' },
+      { words: ['whitelist'], stance: 'avoid', use: 'allowlist', note: 'When talking to partners', check: 'note', page: 'Writing', url: null, section: 'Words' },
+      { words: ['simply'], stance: 'care', use: null, note: 'It can sound dismissive', check: 'note', page: 'Writing', url: null, section: 'Words' },
+      { words: ['berth'], stance: 'prefer', use: null, note: null, meaning: 'The place a boat is kept', check: null, page: 'Writing', url: null, section: 'Words' },
+    ],
+    offers: [{ ways: [{ text: 'email', n: 5, products: ['Harbour desk'], example: 'Work email' }, { text: 'e-mail', n: 2, products: ['Quay app'], example: 'Your e-mail' }], page: 'Writing', url: null, columns: ['Word', 'Use'], cells: ['e-mail', 'Avoid'], row: '| e-mail | Avoid |' }],
+  },
   builtAt: AT,
   built: { at: AT },
   releaseLog: [{ tag: 'v3.2.0', at: '2026-11-25T10:00:00.000Z' }],

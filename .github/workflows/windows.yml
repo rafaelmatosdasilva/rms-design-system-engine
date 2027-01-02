@@ -227,6 +227,22 @@ jobs:
           if (-not ([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' -contains $bin)) { throw 'its folder is not on the PATH' }
           if (-not (Test-Path (Join-Path $HOME '.claude\commands\rms-design-system-engine.md'))) { throw 'the guide is not where Claude Code finds it' }
           $bin | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          $engine = Join-Path $HOME '.claude\skills\rms-design-system-engine'
+          if (Test-Path (Join-Path $engine 'test')) { throw 'the install holds the engine''s own tests' }
+          if (git -C $engine status --porcelain) { throw 'the install is not clean, so it would never update itself' }
+      # An install made before the tests were left out, then the installer run over it in the PowerShell every Windows
+      # comes with (5.1). The steps after this one run on what it leaves.
+      - name: An older install drops the tests, from Windows PowerShell
+        shell: powershell
+        run: |
+          $engine = Join-Path $HOME '.claude\skills\rms-design-system-engine'
+          Remove-Item -Recurse -Force $engine
+          git clone --quiet --depth 1 --branch ci-install "file:///$($PWD.Path -replace '\\','/')" $engine
+          if (-not (Test-Path (Join-Path $engine 'test'))) { throw 'the older install was not made' }
+          Get-Content -Raw -Encoding UTF8 ./install.ps1 | Invoke-Expression
+          if (Test-Path (Join-Path $engine 'test')) { throw 'the tests are still there' }
+          if (-not (Test-Path (Join-Path $engine 'lib\audit.mjs'))) { throw 'the engine is not whole' }
+          if (git -C $engine status --porcelain) { throw 'the install is not clean, so it would never update itself' }
       - name: The terminal command routes a request
         shell: pwsh
         run: |
@@ -325,6 +341,9 @@ jobs:
           RMS_DSE_REPO="file://$PWD" RMS_DSE_REF=ci-install bash install.sh
           test -x ~/.local/bin/rms-design-system-engine || { echo "::error::the terminal command was not written"; exit 1; }
           test -e ~/.claude/commands/rms-design-system-engine.md || { echo "::error::the guide is not where Claude Code finds it"; exit 1; }
+          engine=~/.claude/skills/rms-design-system-engine
+          test ! -e "$engine/test" || { echo "::error::the install holds the engine's own tests"; exit 1; }
+          test -z "$(git -C "$engine" status --porcelain)" || { echo "::error::the install is not clean, so it would never update itself"; exit 1; }
       - name: The terminal command routes a request, the MCP server answers and a hook reads a tool call
         shell: wsl-bash {0}
         run: |

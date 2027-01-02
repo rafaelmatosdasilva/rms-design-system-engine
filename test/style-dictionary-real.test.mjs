@@ -8,6 +8,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { fromVariables, styleDictionary, leaves, resolveValue } from '../lib/token-exports.mjs';
 import { tokenText } from '../lib/dtcg.mjs';
+import { slashed } from '../lib/shown-path.mjs';
 import { tempDir } from './helpers.mjs';
 
 const TOOL = join(dirname(fileURLToPath(import.meta.url)), '.style-dictionary-tools', 'node_modules', 'style-dictionary', 'package.json');
@@ -27,11 +28,13 @@ const VARS = [
 ];
 
 // Style Dictionary's own build of a file, to CSS variables: its kebab names, every value as the file gives it, each
-// reference resolved by the tool. → Map(--name → value)
+// reference resolved by the tool. Its `source` is a glob, where a backslash escapes the character after it, so a Windows
+// path goes in with forward slashes. With backslashes it finds no file since minimatch 11.0.23, and the build comes out
+// empty with no error. → Map(--name → value)
 async function build(file) {
   const { default: StyleDictionary } = await import(pathToFileURL(join(dirname(TOOL), 'lib', 'StyleDictionary.js')).href);
   const out = tempDir('sd-build-');
-  const sd = new StyleDictionary({ source: [file], log: { verbosity: 'silent', warnings: 'error' },
+  const sd = new StyleDictionary({ source: [slashed(file)], log: { verbosity: 'silent', warnings: 'error' },
     platforms: { css: { transforms: ['name/kebab'], buildPath: `${out}/`, files: [{ destination: 'tokens.css', format: 'css/variables' }] } } });
   await sd.buildAllPlatforms();
   const css = readFileSync(join(out, 'tokens.css'), 'utf8');

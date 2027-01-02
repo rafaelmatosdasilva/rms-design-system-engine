@@ -52,7 +52,7 @@ test('a code page\'s copy is read from its markup, and the check says what it he
   assert.ok(c.findings.length >= 3);
   assert.match(c.lines[0], /COPY {2}held to 6 rules of the content guidance \(Content, Dialog\): \d/);
   assert.ok(c.lines.some((l) => /not checked/.test(l)), 'what no check reads is said for whoever reviews the copy');
-  assert.deepEqual(copyCheck({ entities: [intent.entities[2]] }, texts), { rules: [], unread: [], findings: [], lines: [] }, 'with no content guidance it says nothing');
+  assert.deepEqual(copyCheck({ entities: [intent.entities[2]] }, texts), { rules: [], unread: [], findings: [], notes: [], lines: [] }, 'with no content guidance it says nothing');
 });
 
 test('a line written in Portuguese gives the same rule an English one does, European and Brazilian', () => {
