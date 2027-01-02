@@ -671,6 +671,35 @@ An agent that sees `Size="M"` and `Icon="true"` in a contract will put both on o
 
 Each pair says where it was read, and your team's word comes first. The pair goes everywhere an agent looks: under the component in `llms.txt`, in its `--query` answer, in `--check-ui` and in the edit check, which names the pair in the code's own prop names (Vue, React, Angular and Web Components alike). In the control center, the Playground greys out an option that would make the pair.
 
+### How two components sit together
+
+An agent can use each component right and still put them together wrong: the main button first in its row, or a toast beside a banner. Where your team has written how two components sit together, the engine turns the sentence into a rule it can hold:
+
+- **Order.** "In a row of actions the main one comes last", "`SearchField` comes before `FilterButton`".
+- **What goes between.** "A `Divider` goes between a `SearchField` and a `FilterButton`".
+- **Never neighbours.** "Never place a `Toast` next to a `Banner`".
+- **Only in one place.** "The primary `Button` always comes last in the `Toolbar`".
+
+Where the rules come from:
+
+- **Your own words.** The engine reads a page's rules, its common mistakes, its other sections and its decisions. It also reads `DECISIONS.md`, your decision records, and the comments and descriptions in your stories. English and Portuguese are both read.
+- **Drafted, with its place.** Each rule is proposed like any other rule of a page (`--check-intent` and the Documentation page of the control center list them), with where it was read. It appears on the page of a component it names. If none of them has a page, it is not drafted.
+- **Nothing is held before a yes.** `--intent-decide "<key>" yes` writes it into `contract.authored.json`, under `guards`. A no after a yes takes it out.
+- **Never half read.** A sentence with a condition or an exception ("unless the toolbar is full"), or one about left and right, stays a rule for a person to judge.
+- **A name that is not there is a finding.** When a rule places a component the system does not have, `--check-intent` says so.
+
+Where a rule is held, in Vue, React, Angular and Web Components alike:
+
+- **The edit check** flags an edit that breaks it. It reads only what the edit wrote, so a divider taken out is caught by the page review.
+- **The page review** of a prototype holds the whole page to it.
+
+How the order is judged:
+
+- **The order the page is read in.** That is the order in the code, which screen readers and the Tab key follow. A row that turns around in a right-to-left page, or stacks on a phone, breaks nothing.
+- **Only what is certain.** The two sides of a condition are never compared. A property set by a variable is never called wrong.
+
+Agents read each approved rule before they place anything: in the contract of every component it names (`placement`), in `llms.txt`, in the `--query` answer and in the prototype catalog. A pattern's contract marks the rule with how it is held.
+
 ### What to write instead
 
 When a release takes an option away, your team can write what replaces it, once, in `contract.authored.json` under the component:
@@ -727,7 +756,7 @@ A free input hands one of the system's decisions to every place that uses the co
 
 - **A key it has no place for.** Said with the key it was most likely meant to be (`unknown key "useInsted" (did you mean "useInstead"?)`). This holds at every level: the top of the file, each component, a binding, `guidance`, a `neverTogether` pair, a guard.
 - **A value of the wrong kind.** A list where one sentence goes, a word where a list goes.
-- **A name that points at nothing.** A component the system does not have, in a component's own name, `useInstead`, `neverCombineWith`, `onlyInside` or `useFor`'s `instead`. A Figma property or option that component does not have, in `bindings`, `propDescriptions`, `holds`, `declinedPairs` or `neverTogether`. A purpose `useFor` cannot read, or a behaviour `behaviourExceptions` does not know.
+- **A name that points at nothing.** A component the system does not have, in a component's own name, `useInstead`, `neverCombineWith`, `onlyInside` or `useFor`'s `instead`, or in a guard on how two components sit together. A Figma property or option that component does not have, in `bindings`, `propDescriptions`, `holds`, `declinedPairs` or `neverTogether`. A purpose `useFor` cannot read, or a behaviour `behaviourExceptions` does not know.
 
 What counts as a name is what the run read: components from Figma and the code alike (Vue, React, Angular and Web Components), each one's Figma properties and options. A name the run had no way to read is never guessed at.
 

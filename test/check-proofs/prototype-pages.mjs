@@ -119,6 +119,7 @@ const said = (purpose) => ({ components: { SearchField: { purpose } }, rules: []
 
 // ── page-quality.mjs habits, on a composition ────────────────────────────────────────────────────────────────────
 const habits = (...children) => habitFindings(fromComposition({ component: 'Page', children }), { templates: [] });
+const sits = (...children) => habitFindings(fromComposition({ component: 'Page', children }), { placements: [{ kind: 'placement', place: 'last', component: 'AcmeButton', props: { variant: 'primary' } }] });
 const btn = (Label, variant = 'secondary', more = {}) => ({ component: 'AcmeButton', props: { Label, variant, ...more } });
 const h = (as, text) => ({ component: 'Text', props: { as, text } });
 
@@ -335,6 +336,10 @@ export const proofs = {
   'page-quality.mjs:alerts': {
     planted: async () => habits({ component: 'AcmeAlert' }, { component: 'AcmeBanner' }),
     clean: async () => habits({ component: 'AcmeAlert' }),
+  },
+  'page-quality.mjs:placement': {
+    planted: async () => sits(btn('Save', 'primary'), btn('Cancel')),
+    clean: async () => sits(btn('Cancel'), btn('Save', 'primary')),
   },
   'page-quality.mjs:flat': {
     planted: async () => habits({ component: 'AcmeSection' }, { component: 'AcmeSection' }, { component: 'AcmeSection' }),

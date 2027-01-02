@@ -995,6 +995,8 @@ The edit check holds a guard only in its place, and leaves its exceptions. Where
 
 The edit check holds both from the next edit, in the hooks, `--edit-check` and a prototype's check. A component placed in a file of its own that is only ever used inside the right one is the one case it cannot see: mark that finding wrong.
 
+How two components sit together (their order, what goes between them, which are never neighbours) is [read from your pages](documentation.md#how-two-components-sit-together) and held once you say yes.
+
 **Write which component serves a purpose.** Under the component that serves it:
 
 - `"useFor": [{ "purpose": "list", "on": "Report", "instead": ["List"] }]` under `Table`: a list on a Report page is a Table. A `<ul>`, an element with `role="list"` or the system's own `List` there is a finding that names Table.
@@ -1042,7 +1044,7 @@ Where a team names a component for a purpose, its rule answers that purpose: the
 - The control center shows them with the decisions, on the Activity page and on each component's Activity, with what each became.
 - Agents are told what a lesson ruled out, the same way they are told every other decision.
 
-The page review reads each screen's structure. How a page looks, rather than how it is built, is judged only when you ask a model to (below), and a lesson about it is kept as a rule for your guidelines.
+The page review reads each screen's structure. It also holds the rules you approved on [how two components sit together](documentation.md#how-two-components-sit-together). How a page looks, rather than how it is built, is judged only when you ask a model to (below), and a lesson about it is kept as a rule for your guidelines.
 
 ### A second reader for an agent's change, when you ask
 
@@ -1244,6 +1246,7 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - Several alerts or banners competing for attention on one page.
 - A place to give a file that nothing on the page hears.
 - An action written off for good, with nothing that turns it on.
+- Two components in an order, or side by side, in a way a rule the team approved rules out.
 - Three or more sections and no heading to lead them, every part at one weight.
 - A page element or imported component that is not one of the system's components.
 - A prop given a value that is not one of its options, or a boolean written as text.

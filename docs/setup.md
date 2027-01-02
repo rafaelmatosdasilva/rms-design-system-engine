@@ -383,6 +383,7 @@ After the AI edits a style, markup or component file, the hook reads only what t
 - A class rule that nearly copies one of your components.
 - A focus trap, a dismissal on a click outside, a panel placed beside its control or arrow keys written by hand where a library your project already installs gives it, in a component's script too (Angular, Lit, a custom element). Advice: a push never refuses it.
 - What a [lesson](creation.md#lessons-a-correction-becomes-a-guard) became a check for: a prop combination or a value a person corrected before.
+- [How two components sit together](documentation.md#how-two-components-sit-together), once you approve the rule: their order, what goes between them, and which are never neighbours.
 - What a rule of your intent layer became a check for, once you said yes: also a prop or slot a component always has, and at most so many of a component on one screen.
 - An option your team [ruled out](documentation.md#ruled-out-and-back-again), written back: a value added to its component's own file, or a token declared again, with the decision, when and who. The AI asks you before writing it.
 - A token other than the one your team [chose](documentation.md#still-true-followed-and-without-contradiction) for that part of a component, with the decision, when and who.
