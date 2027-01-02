@@ -25,7 +25,8 @@
 .cc-add-shows b { font-weight: var(--cc-heading-weight); }
 .cc-add-shows .cc-add-rename:not(#cc-none) { margin-left: var(--cc-space-xs); padding: 0; }
 .cc-add-name { padding-bottom: var(--cc-space-s); }
-.cc-add-acts { display: flex; gap: var(--cc-space-m); }
+.cc-add-acts { display: flex; flex-wrap: wrap; gap: var(--cc-space-m); }
+.cc-add-kept:empty { display: none; }   /* what became of a save, said under its button */
 .cc-token-pop .pg-updated { margin: var(--cc-space-s) 0; }
 .cc-token-pop .pg-updated > div { grid-template-columns: minmax(max-content, 30%) 1fr; }   /* the names as wide as their words, the values the rest */
 .cc-token-pop-actions { display: flex; gap: var(--cc-space-s); }

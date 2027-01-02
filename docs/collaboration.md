@@ -468,6 +468,19 @@ Every button that asks your agent for something (approve the drafts, answer a qu
 - **A page opened from its file opens the agent in your project.** A page served from anywhere else names no folder: the page may be published.
 - **Your team can choose for everyone.** `controlCenter.agent` in `ds-config.json` sets where requests go when nobody has chosen in their browser: `"claude"` (the Claude app), `"claude-terminal"` (a terminal) or `"copy"`. Unset, the first click asks. Each person's own choice wins.
 
+### Save what you write into your project
+
+Some of what you write on the control center can wait for the engine's next run instead of going to an agent now. Today that is **Add a product**: beside **Send to agent**, its panel has **Save to project**.
+
+- **Pick the folder once.** The first save asks for the `design-system-engine-written` folder in your project. Make it in the same window if it is not there. Your browser remembers it, and may ask you to allow it again on a later visit.
+- **One small file for each thing.** Saving the same thing again replaces its file. Commit the folder when you want your team to see what is waiting.
+- **The engine reads it on its next run.** An audit and a control center build list what is waiting, each in quotes, with the day and the file. Nothing is added until you say yes. Once it is, the file is said to be answered, and you can delete it.
+- **Files that do not fit are refused, with why.** One of another kind, too large, unreadable, written for another system, or a link to somewhere else.
+- **No Chrome or Edge? Download it.** Where the browser cannot write to a folder, the button says **Download file**. Put the file in the same folder.
+- **Nothing you wrote is lost.** When a save does not go through, the page says so, and your text stays in its fields, also after you close the page.
+
+What the page may write, and where, is in [Security](security.md#what-the-control-center-may-write).
+
 ### The keyboard
 
 The whole control center is reachable without a pointer, and a change of view never leaves you nowhere.

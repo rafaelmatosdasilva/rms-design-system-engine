@@ -124,3 +124,8 @@ test('every dialog shows what its main action does: a mark before its words', ()
   const bare = lines().filter((l) => (/\bCC\.ask\(\{/.test(l.text) && !/\bicon:/.test(l.text)) || (/sysButton\([^\n]*data-yes data-tone="primary"'\)/.test(l.text)));
   assert.deepEqual(bare.map((l) => `${l.f}:${l.n}`), [], 'give the dialog an icon: CC.ask({ icon, … })');
 });
+
+test('a file is saved into a folder one way: the picker, the folder kept and the writing are in one part', () => {
+  const found = lines().filter((l) => /showDirectoryPicker|createWritable|indexedDB/.test(l.text) && !l.f.startsWith('27-what-'));
+  assert.deepEqual(found.map((l) => `${l.f}:${l.n}`), [], 'use savedFolder (27-what-a-person-writes.js)');
+});

@@ -21,6 +21,7 @@ For whoever approves tools for a team: each line links to its detail below.
 - **A fixed list of hosts.** It talks only to the services you use (Figma, your code host, Notion) and the few downloads listed in [what goes over the network](#what-goes-over-the-network). [Allow it through a firewall](#allow-it-through-a-firewall) lists them by name.
 - **Your tokens stay with you.** Each lives in your own git-ignored `.env`, goes only to its own host, and is never printed ([tokens](#tokens)).
 - **It never changes code people wrote.** Findings come back as patches for a person to apply ([what it may change](#what-it-may-change)).
+- **The control center writes only into a folder you pick.** It has no server behind it. What you save on the page goes into that one folder as small files, and only after you choose it in your browser ([what the control center may write](#what-the-control-center-may-write)).
 - **What it keeps is in your project.** Nothing is stored anywhere else but one list of the pages it built ([what it keeps on disk](#what-it-keeps-on-disk)).
 - **Compliance.** No personal data is collected or processed, and nothing runs on a server of ours ([compliance](#compliance)).
 
@@ -68,12 +69,24 @@ What reaches it can start checks on your computer, so it takes only what it shou
 - **In Claude Code,** the hooks make the AI ask before a commit, a push or a setting change, and it cannot make a check pass on its own ([the hooks keep the rules](setup.md#the-hooks-keep-the-rules)).
 - **In git,** a commit warns and a push refuses only for what the change uses ([a commit warns, a push refuses](audit.md#a-commit-warns-a-push-refuses)).
 
+### What the control center may write
+
+The control center is a page, with no server and no account. Until you save something on it, it writes nothing on your computer but its own settings in your browser.
+
+- **Only after you pick the folder.** The first save asks you to choose a folder in your browser's own window. Your browser then lets the page write there and nowhere else, and may ask you again on a later visit. You can take that back at any time in the browser's site settings.
+- **Two folders, each for one thing.** Themes go into your own themes folder, outside every project. What you write for the project goes into `design-system-engine-written/` in that project, and the page takes no folder of another name for it.
+- **Small text files.** Each thing you save is one JSON file: what you wrote, its kind, the system and the time. Your name is in it only when the page is opened on your own computer, where it was built. A published page names nobody.
+- **Never your code.** The page cannot reach your code, your tokens or the engine's own files, and nothing it saves is applied to them.
+- **Read as a proposal.** The engine reads `design-system-engine-written/` on its next run, never while you write. It checks each file's kind, shape and size, refuses what does not fit and says why. It follows no link and reads no folder inside it. What is left is shown in quotes, as text somebody typed, and is never an instruction to an agent. Nothing happens until a person says yes.
+- **Where the browser cannot write to a folder,** the page downloads the same file for you to put there, or you send the request to your agent as before.
+
 ### What it keeps on disk
 
 Everything it writes stays on your computer, and almost all of it in the project you run it in:
 
 - **The captures it reads from Figma and the code** (`*.snapshot.json`), where `ds-config.json` says.
 - **What it builds** (the control center, findings, contracts), in `.design-system-engine-out/`.
+- **What you save on the control center,** in the folder you picked for it ([what the control center may write](#what-the-control-center-may-write)).
 - **Your tokens,** in the git-ignored `.env`, only when you put them there.
 - **A usage log,** only when you turn it on (`DESIGN_SYSTEM_ENGINE_USAGE_LOG=1`): which route each request took, never the request's text, in `.design-system-engine-out/skill-usage.json`.
 - **What each request cost,** while the hooks are on: how many rounds a UI edit took and how many tokens, with the first 120 characters of the request so you can tell one from another, in `.design-system-engine-out/generations.jsonl`.
@@ -147,6 +160,7 @@ Why the engine can be trusted with a team's code, design files and credentials: 
 |---|---|---|
 | The project → the engine | Files, Figma data and pages the engine reads; all treated as untrusted input | Read as data; no project content is run as a shell command; only the person's own configured model command runs through a shell, with the text on its standard input |
 | The engine → the browser | The project's own components, rendered in a local Chrome to measure them | A local headless browser on the person's machine; nothing is uploaded |
+| The control center → the project | What a person wrote on the page, as small files in one folder | The browser writes only in the folder the person picked. The engine reads it as untrusted input: a known kind, a fixed shape, a size limit, no link followed, and a person's yes before anything is done with it |
 | The engine → hosted services | Requests to Figma, the code host and Notion, with the person's token | Each token is sent only to its own host and never printed |
 | The engine → the AI agent | Commands, findings and guidance to Claude Code | Hooks make the agent ask before a commit, a push or a setting change, and it cannot make a check pass on its own |
 | This repository → the registries | Releases to GitHub and npm | Workflows hold read-only tokens; only the release job writes; publishing uses OIDC trusted publishing with signed provenance; no stored publishing token exists |
@@ -168,6 +182,8 @@ Why the engine can be trusted with a team's code, design files and credentials: 
 | Exposure of credentials (CWE-200, CWE-532) | Tokens live in a git-ignored `.env`, are sent only to their host, are never printed; a required privacy check refuses private names and addresses on every pull request |
 | Cross-site scripting in the control center (CWE-79) | Project data is embedded as JSON with `<` escaped, the page escapes text through one helper when it shows it, and icons are stripped of scripts and event attributes |
 | Prototype pollution (CWE-1321) | Name lookups use own keys only; found and covered by the property tests |
+| A link or a path leading outside a folder (CWE-22, CWE-59) | What people save on the control center is read from one folder, by file name, and a link there is refused, never followed |
+| Text that poses as an instruction to an agent (CWE-1427) | What people save on the control center is shown in quotes as text somebody typed, hidden characters are refused, and no command is made from it |
 | Supply-chain compromise (CWE-1357) | No runtime dependencies; workflow actions pinned by commit and watched for updates, so a pin never outlives its own security fixes; test tools installed from committed lockfiles; advisories tracked by OpenSSF Scorecard |
 | Tampered releases (CWE-494) | Each release carries a Sigstore provenance attestation (`gh attestation verify`) for its archive and its software bill of materials, and npm versions carry npm provenance |
 
