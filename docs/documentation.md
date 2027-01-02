@@ -130,7 +130,7 @@ A file is not read when none of the imports it draws with could be followed, or 
 
 | Cause | What fixes it |
 | --- | --- |
-| A path alias the settings lack | Add it to `paths` in the product's `tsconfig.json`, or to `resolve.alias` in its Vite config |
+| A path alias the settings lack | Add it to `paths` in the settings file the line names, or to `resolve.alias` in the Vite config. When the settings extend a file or a package that is not here, the line says to put that in place |
 | A package not installed | Install the product's packages |
 | An import that leads to no file | Correct the import, or make the file |
 | A way of writing the engine does not read | Write it the way the line says: JSX in a `.jsx` file instead of `.js`, tags instead of `h()` or `createElement()` calls, HTML instead of Pug, markup in a template string instead of quotes |
@@ -138,6 +138,8 @@ A file is not read when none of the imports it draws with could be followed, or 
 | Past what one run reads | Raise `usage.depth` (folders deep, 8 by default) or `usage.files` (files of each product, 4000 by default) in `ds-config.json` |
 
 - **The same for React, Vue, Angular and Web Components**, Lit and plain custom elements alike.
+- **Aliases are read wherever the settings keep them.** That covers the product's own `tsconfig.json` or `jsconfig.json`, the files it extends (a path, a list or a package), the projects it references, its Vite config with the shared files that one imports, and `imports` in its `package.json`. An import written from `baseUrl`, with no alias, is followed too.
+- **Settings above a product** hold for it when it has none of its own and they take its folder in.
 - **One use, or a whole file.** A use that could not be followed in a file otherwise read stays under `livesIn.unfollowed`, and its file counts as read.
 - **For an agent.** `contracts/catalog.json` carries the same as `filesRead`, and `--query` says it under where a component lives.
 - **To make it stop a run.** `unreadFilesStrict: true` in `ds-config.json` fails a full run while any file goes unread. Off by default.
