@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { componentLinks, slotDefaults, templatesOf, reachWords } from '../lib/component-links.mjs';
+import { componentLinks, linksView, productsIn, productsAgain, slotDefaults, templatesOf, reachWords } from '../lib/component-links.mjs';
 import { builtFromAll } from '../lib/built-from.mjs';
 import { usageMap, usageLines, productFiles } from '../lib/usage-map.mjs';
 import { recordOf, compare, verdict } from '../lib/contract-changes.mjs';
@@ -80,6 +80,31 @@ test('a slot’s default in Figma and the templates are read from their captures
   assert.deepEqual(templatesOf({ t: { name: 'Checkout', components: ['card', 'card'] } }), { card: ['Checkout'] });
 });
 
+test('a product counts when its code uses it, and the page keeps the products as last counted', () => {
+  const shop = { name: 'Shop', key: 'shop', places: 2 };
+  assert.deepEqual(productsIn([shop, { name: 'Desk', figmaOnly: true }, { name: 'Till', copied: true }, { name: 'Hall', ownInstead: 'x' }, { name: 'Yard', codeUnread: true }, 'old']), [shop]);
+  const view = { card: { unused: true }, tag: { products: [shop] }, menu: { unused: true } };
+  productsAgain(view, [{ name: 'card', usage: [shop] }, { name: 'tag', usage: [] }, { name: 'menu' }, { name: 'not on the map', usage: [shop] }]);
+  assert.deepEqual(view, { card: { products: [shop] }, tag: { unused: 'not known' }, menu: { unused: true } });
+});
+
+// A type is written where a tag could be, and a component is often handed on by a list, as a default or under a second
+// name: each is followed to what it is, so the file is read whole.
+test('a type is no component, and one handed on by a list, a default or another name is found', () => {
+  const dir = project({
+    'src/types.ts': 'export type Props<E, P> = P & { as?: E };\nexport interface Ref<E> { it: E }\n',
+    'src/Badge.tsx': "import type { Props } from './types';\nexport interface BadgeProps { n: number }\nconst Badge = (p: Props<'b', BadgeProps>) => <b>{p.n}</b>;\nexport { Badge };\n",
+    'src/bits/Base.tsx': "import { Badge } from '../Badge';\nexport const Base = () => <i><Badge n={1} /></i>;\n",
+    'src/bits/index.ts': "import { Base } from './Base';\ninterface Whole { Part: unknown }\nconst Tile = Base as Whole;\nexport default Tile;\nconst Kept = Base;\nexport { Kept as Other };\nexport type { Whole };\n",
+    'src/Card.tsx': "import { Props, Ref } from './types';\nimport Tile from './bits';\nexport const Card = make<Props<'i', {}>, Ref<'i'>>(() => <div><Tile /></div>);\n",
+    'src/Row.tsx': "import { Other } from './bits';\nimport { BadgeProps } from './Badge';\nexport const Row = make<BadgeProps>(() => <p><Other /></p>);\n",
+    'src/Plain.tsx': "import { BadgeProps } from './Badge';\nexport const Plain = make<BadgeProps>(() => <p />);\n",
+  });
+  const b = builtFromAll(dir, {}, { components: ['Badge', 'Card', 'Row', 'Plain'].map((n) => ({ name: n, file: `src/${n}.tsx` })) });
+  for (const n of ['Badge', 'Card', 'Row', 'Plain']) assert.equal(b[n].unread, undefined, `${n}: ${b[n].unread}`);
+  assert.deepEqual([b.Card.uses, b.Row.uses, b.Plain.uses], [['Badge'], ['Badge'], []]);
+});
+
 // A story beside the menu that shows a badge with it, as each framework writes its own.
 const STORY = {
   Vue: ['src/XMenu.stories.ts', "import type { Meta } from '@storybook/vue3';\nimport XMenu from './XMenu.vue';\nimport XBadge from './XBadge.vue';\nimport XCard from './XCard.vue';\nconst meta: Meta<XCard> = { component: XMenu };\nexport default meta;\nexport const Default = { render: () => ({ components: { XMenu, XBadge }, template: '<div><XMenu /><XBadge>2</XBadge></div>' }) };\n"],
@@ -103,6 +128,12 @@ for (const [fw, { files, names }] of Object.entries(SYSTEMS)) {
     assert.equal(u.listRow.reach.components, 1);
     assert.equal(u.toolbar.unused, 'not known', 'gone could not be read whole');
     assert.match(usageLines(u.button).join('\n'), /a change reaches: 2 components/);
+    // What the control center's map keeps of the same reading: each link once, from the one that holds.
+    const v = linksView(componentLinks(all, { builtFrom, composition: { menu: ['badge'] }, inFigma: all }), { menu: { beside: ['badge', 'card', 'not one of ours'] }, button: { products: [{ name: 'Shop', key: 'shop', places: 2 }], prototypes: ['trial'] }, gone: { unread: builtFrom.gone.unread } });
+    assert.deepEqual(v.list, { from: [{ name: 'listRow', in: ['code'], times: 1 }], unused: 'not known', notRead: 1 });
+    assert.deepEqual([v.menu.from, v.menu.beside], [[{ name: 'badge', in: ['figma'], only: 'figma' }], ['card']], 'what it is built from is not said again as beside it');
+    assert.deepEqual([v.button.products, v.button.prototypes], [[{ name: 'Shop', key: 'shop', places: 2 }], [{ name: 'trial' }]]);
+    assert.ok(v.gone.unread, 'and why it could not be read whole');
   });
 }
 

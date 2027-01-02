@@ -7,12 +7,16 @@ import { join, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { blockers, recordOf, compare, noWorse, elementOf, variantOf } from '../lib/a11y-no-worse.mjs';
+import { betterKept } from '../lib/a11y-no-worse.mjs';
+import { readRecord } from '../lib/read-from.mjs';
 import { tempDir } from './helpers.mjs';
 
 const ENGINE = dirname(dirname(fileURLToPath(import.meta.url)));
 
 const contrast = (over = {}) => ({ issue: 'contrast', severity: 'blocker', selector: 'span.label in .card-tile', wcag: '1.4.3', theme: 'Light', text: 'Save', contrast: 3.1, needs: 4.5, component: 'cardTile', ...over });
-const base = { checkedAt: '2026-10-01T10:00:00.000Z', issues: [
+const NAMES = ['acmeChip', 'acmeToolbar', contrast().component];
+const readAll = (over = {}) => readRecord({ read: { components: NAMES, themes: ['Light', 'Dark'], ...over.read }, has: { components: NAMES, themes: ['Light', 'Dark'], ...over.has }, scope: over.scope, stopped: over.stopped });
+const base = { checkedAt: '2026-10-01T10:00:00.000Z', readFrom: readAll(), issues: [
   contrast(),
   { issue: 'name', severity: 'blocker', selector: '<button> with no accessible name in .acme-toolbar', wcag: '4.1.2', role: 'button', component: 'acmeToolbar' },
   { issue: 'target44', severity: 'advisory', selector: 'button.acme-chip in .acme-chip', size: '40×40', component: 'acmeChip' },
@@ -41,7 +45,7 @@ test('warnings, advisories and findings on neither a component nor a product pag
 test('a new blocker fails with a plain list; one already failing is not new; a fixed one is good news', () => {
   const record = recordOf(base, { at: '2026-10-01T10:05:00.000Z', branch: 'main', commit: 'abcdef0123456789' });
   assert.equal(record.blockers.length, 2, 'the advisory is never kept');
-  const now = { checkedAt: '2026-10-02T09:00:00.000Z', issues: [
+  const now = { checkedAt: '2026-10-02T09:00:00.000Z', readFrom: readAll(), issues: [
     contrast({ contrast: 2.9 }),
     contrast({ selector: 'span.label in .card-tile', state: 'disabled', contrast: 3.1, theme: 'Dark' }),
   ] };
@@ -57,7 +61,7 @@ test('no new blocker passes; a component this run could not read is not checked,
   const record = recordOf(base);
   const now = { checkedAt: '2026-10-02T09:00:00.000Z', issues: [contrast()], notRead: ['acmeToolbar (not rendered)'] };
   const c = compare(record, now);
-  assert.deepEqual(c, { added: [], fixed: [], notChecked: ['acmeToolbar, <button>, 4.1.2 name'] });
+  assert.deepEqual(c, { added: [], fixed: [], notChecked: ['acmeToolbar, <button>, 4.1.2 name'], removed: [], gone: [] });
   const v = noWorse(record, now);
   assert.equal(v.code, 0);
   assert.match(v.lines[0], /^✅ No accessibility blocker/);
@@ -91,4 +95,27 @@ test('--a11y-no-worse --record keeps the build\'s blockers; --a11y-no-worse then
   const mr = run('--a11y-no-worse');
   assert.equal(mr.code, 1, mr.out);
   assert.match(mr.out, /new: cardTile, title \(Light\), 1\.4\.3 contrast 2\.2:1/);
+});
+
+test('a blocker gone because less was read is not fixed; one whose component left the system is said apart', () => {
+  const record = recordOf(base), later = (readFrom) => noWorse(record, { checkedAt: '2026-10-02T09:00:00.000Z', readFrom, issues: [contrast()] }).lines.join('\n');
+  const less = later(readAll({ read: { components: [NAMES[0], NAMES[2]] } }));
+  assert.match(less, /not checked: acmeToolbar/);
+  assert.match(less, /This run read less than the run of 1 Oct\./);
+  assert.doesNotMatch(less, /fixed/);
+  const two = [NAMES[0], NAMES[2]], gone = later({ ...readAll(), components: two, has: { components: two, themes: ['Light', 'Dark'] } });
+  assert.match(gone, /removed: acmeToolbar/);
+  assert.doesNotMatch(gone, /fixed|read less/);
+  const { readFrom, ...old } = record;
+  const unknown = noWorse(old, { checkedAt: '2026-10-02T09:00:00.000Z', readFrom: readAll(), issues: [] }).lines.join('\n');
+  assert.match(unknown, /cannot say they were fixed/);
+  assert.doesNotMatch(unknown, /   fixed:/);
+});
+
+test('a build that stopped halfway, or was for some components, never replaces the base branch\'s record', () => {
+  const record = recordOf(base);
+  assert.equal(betterKept(record, { readFrom: readAll({ stopped: 'the browser closed' }) }), 'this one stopped halfway');
+  assert.equal(betterKept(record, { readFrom: readAll({ scope: ['acmeChip'] }) }), 'this one was for acmeChip only');
+  assert.equal(betterKept(record, { readFrom: readAll() }), null);
+  assert.equal(betterKept(null, { readFrom: readAll({ stopped: 'x' }) }), null, 'the first one is better than none');
 });

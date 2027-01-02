@@ -129,6 +129,7 @@
     { sel: '.cc-dec-table', title: ['Decision'], key: ['Date'], order: ['Affects', 'Outcome', 'Decided by', 'Area'] },
     { sel: '.cc-proto-table', title: ['Prototype'], key: ['Status'], order: ['Product', 'Asked on', 'Source', 'System version', 'Asked by'] },
     { sel: '.cc-req-table', title: ['Need'], key: ['Status'], order: ['Decision', 'Asked by'] },
+    { sel: '.cc-words-table', title: ['Word'], key: ['Use'], order: ['Say instead', 'Note'] },
     { sel: '.cc-th-table', title: ['Theme'], key: ['Changed tokens'], order: ['Products', 'Exists in'] },
     { sel: '.cc-prod-table', title: ['Product'], key: ['Release'], order: ['Version', 'Theme', 'Last updated'] },
     { sel: '.cc-matrix', title: ['Component'], key: ['Parity'], order: ['Accessibility', 'Figma', 'Code', 'Documentation', 'Last checked'] },

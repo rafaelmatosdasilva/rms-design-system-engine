@@ -714,7 +714,7 @@
       // of its palette (its green, which is its positive) (the owner's, 2 December 2026). A palette's hue stands only
       // where no component names a primary.
       var primRank = function (t) { var n = String(t.figma); return /primary\/(background|bg|fill)|(^|\/)primary\/?$/i.test(n) ? 0 : /(^|\/)[a-z]*primary(\/|$)/i.test(n) && !/icon|text|label|border/i.test(n) ? 1 : /primary/i.test(n) ? 2 : 3; };
-      var anyChroma = function (t) { return [bkHex(t)].concat((t.values || []).map(function (v) { return hexOf(v); })).some(function (h) { return h && bkChroma(h) > 0.15; }) ? 1 : 0; };
+      var anyChroma = function (t) { return [bkHex(t)].concat((t.values || []).map(function (v) { return bkHexPlain(String(v == null ? '' : v)); })).some(function (h) { return h && bkChroma(h) > 0.15; }) ? 1 : 0; };
       var compHues = bkCols.filter(function (t) { return ofComponent(t) && solid(t) && /primary|selected|accent|focus|active/i.test(t.figma) && !STATUS_HUE.test(t.figma); }).sort(function (a, b) { return primRank(a) - primRank(b) || anyChroma(b) - anyChroma(a) || (used[b.figma] || 0) - (used[a.figma] || 0) || (a.figma < b.figma ? -1 : 1); });
       var colourOf = function (t) { return t && bkChroma(bkHex(t)) > 0.15; };
       var named = own.find(function (t) { return /(^|\/)(brand|primary)/i.test(t.figma); });
@@ -2371,7 +2371,7 @@
     };
     var state = { coll: '', group: '', kind: '', q: '', mod: null, view: '', list: 'tokens' };   // mod: null until the page opens on its biggest modifier · view: '' the table, 'map' the map · list: what the map's first column lists, tokens or components
     // From the address: #tokens?collection=Theme&group=advanced/button&show=colour&q=gap.
-    (function () { var i = location.hash.indexOf('?'); if (location.hash.indexOf('#tokens') !== 0 || i < 0) return; var q = new URLSearchParams(location.hash.slice(i + 1)); state.coll = q.get('collection') || ''; if (q.get('modifier')) state.mod = q.get('modifier'); state.group = q.get('group') || ''; state.kind = q.get('show') || ''; state.q = q.get('q') || ''; state.view = q.get('view') === 'map' ? 'map' : ''; state.list = q.get('list') === 'components' ? 'components' : 'tokens'; state.sort = q.get('sort') === 'az' ? 'az' : ''; state.mapAt = q.get('token') ? 't:' + q.get('token') : q.get('component') ? 'c:' + q.get('component') : null; })();   // the map's pick, kept until the map is in
+    (function () { var i = location.hash.indexOf('?'); if (location.hash.indexOf('#tokens') !== 0 || i < 0) return; var q = new URLSearchParams(location.hash.slice(i + 1)); state.coll = q.get('collection') || ''; if (q.get('modifier')) state.mod = q.get('modifier'); state.group = q.get('group') || ''; state.kind = q.get('show') || ''; state.q = q.get('q') || ''; state.view = q.get('view') === 'map' ? 'map' : ''; state.list = q.get('list') === 'components' || q.get('component') ? 'components' : 'tokens'; state.sort = q.get('sort') === 'az' ? 'az' : ''; state.mapAt = q.get('token') ? 't:' + q.get('token') : q.get('component') ? 'c:' + q.get('component') : null; })();   // the map's pick, kept until the map is in
     var tkLink = function () {
       if (location.hash.indexOf('#tokens') !== 0) return;
       var q = [state.view === 'map' ? 'view=map' : 'view=table']; if (state.view === 'map') { var mk = tkMapHost && tkMapHost.key ? tkMapHost.key() : state.mapAt ? (state.mapAt[0] === 't' ? 'token=' + encodeURIComponent(state.mapAt.slice(2)).replace(/%2F/g, '/') : 'component=' + encodeURIComponent(state.mapAt.slice(2))) : ''; if (mk) q.push(mk); if (state.list === 'components') q.push('list=components'); if (state.sort) q.push('sort=' + state.sort); }
@@ -2736,7 +2736,7 @@
       if (location.hash.indexOf('#tokens?') !== 0) return;
       var q = new URLSearchParams(location.hash.slice(location.hash.indexOf('?') + 1)); state.coll = q.get('collection') || ''; state.group = q.get('group') || ''; state.kind = q.get('show') || ''; if (q.get('modifier')) state.mod = q.get('modifier'); tkLevel = '';
       var was = [state.view, state.list, state.sort].join('|');
-      state.view = q.get('view') === 'map' ? 'map' : ''; state.list = q.get('list') === 'components' ? 'components' : 'tokens'; state.sort = q.get('sort') === 'az' ? 'az' : '';
+      state.view = q.get('view') === 'map' ? 'map' : ''; state.list = q.get('list') === 'components' || q.get('component') ? 'components' : 'tokens'; state.sort = q.get('sort') === 'az' ? 'az' : '';
       var wantId = q.get('token') ? 't:' + q.get('token') : q.get('component') ? 'c:' + q.get('component') : null;
       if (state.view === 'map' && tkMapHost.draw && tkMapHost.shown() && was === [state.view, state.list, state.sort].join('|') && tkMapHost.focusId && tkMapHost.focusId() === wantId) return;   // only a panel opened or shut: the map stays as it is, every column where it was scrolled (the owner's, 6 December 2026)
       if (state.view === 'map' && tkMapHost.draw) { tkMapHost.pick(q.get('token') ? 't:' + q.get('token') : q.get('component') ? 'c:' + q.get('component') : null); draw(); return; }

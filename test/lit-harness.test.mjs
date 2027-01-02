@@ -582,3 +582,33 @@ test('a part only its story brings is ready before the whole that looks for it, 
   const r = await renderedLit(dir, CFG, ['acme-picker'], { locate: () => join(at, 'acme-picker.ts'), onlyCases: true, cases: { 'acme-picker': [{ label: 'as written', props: { value: 'oak' }, slots: { default: '<acme-pick value="oak">Oak shelf</acme-pick>' }, bare: true }] } });
   assert.match(r.cases?.['acme-picker']?.[0]?.markup ?? r.why ?? JSON.stringify(r.failed), /<p>(<!--.*?-->)?Oak shelf/);
 });
+
+test('a published component that carries a piece of Lit inside it is drawn by the Lit that ships', { skip: READY, timeout: budget(120000) }, async () => {
+  // Its build put Lit's own directive base in the package, in the short private names only the Lit that ships has: beside
+  // the development Lit it draws nothing.
+  const dir = acme('lit-published-'), at = join(dir, 'src', 'components');
+  const piece = readFileSync(join(TOOLS, 'lit-html', 'directive.js'), 'utf8').replace(/^\/\/# sourceMappingURL.*$/m, '');
+  assert.match(piece, /_\$A[A-Z]/, 'the piece is the minified one');
+  writeFileSync(join(at, 'acme-piece.js'), piece);
+  writeFileSync(join(at, 'acme-tile.js'), "import { LitElement, html } from 'lit';\nimport { Directive, directive } from './acme-piece.js';\nconst said = directive(class extends Directive { render(x) { return x; } });\nexport class AcmeTile extends LitElement { render() { return html`<p>${said('Words of a tile')}</p>`; } }\ncustomElements.define('acme-tile', AcmeTile);\n");
+  writeFileSync(join(at, 'acme-tile.d.ts'), "import { LitElement } from 'lit';\nexport declare class AcmeTile extends LitElement {}\n");
+  const r = await renderedLit(dir, CFG, ['Tile'], { locate: () => join(at, 'acme-tile.js'), max: 2 });
+  assert.deepEqual(r.failed, [], JSON.stringify(r.failed ?? r.why));
+  assert.match(r.markup.Tile ?? '', /Words of a tile/);
+});
+
+test('an option the component keeps as a property alone is written as its attribute too, so the styles that read it apply', { skip: READY, timeout: budget(120000) }, async () => {
+  const dir = acme('lit-attribute-'), at = join(dir, 'src', 'components');
+  writeFileSync(join(at, 'acme-tag.js'), "import { LitElement, html, css } from 'lit';\nexport class AcmeTag extends LitElement {\n  static properties = { onDark: { type: Boolean }, tone: { type: String, attribute: 'tag-tone' } };\n  static styles = css`:host([ondark]) { color: white; } :host([tag-tone=\"loud\"]) { color: red; }`;\n  constructor() { super(); this.onDark = false; this.tone = 'calm'; }\n  render() { return html`<p>Tag</p>`; }\n}\ncustomElements.define('acme-tag', AcmeTag);\n");
+  const cases = [{ label: 'default', props: {} }, { label: 'dark', props: { onDark: true } }, { label: 'loud', props: { tone: 'loud' } }];
+  const r = await renderedLit(dir, CFG, ['Tag'], { locate: () => join(at, 'acme-tag.js'), onlyCases: true, cases: { Tag: [...cases, { label: 'dark alone', props: { onDark: true }, bare: true }] } });
+  const host = Object.fromEntries((r.cases?.Tag ?? []).map((c) => [c.label, /^<acme-tag[^>]*>/.exec(c.markup)?.[0]]));
+  assert.deepEqual(host, { default: '<acme-tag>', dark: '<acme-tag ondark="">', loud: '<acme-tag tag-tone="loud">', 'dark alone': '<acme-tag ondark="">' }, r.why ?? JSON.stringify(r.failed));
+});
+
+test('a value no attribute can hold is not written in the drawing as [object Object], inside the component too', { skip: READY, timeout: budget(120000) }, async () => {
+  const dir = acme('lit-object-'), at = join(dir, 'src', 'components');
+  writeFileSync(join(at, 'acme-shelf.js'), "import { LitElement, html } from 'lit';\nexport class AcmeShelf extends LitElement { render() { const look = { gap: 1 }; return html`<div class=\"shelf ${look}\" baselook=${look}>Shelf</div>`; } }\ncustomElements.define('acme-shelf', AcmeShelf);\n");
+  const r = await renderedLit(dir, CFG, ['Shelf'], { locate: () => join(at, 'acme-shelf.js'), max: 2 });
+  assert.match(r.markup?.Shelf ?? '', /<div class="shelf">Shelf<\/div>/, r.why ?? JSON.stringify(r.failed));
+});

@@ -131,6 +131,22 @@
    "pin"
   ]
  },
+ "docs/audit.md#what-each-variation-may-change": {
+  "q": [
+   "Which tokens may dark mode change?",
+   "Can a brand change any token?",
+   "Why is a density that changes a colour listed?",
+   "When a brand and dark mode set the same token, which one wins?",
+   "How do we write down what each theme may change?"
+  ],
+  "syn": [
+   "allowed tokens",
+   "theme scope",
+   "override order",
+   "theme contract",
+   "which theme wins"
+  ]
+ },
  "docs/audit.md#a-token-removed-without-warning": {
   "q": [
    "What happens when a token is removed without being deprecated first?",
@@ -3295,6 +3311,40 @@
    "merge request"
   ]
  },
+ "docs/documentation.md#carried-inside-each-release": {
+  "q": [
+   "How do agents read the version a product installed?",
+   "Can I ship the contracts inside our npm package?",
+   "What goes into the agent files folder?",
+   "How do I keep an internal component out of the package?",
+   "Does it publish the package for me?",
+   "Which set-ups can't carry the agent files?"
+  ],
+  "syn": [
+   "agent files",
+   "npm package",
+   "release",
+   "node_modules",
+   "internal",
+   "llms.txt"
+  ]
+ },
+ "docs/documentation.md#in-a-product": {
+  "q": [
+   "Which release do the checks read in a product?",
+   "What happens when the installed release has no agent files?",
+   "How do I point a product's agents at its release?",
+   "Does it work without the system's repository?",
+   "Does the edit check use the installed version?"
+  ],
+  "syn": [
+   "installed version",
+   "product",
+   "AGENTS.md",
+   "node_modules",
+   "older release"
+  ]
+ },
  "docs/documentation.md#code-connect-drafts": {
   "q": [
    "Can it create Code Connect files for me?",
@@ -3625,7 +3675,9 @@
    "Will it catch error messages that blame the user?",
    "What happens if we have no content guidelines written?",
    "Does it check button labels start with a verb?",
-   "Can it catch exclamation marks or emoji in our copy?"
+   "Can it catch exclamation marks or emoji in our copy?",
+   "Can it read our table of words to avoid?",
+   "Can a word be avoided on screens but allowed in documentation?"
   ],
   "syn": [
    "copy",
@@ -3634,7 +3686,9 @@
    "tone of voice",
    "wording",
    "content style guide",
-   "terminology"
+   "terminology",
+   "word list",
+   "vocabulary"
   ]
  },
  "docs/documentation.md#the-states-each-component-owes": {

@@ -139,4 +139,35 @@ test('in Chrome: one table for every component, filtered as Rules is, each row o
     assert.deepEqual(errors, []);
     close();
   } finally { c.kill(); }
+
+  // The try once stopped as soon as the person left the page that started it, and its notice slid away and came back at
+  // every page opened. Held as the page's own Pause holds it, so it is sure to be under way when another page opens. In a
+  // browser of its own, where nothing tried above is kept.
+  await t.test('opening other pages never stops the try, and its notice stays until every component is tried', async () => {
+    const own = await launchChrome(chromePath);
+    try {
+      const { send, close } = await connectCDP(own.wsUrl);
+      const { sessionId } = await openPage(send, `file://${page}#accessibility`, { before: `window.__sgSweepPaused = true; window.__left = [];
+        document.addEventListener('DOMContentLoaded', () => new MutationObserver((l) => { for (const m of l) if (m.target.matches('.cc-running') && !window.__ccSweepDone && (m.target.classList.contains('is-leaving') || m.target.hidden && m.oldValue === null && m.attributeName === 'hidden')) window.__left.push(location.hash); }).observe(document.documentElement, { subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['hidden', 'class'] }));` });
+      await waitForTrue(send, sessionId, FILE_PAGE_LOADED);
+      const run = async (expression) => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId); assert.ok(!r.exceptionDetails, r.exceptionDetails?.exception?.description); return r.result.value; };
+      const until = async (expression, attempts = 1200) => assert.equal(await waitForTrue(send, sessionId, expression, { attempts }), true, expression);
+      const shown = `(() => { const n = document.querySelector('.cc-running'); return !!n && !n.hidden && !n.classList.contains('is-leaving') && n.getClientRects().length > 0; })()`;
+      await until(shown);
+      const tried = `Object.keys(window.__ccA11yResults()).length`;
+      const all = await run(`window.__sgSweepProgress.total`), before = await run(tried);
+      assert.ok(all > 1 && before < all && !await run(`window.__ccSweepDone`), `${before} of ${all} tried when another page is opened`);
+      for (const id of ['components', 'rules']) {
+        await run(`location.hash = '#${id}'`); await until(`!document.getElementById('${id}')?.hidden`);
+        assert.equal(await run(shown), true, `the notice is still there on ${id}`);
+      }
+      await run(`window.__sgSweepPaused = false`);
+      await until(`window.__ccSweepDone === true`, 3000);
+      assert.equal(await run(`location.hash`), '#rules', 'the person never went back');
+      assert.equal(await run(tried), all, 'every component tried');
+      assert.deepEqual(await run(`window.__left`), [], 'the notice never left before the end');
+      await until(`document.querySelector('.cc-running').hidden`);
+      close();
+    } finally { own.kill(); }
+  });
 });

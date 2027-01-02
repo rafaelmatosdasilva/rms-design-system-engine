@@ -347,6 +347,21 @@ test('components: a bottom-only stroke is read on its bottom, never through the 
   assert.deepEqual(r.differ.map((d) => d.field), [], JSON.stringify(r.differ));
 });
 
+test('components: a side Figma names is compared through that side: its colour, its width and where it is, never the top\'s', () => {
+  const v = (value) => ({ value, confidence: 'verified', rule: '.shelf' });
+  const drawn = (sides, colour = 'rgb(200, 0, 0)') => ({ components: { shelf: { confidence: 'high', instance: { hasText: false }, layout: { borderStyles: { Top: 'none', Right: 'none', Bottom: 'dashed', Left: 'none' } },
+    props: { ...Object.fromEntries(['Top', 'Right', 'Bottom', 'Left'].flatMap((s) => [[`border${s}Width`, v(sides[s] ?? '0px')], [`border${s}Color`, v(sides[s] ? colour : 'rgb(0, 0, 0)')]])), backgroundColor: v('rgb(255, 255, 255)') },
+    colors: { light: { ...Object.fromEntries(['Top', 'Right', 'Bottom', 'Left'].map((s) => [`border${s}Color`, sides[s] ? colour : 'rgb(0, 0, 0)'])), backgroundColor: 'rgb(255, 255, 255)' } } } } });
+  const structure = { shelf: { strokeOnDefault: true, strokeSides: 'bottom', stroke: { weights: [0, 0, 2, 0], dashed: true }, colors: { stroke: { token: 'line/color', hex: '#c80000', opacity: 1 } } } };
+  const differ = (code) => compareComponents(code, structure, { color: { light: { 'line/color': '#c80000' } } }, cfg, maps());
+  const same = differ(drawn({ Bottom: '2px' }));
+  assert.deepEqual(same.differ, []);
+  assert.ok(same.facts.some((f) => /stroke$/.test(f.key) && f.code === 'border on bottom'), JSON.stringify(same.facts));
+  assert.deepEqual(differ(drawn({ Bottom: '2px' }, 'rgb(0, 0, 200)')).differ.map((d) => d.field), ['border colour [light]'], 'a wrong colour there is still found');
+  assert.ok(differ(drawn({ Bottom: '4px' })).differ.some((d) => d.field === 'border bottom width'), 'and a wrong width');
+  assert.ok(differ(drawn({ Top: '2px' })).differ.some((d) => d.field === 'stroke' && d.code === 'border on top'), 'a line on the top is not the one on the bottom');
+});
+
 test('components: an inside stroke drawn as an inset ring has the ring\'s width on every side, as Figma\'s stroke does', () => {
   const v = (value) => ({ value, confidence: 'verified', rule: '.tip' });
   const ring = (w) => ({ components: { tip: { confidence: 'high', instance: { hasText: true },

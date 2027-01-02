@@ -333,6 +333,7 @@ Each of these runs today and gives the same answer every time. What is still to 
 - Aliases that point at a removed token, with the change that removed it.
 - Tokens in a layer where they never change, that could live a layer up.
 - What breaks only in a combination of modes, such as dark on a phone.
+- What each variation of your system may change (a brand, dark mode, a density, less motion, a language, a screen size), and each token one sets outside that, with the order two that set the same token apply in.
 - Brands that pin a value they should inherit from the brand they extend.
 - Two components whose own rules are nearly the same.
 - Tokens that give nothing: a component's token that only repeats the token it points at, everywhere, and a token used once whose name says no role, counted per component.
@@ -387,7 +388,7 @@ A control center or a Storybook build kept in your project is passed over, whate
 
 ### Each value, patch, loop, token file and behaviour check
 
-Five of the lines above are many checks, each tested on its own with a mistake planted on purpose: the values written by hand, the patches handed back, the CSS variables that loop or borrow another job's colour, your own token files against the token format and against your last release, and behaviour an installed library gives.
+Six of the lines above are many checks, each tested on its own with a mistake planted on purpose: the values written by hand, the patches handed back, the CSS variables that loop or borrow another job's colour, your own token files against the token format and against your last release, what each variation may change, and behaviour an installed library gives.
 
 A colour that borrows another job's on purpose (a badge's icon drawn in the badge's own background) can be kept as it is, with the reason in your words: **Keep them as they are** on its rule in the control center. From then on it no longer counts, and it opens again once it points at something else.
 
@@ -422,6 +423,11 @@ A colour that borrows another job's on purpose (a badge's icon drawn in the badg
 - A token only a deprecated component uses that is not marked deprecated with it.
 - A place that started using a token after the team kept it out of new work, with the token to write instead.
 - A token kept out of new work with no token of the system named to use instead.
+- A brand, mode, density or other variation that sets a token outside what it may change, such as a density that changes a colour.
+- A variation that writes a value by hand where the base points at a token and the rest of the variation does too.
+- A variation that points a token at one made for another job or holding another kind of value, where the base does not.
+- A variation that sets a token under a name the system does not have, one slip away from one it does.
+- Two variations the stylesheet applies in the other order than the team wrote.
 - A value in a token file a build writes that its source does not give, so the next build erases it.
 - A component that keeps the focus inside itself on Tab by hand where a library the project installs gives it.
 - A component that closes itself on a click outside by hand where a library the project installs gives it.
@@ -538,6 +544,7 @@ Advice on keeping the system healthy as it grows, never a failure.
 |---|---|---|
 | System health | Risks as the system grows, such as tokens named after a product | `"systemHealth": false` |
 | Mode combinations | What breaks only in a combination of modes, such as Dark on a phone | `modeCombinations: false` |
+| What each variation may change | A brand, a mode or a density that sets a token it is not for | `"variations": false` |
 
 #### System health
 
@@ -647,6 +654,7 @@ Ask how healthy your design system is and the engine answers from what it alread
 - A published package leaves its tests and stories behind, so having none there is said as not seen and never rated poor. A Storybook already built beside it is read.
 - Each names what only the team can tell, such as who decides what goes into the system.
 - Each report is kept, so the next one says which answers got better or worse.
+- An answer that went up because less was read is never called better. The report says so, and says the same when the earlier report did not keep what it read.
 - The report is written to `.design-system-engine-out/system-health.md`. `--inspection` is the command's earlier name and still works.
 
 #### A product's own health report
@@ -793,6 +801,67 @@ The gates check each mode on its own. When you have two collections that switch 
 Only what is wrong together and right in each mode alone is listed, with the combination. A phone rule that sets a colour, so Dark on a phone keeps Light's, is a typical case. These show on the control center's Status page, under The system.
 
 The collections that switch (a colour mode by media, class or attribute, a sizing mode by breakpoint) are combined, up to 64 combinations (`🎛`). Each is set at once on a page holding only the theme, and every root token is read. A token that differs from Figma's value only in that combination is listed with the combination (`Dark with Phone`), and so is a text and background pair that falls below its WCAG ratio only there. They go to the Status page under The system.
+
+#### What each variation may change
+
+A variation is one thing your system can be switched to: a brand, light or dark, more contrast, a density, less motion, a language, a screen size. Each has a list of the kinds of token it may set again. A token set outside that list is a question for your team. It fails no full check, and nothing is changed for you.
+
+Ask for every list with `rms-design-system-engine --variations`:
+
+```
+What each variation may change: 2 variations read, 2 changes to settle. Each is a question for your team, and nothing was changed.
+  Dark mode: may change colours, shadows, opacity and font weights (read from @media (prefers-color-scheme: dark)). It sets 3 tokens again: 3 colours.
+  Compact density: may change sizes, font weights and shadows (read from [data-density="compact"]). It sets 2 tokens again: 1 size and 1 colour.
+  Dark mode
+    ? --acme-color-surface is #14161a, written by hand, where the base points it at --acme-grey-50 (theme.css:9). --acme-grey-900 holds that value: point it there, or keep it by hand on purpose.
+  Compact density
+    ? --acme-color-border is a colour, set to #cccccc (theme.css:11). May compact density change it? Add it to that list, or take it out of compact density.
+  Dark mode and compact density both set --acme-color-border. Compact density applies last (theme.css:11).
+```
+
+**Where a list comes from.** What switches a variation on says what it is for: a media query, an attribute such as `data-density`, a class, a file's name, or the name of a mode in Figma.
+
+| Variation | What it may change |
+|---|---|
+| A brand, or a theme with a name of its own | Anything |
+| Light or dark | Colours, shadows, opacity, font weights |
+| More contrast | The same, and sizes such as a border's width |
+| A density | Sizes, font weights, shadows |
+| Less motion | Motion, sizes, opacity |
+| A language or a direction | Fonts, sizes, font weights, text |
+| A screen size | Sizes, font weights, fonts, shadows, motion |
+
+**What is asked about.**
+
+- A token outside the list, such as a padding changed in dark.
+- A value written by hand where the base points at a token, when the rest of that variation points at tokens. When a token holds the same value, it is named.
+- A token pointed at one made for another job, such as a text colour at a background, or at another kind of value. A token that holds a value of its own, such as `--acme-ink`, can serve any job.
+- A name the system does not have, one slip away from one it does.
+
+**What is said as not known.** When nothing says what a variation is for, when most of what it sets is something else, or when nothing shows whether its values are meant to be by hand, it says so and lists nothing.
+
+**Two variations on one token.** The list names the tokens both set and which one applies last, from the stylesheet's own rules. In Figma a brand applies last, since it has a value of its own for each mode. When nothing read says which is last, it says that.
+
+**Writing a list yourself.** Put it in `ds-config.json`, by a variation's name (`dark`, `compact`, `acme`) or by what it is for (`brand`, `mode`, `contrast`, `density`, `motion`, `locale` for a language, `screen`). It replaces the one read from the system:
+
+```json
+"variations": {
+  "lists": {
+    "dark": { "may": ["colours", "shadows", "--acme-logo-*"], "byHand": true },
+    "brand": { "never": ["--acme-color-error"] }
+  },
+  "order": ["brand", "mode"]
+}
+```
+
+- `may` and `never` take kinds (`colours`, `shadows`, `opacity`, `sizes`, `weights`, `fonts`, `motion`, `text`, or `anything`) and token names, with `*` for any ending. A name in Figma works too.
+- `byHand` says whether its values may be written by hand.
+- `order` says which applies last: the last one named. A stylesheet that does otherwise is listed.
+- `--variations` ends with 1 when a list or an order your team wrote is broken, so a pipeline can hold it. A list read from the system never fails.
+
+**One token on purpose.** Keep it with its reason: `--keep --match <the token> --reason "<why>"`.
+
+**Where it is read.** Your theme's stylesheets, each brand's own, token files with one file for each variation, and Figma's modes and brands. It works the same in Vue, React, Angular and Web Components, `:host([data-theme="dark"])` included. The questions are also on the control center's Rules page, one rule for Figma and one for the code.
 
 #### Who owns what
 
@@ -1098,6 +1167,18 @@ check, the control center, the playground, Code Connect drafts, contracts and st
 - **On the control center too.** Each case is kept as Svelte drew it, with the styles Svelte scoped to it. `controlCenter.renderSvelte: false` leaves them undrawn.
 - **Every case can draw.** A prop a component requires (`input.required()`) is given in every case, never only in its own, since without it the component refuses to draw. This holds for every framework.
 
+#### A component made of named parts
+
+Many systems export one name that holds its parts (`Foldout.Root`, `Foldout.Item`) and cannot be drawn by that
+name alone. It is read part by part, in Vue, React, Angular, Lit and plain Web Components.
+
+- **Found as your code puts it together.** An object of parts (`{ Root, Item }`), a folder handed on under one name (`export * as Foldout`), parts hung on the component (`Card.Header = …`), an Angular list its products import, and elements of their own (`acme-foldout`, `acme-foldout-item`) that an example puts inside one another.
+- **Each part with its own props.** The contract, the catalog, `llms.txt` and the page check give each part its props, its events, its slots and the call as it is written. The outer name takes nothing unless it draws something itself.
+- **What goes inside what comes from your own examples.** A story, an example or a docs page that shows a part inside another is named with its file and line. A part no example shows is said to have none: ask, never guess.
+- **Written alone, it is an error.** A page or a prototype that places `<Foldout>` where that name draws nothing is told which parts to write.
+- **Counted once.** `<Foldout.Root>` with its items is one use of Foldout, and how many of each part a product places is listed beside it.
+- **On the control center.** The component's page shows the code that puts its parts together, and says that its parts take the props.
+
 #### Values written by hand
 
 The census (`🧮`) counts each colour, spacing, radius, font size, duration, layer and shadow a token should carry, with the token to use when one has that value, the files that guess most first. `rms-design-system-engine --census` lists each one and keeps the count, so it only falls. A file with more than before fails the run.
@@ -1380,6 +1461,16 @@ found is never mistaken for all of them.
 
 **Severity is the verdict, not a new opinion.** A check that fails is an error, one that only advises is a warning.
 What blocks a merge stays your own CI rule.
+
+### Two runs compared only on what both read
+
+Each full check is kept in your project's history, with the components, themes and checks it read. `--trend` shows it.
+
+- **A check that did not run is not a pass.** It is counted apart, and never said to be fixed, in the history, in `--trend` and in the chat message.
+- **A run that read less says so.** It names what was left out and why, and counts again on the checks both runs ran.
+- **A run of a few components** is compared with the last run of the same ones, never with a whole one.
+- **A finding on a part this run did not read** is not listed as gone. It is kept for the next run that reads it.
+- **A component you removed** is said apart from one that was left out.
 
 ### The run's result in your team's chat
 

@@ -145,7 +145,7 @@
   function isPT(q) {
     var s = String(q).toLowerCase();
     var en = s.replace(/(\p{L}{3,}) do (?!i\b|we\b|you\b|they\b|the\b|it\b|not\b|people\b|users?\b)/gu, '$1 ');   // "eventos do botão": that "do" is no English word
-    if (/[ãõç]/.test(s)) return true;
+    if (/[ãõç]/.test(s) || /^\W*(dizemos|escrevemos|posso dizer|podemos dizer)(?![\p{L}])/u.test(s)) return true;
     if (/\p{L}{3,}-(me|nos|lhe|lhes)(?![\p{L}-])/u.test(s) && !/\bread-me\b/.test(s) && !EN.test(s)) return true;   // "mostra-me", "diz-nos"
     var hits = {}; s.replace(MARK, function (_, pre, w) { hits[fold(w)] = 1; return _; });
     s.split(/[^\p{L}-]+/u).forEach(function (w) { w = fold(w); if (w.length >= 4 && ptWords()[w]) hits[w] = 1; });
