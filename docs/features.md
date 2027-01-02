@@ -245,7 +245,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** Problems are fixed once, in the component, not in every screen later.
 
-[46 deterministic checks](test-accessibility.md#each-check-it-runs)
+[48 deterministic checks](test-accessibility.md#each-check-it-runs)
 
 [How it works](test-accessibility.md#test-accessibility)
 

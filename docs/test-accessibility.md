@@ -9,6 +9,7 @@ How the engine tests the accessibility of every component, and of your products'
   - [The Accessibility page](#the-accessibility-page)
   - [Pages and flows](#pages-and-flows)
   - [Beyond A and AA](#beyond-a-and-aa)
+  - [Translated words and a reversed page](#translated-words-and-a-reversed-page)
   - [Video and sound](#video-and-sound)
   - [Judgement calls, pre-sorted](#judgement-calls-pre-sorted)
   - [What a screen reader actually says](#what-a-screen-reader-actually-says)
@@ -116,6 +117,7 @@ The check is against WCAG 2.2 at level A and AA. axe-core's rules run in the sam
 - **Screen readers.** Each press that shows something is heard as a screen reader hears it, so a toast or an error that appears with nothing said is found. A tag or a badge that names a state (`Ready`, `Draft`) is a label, not a message, so it is not asked to be announced. Nor is a banner that shows a picture, which is part of the page. The report prints what a screen reader says for each component (`checkbox, Remember me, not checked`), so you can judge the words without opening VoiceOver or NVDA.
 - **Contrast.** Measured against what is really painted behind the text, see-through text and colours in `oklch()` included. An icon that carries meaning and a control's edge are held to 3:1 in every colour mode. A line under a field counts as its edge, whatever draws it. A switch or a box nobody can change only has to show its state. Each colour mode is measured on its own page background: when a mode is switched by a class or an attribute (a dark theme), the system's page background token is painted behind the components, on the control center's stages and on a page that paints none, so a dark theme is never read on a white page. The page background is the variable the system's own CSS paints its page with (`html { background: var(--…) }`), whatever it is called, else the one named for the page (`--surface-page`, `--background`). The control center's own check in each component's page measures the same way: a text on a stage is read on that page colour in the mode being tried, never on the stage behind it, and a change to how it measures tries every component again.
 - **Touch and small screens.** Target size is measured in every mode, at the page's width and again on a 320 pixel screen. Each tip is tapped with a touch screen emulated. A control under the comfortable 44 pixels gets advice.
+- **Words in another language.** Each component and state is measured again with its words made longer, with one long word, with a taller script and, where the system supports it, with the page reversed (see [translated words and a reversed page](#translated-words-and-a-reversed-page)).
 - **Reading needs.** Wider text spacing, zoom, Windows high-contrast mode and colour blindness. Two variants told apart only by red and green are found.
 - **Roles from Figma.** Each component is held to the role in your Figma annotations, what it must expose (a toggle's pressed state, a field's label, a stepper's value) and what a person can do with it (Space flips a toggle, ArrowUp steps a stepper).
 - **Hidden components.** A modal, menu or popover kept behind a button is opened first, never with a button that deletes, sends or submits. One that nothing opens is said not checked, never clean.
@@ -163,6 +165,8 @@ Each kind of finding the browser check and the check of the code alone can raise
 - Something that disappears when the page is zoomed.
 - Something that cannot be narrower than a 320 pixel screen, so the page scrolls sideways.
 - A field whose message sits out of the view a magnifier gives of the field.
+- A component whose text is cut, runs out of its box or overlaps with longer words, one long word or a taller script.
+- A component that does not turn with a right-to-left page, or turns what never turns, such as a clock or a tick.
 - What a control shows on hover that never shows on a tap.
 - A control that acts when pressed, before the pointer is released.
 - An animation that keeps moving when the reader asked for reduced motion, or with no reduced-motion alternative.
@@ -345,7 +349,7 @@ Some WCAG criteria belong to a page, not to a component. They are tried on each 
 
 ### Beyond A and AA
 
-Three things the check looks at are not asked for by WCAG 2.2 at level A or AA. Each is a row of its own on a component's Accessibility area, named in words, listed after the criteria and always advisory — no criterion is marked as failing for them:
+Five things the check looks at are not asked for by WCAG 2.2 at level A or AA. Each is a row of its own on a component's Accessibility area, named in words, listed after the criteria and always advisory — no criterion is marked as failing for them:
 
 - **Forced colours.** In Windows high contrast mode the browser throws your colours away and paints with the reader's own. The check looks for an icon or a text the mode makes vanish, a state that then looks like the rest (an error marked only by a red border included, unless a message says it in words), a focus ring that was only a shadow, and the edge of a field, checkbox, radio or switch that read at rest and is gone there (a box-shadow, or a background colour standing in for a border). An edge already too faint at rest is 1.4.11's own finding and is not counted twice.
 - **Reduced motion.** Under `prefers-reduced-motion: reduce`, anything that still transitions or animates.
@@ -354,12 +358,28 @@ Three things the check looks at are not asked for by WCAG 2.2 at level A or AA. 
     bar staying on screen covers when it takes the focus, or bars that take half the screen or more. Run on pages.
   - **With a magnifier** (a 4x lens shows about 320 by 200 pixels), a field's error message too far from the field
     to be seen with it in one view.
+- **Translated words** and **Right to left.** What breaks in a component the day its words are translated, below.
 
 A run that finds none of these says none were found, never that the page is accessible.
 
-All three are the audit's: the mode is set through the browser, which the control center's own page cannot do, so each row says to run the audit until one has.
+All five are the audit's: they are tried in the browser the audit opens, never by the control center's own page, so each row says to run the audit until one has. Right to left is listed only once a run has tried it.
 
 Why apart: an icon that disappears in high contrast mode used to be reported as WCAG 1.4.11 failing, and a focus ring as 2.4.7. That told a team an AA criterion was broken where the standard asks for nothing at all — and a conformance claim has to be true about the standard, not about everything worth fixing.
+
+### Translated words and a reversed page
+
+A component can pass every check with the words it was designed with and break with others. On the page the check has already open, each component and state is measured with its own words first, then again:
+
+- **Longer words.** Its own words with four letters and a third of their length added, so a short label grows by much more than a paragraph.
+- **One long word.** Its longest word grown to 24 letters in a label and 32 in a longer text, with nowhere to break. Where the system's CSS hyphenates, the word can be hyphenated.
+- **A taller script.** The same words in Devanagari, whose letters stand higher and lower than Latin ones. Tried only where the browser has a font for it.
+- **The page reversed.** `dir="rtl"` on the page, only where the system says it supports it: `"rtl": true` in `ds-config.json`, or a rule of its own CSS for a right-to-left page that reaches one of its components. `"rtl": false` turns it off.
+
+What it finds: words cut off with no way to read the rest, words running out of their box, two parts on top of each other, a focus ring cut off, an icon pressed out of shape or pushed out of its box. With the page reversed it also finds an arrow that still points the old way, an icon left on its old side, and what should never turn and did: a clock, a tick, a media control, the words themselves. Each finding names the component, the variant, the condition and the change to make in the code.
+
+What is left alone: a part that scrolls, words whose full text is given another way (a title, a description, a control that shows the rest), numbers, codes, addresses and initials, code, an icon font's letters, dates and the names of days and months, a bar that stays in place while the rest scrolls under it, and a part with a direction of its own. A fault already there with the component's own words is said once, as that, and not again for each condition.
+
+Whole product pages are not tried, only components. A condition that could not be tried is listed as not checked, never as passed.
 
 ### Video and sound
 

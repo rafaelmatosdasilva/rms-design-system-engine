@@ -183,7 +183,7 @@ var pgSelN = 0;
     var tried = !!live || !!(audited && audited.ran.indexOf('wcag21') >= 0);
     var by = {};
     items.forEach(function (it) { (by[it.sc] = by[it.sc] || []).push(it); });
-    // The criteria, then what the checks look at beyond them (forced colours, reduced motion): each a row of its own,
+    // The criteria, then what the checks look at beyond them (forced colours, translated words, reduced motion): each a row of its own,
     // in its own words, never a criterion (wcag21.mjs BEYOND_AA). They are the audit's: both are emulated through the
     // browser's protocol, which this page cannot do, so a row reads Run the audit until one has run.
     var crit = (WCAG ? WCAG.criteria.slice() : []);
@@ -210,6 +210,8 @@ var pgSelN = 0;
       var texts = /^(1\.3\.3|1\.4\.5|3\.1\.2|1\.4\.12|2\.4\.6)$/.test(k.sc) && (c.__textParts || []).length ? ', its ' + c.__textParts.join(', ') : '';
       var person = k.person ? 'On ' + c.name + texts + ', a person checks that ' + k.person.replace(/^\w/, function (x) { return x.toLowerCase(); }) : '';
       if (k.extra && !k.beyond) st = 'done';
+      // A page reversed is tried only where the system says it supports one: until it has been, nothing is asked of it.
+      else if (k.sc === 'Right to left' && !(audited && audited.ran.indexOf('reversed') >= 0)) st = null;
       else if (k.how === 'page') st = null;   // the page that uses it answers for it
       else if (k.how === 'media' && !(live && live.ran.media)) st = null;   // it plays no video or sound
       else if (k.how === 'person' || (k.how === 'media' && !k.kinds)) { st = 'check'; note = person; }

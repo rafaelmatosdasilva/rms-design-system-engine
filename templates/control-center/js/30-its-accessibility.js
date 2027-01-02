@@ -136,7 +136,7 @@
   var WCAG_HOW = { auto: 'Tried in the browser on every variant', audit: 'Tried by the audit in a browser', static: 'Read in the code', person: 'A person checks', page: 'The page that uses it', media: 'Video and sound only' };
   var WCAG_SRC = { auto: FROM_PAGE, audit: FROM_AUDIT, static: 'Read from the code', person: 'Checked by a person', page: 'Up to the page that uses it', media: 'Only for video and sound' };
   var WCAG_AUDIT = { '1.4.4': 'zoom', '1.4.10': 'reflow', '1.4.12': 'spacing', '2.1.2': 'tabtrap', '2.4.11': 'tabtrap', '2.5.8': 'targets',
-    'Forced colours': 'forcedstate', 'Reduced motion': 'motion' };
+    'Forced colours': 'forcedstate', 'Reduced motion': 'motion', 'Translated words': 'longtext', 'Right to left': 'reversed', 'Zoom and magnification': 'farmessage' };
 
   // A retired component still in use: one row for each product that still uses it, with its first places and
   // what replaces it; every place is in migrations.md beside the audit's other hand-back files.
