@@ -27,6 +27,9 @@ const STAND_IN = `(() => {
   HTMLAnchorElement.prototype.click = function () { if (!this.download) return click.call(this); const d = { name: this.download }; window.DOWNLOADS.push(d); fetch(this.href).then((r) => r.text()).then((t) => { d.text = t; }); };
 })()`;
 
+// A value written into code run on the page: nothing in it can end the script or the line it stands in.
+const lit = (v) => JSON.stringify(v).replace(/[<>\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+
 test('what a person writes is saved in the folder they picked, downloaded where it cannot be, and never lost', { timeout: budget(300000) }, async (t) => {
   const { findChrome, launchChrome, connectCDP, openPage, waitForTrue } = await import('../lib/cdp.mjs');
   const chromePath = findChrome({ playwright: true });
@@ -50,13 +53,13 @@ test('what a person writes is saved in the folder they picked, downloaded where 
     const READY = `document.readyState === 'complete' && document.documentElement.classList.contains('cc-ready') && !!window.CC?.themes && !window.__before`;
     const go = async (url) => { await send('Page.navigate', { url }, sessionId); assert.ok(await waitForTrue(send, sessionId, READY, { attempts: 600, tolerateErrors: true }), 'the page loaded'); };
     const again = async () => { await run('window.__before = true; location.reload()'); assert.ok(await waitForTrue(send, sessionId, READY, { attempts: 600, tolerateErrors: true }), 'the page loaded again'); };
-    const set = (o) => run(`Object.entries(${JSON.stringify(o)}).forEach(([k, v]) => sessionStorage.setItem(k, v))`);
+    const set = (o) => run(`Object.entries(${lit(o)}).forEach(([k, v]) => sessionStorage.setItem(k, v))`);
     const open = async () => { await run(`document.querySelector('[data-prod-add]').click()`); await until(`document.querySelector('#cc-prod-add-panel.is-open #cc-add-repo')?.offsetWidth > 0`); };
-    const type = (v) => run(`(() => { const f = document.getElementById('cc-add-repo'); f.value = ${JSON.stringify(v)}; f.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    const type = (v) => run(`(() => { const f = document.getElementById('cc-add-repo'); f.value = ${lit(v)}; f.dispatchEvent(new Event('input', { bubbles: true })); })()`);
     const save = () => run(`(() => { const b = document.querySelector('[data-add-save]'); b.focus(); b.click(); })()`);
     const dialog = `((document.querySelector('dialog[open]:not(.is-closing) .cc-dialog-body') || {}).innerText || '').replace(/\\s+/g, ' ')`, said = `document.querySelector('.cc-add-kept').textContent`;
     const answer = async (which) => { await run(`document.querySelector('dialog[open]:not(.is-closing) [data-${which}]').click()`); };
-    const files = (folder) => run(`(async () => { const o = {}; let d; try { d = await (await navigator.storage.getDirectory()).getDirectoryHandle(${JSON.stringify(folder)}); } catch { return o; } for await (const [n, h] of d.entries()) try { o[n] = await (await h.getFile()).text(); } catch { /* gone as it was read */ } return o; })()`);
+    const files = (folder) => run(`(async () => { const o = {}; let d; try { d = await (await navigator.storage.getDirectory()).getDirectoryHandle(${lit(folder)}); } catch { return o; } for await (const [n, h] of d.entries()) try { o[n] = await (await h.getFile()).text(); } catch { /* gone as it was read */ } return o; })()`);
 
     await go(`http://127.0.0.1:${port}/index.html#products`);
     await open();
