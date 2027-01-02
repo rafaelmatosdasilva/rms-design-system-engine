@@ -96,6 +96,8 @@
     }).filter(Boolean);
   }
   function callCode(c, props, state, put) {
+    // A name that only holds its parts draws nothing alone: the code is its parts put together.
+    if (c.api.group && !c.api.group.draws) return c.api.group.written;
     var api = c.api, syn = api.framework === 'lit' ? 'lit' : api.syntax, attrs = [];
     // A value bound as each framework writes it: Vue's :name="…", Angular's [name]="…", Lit's .name=${…}, React's
     // name={…}. Plain HTML takes text only, so a value that is not text is left out there.

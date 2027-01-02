@@ -1072,6 +1072,18 @@ check, the control center, the playground, Code Connect drafts, contracts and st
 - **On the control center too.** Each case is kept as Svelte drew it, with the styles Svelte scoped to it. `controlCenter.renderSvelte: false` leaves them undrawn.
 - **Every case can draw.** A prop a component requires (`input.required()`) is given in every case, never only in its own, since without it the component refuses to draw. This holds for every framework.
 
+#### A component made of named parts
+
+Many systems export one name that holds its parts (`Foldout.Root`, `Foldout.Item`) and cannot be drawn by that
+name alone. It is read part by part, in Vue, React, Angular, Lit and plain Web Components.
+
+- **Found as your code puts it together.** An object of parts (`{ Root, Item }`), a folder handed on under one name (`export * as Foldout`), parts hung on the component (`Card.Header = …`), an Angular list its products import, and elements of their own (`acme-foldout`, `acme-foldout-item`) that an example puts inside one another.
+- **Each part with its own props.** The contract, the catalog, `llms.txt` and the page check give each part its props, its events, its slots and the call as it is written. The outer name takes nothing unless it draws something itself.
+- **What goes inside what comes from your own examples.** A story, an example or a docs page that shows a part inside another is named with its file and line. A part no example shows is said to have none: ask, never guess.
+- **Written alone, it is an error.** A page or a prototype that places `<Foldout>` where that name draws nothing is told which parts to write.
+- **Counted once.** `<Foldout.Root>` with its items is one use of Foldout, and how many of each part a product places is listed beside it.
+- **On the control center.** The component's page shows the code that puts its parts together, and says that its parts take the props.
+
 #### Values written by hand
 
 The census (`🧮`) counts each colour, spacing, radius, font size, duration, layer and shadow a token should carry, with the token to use when one has that value, the files that guess most first. `rms-design-system-engine --census` lists each one and keeps the count, so it only falls. A file with more than before fails the run.

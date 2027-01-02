@@ -160,7 +160,7 @@
     var saidOf = function (kind, n) { var w = ((api.says || {})[kind] || {})[n]; return w ? ': ' + one(w) : ''; };
     var each = function (kind, x) { return arr(x).map(function (n) { var w = one(typeof n === 'object' ? n.says || n.name || n.label || n.text : n); return w && '- ' + w + saidOf(kind, w); }); };
     var write = [];
-    if (c.import && c.import.line) write.push('```', one(c.import.line), api.tag ? '<' + one(api.tag) + ' />' : '', '```');
+    if (c.import && c.import.line) write.push('```', one(c.import.line), api.group && !api.group.draws ? api.group.written : api.tag ? '<' + one(api.tag) + ' />' : '', '```');
     if (api.tag) write.push('Its tag is `' + one(api.tag) + '`.');
     if (api.file) write.push('Its code is `' + one(api.file) + '`.');
     return '# ' + c.name + '\n\n' + one(c.description) + '\n' + part('Write it like this', write) + part('What it takes', rows) +
