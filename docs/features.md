@@ -107,7 +107,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** The token layer is where a system ages badly, and shortcuts in products pile up. Both are cheapest to put right early.
 
-[53 deterministic checks](audit.md#what-it-finds)
+[54 deterministic checks](audit.md#what-it-finds)
 
 [How it works](audit.md#lint-your-codebase-rules)
 
