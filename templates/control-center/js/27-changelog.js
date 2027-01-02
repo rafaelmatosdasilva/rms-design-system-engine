@@ -32,7 +32,8 @@
   // A text copied, the button says so for a moment and a screen reader hears it.
   // The address of a view, the area of a component after a / (#c-chip/accessibility), and after a ? the props of the
   // variant it shows (#c-chip?Size=L&Label=Save): each area has its own link to send someone to.
-  var AREA_SLUG = { play: 'playground', variants: 'variants', rules: 'rules', docs: 'documentation', api: 'code', motion: 'motion', a11y: 'accessibility', parity: 'parity', built: 'built-with', parts: 'parts', used: 'used-in', requests: 'requests', decisions: 'decisions', log: 'history', protos: 'prototypes', products: 'products' };   // products: an old address only, its area now in Rules (AREA_MOVED)
+  var AREA_SLUG = { play: 'playground', variants: 'variants', rules: 'rules', docs: 'documentation', api: 'code', motion: 'motion', a11y: 'accessibility', parity: 'parity', built: 'built-with', deps: 'dependencies', parts: 'parts', used: 'used-in', requests: 'requests', decisions: 'decisions', log: 'history', protos: 'prototypes', products: 'products' };   // products: an old address only, its area now in Rules (AREA_MOVED)
+  if (CSEC && CSEC._mapReady) CSEC._mapReady();   // the Components page's map, opened by its address: its nodes open a component's Dependencies, whose address is named here
   // What a page shows is in its address, so a link opens it as it is: each filter chosen (show, st, the Tokens page's
   // coll, group, kind and q, a Showroom screen's kind) and the side panel open (panel=doc:<file> | row:<area>:<row>).
   // Written in place (no new history entry); a filter at its All and a panel closed leave nothing.
@@ -333,12 +334,12 @@
   function widthNow() { return WIDTH === 'fit' ? null : WIDTH === 'custom' ? CUSTOM_W : WIDTHS.find(function (x) { return x[0] === WIDTH; }) || null; }
   // What it is built with is said in its Parts, and a product's near copies of it are rows of its Rules (the owner's,
   // 12 December 2026): neither is an area of its own now, and an old address to either opens where it went (AREA_MOVED).
-  var AREAS = [['play', 'Playground'], ['variants', 'Variants'], ['parity', 'Parity'], ['rules', 'Rules'], ['a11y', 'Accessibility'], ['docs', 'Documentation'], ['motion', 'Motion'], ['api', 'Code'], ['parts', 'Parts'], ['used', 'Products'], ['protos', 'Prototypes'], ['requests', 'Requests'], ['log', 'Activity']], AREA = 'play';
+  var AREAS = [['play', 'Playground'], ['variants', 'Variants'], ['parity', 'Parity'], ['rules', 'Rules'], ['a11y', 'Accessibility'], ['docs', 'Documentation'], ['motion', 'Motion'], ['api', 'Code'], ['deps', 'Dependencies'], ['parts', 'Parts'], ['used', 'Products'], ['protos', 'Prototypes'], ['requests', 'Requests'], ['log', 'Activity']], AREA = 'play';
   var AREA_MOVED = { decisions: 'log', built: 'parts', products: 'rules' };
   // The row over a component's areas: five tabs, each the areas of one kind (the owner's, 12 December 2026), named as the
   // menu's areas where its areas are those pages', each in the order it is read in. A tab whose list holds one area is a
   // plain tab, and one with none is left out.
-  var AREA_GROUPS = [['play', 'Playground', ['play', 'variants']], ['audit', 'Audit', ['parity', 'rules', 'a11y', 'docs']], ['build', 'Build', ['parts', 'motion', 'api']], ['activity', 'Activity', ['log']], ['adoption', 'Adoption', ['used', 'protos', 'requests']]];
+  var AREA_GROUPS = [['play', 'Playground', ['play', 'variants']], ['audit', 'Audit', ['parity', 'rules', 'a11y', 'docs']], ['build', 'Build', ['deps', 'parts', 'motion', 'api']], ['activity', 'Activity', ['log']], ['adoption', 'Adoption', ['used', 'protos', 'requests']]];
   function areaTabs(items) {
     var by = {}; items.forEach(function (o) { by[o.v] = o; });
     return AREA_GROUPS.map(function (g) {
