@@ -341,6 +341,7 @@ Each of these runs today and gives the same answer every time. What is still to 
 - How far a change to the tokens reaches before it merges: how many brand and mode combinations it moves, and whether it adds a name, moves a value every variation inherits or touches one variation's own.
 - Holds the token files your team wrote to the W3C token format they are written in, each break with its file, its line and the section of the specification.
 - Finds the token files your build writes that were edited by hand, each value with its line, the value the source gives and the source line to change instead.
+- Flags a new use of a token you keep out of new work, with the token to write instead, while every place that used it already passes.
 - Holds a token removed since your last release without being marked deprecated first, with the products that still use it and where, and a deprecation set in one mode only, taken back without a word, or given to a new token.
 - A health number per area on the control center's Status page.
 - Writes down the rules your code already follows and lists what breaks them, on the control center's Construction page, beside Figma's.
@@ -420,6 +421,8 @@ A colour that borrows another job's on purpose (a badge's icon drawn in the badg
 - A token deprecated in the last release and not now, with nothing that says it is back.
 - A token new since the last release that is already deprecated.
 - A token only a deprecated component uses that is not marked deprecated with it.
+- A place that started using a token after the team kept it out of new work, with the token to write instead.
+- A token kept out of new work with no token of the system named to use instead.
 - A brand, mode, density or other variation that sets a token outside what it may change, such as a density that changes a colour.
 - A variation that writes a value by hand where the base points at a token and the rest of the variation does too.
 - A variation that points a token at one made for another job or holding another kind of value, where the base does not.
@@ -931,6 +934,30 @@ A product finds out that a token is gone on its next upgrade. So your token file
 - **Which tokens.** The token files above, your system's own and never a product's. With none, the custom properties of your theme's stylesheet are read, each deprecated when a comment on its line, or alone on the line above, says so, or when its Figma description did.
 - **Nothing to compare with.** With no version tag, or a file that cannot be read, it says so and never counts as passed. In a pipeline, fetch the tags and the whole history.
 - **Where it shows.** A full check fails while one is held. `--token-removals` lists every one: it ends with 1 when one is held, and with 2 when not everything could be compared. Keep one that is on purpose with `--keep --match <the token> --reason "<why>"`. `"tokenRemovals": false` leaves it out of the full check.
+
+#### A token on its way out
+
+Marking a token deprecated warns everyone who uses it at once, so it is often put off while new screens go on using it. There is a step before that: say it is not for new work, and name the token to use instead. Every place that uses it today is fine. One added from that day on is flagged, with what to write in its place.
+
+- **How you say it.** Write "Not for new work" and the token to use where you already write a deprecation. `@not-for-new-work` and `@use-instead` say the same.
+
+  ```json
+  "ink": { "$type": "color", "$value": "#112233", "$description": "Not for new work, use {acme.text} instead." }
+  ```
+
+  ```css
+  --acme-ink: #112233; /* Not for new work, use --acme-text */
+  ```
+
+  A Figma variable says it in its description, and a group in a token file says it for every token in it.
+- **What is kept.** The first run on your computer writes `design-system-engine-leaving.json`: the places that use the token that day, by product and file. Commit it. A pipeline never writes it.
+- **Old and new.** A file may use the token as many times as it did. Moving a line, laying the file out again, renaming it or putting it in another folder changes nothing, and neither does moving a rule to another file of the same product. So a use taken out and another added in the same file count as one that stayed.
+- **Where it looks.** Your system's own code and each product's: CSS, Sass, Less, Tailwind classes, and styles and templates in Vue, React, Angular and Web Components.
+- **What an agent sees.** An edit that adds a use is answered with the token to write, and the token on its way out is never suggested, for a value, a name or a contrast fix.
+- **What it could not read.** A product whose code is not on your computer, or that was not read on the first day, is named and never counted as passed. `--token-leaving --record` takes it up as it is now. It never lets in a new use it has already found.
+- **Nothing to use instead.** A token that names none, or names one that is not in the system, is deprecated or is on its way out with nothing after it, is said as well.
+- **Where it shows.** A full check lists new uses as advice and never fails on them. `--token-leaving` ends with 1 on a new use, and with 2 when it could not tell. Keep one that is on purpose with `--keep --match <the token> --reason "<why>"`. `"tokenLeaving": false` leaves it out of the full check.
+- **The next step.** Once the token is marked deprecated, [the checks for a deprecation](#a-token-removed-without-warning) take over and its record goes.
 
 #### The package you publish, as a product receives it
 

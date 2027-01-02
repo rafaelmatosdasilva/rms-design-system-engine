@@ -1142,6 +1142,7 @@ Each of these runs on a prototype, a page or an edit an agent makes, gives the s
 - An edit that styles a hover, press, focus or disabled state without the state token the system has for it.
 - An edit that writes a colour by hand where a token holds that value.
 - An edit that writes a colour no token of the system holds, as hex, a colour function or a name.
+- An edit that takes up a token the team keeps out of new work is answered with the token to use instead.
 - An edit that uses a CSS variable declared nowhere.
 - An edit that writes a web component's tag a letter or two off one of the system's.
 - An edit that writes a system component's prop under a name the code does not use.
