@@ -622,6 +622,9 @@
   // Which agent is the person's choice, asked at the first click (toAgent, 27-changelog.js; the owner's, 8 December
   // 2026). One handler below serves every such button.
   var SAID = '<span class="cc-decide-said"></span>';   // the agent the requests go to, and Change (27-changelog.js → agentLine)
+  // Steps in order, the one numbered list of the page: each number starts where the text above it does, and every step's
+  // words share one edge, however many steps there are (.cc-steps). html: what each step says, already escaped.
+  function stepsHTML(html) { return '<ol class="cc-steps" role="list">' + html.map(function (x) { return '<li><span>' + x + '</span></li>'; }).join('') + '</ol>'; }
   function copyAction(label, text, mark, title) {
     return sysButton('button', label, ' data-copy="' + esc(text) + '" title="' + esc(title || 'Sends the request to your agent') + '"', 'cc-btn--l' + (mark ? ' cc-btn--' + mark : ''), null, mark ? decideMark(mark) : null);
   }

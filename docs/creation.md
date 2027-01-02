@@ -18,7 +18,7 @@ The theme editor is on in every control center the engine builds, and needs no e
 
 ### Where it opens
 
-- From the **+** on the Themes page, in every system. It has two starts: from another theme, with your themes listed, or from scratch.
+- From the **+** on the Themes page, in every system. It has four starts: from another theme, with your themes listed, from a Figma file, from a tokens file, or from scratch.
 - The theme menu at the top of the page only lists what you can view, the themes you made among them. **Manage themes**, at its foot, opens the Themes page, where you make, edit and delete them.
 
 ### The Themes page
@@ -33,7 +33,7 @@ The theme editor is on in every control center the engine builds, and needs no e
 The page also makes and keeps themes:
 
 - The table shows each theme under the one it extends, at any depth. The arrow before a name folds what is under it, as in the theme menu, and sorting keeps each theme in its place. Where your system's themes are its color modes, none extends another, so they stand side by side, and only a theme made from one is under it.
-- **New theme** (the **+** button) starts from a theme you have, or from scratch.
+- **New theme** (the **+** button) starts from a theme you have, a Figma file, a tokens file, or from scratch.
 - **Rename** and **Delete** are for the themes made here, never for the ones your system's code gives. **Undo** brings back a theme you deleted.
 - **Edit** opens any theme. One your system already has keeps its name and its place, with the number of changes beside it.
 - **See changes**, on a theme your system has, lists each token you changed, with what the system says and what you want.
@@ -45,12 +45,32 @@ The page also makes and keeps themes:
 
 <a id="the-four-starts"></a>
 
-### The two starts
+### The four starts
 
 | Start | What it opens |
 |---|---|
 | From another theme | The form below, with what that theme sets |
+| From a Figma file | The form below, filled in from the variables of the file you paste the link of |
+| From a tokens file | The form below, filled in from the file |
 | From scratch | The form below, with your system's own values |
+
+**From a tokens file.** Choose one file, several, or a `.zip` of them: DTCG or Tokens Studio JSON, CSS or SCSS variables, or your system's own token files. The page reads them itself, so they stay on your computer.
+
+**From a Figma file.** Paste the file's link and press **Read from Figma**. Your agent opens with the request written in: press Enter there, and the editor opens filled in, in a new tab. Until then, a note stands where the preview will be, as it does before a tokens file is read.
+
+- **Its variables only.** Colours, sizes and their modes. Its components and screens are not read.
+- **No agent needed to read it.** The agent only starts one command, and the engine does the reading, the same way every time. As with every request, you choose where it goes: Claude Code, a terminal, or only a copy of it.
+- **Any way you read Figma.** The Figma MCP server, Figma Console MCP or figma-cli, whichever you have. The Figma MCP server needs your agent. When figma-cli has another file open, the next one reads yours.
+- **Several themes in one file.** When the file extends its collections, you are asked which theme to open. A theme your system already has under it is the one it starts from. One your system does not have gives its values too.
+
+Either way:
+
+- **The same name first.** Each token is matched to your system's own by its name. A reference to one of your tokens stays a reference.
+- **Then a similar one.** What is left is matched by what its name says: the component, whether it is the primary one, its part, its state and what it tells. So a file of another system still fills yours in: its `Dialog / Stroke` is your `modal/border`, and the colour it calls primary is your main button's. All of these must agree, so a hover never stands for a rest state. Two that fit as well and differ are both left out.
+- **Scales that count the other way.** When 100 is the darkest step in your system and the lightest in the file, the steps are matched by how light they are.
+- **Text stays readable.** Where a similar name would leave text or an icon too close to the colour behind it, that component keeps your system's colours.
+- **What the file does not say.** A note at the top of the editor says how many tokens come from the file, how many of them by a similar name, and how many use your system's own theme. A theme your system already has by that name gives them instead.
+- **What is left out.** The same note counts the tokens of the file your system has none like, and the values that could not be read. No token is added to your system, and no value is guessed.
 
 ### What the form sets
 

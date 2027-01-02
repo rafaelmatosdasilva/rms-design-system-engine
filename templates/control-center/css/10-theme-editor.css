@@ -261,3 +261,29 @@ button.cc-ts-alias-chip:hover .cc-ts-chip > span:last-child { text-decoration: u
 .cc-ts-preview:fullscreen .cc-ts-hitbox { display: none !important; }
 #cc-theme-panel .pg-ctl.cc-ts-has-under { flex-wrap: wrap; row-gap: 0; }
 #cc-theme-panel .cc-ts-has-under > .cc-ts-mixed { flex: 1 0 100%; padding-top: var(--cc-space-xs); }   /* under the label and the field, the row's whole width */
+
+/* A theme from a file: the steps to read one alone on the page, and, over the filled editor's settings, what is left to a
+   person: the tokens to place and the values not read, plain sections under their names. */
+@media (max-width: 1100px) { #cc-theme-panel .cc-ts-split.is-reading > .cc-ts-preview { display: none !important; } }   /* nothing of the file is drawn yet: the steps come first */
+/* The preview's place before a file is read: a note in the middle, over outlines only, since filled boxes read as a page that is loading. */
+.cc-te-wait { display: grid; box-sizing: border-box; min-height: 100vh; }
+.cc-te-wait > * { grid-area: 1 / 1; }
+#cc-theme-panel .cc-ts-split > .cc-te-wait.cc-ts-preview:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { padding: var(--cc-space-xl); }
+.cc-te-wait-say.cc-empty:not(#cc-none) { place-self: center; max-width: 30%; box-sizing: border-box; padding: var(--cc-space-l); background: var(--cc-bg); }   /* the page's one empty state, inside the middle box */
+.cc-te-boxes { display: flex; flex-direction: column; gap: var(--cc-space-l); }
+.cc-te-boxes-row { flex: 1 1 12rem; display: flex; gap: var(--cc-space-l); }
+.cc-te-boxes-row:has(> .cc-te-box--line) { flex: 0 0 var(--cc-control-h); }
+.cc-te-box { flex: 1 1 0; min-width: 0; border: var(--cc-line-width, 1px) dashed var(--cc-line-colour); border-radius: var(--cc-radius); }
+.cc-ts .cc-te-lead { padding: var(--cc-space-m) 0; }
+.cc-te-acts { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-s); }
+.cc-te-chosen { min-width: 0; font-size: var(--cc-s); overflow-wrap: anywhere; }
+.cc-te-read > .pg-ctl { margin-top: var(--cc-space-l); }
+.cc-te-loading { display: flex; flex-direction: column; gap: var(--cc-space-s); margin-top: var(--cc-space-l); }
+.cc-te-bar { position: relative; overflow: hidden; height: 2px; background: color-mix(in srgb, var(--cc-text) 12%, transparent); }
+.cc-te-bar::after { content: ''; position: absolute; inset: 0 60% 0 0; background: var(--cc-text); animation: cc-te-bar 1.2s ease-in-out infinite; }
+@keyframes cc-te-bar { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) { .cc-te-bar::after { inset: 0; animation: none; } }
+.cc-te-go { margin-top: var(--cc-space-m); }
+.cc-ts-field > .cc-btn { align-self: flex-start; }   /* as wide as its words, as every button */
+.cc-te-ask[hidden], #cc-theme-panel .cc-ts-actions [hidden] { display: none !important; }
+.cc-te-file { margin: var(--cc-space-l) 0; }

@@ -3,7 +3,7 @@
 // it; the first click asks where, at the button, and the choice is kept in the browser (27-changelog.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { templateText } from '../lib/control-center-template.mjs';
 import { installedAgents } from '../lib/terminal-session.mjs';
@@ -67,4 +67,20 @@ test('the agents set up with the engine on this computer: its program found and 
   assert.deepEqual(installedAgents({ ROOT, env, home, found: () => '/bin/x' }), ['claude', 'codex', 'cursor']);
   assert.deepEqual(installedAgents({ ROOT, env, home, found: (bin) => (bin === 'claude' ? '/bin/claude' : null) }), ['claude'], 'a program not found is not set up');
   assert.deepEqual(installedAgents({ ROOT: tempDir('bare-'), env, home: tempDir('none-'), found: () => '/bin/x' }), [], 'nor one the engine is not installed for');
+});
+
+// An action the engine runs is one button, sent to the agent or only copied by the Send to menu: no page hands a person a
+// command, in its words or by a copy button of its own. Ask answers questions in words, and may name one.
+test('no page tells a person to run a command: every action goes through Send to', () => {
+  const dir = new URL('../templates/control-center/js/', import.meta.url), faults = [];
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.js') && !/-ask/.test(x))) {
+    readFileSync(new URL(f, dir), 'utf8').split('\n').forEach((line, i) => {
+      const code = line.replace(/^\s*\/\/.*$/, '').replace(/\s\/\/ .*$/, ''), at = `${f}:${i + 1}`;
+      if (/<(p|code|pre|span|li|td|dd|b)\b[^<]*rms-design-system-engine --/.test(code)) faults.push(`${at} shows a command: send it as a request (data-copy)`);
+      if (/['">]Copy (the |this )?command\b/i.test(code)) faults.push(`${at} has its own button to copy a command: send it as a request (data-copy)`);
+      if (/\b(run|paste)\b[^'"]{0,40}\bterminal\b/i.test(code.replace(/id: 'claude-terminal'.*/, ''))) faults.push(`${at} sends a person to a terminal: send a request (data-copy)`);
+      if (/CC\.copyText|clipboard\.writeText/.test(code) && f !== '27-changelog.js') faults.push(`${at} copies by itself: use data-copy, or copyText for code`);
+    });
+  }
+  assert.deepEqual(faults, []);
 });

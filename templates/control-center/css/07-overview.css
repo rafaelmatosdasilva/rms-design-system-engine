@@ -13,6 +13,7 @@
 .cc-pending::before { background: var(--cc-warning-ink); opacity: 1; }
 .cc-info b, .cc-pending b { color: var(--cc-text); font-weight: var(--cc-heading-weight); }
 .cc-save-note { position: fixed; right: var(--cc-space-l); bottom: var(--cc-space-l); z-index: 60; margin: 0; max-width: min(28rem, calc(100vw - 2 * var(--cc-space-l))); background: var(--cc-bg); }   /* a file this viewer may not have handed over: how else to get it, over the page */
+.cc-scope-all { margin-top: var(--cc-space-m); }
 .cc-save-line { margin: 0 0 var(--cc-space-s); }
 .cc-save-acts { display: flex; flex-wrap: wrap; gap: var(--cc-space-s); }
 .cc-info[hidden], .cc-pending[hidden] { display: none; }

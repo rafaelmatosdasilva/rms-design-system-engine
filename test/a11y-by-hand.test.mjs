@@ -46,11 +46,11 @@ test('a check records what it was made with, when the person says, and leaves it
   assert.match(readFileSync(join(root, 'design-system-engine-checked.json'), 'utf8'), /commit it/);
 });
 
-test('the control center shows the steps, the command that records them, and what it was checked with', () => {
+test('the control center shows the steps, the request that records them, and what it was checked with', () => {
   const page = templateText();
   assert.match(page, /r\.k\.steps && r\.k\.steps\.length && r\.st === 'check'/, 'the steps show while it is still to check');
-  assert.match(page, /<ol class="pg-a11y-steps">/);
-  assert.match(page, /--checked ' \+ esc\(c\.name\) \+ ' ' \+ esc\(r\.k\.sc\) \+ ' --by "&lt;name&gt;" --with "&lt;browser and screen reader&gt;"/, 'the command names the component and its criterion');
+  assert.match(page, /stepsHTML\(r\.k\.steps\.map\(esc\)\)/);
+  assert.match(page, /copyAction\('Mark as checked', ENGINE \+ ' I checked ' \+ c\.name \+ ' ' \+ r\.k\.sc \+ '\. Ask me what I checked it with\.'\)/, 'the request names the component and its criterion');
   // Checked, and checked before the component changed, both say what it was checked with - and when the person said
   // nothing, the row says that too rather than leaving a reader to assume.
   assert.match(page, /var withSaid = ok && ok\.using \? ', in ' \+ ok\.using : ', and they did not say what they checked with';/);
@@ -76,6 +76,7 @@ test('a check made by hand is shown as a person\'s word, and what meets the stan
 test('what the person says they checked it with reaches the command, and nothing is guessed', () => {
   const ctx = { hasConfig: true, components: ['badge', 'button', 'chip', 'field'] };
   const first = (ask) => (route(ask, ctx).run ?? [])[0];
+  assert.equal(first('I checked badge 1.3.3. Ask me what I checked it with.'), 'rms-design-system-engine --checked badge 1.3.3', 'the page\'s own request');
   assert.equal(first('badge 1.3.3 is checked'), 'rms-design-system-engine --checked badge 1.3.3', 'they said nothing: nothing is added');
   assert.equal(first('badge 1.3.3 is checked in Chrome with VoiceOver'), 'rms-design-system-engine --checked badge 1.3.3 --with "Chrome with VoiceOver"');
   assert.equal(first('I checked badge 1.4.5 with NVDA'), 'rms-design-system-engine --checked badge 1.4.5 --with "NVDA"');

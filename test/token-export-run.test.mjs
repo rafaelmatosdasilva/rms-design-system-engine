@@ -24,6 +24,7 @@ test('the formats as people say them, one, several or all, and a word that is no
   assert.deepEqual(formatsAsked('all').formats, ALL);
   assert.deepEqual(formatsAsked('css,pdf'), { formats: ['css'], unknown: ['pdf'] });
   assert.equal(fileNameOf(LINK), 'Acme Design System');
+  assert.equal(fileNameOf('https://www.figma.com/design/AcmeKey0123456/Acme---Mobile-App?node-id=1-5'), 'Acme Mobile App', 'a dash in its name is no gap of three spaces');
   assert.equal(fileNameOf('https://www.figma.com/design/AcmeKey0123456/branch/Br4nchKey01/Acme'), null);
 });
 
@@ -213,4 +214,36 @@ test('own, in the project of that file: its own token files with Figma\'s values
   const none = tempDir('export-own-none-'), no = await exportTokens({ link: LINK, as: 'own', from: DEMO, cwd: none });
   assert.equal(no.ok, false); assert.match(no.error, /no ds-config\.json/); assert.deepEqual(readdirSync(none), []);
   assert.deepEqual(formatsAsked('own format').formats, ['own']);
+});
+
+// New theme, From a Figma file: the variables with what each theme of the file sets itself, opened in the theme editor.
+test('the theme format: the file New theme reads, with the themes of the Figma file, and only when it is asked for', async () => {
+  const { themesOf, themesToRead } = await import('../lib/token-export-run.mjs'), { captureDir } = await import('../lib/figma-capture.mjs'), { readTheme } = await import('../lib/theme-from-file.mjs');
+  assert.ok(!ALL.includes('theme'), 'all is what a team\'s own tools read');
+  assert.deepEqual(formatsAsked('theme').formats, ['theme']);
+  const snap = { collections: [
+    { name: 'Harbour Styling', parent: 'stylesheet', root: 'stylesheet', modes: ['Light', 'Dark'], overrides: { 'button/background/color': { Light: '#0f766e', Dark: { alias: 'surface/page/color' } } } },
+    { name: 'Harbour Sizing', parent: 'sizes', root: 'sizes', modes: ['Mode 1'], overrides: { 'padding/s': { 'Mode 1': 6 } } },
+    { name: 'Reef Styling', parent: 'Harbour Styling', root: 'stylesheet', modes: ['Light', 'Dark'], overrides: { 'button/background/color': { Light: '#ff7f50', Dark: { alias: 'surface/page/color', opacity: 16 } } } }] };
+  assert.deepEqual(themesOf(snap).map((t) => [t.key, t.parent, t.tokens]), [
+    ['harbour', null, { 'button.background.color': { Light: '#0f766e', Dark: '{surface.page.color}' }, 'padding.s': { '': 6 } }],
+    ['reef', 'harbour', { 'button.background.color': { Light: '#ff7f50', Dark: '{surface.page.color} at 16%' } }]], 'its own values, its parent\'s left to its parent');
+
+  const dir = tempDir('export-theme-');
+  const r = await exportTokens({ link: LINK, as: 'theme', cwd: dir, env: {}, deps: { figmaFile: async () => null, readWithRunner: async (cwd, out) => { mkdirSync(join(out, '.design-system-engine-out', 'export'), { recursive: true }); writeFileSync(join(out, '.design-system-engine-out', 'export', 'figma-vars.snapshot.json'), readFileSync(DEMO, 'utf8')); return { ok: true, via: 'a test', brands: snap }; } } });
+  assert.ok(r.ok, r.error); assert.deepEqual(r.files, [join(dir, 'tokens', 'theme-tokens.json')]);
+  assert.match(r.lines.join('\n'), /holds 2 themes of the file: Harbour, Reef[\s\S]*New theme, From a tokens file/);
+  const sys = { vars: [{ var: '--button-background-color', figma: 'button/background/color', modes: ['Light', 'Dark'], values: ['#1f5fd6', '#5b8def'] }, { var: '--surface-page-color', figma: 'surface/page/color', modes: ['Light', 'Dark'], values: ['#fff', '#000'] }, { var: '--padding-s', figma: 'padding/s', modes: ['Value'], values: ['8px'] }], axes: [[{ name: 'Light', cssSelector: 'root' }, { name: 'Dark', cssSelector: 'data:mode=dark' }]], themes: [{ key: '', name: 'Standard' }, { key: 'harbour', name: 'Harbour' }] };
+  const t = readTheme([{ path: 'theme-tokens.json', text: readFileSync(r.files[0], 'utf8') }], sys);
+  assert.deepEqual([t.theme, t.name, t.parent, t.filled.map((f) => [f.var, f.modes])], ['reef', 'Reef', 'harbour', [['--button-background-color', { Light: '#ff7f50' }]]]);
+  assert.equal(t.unread[0].value, '{surface.page.color} at 16%', 'a link seen through is said, never painted solid');
+
+  // Read by the Figma tool of the session: the list first, then each theme's values, in parts.
+  const at = captureDir(dir), first = await themesToRead(dir);
+  assert.deepEqual(first.scripts.map((s) => s.save), [join(at, 'themes-list.json')]);
+  writeFileSync(first.scripts[0].save, JSON.stringify({ collections: [{ name: 'Reef Styling', parent: 'stylesheet', root: 'stylesheet', modes: ['Light'], overridden: 81 }] }));
+  const next = await themesToRead(dir); assert.equal(next.scripts.length, 2, 'a part for each 80');
+  for (const [i, s] of next.scripts.entries()) writeFileSync(s.save, `The answer: ${JSON.stringify({ collection: 'Reef Styling', overrides: { [`color/${i}`]: { Light: '#abc' } }, next: null })}`);
+  const done = await themesToRead(dir);
+  assert.deepEqual([done.done, Object.keys(done.snap.collections[0].overrides)], [true, ['color/0', 'color/1']]);
 });

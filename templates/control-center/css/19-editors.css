@@ -263,6 +263,7 @@ dialog.cc-dialog .cc-ts-error:empty:not(#cc-none#cc-none) { display: none; }
   :is(#cc-theme-panel, #cc-whatif-panel) .cc-ts-split > .cc-ts:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { margin-top: var(--te-head); height: calc(100% - var(--te-head)); }
   #cc-theme-panel .cc-ts-split > .cc-ts:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) { height: calc(100% - 154px); }
   :is(#cc-theme-panel, #cc-whatif-panel) .cc-tk-detail:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none)::before { height: 138px !important; }
+  #cc-theme-panel .cc-tk-detail:has(.cc-ts-split.is-reading):not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none)::before { height: var(--te-head) !important; }   /* a file being read has no tabs under the title */
 }
 :is(#cc-theme-panel, #cc-whatif-panel) .cc-panel-head > h2:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none)::before { content: none; }
 #cc-theme-panel .cc-panel-head .cc-panel-crumbs:not(#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none#cc-none) span:not(:last-child) { display: none; }

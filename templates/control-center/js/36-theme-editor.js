@@ -16,12 +16,12 @@
   // on one guide never shows on another's Theme list. (What the keys held before, for every system at once, is left as
   // it was and read by none.)
   var ICON = function (d) { return '<svg class="cc-ts-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; };
-  // The starts not offered for now (the owner's, 28 December 2026): their code stays, and taking a name out of this list
-  // is all it takes to offer it again. One asked for by an old draft or by its name opens From scratch.
-  var HIDDEN_STARTS = ['figma', 'file', 'references'];
+  // The starts not offered: their code stays, and taking a name out of this list is all it takes to offer it again. One
+  // asked for by an old draft or by its name opens From scratch. A page with nothing to read a file with offers neither.
+  var HIDDEN_STARTS = ['references'].concat(CC.fileTokens ? [] : ['figma', 'file']);
   var STARTS = [
     ['figma', 'From a Figma file', CC.icons && CC.icons.figma ? CC.icons.figma.replace(/class="[^"]*"/, 'class="cc-ts-icon"') : ICON('<path d="M6 2h4a2 2 0 0 1 0 4H6a2 2 0 0 1 0-4Z"/>')],   // the guide's own Figma mark
-    ['file', 'Upload tokens', ICON('<path d="M8 10V2.5M5 5.5l3-3 3 3"/><path d="M2.5 10v2.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V10"/>')],
+    ['file', 'From a tokens file', ICON('<path d="M8 10V2.5M5 5.5l3-3 3 3"/><path d="M2.5 10v2.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V10"/>')],
     ['scratch', 'From scratch', ICON('<path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5Z"/><path d="M9 4l3 3"/>')],
     ['references', 'From references', ICON('<rect x="2" y="3" width="12" height="10" rx="1.5"/><circle cx="6" cy="6.5" r="1.2"/><path d="M14 10.5l-3.5-3.5L4 13"/>')]
   ];
@@ -678,7 +678,7 @@
 
   // The controls, in the page's own rows (a name on the left, its control on the right).
   // under: what goes below the row's label and field, across its whole width (the spacing's list of tokens).
-  var NEEDED = ['ts-fig-name', 'ts-url', 'ts-file-name', 'ts-file', 'ts-ref-name', 'ts-refs', 'ts-name'];   // From scratch asks for a name alone: the rest starts as the theme it is made from
+  var NEEDED = ['ts-url', 'ts-file', 'ts-ref-name', 'ts-refs', 'ts-name'];   // From scratch asks for a name alone: the rest starts as the theme it is made from
   var row = function (label, id, control, hint, under) { return '<div class="pg-ctl' + (under ? ' cc-ts-has-under' : '') + '"><label class="cc-mode-label" for="' + id + '">' + esc(label) + (NEEDED.indexOf(id) >= 0 ? ' <span class="cc-te-req">Required</span>' : '') + '</label><div class="cc-ts-field">' + control + (hint ? '<p class="cc-ts-hint">' + esc(hint) + '</p>' : '') + '<p class="cc-ts-error" id="' + id + '-error" hidden></p></div>' + (under || '') + '</div>'; };
   // On or off: the playground's own switch (pg-switch), so a switch reads the same everywhere on the page.
   var toggle = function (attrs, on) { return '<button type="button" class="pg-switch" role="switch" aria-checked="' + (on ? 'true' : 'false') + '"' + attrs + '></button>'; };
@@ -744,6 +744,62 @@
     return '<span class="cc-ts-range"><input type="range" id="' + id + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + esc(v) + '" list="' + id + '-marks" aria-label="' + esc(label) + '"><label class="cc-ts-num cc-input"><input type="number" class="cc-ts-hex" id="' + id + '-num" min="' + (held ? min : 0) + '" max="' + (held ? max : 999) + '" step="' + step + '" value="' + esc(v) + '" aria-label="' + esc(label) + ' in ' + unit + '"><span class="cc-ts-mode-tag" aria-hidden="true">' + unit + '</span></label><button type="button" class="cc-btn cc-btn--icon cc-ts-auto" data-undo="' + id + '" title="Back to where it started" aria-label="' + esc(label) + ' back to where it started" hidden>' + RESET + '</button></span><datalist id="' + id + '-marks">' + marks + '</datalist>';
   };
 
+  // A file to choose: the page's own button, which opens the browser's list, with the name of what was chosen beside it.
+  var chooser = function (id, types, many) { return '<div class="cc-te-acts"><input type="file" class="cc-hidden-text" id="' + id + '" accept="' + types + '"' + (many ? ' multiple' : '') + ' tabindex="-1">' + CC.sysButton('button', many ? 'Choose files' : 'Choose the file', ' data-te-choose="' + id + '"') + '<span class="cc-te-chosen" data-te-chosen="' + id + '"></span></div>'; };
+  var many = function (n, one, more) { return n + ' ' + (n === 1 ? one : more || one + 's'); };
+
+  // What a file gave the theme and what it did not, said once over the theme's settings: nothing here is for a person to do.
+  var filled = null;
+  var fileSays = function () {
+    if (!filled) return '';
+    var r = filled.read, set = {}, from = filled.file, over = filled.over, more = []; r.filled.forEach(function (f) { set[f.var] = 1; });
+    var n = Object.keys(set).length, near = r.filled.filter(function (f) { return f.similar; }).length, rest = LISTED.filter(function (v) { return !set[v.var]; }).length;
+    if (r.unmatched.length) more.push(many(r.unmatched.length, 'token') + ' of the file ' + (r.unmatched.length === 1 ? 'is' : 'are') + ' left out, since this system has none like ' + (r.unmatched.length === 1 ? 'it' : 'them') + '.');
+    if (r.unread.length) more.push(many(r.unread.length, 'value') + ' could not be read, so ' + over + ' gives ' + (r.unread.length === 1 ? 'it' : 'them') + '.');
+    if (r.oneMode && COLOUR_AXIS) more.push('The file says nothing for dark, so dark stays as ' + over + ' has it.');
+    if (r.leftModes.length) more.push('Left out, since this system has no such mode: ' + r.leftModes.join(', ') + '.');
+    if (filled.no.length) more.push('No tokens in ' + filled.no.join(', ') + '.');
+    return '<p class="cc-info cc-te-file" role="status"><b>' + esc(many(n, 'token') + (n === 1 ? ' comes' : ' come') + ' from ' + from + (near ? ', ' + near + ' of them by a similar name' : '') + (rest ? ', and ' + rest + (rest === 1 ? ' uses ' : ' use ') + over + '\u2019s value' + (rest === 1 ? '' : 's') : '') + '.') + '</b>' + (more.length ? ' ' + esc(more.join(' ')) : '') + '</p>';
+  };
+  // The system as the reader matches a file against it: its tokens, their modes with what switches each, and its themes.
+  var systemSays = function () {
+    var seen = {}, axes = [], same = function (a, b) { return String(a).toLowerCase() === String(b).toLowerCase(); };
+    LISTED.forEach(function (v) {
+      var m = v.modes || [], k = m.join('|'); if (m.length < 2 || seen[k]) return; seen[k] = 1;
+      var ax = (CC.axes || []).filter(function (a) { return m.some(function (n) { return (a.values || []).some(function (x) { return same(x.label, n); }); }); })[0];
+      axes.push(m.map(function (n, i) { var x = ax && ax.values.filter(function (y) { return same(y.label, n); })[0]; return { name: n, cssSelector: x && x.value ? (ax.attr ? 'data:' + ax.attr + '=' + x.value : 'class:' + x.value) : !i || x ? 'root' : 'unsaid' }; }));
+    });
+    return { vars: LISTED, axes: axes, themes: ((CC.brands && CC.brands.list) || []).map(function (b) { return { key: b.key, name: b.name }; }) };
+  };
+  // A token's values from a file as the editor keeps them: light, dark, and a size at each screen. left: a mode it has no
+  // field for, where the file says something else than the system.
+  var heldAs = function (x, v) {
+    var out = { bp: {}, left: [] }, L = MODES[modeIndex('light')], D = COLOUR_AXIS ? MODES[modeIndex('dark')] : null; if (x.all != null) { out.light = x.all; if (D) out.dark = x.all; }
+    // A size the same on every screen is one value, as the sliders hold it: the card roundness shows what the file says.
+    var ms = v.modes || [], one = ms.length > 1 && SIZE_AXIS && ms.every(function (m) { return x.modes[m] != null && x.modes[m] === x.modes[ms[0]] && SIZE_AXIS.values.some(function (y) { return String(y.label).toLowerCase() === m.toLowerCase(); }); });
+    if (one) { out.light = x.modes[ms[0]]; if (D) out.dark = out.light; return out; }
+    Object.keys(x.modes).forEach(function (m) {
+      var at = (v.modes || []).indexOf(m), size = SIZE_AXIS && SIZE_AXIS.values.some(function (y) { return String(y.label).toLowerCase() === m.toLowerCase(); });
+      if (m === L) out.light = x.modes[m]; else if (m === D) out.dark = x.modes[m];
+      else if (x.modes[m] === String((v.values || [])[at])) return; else if (size) out.bp[m] = x.modes[m]; else out.left.push({ label: x.label || v.figma, value: x.modes[m], why: 'For ' + m + ', which has no field here' });
+    });
+    return out;
+  };
+  // The editor opened with what a file says over the theme it starts from (at, as the Themes page lists it): that theme's
+  // own changes first, then the file's, each read back into the editor's fields against the theme under them all.
+  var arrived = null;   // { name, text }: what the engine read from Figma and opened the page with
+  var openFilled = function (read, at, file, from, no) {
+    var b = null, notHeld = [];
+    readBase(at.base || '', function () {
+      var css = at.css || (at.brief ? themeCss(at.brief, 'x', 'light') : ''), plain = String(css).replace(/[^{}]+\{[^{}]*\}/g, function (r) { return SIZE_AXIS && r.split('{')[0].indexOf('[' + SIZE_AXIS.attr) >= 0 ? '' : r; });
+      var sets = at.brief ? { light: declsIn(themeCss(at.brief, 'x', 'light').split('\n')[0]), dark: declsIn(themeCss(at.brief, 'x', 'dark').split('\n')[0]) } : setsOf(plain), bp = JSON.parse(JSON.stringify(((at.brief || {}).tokens || {}).bp || {}));
+      read.filled.forEach(function (f) { var v = BYVAR[f.var], h = v && heldAs(f, v); if (!h) return; if (h.light != null) sets.light[f.var] = h.light; if (h.dark != null) sets.dark[f.var] = h.dark; if (Object.keys(h.bp).length) bp[f.var] = Object.assign(bp[f.var] || {}, h.bp); notHeld = notHeld.concat(h.left); });
+      b = readBack('', sets); b.tokens.bp = bp;
+    }, startOf({ key: at.key }));
+    var taken = savedThemes().concat((CC.brands && CC.brands.list) || []).some(function (x) { return String(x.name).toLowerCase() === read.name.toLowerCase(); });
+    open(from, 'scratch', null, { name: at.name, key: at.key, base: at.base || '', brief: b, filled: { file: file, over: at.name, no: no || [], name: taken ? '' : read.name, read: Object.assign({}, read, { unread: read.unread.concat(notHeld) }) } });
+  };
+
   // The setting the font comes from, said where a system's Sass says it for certain (sass-settings.mjs).
   var SASS = function () { var f = (EDITOR.settings || {}).font; return !f ? '' : ' The font family is ' + (f.key ? f.key + ' in ' : '') + f.name + ' of ' + f.from + ', in Sass.'; };
   var body = function () {
@@ -752,19 +808,22 @@
     var screenKey = (screens.filter(function (s) { return s.key === draft.screen; })[0] || screens[0] || {}).key;
     var form = '<div class="cc-ts">' +
       '<div class="pg-inspect cc-token-card" data-pane="figma"' + (source === 'figma' ? '' : ' hidden') + '><div class="pg-controls">' +
-        row('Name', 'ts-fig-name', '<input type="text" class="cc-input" id="ts-fig-name" maxlength="60" value="' + esc(draft.name || '') + '" placeholder="Name this theme">') +
-        row('Figma link', 'ts-url', '<input type="url" class="cc-input" id="ts-url" value="' + esc(draft.url || '') + '" placeholder="Paste the file\'s link">', 'Reading its variables into a theme comes next.') +
+        '<div class="cc-te-ask"><p class="cc-ts-hint cc-te-lead">Reads the file\'s variables, not its components, and matches each to this system\'s tokens, by the same name or else a similar one. The editor then opens filled in.</p>' +
+        row('Figma link', 'ts-url', '<input type="url" class="cc-input" id="ts-url" value="' + esc(draft.url || '') + '" placeholder="Paste the file\'s link">') +
+        '<div class="pg-ctl cc-te-go"><div class="cc-ts-field">' + CC.sysButton('button', 'Read from Figma', ' data-te-ask data-tone="primary"') + '<span class="cc-decide-said"></span></div></div></div>' +
+        '<p class="cc-ts-error" id="ts-fig-read-error" role="alert" hidden></p>' +
+        '<div class="cc-te-read"></div>' +
       '</div></div>' +
       '<div class="pg-inspect cc-token-card" data-pane="file"' + (source === 'file' ? '' : ' hidden') + '><div class="pg-controls">' +
-        row('Name', 'ts-file-name', '<input type="text" class="cc-input" id="ts-file-name" maxlength="60" value="' + esc(draft.name || '') + '" placeholder="Name this theme">') +
-        row('File', 'ts-file', '<input type="file" class="cc-input" id="ts-file" accept=".json,.css,.zip,application/json,text/css,application/zip">', 'Tokens as JSON (DTCG or a theme), CSS variables, or a .zip of them. Reading them into a theme comes next.') +
+        row('Tokens file', 'ts-file', chooser('ts-file', '.json,.css,.scss,.zip,application/json,text/css,application/zip', true), 'JSON (DTCG or Tokens Studio), CSS, the system\'s own token files, or a .zip of them. Several at once when a theme has several. They are read here and stay on your computer.') +
+        '<div class="cc-te-read"></div>' +
       '</div></div>' +
       '<div class="pg-inspect cc-token-card" data-pane="references"' + (source === 'references' ? '' : ' hidden') + '><div class="pg-controls">' +
         row('Name', 'ts-ref-name', '<input type="text" class="cc-input" id="ts-ref-name" maxlength="60" value="' + esc(draft.name || '') + '" placeholder="Name this theme">') +
         row('Pictures', 'ts-refs', '<input type="file" class="cc-input" id="ts-refs" accept="image/*" multiple>', 'Screens, moodboards or brand pictures. Reading them into a theme comes next.') +
       '</div></div>' +
       '<div class="pg-inspect cc-token-card cc-ts-pick" data-pane="scratch"' + (source === 'scratch' ? '' : ' hidden') + '></div>' +
-      '<div class="pg-inspect cc-token-card" data-pane="scratch"' + (source === 'scratch' ? '' : ' hidden') + '><div class="pg-inspect-head cc-ts-pick-head">' + viewTabs('base') + '</div><div class="pg-controls">' +
+      '<div class="pg-inspect cc-token-card" data-pane="scratch"' + (source === 'scratch' ? '' : ' hidden') + '><div class="pg-inspect-head cc-ts-pick-head">' + viewTabs('base') + '</div><div class="pg-controls">' + fileSays() +
         row('Name', 'ts-name', '<input type="text" class="cc-input" id="ts-name" maxlength="60"' + (editing && editing.of != null ? ' readonly' : '') + ' value="' + esc(brief.name || (madeFrom ? '' : draft.name) || '') + '" placeholder="Name this theme">') +
         row('Font family', 'ts-font', select('ts-font', families.slice().sort(function (x, y) { return x.localeCompare(y, 'en', { sensitivity: 'base' }); }).map(function (f) { return [f, f]; })   /* A to Z (the owner's, 16 November 2026), Other… after them all */.concat([['other', 'Other…']]), famKnown ? brief.fontFamily : 'other', 'Font family') +
           '<input type="text" class="cc-input" id="ts-font-other" value="' + esc(famKnown ? '' : brief.fontFamily) + '" placeholder="Name the font family"' + (famKnown ? ' hidden' : '') + '>') +
@@ -785,11 +844,17 @@
       '</div></div>' +
       '<p class="cc-info cc-ts-done" role="status" hidden></p>' +
     '</div>';
+    // Nothing is read yet: empty boxes where the preview will stand, still and with nothing to press (the owner's, 1
+    // January 2027). The system's own components would look like what the file gives, before it has given anything.
+    var box = function (c) { return '<i class="cc-te-box' + (c ? ' cc-te-box--' + c : '') + '"></i>'; }, boxes = function (n, c) { return new Array(n + 1).join(box(c)); };
+    var waiting = '<div class="cc-ts-preview cc-te-wait"><div class="cc-te-boxes" aria-hidden="true">' +
+      '<div class="cc-te-boxes-row">' + box('tall') + box('tall') + '</div><div class="cc-te-boxes-row">' + boxes(4, 'line') + '</div><div class="cc-te-boxes-row">' + boxes(3, 'card') + '</div><div class="cc-te-boxes-row">' + boxes(3, 'card') + '</div></div>' +
+      '<div class="cc-empty cc-te-wait-say">' + CC.emptyHTML(CC.navMark('themes'), 'Nothing to preview', 'The preview is available when the ' + (source === 'figma' ? 'Figma file' : 'tokens file') + ' is read.') + '</div></div>';
     // Nothing of the system can be drawn: said, never a blank place beside the form.
-    var preview = !screens.length ? '<div class="cc-ts-preview cc-ts-none"><p class="cc-empty"><span class="cc-empty-title">Nothing to preview</span><span class="cc-empty-hint">None of the system\u2019s components could be drawn from its code. What you change is still saved in the theme.</span></p></div>' : '<div class="cc-ts-preview pg-inspect cc-token-card"><div class="pg-inspect-head cc-ts-preview-head"><span class="cc-te-pv-w">' + select('cc-te-show', [['', 'Components']].concat((CC.products || []).filter(function (x) { return x.page != null; }).map(function (x) { return [x.key, x.name]; })).concat((CC.products || []).filter(function (x) { return x.page == null; }).map(function (x) { return ['none:' + x.key, x.name, NO_SCREENS]; })), '', 'Preview').replace('cc-hidden-text', 'cc-hidden-text cc-dd-named') + '</span>' + '<span class="cc-te-pv-n">Preview</span><span class="cc-switch cc-switch--default cc-ts-seg cc-te-pv-s" role="group" aria-label="What the preview shows" hidden><button type="button" data-te-scope="only" aria-pressed="true">Affected<span class="cc-count"></span></button><button type="button" data-te-scope="all" aria-pressed="false">Everything</button></span>' +
+    var preview = source === 'figma' || source === 'file' ? waiting : !screens.length ? '<div class="cc-ts-preview cc-ts-none"><p class="cc-empty"><span class="cc-empty-title">Nothing to preview</span><span class="cc-empty-hint">None of the system\u2019s components could be drawn from its code. What you change is still saved in the theme.</span></p></div>' : '<div class="cc-ts-preview pg-inspect cc-token-card"><div class="pg-inspect-head cc-ts-preview-head"><span class="cc-te-pv-w">' + select('cc-te-show', [['', 'Components']].concat((CC.products || []).filter(function (x) { return x.page != null; }).map(function (x) { return [x.key, x.name]; })).concat((CC.products || []).filter(function (x) { return x.page == null; }).map(function (x) { return ['none:' + x.key, x.name, NO_SCREENS]; })), '', 'Preview').replace('cc-hidden-text', 'cc-hidden-text cc-dd-named') + '</span>' + '<span class="cc-te-pv-n">Preview</span><span class="cc-switch cc-switch--default cc-ts-seg cc-te-pv-s" role="group" aria-label="What the preview shows" hidden><button type="button" data-te-scope="only" aria-pressed="true">Affected<span class="cc-count"></span></button><button type="button" data-te-scope="all" aria-pressed="false">Everything</button></span>' +
         (screens.length > 1 ? select('ts-screen', screens.map(function (s) { return [s.key, s.title || s.key]; }), screenKey, 'Screen') : screens[0].key === 'cc-row' || screens[0].key === 'cc-specimen' ? '' : '<span>' + esc(screens[0].title || screens[0].key) + '</span>') +
         CC.sysButton('button', '', ' data-te-insp aria-pressed="false" aria-label="Inspect" title="Inspect: pick a component in the product to change it"', 'cc-te-insp', null, '<svg class="cc-link-mark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5V2h3M11 2h3v3M14 11v3h-3M5 14H2v-3"/><rect x="5.5" y="5.5" width="5" height="5" rx="1"/></svg>') + viewSwitches('', PAGE_MODE()) + (document.fullscreenEnabled ? CC.sysButton('button', '', ' data-ts-full aria-pressed="false" aria-label="Full screen" title="Full screen"', 'cc-ts-full', null, FULL_ICON) : '') + '</div><div class="cc-ts-stage"><div class="cc-ts-screen" data-screen="' + esc(screenKey) + '"></div></div>' + CC.zoomHTML() + '</div>';
-    return '<div class="cc-ts-split">' + form + preview + '</div>';
+    return '<div class="cc-ts-split' + (source === 'figma' || source === 'file' ? ' is-reading' : '') + '">' + form + preview + '</div>';
   };
 
   var editing = null;   // the saved theme being edited, else null (a new one)
@@ -815,8 +880,8 @@
     });
     return out;
   };
-  var readBack = function (css) {
-    var sets = setsOf(css), b = Object.assign({}, start, { dark: { grad: {} }, grad: {}, tokens: { light: {}, dark: {}, all: {}, text: {}, bp: {}, detached: {}, alias: {} } });
+  var readBack = function (css, said) {
+    var sets = said || setsOf(css), b = Object.assign({}, start, { dark: { grad: {} }, grad: {}, tokens: { light: {}, dark: {}, all: {}, text: {}, bp: {}, detached: {}, alias: {} } });
     // What a token is drawn as with these values on the base, its links followed.
     var drawn = function (set, n, md, deep) {
       var x = set[n], to = x != null && (String(x).match(/^var\((--[\w-]+)\)$/) || [])[1]; if (deep > 12) return null; if (to) return drawn(set, to, md, (deep || 0) + 1); if (x != null) return x;
@@ -850,7 +915,7 @@
     return b;
   };
   var open = function (from, kind, theme, like) {
-    editing = theme || null;
+    editing = theme || null; filled = (!theme && like && like.filled) || null;
     var has = briefOf(theme || like);   // what it starts with, when it starts as a theme that says so
     var tokOver = { light: {}, dark: {}, all: {}, text: {}, bp: {}, detached: {}, alias: {} }, picked = null;
     startKey = startOf(theme || like);
@@ -860,7 +925,7 @@
       // A new theme starts from the system's own default, never from the theme the page shows, and one made like another
       // starts from that one.
       if (!like) { draft.brief = null; draft.name = ''; draft.base = null; }
-      brief = Object.assign({}, start, like ? JSON.parse(JSON.stringify(has || {})) : {}, like ? { name: '' } : {}); brief.buttonRadius = asPx(brief.buttonRadius); brief.cardRadius = asPx(brief.cardRadius);
+      brief = Object.assign({}, start, like ? JSON.parse(JSON.stringify(has || {})) : {}, like ? { name: filled ? filled.name : '' } : {}); brief.buttonRadius = asPx(brief.buttonRadius); brief.cardRadius = asPx(brief.cardRadius);
       if (like) source = 'scratch';
       baseTheme = like ? like.base || '' : '';
       madeFrom = like ? like.name || null : null; madeKey = like && like.key != null ? like.key : null;
@@ -869,16 +934,16 @@
     var root = panel.el.querySelector('.cc-ts-split'), $ = function (id) { return root.querySelector('#' + id); };
     // The top says the theme's name as it is typed. Where a new one came from stays in the small line over it.
     var topSay = function () {
-      var h = panel.el.querySelector('.cc-panel-head h2'), l = panel.el.querySelector('.cc-panel-head .cc-panel-crumbs span:last-child'), i = $({ figma: 'ts-fig-name', file: 'ts-file-name', tokens: 'ts-file-name', references: 'ts-ref-name' }[source] || 'ts-name'), n = i ? i.value.trim() : ''; if (!h || !l) return;
-      if (!theme) { var o = madeFrom ? 'From ' + madeFrom : source === 'file' ? 'From uploaded tokens' : startName(source); l.textContent = 'New theme ' + o.charAt(0).toLowerCase() + o.slice(1); }
+      var h = panel.el.querySelector('.cc-panel-head h2'), l = panel.el.querySelector('.cc-panel-head .cc-panel-crumbs span:last-child'), reads = source === 'figma' || source === 'file', i = reads ? null : $(source === 'references' ? 'ts-ref-name' : 'ts-name'), n = i ? i.value.trim() : ''; if (!h || !l) return;
+      if (!theme) { var o = filled ? 'From ' + filled.file : madeFrom ? 'From ' + madeFrom : startName(source); l.textContent = 'New theme ' + o.charAt(0).toLowerCase() + o.slice(1); }
       else if (theme.from) l.textContent = 'Edit theme \u00b7 from ' + (theme.from === 'Standard' && !theme.fromKey ? ownName() : theme.from);
-      h.textContent = n || (theme ? theme.name : 'Untitled'); h.classList.toggle('is-untitled', !n);
+      h.textContent = n || (theme ? theme.name : reads ? startName(source) : 'Untitled'); h.classList.toggle('is-untitled', !n && !reads);
     };
     CC.editorFrame(panel.el);
-    topSay(); root.addEventListener('input', function (e) { if (/^ts-(fig-|file-|ref-)?name$/.test(e.target.id)) topSay(); });
+    topSay(); root.addEventListener('input', function (e) { if (/^ts-(ref-)?name$/.test(e.target.id)) topSay(); if (e.target.id === 'ts-url') sayCommand(); });
     dropdowns(root); steppers(root);
     var phead = panel.el.querySelector('.cc-panel-head');
-    if (phead && !phead.querySelector('.cc-ts-actions')) phead.insertAdjacentHTML('beforeend', '<div class="cc-ts-actions"><button type="button" class="cc-ts-reset" data-ts="reset" aria-label="Reset changes" title="Reset changes" disabled>Reset</button>' + CC.sysButton('button', 'Cancel', ' data-ts="cancel"') + CC.sysButton('button', editing ? 'Save changes' : 'Create theme', ' data-ts="create" data-tone="primary"' + (editing ? ' disabled' : '')) + '<button type="button" class="cc-ts-reset cc-te-c" data-te-undo disabled>Undo changes</button>' + CC.sysButton('button', 'Done', ' data-te-back data-tone="primary"', 'cc-te-c') + '</div>');
+    if (phead && !phead.querySelector('.cc-ts-actions')) phead.insertAdjacentHTML('beforeend', '<div class="cc-ts-actions"><button type="button" class="cc-ts-reset" data-ts="reset" aria-label="Reset changes" title="Reset changes" disabled>Reset</button>' + CC.sysButton('button', 'Cancel', ' data-ts="cancel"') + CC.sysButton('button', editing ? 'Save changes' : source === 'figma' || source === 'file' ? 'Open in the editor' : 'Create theme', ' data-ts="create" data-tone="primary"' + (editing || source === 'figma' || source === 'file' ? ' disabled' : '')) + '<button type="button" class="cc-ts-reset cc-te-c" data-te-undo disabled>Undo changes</button>' + CC.sysButton('button', 'Done', ' data-te-back data-tone="primary"', 'cc-te-c') + '</div>');
     // Reset changes: the editor as it opened (a new theme from the system's own values, a saved one as it was saved),
     // every setting and every token changed since put back.
     var pacts = phead.querySelector('.cc-ts-actions'); phead.parentNode.appendChild(pacts); [60, 500].forEach(function (t) { setTimeout(function () { if (root.isConnected) fit(); }, t); });
@@ -1229,7 +1294,7 @@
       new MutationObserver(function () { var o = document.getElementById(list.getAttribute('aria-activedescendant')), over = 92; if (o && !list.hidden && o.offsetTop - over < list.scrollTop) list.scrollTop = Math.max(0, o.offsetTop - over); }).observe(list, { attributes: true, attributeFilter: ['aria-activedescendant'] });
       new MutationObserver(function (ms) {
         if (list.hidden) { moved = 0; tryOn(''); if (find.value) { find.value = ''; filter(); } return; }
-        if (ms.some(function (m) { return m.attributeName === 'hidden'; })) focusIn(find, list);
+        if (ms.some(function (m) { return m.attributeName === 'hidden'; })) CC.focusIn(find, list);
         var at = document.getElementById(list.getAttribute('aria-activedescendant') || ''); if (moved && at) tryOn(at.dataset.v === 'other' ? '' : at.dataset.v);
       }).observe(list, { attributes: true, attributeFilter: ['hidden', 'aria-activedescendant'] });
       if (sel._dd) sel._dd.sync();
@@ -1321,7 +1386,7 @@
       var spaceOn = function () { return !!window._tsSpace && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)); };
       // A drag moves the preview and a click picks: past 12px it is a drag (a click on a trackpad slips a few), and nothing is picked. Two fingers on a
       // trackpad (or the wheel) move it too, and a pinch, or Ctrl or Cmd with the wheel, zooms where the pointer is.
-      var html0 = fdoc.documentElement, pcss = fdoc.createElement('style'); pcss.textContent = ':where(.cc-spec-stage)>:where(li){list-style:none}html{overflow:hidden!important;touch-action:none}html.ts-panning,html.ts-panning *{cursor:grabbing!important;user-select:none!important}.cc-spec-stage.cc-te-airy{overflow:visible}.seg-pill:not([style*="width"]){display:none!important}#ts-screen>.cc-spec{display:flex;flex-direction:column;align-items:stretch;gap:32px;padding:48px}.cc-te-s-cover.cc-spec-hero{display:grid;grid-template:none;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:0;padding:0;align-items:stretch;border-radius:var(--spec-r);overflow:hidden}.cc-te-s-cover p,.cc-te-s-type p{margin:0}.cc-te-s-face{position:relative;min-height:300px;padding:32px 32px 32px 0;box-sizing:border-box;display:flex;justify-content:space-between;align-items:flex-start;gap:32px}.cc-te-s-family{font-size:16px;line-height:1.4;font-weight:600}.cc-te-s-abc{font-size:14px;line-height:1.7;letter-spacing:.06em;text-align:right;opacity:.75}.cc-te-s-aa{position:absolute;left:-4px;bottom:20px;font-size:168px;line-height:.9;font-weight:600;letter-spacing:-.04em}.cc-te-s-colours{display:flex;flex-direction:column}.cc-te-s-pair{flex:1;display:grid;grid-template-columns:2fr 1fr}.cc-te-s-c{background:var(--c);padding:32px 24px;display:flex;align-items:flex-end;font-size:14px;line-height:1.4;font-weight:600;color:oklch(from var(--c) calc((.64 - l)*1000) 0 0)}.cc-te-s-ramp{display:flex;height:60px}.cc-te-s-ramp i{flex:1}.cc-te-s-type{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px;align-items:baseline;padding:8px 0}.cc-te-s-lay{display:grid;gap:32px}.cc-te-s-strip{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;padding:24px 0;border-block:1px solid var(--spec-line)}.cc-te-s-strip .cc-spec-stage{flex:none}.cc-te-s-cols{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:24px;align-items:stretch}.cc-te-s-col{display:flex;flex-direction:column;gap:24px;min-width:0}.cc-te-s-g{display:flex;flex-direction:column;gap:16px;min-width:0}.cc-te-s-g.is-card{padding:24px;border-radius:var(--spec-r);background:var(--spec-soft);box-shadow:inset 0 0 0 1px var(--spec-line)}.cc-te-s-col>.cc-te-s-g:last-child{flex:1;justify-content:space-between}.cc-spec-grid{display:none}.cc-spec.cc-te-only .cc-te-s-lay,.cc-spec.cc-te-only .cc-te-s-type{display:none}.cc-spec.cc-te-only .cc-spec-grid{display:grid}.cc-te-s-narrow .cc-te-s-cover.cc-spec-hero{grid-template-columns:minmax(0,1fr)}.cc-te-s-narrow .cc-te-s-type{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cc-te-s-narrow .cc-te-s-strip{justify-content:flex-start}.cc-te-s-one .cc-te-s-type{grid-template-columns:minmax(0,1fr);gap:16px}.cc-te-s-one .cc-te-s-colours{min-height:240px}'; fdoc.head.appendChild(pcss);
+      var html0 = fdoc.documentElement, pcss = fdoc.createElement('style'); pcss.textContent = ':where(.cc-spec-stage)>:where(li){list-style:none}html{overflow:hidden!important;touch-action:none}html.ts-panning,html.ts-panning *{cursor:grabbing!important;user-select:none!important}.cc-spec-stage.cc-te-airy{overflow:visible}.seg-pill:not([style*="width"]){display:none!important}#ts-screen>.cc-spec{display:flex;flex-direction:column;align-items:stretch;gap:32px;padding:48px}.cc-te-s-cover.cc-spec-hero{display:grid;grid-template:none;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:0;padding:0;align-items:stretch;border-radius:0;overflow:visible}.cc-te-s-cover p,.cc-te-s-type p{margin:0}.cc-te-s-face{position:relative;min-height:300px;padding:32px 32px 32px 0;box-sizing:border-box;display:flex;justify-content:space-between;align-items:flex-start;gap:32px}.cc-te-s-family{font-size:16px;line-height:1.4;font-weight:600}.cc-te-s-abc{font-size:14px;line-height:1.7;letter-spacing:.06em;text-align:right;opacity:.75}.cc-te-s-aa{position:absolute;left:-4px;bottom:20px;font-size:168px;line-height:.9;font-weight:600;letter-spacing:-.04em}.cc-te-s-colours{display:flex;flex-direction:column;border-radius:var(--spec-r);overflow:hidden}.cc-te-s-pair{flex:1;display:grid;grid-template-columns:2fr 1fr}.cc-te-s-c{background:var(--c);padding:32px 24px;display:flex;align-items:flex-end;font-size:14px;line-height:1.4;font-weight:600;color:oklch(from var(--c) calc((.64 - l)*1000) 0 0)}.cc-te-s-ramp{display:flex;height:60px}.cc-te-s-ramp i{flex:1}.cc-te-s-type{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px;align-items:baseline;padding:8px 0}.cc-te-s-lay{display:grid;gap:32px}.cc-te-s-strip{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;padding:24px 0;border-block:1px solid var(--spec-line)}.cc-te-s-strip .cc-spec-stage{flex:none}.cc-te-s-cols{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:24px;align-items:stretch}.cc-te-s-col{display:flex;flex-direction:column;gap:24px;min-width:0}.cc-te-s-g{display:flex;flex-direction:column;gap:16px;min-width:0}.cc-te-s-g.is-card{padding:24px;border-radius:var(--spec-r);background:var(--spec-soft);box-shadow:inset 0 0 0 1px var(--spec-line)}.cc-te-s-col>.cc-te-s-g:last-child{flex:1;justify-content:space-between}.cc-spec-grid{display:none}.cc-spec.cc-te-only .cc-te-s-lay,.cc-spec.cc-te-only .cc-te-s-type{display:none}.cc-spec.cc-te-only .cc-spec-grid{display:grid}.cc-te-s-narrow .cc-te-s-cover.cc-spec-hero{grid-template-columns:minmax(0,1fr)}.cc-te-s-narrow .cc-te-s-type{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cc-te-s-narrow .cc-te-s-strip{justify-content:flex-start}.cc-te-s-one .cc-te-s-type{grid-template-columns:minmax(0,1fr);gap:16px}.cc-te-s-one .cc-te-s-colours{min-height:240px}'; fdoc.head.appendChild(pcss);
       // The icons the components point at live in the page: their sheet goes with them into the preview.
       var sheet = document.getElementById('ds-icon-sheet'); if (sheet && !fdoc.getElementById('ds-icon-sheet')) fdoc.body.appendChild(fdoc.importNode(sheet, true));
       // What fits its place is never cut, so its shadow shows whole. Only what is too wide for its tile is.
@@ -1980,7 +2045,7 @@
       place();
       clr.addEventListener('click', function () { q.value = ''; q.dispatchEvent(new Event('input')); q.focus(); });
       q.addEventListener('input', function () { clr.hidden = !q.value; var t = q.value.toLowerCase(); Array.prototype.forEach.call(box.querySelectorAll('.cc-ts-lib-item'), function (it) { it.hidden = t && it.textContent.toLowerCase().indexOf(t) < 0; }); });
-      focusIn(q, box);
+      CC.focusIn(q, box);
     };
     // Outside the list, a click closes it (its own button toggles it); Escape closes it and gives the focus back; the
     // panel scrolling moves its field away, so it closes too.
@@ -2237,31 +2302,86 @@
       if (id === 'ts-screen') { draft.screen = e.target.value; keep(); draw(e.target.value); }
       if (id === 'ts-base') { baseTheme = e.target.value; draft.base = baseTheme; keep(); draw(box.getAttribute('data-screen')); seed(true); }
       if (id === 'ts-refs') { var n = e.target.files ? e.target.files.length : 0; err('ts-refs', ''); var hr = e.target.parentNode.querySelector('.cc-ts-hint'); if (hr && n) hr.textContent = n + ' picture' + (n === 1 ? '' : 's') + ' chosen. Reading them into a theme comes next.'; }
-      if (id === 'ts-file') { var f = e.target.files && e.target.files[0]; err('ts-file', ''); var h = e.target.parentNode.querySelector('.cc-ts-hint'); if (f && h) h.textContent = f.name + ' · ' + (f.size < 1024 ? f.size + ' B' : Math.round(f.size / 1024) + ' KB'); }
+      if (id === 'ts-file') { if (e.target.files && e.target.files.length) readChosen(e.target); return; }
+      if (id === 'ts-read-theme') { CHOSEN.theme = e.target.value; readAs(); var tq = $('ts-read-theme'), tb = tq && tq.parentNode.querySelector('button'); if (tb) tb.focus(); return; }
       repaint();
     });
     // Closed: the page is the system's again.
     if (!panel.el._tsWrapped) { var shut = panel.el._shut; panel.el._shut = function () { var st = document.getElementById('cc-ts-theme'); if (st) st.textContent = ''; shut(); }; panel.el._tsWrapped = true; }
 
+    // ── A file read into the theme ──
+    // The Figma link's command, as it is typed: the link's own words only, so what is copied is that command and nothing else.
+    var figmaLink = function () { var m = /^https:\/\/(?:www\.)?figma\.com\/(?:design|file)\/[A-Za-z0-9]{10,}(?:\/[\w%.~-]+)*/.exec($('ts-url').value.trim()); return m ? m[0].replace(/\/$/, '') : null; };
+    var command = function (link) { return 'rms-design-system-engine --export-tokens "' + link + '" --as theme --open "' + location.href.replace(/#.*$/, '').replace(/["$`\\]/g, encodeURIComponent) + '"'; };
+    var sayCommand = function () {
+      var link = figmaLink(), typed = !!$('ts-url').value.trim(); 
+      err('ts-url', typed && !link ? 'That is not a Figma file\'s link (figma.com/design/…).' : '');
+      Array.prototype.forEach.call(root.querySelectorAll('[data-te-ask]'), function (b) { b.disabled = !link; });
+      var ask = root.querySelector('[data-te-ask]'); if (link) ask.setAttribute('data-copy', CC.engine + ' run this command as it is. It reads the variables of a Figma file and opens the theme editor filled in: ' + command(link)); else ask.removeAttribute('data-copy');
+    };
+    var CHOSEN = { files: null, theme: null, as: null }, openBtn = function (on) { var b = panel.el.querySelector('.cc-ts-actions [data-ts="create"]'); if (b) b.disabled = !on; return b; };
+    if (source === 'figma' || source === 'file') openBtn(false).hidden = true;   // a file of one theme opens by itself
+    var readOut = function () { return root.querySelector('[data-pane="' + source + '"] .cc-te-read'); };
+    var readChosen = function (input) {
+      var id = input.id, list = Array.prototype.slice.call(input.files), says = root.querySelector('[data-te-chosen="' + id + '"]'); err(id, ''); CHOSEN.as = null; openBtn(false); readOut().innerHTML = ''; var turn = CHOSEN.turn = (CHOSEN.turn || 0) + 1;
+      CHOSEN.name = list.length === 1 ? list[0].name : list.length + ' files'; says.textContent = list.length === 1 ? list[0].name : list.map(function (f) { return f.name; }).join(', ');
+      Promise.all([CC.fileTokens.texts(list), CC.fileTokens.reader()]).then(function (x) {
+        if (!root.isConnected || CHOSEN.turn !== turn) return;   // closed, or another chosen since
+        if (!x[1]) return err(id, 'This page could not load what reads a file. Open the control center again and try once more.');
+        if (!x[0].files.length) return err(id, 'No tokens file there. Choose .json, .css, .scss or a .zip of them.');
+        CHOSEN.files = x[0].files; CHOSEN.refused = x[0].refused; CHOSEN.make = x[1]; CHOSEN.theme = null; openRead();
+      }).catch(function () { err(id, 'This file could not be read.'); });
+    };
+    var readAs = function () {
+      var id = source === 'figma' ? 'ts-fig-read' : 'ts-file', r = CHOSEN.make(CHOSEN.files, systemSays(), { theme: CHOSEN.theme }), n = r.filled.length + r.unmatched.length + r.unread.length, out = readOut();
+      CHOSEN.as = r.filled.length ? r : null; CHOSEN.theme = r.theme; openBtn(!!CHOSEN.as).hidden = r.themes.length < 2; out.innerHTML = '';
+      err(id, CHOSEN.as ? '' : n ? 'None of the ' + many(n, 'token') + ' of ' + CHOSEN.name + ' has a name and a value this system can use.' : 'No tokens could be read from ' + CHOSEN.name + '.');
+      if (r.themes.length < 2) return;
+      out.innerHTML = row('Theme', 'ts-read-theme', select('ts-read-theme', r.themes.map(function (t) { return [t.key, t.name]; }), r.theme, 'Theme'), 'The file holds several. Choose the one to open.'); dropdowns(out);
+    };
+    // Read, and opened at once: only a file of several themes waits, for the one to open.
+    var openRead = function () { readAs(); if (CHOSEN.as && CHOSEN.as.themes.length < 2) create(); };
+    // What the file does not say comes from the theme of its name when the system has it, else the one the file says it is
+    // over, else the system's own.
+    var startsAt = function () {
+      var l = (CC.themeList ? CC.themeList() : []).filter(function (x) { return !x.made; }), by = function (k) { return l.filter(function (x) { return x.key === k; })[0]; }, r = CHOSEN.as;
+      return (r.theme && by(r.theme)) || (r.parent && by(r.parent)) || by('') || { name: ownName(), key: '', base: '' };
+    };
+    var loads = function (say) { return '<div class="cc-te-loading" role="status"><span class="cc-te-bar" aria-hidden="true"></span><p class="cc-ts-hint">' + esc(say) + '</p></div>'; };
+    if (source === 'figma') {
+      sayCommand();
+      // Sent to the agent: the page says it is waiting, until another tab opens with what was read.
+      var waits = function (how) { err('ts-fig-read', ''); readOut().innerHTML = loads(how); };
+      root.addEventListener('cc-agent-sent', function (e) { waits(e.detail === 'copy' ? 'Waiting for Figma. Paste the request in your agent, and the editor opens filled in, in a new tab.' : 'Reading from Figma. Press Enter in your agent, and the editor opens filled in, in a new tab.'); });
+      var heard = function (e) { if (!root.isConnected) { window.removeEventListener('storage', heard); return; } if (e.key === 'cc-theme-read' && root.querySelector('.cc-te-loading')) readOut().innerHTML = '<p class="cc-ts-hint" role="status">Read. The editor opened in a new tab.</p>'; };
+      window.addEventListener('storage', heard);
+    }
+    // What the engine read from Figma and opened this page with: straight into the editor, or the theme asked for first when
+    // the file holds several.
+    if (source === 'figma' && arrived) {
+      var came = arrived; arrived = null; try { localStorage.setItem('cc-theme-read', String(Date.now())); } catch (e) { /* the tab that asked goes on waiting */ }
+      var asks = root.querySelector('.cc-te-ask'); asks.hidden = true;   // read already: only what was read is left to say
+      readOut().innerHTML = loads('Opening ' + came.name + '.');
+      CC.fileTokens.reader().then(function (make) { if (!root.isConnected) return; if (!make) throw new Error('no reader'); CHOSEN.files = [{ path: came.name + '.json', text: came.text }]; CHOSEN.refused = []; CHOSEN.make = make; CHOSEN.name = came.name; openRead(); if (!CHOSEN.as && !root.querySelector('#ts-read-theme')) asks.hidden = false; })
+        .catch(function () { asks.hidden = false; readOut().innerHTML = ''; err('ts-fig-read', 'What was read from Figma could not be opened. Read it again.'); });
+    }
+    root.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-te-choose]'); if (b) { var ch = $(b.getAttribute('data-te-choose')); ch.value = ''; ch.click(); return; }   // emptied first, so the same file can be chosen again
+    });
+
     var create = function () {
       var req = { source: source, at: new Date().toISOString() }, ok = true;
       var need = function (id, text) { if (!String($(id).value || '').trim()) { err(id, text); ok = false; } return String($(id).value || '').trim(); };
-      if (source === 'figma') {
-        req.name = need('ts-fig-name', 'Give the theme a name.');
-        var url = need('ts-url', 'Paste the Figma file\'s link.');
-        if (url && !/^https:\/\/(www\.)?figma\.com\/(design|file)\/[A-Za-z0-9]{10,}/.test(url)) { err('ts-url', 'That is not a Figma file\'s link (figma.com/design/…).'); ok = false; }
-        req.url = url;
-      } else if (source === 'references') {
+      if (source === 'figma' || source === 'file') {
+        if (!CHOSEN.as) return;
+        draft = { source: source, name: '', url: $('ts-url').value.trim() || draft.url, brief: null, screen: draft.screen, base: null }; keep();
+        return openFilled(CHOSEN.as, startsAt(), CHOSEN.name, from, CHOSEN.as.notRead.concat(CHOSEN.refused));
+      }
+      if (source === 'references') {
         req.name = need('ts-ref-name', 'Give the theme a name.');
         var pics = $('ts-refs').files ? Array.prototype.slice.call($('ts-refs').files) : [];
         if (!pics.length) { err('ts-refs', 'Choose one or more pictures.'); ok = false; }
         req.pictures = pics.map(function (f) { return { name: f.name, size: f.size, type: f.type }; });
-      } else if (source === 'file') {
-        req.name = need('ts-file-name', 'Give the theme a name.');
-        var f = $('ts-file').files && $('ts-file').files[0];
-        if (!f) { err('ts-file', 'Choose a .json, .css or .zip file.'); ok = false; }
-        else if (!/\.(json|css|zip)$/i.test(f.name)) { err('ts-file', 'Only .json, .css or .zip.'); ok = false; }
-        else req.file = { name: f.name, size: f.size, type: f.type };
       } else {
         req.name = need('ts-name', 'Give the theme a name.');
                 ['ts-primary', 'ts-secondary'].forEach(function (id) { var h = $(id + '-hex'); if (!h.value.trim()) h.value = start[id.slice(3)]; if (!hexOf(h.value)) { err(id, 'A colour as hex, like #1c1c1e.'); ok = false; } });
@@ -2280,7 +2400,7 @@
         var saved = saveTheme(req.name, baseTheme, req.brief, editing && editing.id, editing && editing.of);
         if (saved) { panel.close(); return; }
         done.textContent = saved === '' ? 'Nothing to save: no token of this system takes what you changed.' : 'This browser could not keep the theme.';
-      } else done.textContent = 'Saved as a draft: ' + req.name + '. Reading ' + (source === 'figma' ? 'a Figma file' : source === 'references' ? 'pictures' : 'a file') + ' comes next.';
+      } else done.textContent = 'Saved as a draft: ' + req.name + '. Reading pictures comes next.';
       done.hidden = false;
       try { document.dispatchEvent(new CustomEvent('cc-theme-request', { detail: req })); } catch (e) { /* an old browser: the draft is kept */ }
     };
@@ -2583,6 +2703,10 @@
       KEPT_IN.open(false).then(function (h) { if (h) return KEPT_IN.write(h, fileOf(t), textOf(t)); }).catch(function () { /* its file is written the next time it is saved */ });
       paintSaved(); listSaved();
     }
-  };
+  };  if (CC.fileTokens && CC.fileTokens.sent) CC.fileTokens.sent.catch(function () { return null; }).then(function (x) {
+    var go = function () { arrived = x || { name: 'Figma', text: '' }; open(null, 'figma'); };
+    if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
+  });
+
   document.dispatchEvent(new CustomEvent('cc-themes'));
 })();

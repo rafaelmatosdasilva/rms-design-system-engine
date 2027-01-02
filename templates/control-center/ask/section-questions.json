@@ -2007,15 +2007,21 @@
    "delete theme"
   ]
  },
- "docs/creation.md#the-two-starts": {
+ "docs/creation.md#the-four-starts": {
   "q": [
    "What are the ways to start a new theme?",
    "Can I start a theme from another theme?",
-   "How do I start a theme from scratch?"
+   "How do I start a theme from scratch?",
+   "Can I make a theme from a Figma file?",
+   "Can I import a tokens file as a theme?"
   ],
   "syn": [
    "start",
    "from scratch",
+   "import theme",
+   "upload tokens",
+   "theme from Figma",
+   "tokens file",
    "from another theme"
   ]
  },

@@ -759,7 +759,7 @@
     engine: ENGINE,   // what every request starts with
     savedFolder: savedFolder, localAuthor: localAuthor,   // files kept in a folder the person picked (27-what-a-person-writes.js)
     attachShadows: attachShadows,   // a component that draws in its own shadow root, drawn so wherever a script puts its markup (00-start.js)
-    esc: esc, releaseTag: releaseTag, whenShort: whenShort, dayShort: dayShort, dayKey: dayKey, atOf: atOf, linkGo: LINK_GO, sysButton: sysButton, menuButton: menuButton, customSelect: customSelect, searchField: searchField, tabsHTML: tabsHTML, viewSwitchHTML: viewSwitchHTML, zoomHTML: zoomHTML, editorFrame: editorFrame, sidePanelPage: sidePanelPage, rowMark: rowMark, ask: askDialog, panelCard: panelCard, cgridItemHTML: cgridItemHTML, cgridHTML: cgridHTML, gridOrTable: gridOrTable, saveFile: saveFile, pageBar: pageBar, brandFilter: brandFilter, brandKey: brandKey, themeSaid: themeSaid,
+    esc: esc, releaseTag: releaseTag, whenShort: whenShort, dayShort: dayShort, dayKey: dayKey, atOf: atOf, emptyHTML: emptyHTML, navMark: navMark, linkGo: LINK_GO, sysButton: sysButton, menuButton: menuButton, customSelect: customSelect, searchField: searchField, tabsHTML: tabsHTML, viewSwitchHTML: viewSwitchHTML, zoomHTML: zoomHTML, editorFrame: editorFrame, sidePanelPage: sidePanelPage, rowMark: rowMark, ask: askDialog, panelCard: panelCard, cgridItemHTML: cgridItemHTML, cgridHTML: cgridHTML, gridOrTable: gridOrTable, saveFile: saveFile, pageBar: pageBar, brandFilter: brandFilter, brandKey: brandKey, themeSaid: themeSaid,
     tokens: TOKENS, allVars: DATA.allVars || [], mixedAway: DATA.mixedAway || [], typeFromCode: DATA.typeFromCode || null, coloursFromPackage: DATA.coloursFromPackage || [], brands: BRANDS, title: DATA.title || '', components: COMPONENTS,
     // A component's markup as the page draws it: its first rendering (the code's own), else the markup read from it.
     markupOf: function (c) { return (c && c.renders && c.renders[0] && c.renders[0].markup) || (c && c.markup) || ''; },
@@ -798,6 +798,11 @@
       if (!bar && mount) { bar = document.createElement('div'); bar.className = 'cc-brand-ctl'; mount.appendChild(bar); }
       return bar || null;
     },
+    // What reads a tokens file a person chose (theme-from-file.mjs), in the script that makes the exports, loaded the first time.
+    tokenReader: DATA.tokenMaker ? function (done) {
+      var go = function () { var M = DATA.tokenMaker; try { done(M && M.code ? new Function(M.code)().read : null); } catch (e) { done(null); } };
+      if (!needLater('tokenMaker', go)) go();
+    } : null, focusIn: focusIn,   // the keyboard put into a list just opened (00-start.js)
     marks: { figma: FIGMA_SVG, code: CODE_SVG },   // the page's own Figma and code marks, for a link drawn outside this script
     on: function (type, fn) { document.addEventListener(type, fn); }
   };

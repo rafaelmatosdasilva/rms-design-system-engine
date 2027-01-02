@@ -513,7 +513,7 @@
       var u = x.usedBy, lib = u && u.library;
       var used = u ? (u.products.length ? '<p class="cc-il-line">The code of ' + namePills(u.products) + '</p>' : '') + (u.inside.length ? '<p class="cc-il-line">Inside ' + namePills(u.inside) + '</p>' : '') + lines([u.screens ? u.screens + ' Figma screen' + (u.screens === 1 ? '' : 's') : '',
         lib && lib.instances != null ? lib.instances + ' instance' + (lib.instances === 1 ? '' : 's') + ' in ' + lib.files + ' team file' + (lib.files === 1 ? '' : 's') + ' (Figma\'s library analytics)' : 'Team files the engine does not read are not counted' + (lib && lib.unseen ? ': ' + lib.unseen : '') + '.'].filter(Boolean)) : '';
-      var after = x.status === 'waiting' ? '<p class="cc-il-line">Not made yet: once the script runs and Figma is read again, rms-design-system-engine --change-report ' + esc(x.component) + ' fills this in.</p>'
+      var after = x.status === 'waiting' ? '<p class="cc-il-line">Not made yet. What really changed shows here once the script has run and Figma is read again.</p>'
         : diffTable(x.real) + (x.mismatch.length ? '<p class="cc-il-line"><strong>' + esc('Not what the change said (' + x.mismatch.length + ')') + '</strong></p>' + lines(x.mismatch.map(function (y) { return capital(y.change) + ' ' + y.what + (y.from != null || y.to != null ? ': ' + [y.from, y.to].filter(function (z) { return z != null; }).join(' → ') : ''); })) : '<p class="cc-il-line">It is what the change said.</p>');
       // What to do, from its status: a person makes the change in Figma (the control center never writes there), then Figma
       // is read again. Its See in Figma opens the component's node, as every Figma task's does. Made or taken back: nothing.
