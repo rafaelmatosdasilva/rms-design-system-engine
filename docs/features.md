@@ -328,7 +328,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** What designers know becomes something teammates and agents can read.
 
-[40 deterministic checks](documentation.md#what-the-guidelines-are-checked-for)
+[43 deterministic checks](documentation.md#what-the-guidelines-are-checked-for)
 
 [How it works](documentation.md#maintain-usage-guidelines)
 
@@ -351,6 +351,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Lets you decide each change to a page on its own: new text for the page, changes to rules and the other proposals, each in its own group. Each group has three actions under it, Approve all, Change and Drop all, each copying its decision for Claude Code, and each section gets one draft at most.
 - Shows each draft beside where it comes from: the code's prop, the line it says again, or a name only Figma has, flagged so it is not taken for a prop.
 - Offers a rewrite for a draft that names a property only Figma has, saying what carries it in the code.
+- Holds your good examples, code samples and stories to your own rules, and shows each clash side by side for a person to settle: words your writing rules rule out, code a rule forbids, or two limits for the same thing.
 - Flags lists copied into the layer that will go stale, and names the generated file to link instead.
 - Reads who each DSDS section is for, where each page came from and the links inside it: what is for agents alone stays off your pages, a page a tool wrote and nobody reviewed counts for less, and a link to something renamed or deleted is flagged.
 - Rates how ready your guidance is for AI agents, component by component.

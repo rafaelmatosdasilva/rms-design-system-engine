@@ -8,6 +8,8 @@ import { docCoverage } from '../../lib/doc-coverage.mjs';
 import { sweepRules } from '../../lib/rules-sweep.mjs';
 import { mistakeGaps } from '../../lib/mistakes.mjs';
 import { exampleTruthFrom, pageOffSystem } from '../../lib/example-system.mjs';
+import { layerClashes } from '../../lib/examples-held.mjs';
+import { ruleContext } from '../../lib/rule-checks.mjs';
 
 // intent-truth: the system, and a page of it.
 const FACTS = () => factsFrom({
@@ -31,6 +33,13 @@ const linked = (to) => linkFindings({ links: [{ to, where: 'Rules', text: 'a car
 // example-system: a theme with a spacing token, and a page whose example writes its value by hand, or the token.
 const acmeTheme = exampleTruthFrom(':root { --acme-space-m: 12px; }');
 const exampleOf = (code) => pageOffSystem(page('tileOne', { sections: [{ title: 'Usage', text: `\`\`\`html\n${code}\n\`\`\`` }] }), acmeTheme);
+
+// examples-held: two pages, a rule on one and an example or another limit on the other.
+const clashing = (rule, lines, name = 'Content') => {
+  const tile = page('tileOne', lines), other = page(name, { rules: [{ text: rule }] }, name === 'Content' ? { kind: 'foundation', layer: 'foundations' } : {});
+  return layerClashes({ entities: [other, tile] }, new Map([['tileOne', tile], ...(name === 'Content' ? [] : [[name, other]])]), ruleContext({ components: { tileOne: { props: { tone: { options: ['calm', 'loud'] } } }, cardTile: { props: {} } } }));
+};
+const sample = (code) => ({ sections: [{ title: 'Usage', text: `\`\`\`html\n${code}\n\`\`\`` }] });
 
 // copied-lists
 const listFacts = { comps: new Map(), components: { tileOne: { props: { size: {}, tone: {}, dense: {}, label: {} } } }, tokens: [] };
@@ -85,6 +94,9 @@ export const proofs = {
   },
   'intent-truth.mjs:link': { planted: async () => linked('card-legacy'), clean: async () => linked('card') },
   'example-system.mjs:offsystem': { planted: async () => exampleOf('<tile-one style="padding: 12px"></tile-one>'), clean: async () => exampleOf('<tile-one tone="calm"></tile-one>') },
+  'examples-held.mjs:example-wording': { planted: async () => clashing('Use "sign in", not "log in".', sample('<tile-one title="Log in to Acme"></tile-one>')), clean: async () => clashing('Use "sign in", not "log in".', sample('<tile-one title="Sign in to Acme"></tile-one>')) },
+  'examples-held.mjs:example-rule': { planted: async () => clashing('Never put a tileOne inside a cardTile.', sample('<card-tile><tile-one></tile-one></card-tile>'), 'cardTile'), clean: async () => clashing('Never put a tileOne inside a cardTile.', sample('<card-tile></card-tile>\n<tile-one></tile-one>'), 'cardTile') },
+  'examples-held.mjs:two-limits': { planted: async () => clashing('Tile one titles have at most 4 words.', { rules: [{ text: 'Keep the title under 9 words.' }] }, 'cardTile'), clean: async () => clashing('Tile one titles have at most 4 words.', { rules: [{ text: 'Keep the title under 5 words.' }] }, 'cardTile') },
   'copied-lists.mjs:copy': { planted: async () => copiedLists(propTable(['size', 'tone', 'dense', 'label']), listFacts, { component: 'tileOne' }), clean: async () => copiedLists({ sections: [{ title: 'Props', text: 'See its contract for the props.' }] }, listFacts, { component: 'tileOne' }) },
   'content-guidance.mjs:term': { planted: async () => copy('Use "sign in", not "log in".', 'Log in to Acme'), clean: async () => copy('Use "sign in", not "log in".', 'Sign in to Acme') },
   'content-guidance.mjs:mark': { planted: async () => copy('No exclamation marks.', 'Saved!'), clean: async () => copy('No exclamation marks.', 'Saved') },
