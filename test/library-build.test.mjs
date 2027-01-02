@@ -9,6 +9,7 @@ import { emit } from '../lib/dsds-release.mjs';
 import { varsScript, varsItems, tokensFromItems } from '../lib/figma-capture.mjs';
 import { undoScript } from '../lib/figma-undo.mjs';
 import { tempDir } from './helpers.mjs';
+import { figmaWorld, run } from './figma-world.mjs';
 import { join } from 'node:path';
 
 // Acme, an invented system: colours in two modes, one pointing at another, sizes, a text style, and a button with its
@@ -47,69 +48,7 @@ function description() {
   return view;
 }
 
-// ── A stand-in for Figma that keeps what is written on it: pages, components, variables in collections, text styles ──
-function figmaWorld() {
-  let n = 0;
-  const id = (p) => `${p}:${++n}`;
-  const all = new Map();
-  const node = (type, more = {}) => {
-    const x = {
-      id: id('n'), type, name: '', children: [], x: 0, y: 0, width: 100, height: 24, description: '', fills: [], strokes: [], boundVariables: {},
-      componentPropertyDefinitions: {}, componentPropertyReferences: null, layoutMode: 'NONE',
-      appendChild(k) { if (k.parent) k.parent.children.splice(k.parent.children.indexOf(k), 1); this.children.push(k); k.parent = this; },
-      remove() { if (this.parent) this.parent.children.splice(this.parent.children.indexOf(this), 1); all.delete(this.id); },
-      resize(w, h) { this.width = w; this.height = h; }, resizeWithoutConstraints(w, h) { this.width = w; this.height = h; },
-      setBoundVariable(f, v) { if (v) this.boundVariables[f] = { type: 'VARIABLE_ALIAS', id: v.id }; else delete this.boundVariables[f]; },
-      addComponentProperty(name, type, def) { const k = `${name}#${++n}:0`; this.componentPropertyDefinitions[k] = { type, defaultValue: def }; return k; },
-      editComponentProperty(k, v) { if (v.defaultValue !== undefined) this.componentPropertyDefinitions[k].defaultValue = v.defaultValue; },
-      deleteComponentProperty(k) { delete this.componentPropertyDefinitions[k]; },
-      async setTextStyleIdAsync(s) { this.textStyleId = s; },
-      async loadAsync() {},
-      ...more,
-    };
-    all.set(x.id, x);
-    return x;
-  };
-  const root = { children: [] };
-  const cols = [], vars = [], styles = [];
-  const variable = (name, col, type) => {
-    const v = { id: id('VariableID'), name, resolvedType: type, variableCollectionId: col.id, valuesByMode: {}, description: '', scopes: ['ALL_SCOPES'], remote: false,
-      setValueForMode(m, x) { this.valuesByMode[m] = x; }, remove() { vars.splice(vars.indexOf(this), 1); col.variableIds.splice(col.variableIds.indexOf(this.id), 1); } };
-    vars.push(v); col.variableIds.push(v.id);
-    return v;
-  };
-  const figma = {
-    mixed: Symbol('mixed'), root, all,
-    async getNodeByIdAsync(i) { return all.get(i) ?? null; },
-    async loadFontAsync() {},
-    createPage() { const p = node('PAGE'); root.children.push(p); p.parent = root; p.remove = () => { root.children.splice(root.children.indexOf(p), 1); all.delete(p.id); }; return p; },
-    createComponent: () => node('COMPONENT'), createFrame: () => node('FRAME'),
-    createText: () => node('TEXT', { characters: '', fontName: { family: 'Inter', style: 'Regular' } }),
-    combineAsVariants(comps, page) { const s = node('COMPONENT_SET'); for (const c of comps) s.appendChild(c); page.appendChild(s); return s; },
-    createTextStyle() { const s = { id: id('S'), name: '', fontName: { family: 'Inter', style: 'Regular' }, fontSize: 12, lineHeight: { unit: 'AUTO' }, letterSpacing: { unit: 'PIXELS', value: 0 }, paragraphSpacing: 0, textCase: 'ORIGINAL', boundVariables: {}, description: '' }; styles.push(s); all.set(s.id, s); s.remove = () => { styles.splice(styles.indexOf(s), 1); all.delete(s.id); }; return s; },
-    async getLocalTextStylesAsync() { return [...styles]; },
-    async getLocalEffectStylesAsync() { return []; },
-    variables: {
-      async getLocalVariableCollectionsAsync() { return [...cols]; },
-      async getLocalVariablesAsync() { return [...vars]; },
-      async getVariableByIdAsync(i) { return vars.find((v) => v.id === i) ?? null; },
-      async getVariableCollectionByIdAsync(i) { return cols.find((c) => c.id === i) ?? null; },
-      createVariableCollection(name) {
-        const c = { id: id('VariableCollectionId'), name, modes: [{ modeId: id('m'), name: 'Mode 1' }], variableIds: [],
-          renameMode(m, to) { this.modes.find((x) => x.modeId === m).name = to; }, addMode(to) { const m = id('m'); this.modes.push({ modeId: m, name: to }); return m; } };
-        cols.push(c);
-        return c;
-      },
-      createVariable: variable,
-      createVariableAlias: (v) => ({ type: 'VARIABLE_ALIAS', id: v.id }),
-      setBoundVariableForPaint: (p, _f, v) => ({ ...p, boundVariables: { color: { type: 'VARIABLE_ALIAS', id: v.id } } }),
-    },
-  };
-  return figma;
-}
 const hex = ({ r, g, b }) => '#' + [r, g, b].map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
-const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
-const run = (script, figma) => new AsyncFunction('figma', script)(figma);
 
 test('the description is read back whole: every token from the file it points at, each theme, each component with its contract', () => {
   const desc = readDescription(description());
@@ -236,6 +175,10 @@ test('--build-library on a system the engine wrote down: the Figma script, the c
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /📚 .*17 variables in 2 collections \(Light, Dark\), 2 text styles, 4 components/);
   assert.match(r.stdout, /chip Icon: a part the anatomy names but not what it is/);
+  // The contracts write a colour and a size as the format's objects: each is read, in every theme.
+  const { plan } = JSON.parse(readFileSync(join(dir, '.design-system-engine-out', 'handback', 'build-library.json'), 'utf8'));
+  for (const c of plan.collections) for (const v of c.variables) assert.deepEqual(Object.keys(v.values), c.modes, `${v.name} has its value in every theme`);
+  for (const s of plan.textStyles) assert.ok(s.fontSize > 0 && s.lineHeight > s.fontSize, `${s.name}: ${s.fontSize}/${s.lineHeight}`);
   assert.match(r.stdout, /Button\.jsx is already there, so it is compared, never written over/, 'the code people wrote is never written over');
   assert.match(r.stdout, /🧩 the code: 4 new files → \.design-system-engine-out\/handback\/build-library\.patch/);
   assert.match(r.stdout, /✅ read back with the code's own reader/);
