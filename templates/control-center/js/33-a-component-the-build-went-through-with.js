@@ -3431,7 +3431,7 @@ var pgSelN = 0;
       .sort(function (a, b) { return a.at - b.at; }).map(function (x) { return x.k; });
     showFirst(ordered, function (k) { return k._prop; }).forEach(function (k) { controlsEl.appendChild(k); });
     dependents();
-    if (!controlsEl.children.length) { var none = document.createElement('div'); none.className = 'cc-empty pg-empty--state'; none.setAttribute('role', 'status'); if (c.codeOnly) none.innerHTML = emptyHTML('props', 'No props to set', (c.codeOnly.props || []).length ? 'Its props are under Code, as its code declares them.' : 'Its code declares no props.');
+    if (!controlsEl.children.length) { var none = document.createElement('div'); none.className = 'cc-empty pg-empty--state'; none.setAttribute('role', 'status'); if (c.codeOnly) none.innerHTML = emptyHTML('props', 'No props to set', c.api && c.api.group && !c.api.group.draws ? 'Its parts take the props: ' + esc(c.api.group.parts.map(function (p) { return p.call; }).join(', ')) + '. Code shows them put together.' : (c.codeOnly.props || []).length ? 'Its props are under Code, as its code declares them.' : 'Its code declares no props.');
       else {
         // Why there is nothing to set: the panel draws a prop only once Figma and the code agree on it (Parity), so it says
         // whether Figma gives none, or how far apart the two are, and links to Parity (the owner's, 1 December 2026).
