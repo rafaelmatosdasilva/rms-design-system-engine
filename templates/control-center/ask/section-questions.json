@@ -131,6 +131,22 @@
    "pin"
   ]
  },
+ "docs/audit.md#what-each-variation-may-change": {
+  "q": [
+   "Which tokens may dark mode change?",
+   "Can a brand change any token?",
+   "Why is a density that changes a colour listed?",
+   "When a brand and dark mode set the same token, which one wins?",
+   "How do we write down what each theme may change?"
+  ],
+  "syn": [
+   "allowed tokens",
+   "theme scope",
+   "override order",
+   "theme contract",
+   "which theme wins"
+  ]
+ },
  "docs/audit.md#a-token-removed-without-warning": {
   "q": [
    "What happens when a token is removed without being deprecated first?",

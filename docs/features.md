@@ -107,7 +107,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 
 **Ready to use** · **Why it matters:** The token layer is where a system ages badly, and shortcuts in products pile up. Both are cheapest to put right early.
 
-[52 deterministic checks](audit.md#what-it-finds)
+[53 deterministic checks](audit.md#what-it-finds)
 
 [How it works](audit.md#lint-your-codebase-rules)
 
@@ -119,6 +119,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Aliases that point at a removed token, with the change that removed it.
 - Tokens in a layer where they never change, that could live a layer up.
 - What breaks only in a combination of modes, such as dark on a phone.
+- What each variation of your system may change (a brand, dark mode, a density, less motion, a language, a screen size), and each token one sets outside that, with the order two that set the same token apply in.
 - Brands that pin a value they should inherit from the brand they extend.
 - Two components whose own rules are nearly the same.
 - Tokens that give nothing: a component's token that only repeats the token it points at, everywhere, and a token used once whose name says no role, counted per component.
