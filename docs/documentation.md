@@ -787,6 +787,13 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - A value in the team's contract file of the wrong kind, such as a list where one name goes.
 - A name the team's contract file points at that the system does not have: a component, a Figma property or option, a purpose or a behaviour.
 - An option typed as any text, or not typed, in a component whose code only answers to a few values, with the closed list to write.
+- A passage that tells an agent to drop the instructions it has.
+- A passage that asks an agent for a file or a setting that holds a secret.
+- A passage that asks for the work or the conversation to be sent to an address.
+- A passage that asks an agent to keep something from the person, or to act without asking.
+- A passage that asks an agent to download something and run it, or to get round a check.
+- A passage written as if it came from the agent's own program.
+- Characters nobody can see that spell words, or that turn the reading order round.
 
 ## Maintain usage guidelines
 
