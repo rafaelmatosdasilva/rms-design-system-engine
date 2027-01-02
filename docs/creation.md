@@ -643,7 +643,23 @@ What you hand over is a tag, and whoever receives it should get the same answer 
   The handoff page carries what you wrote, with who stands behind each part, and says which parts are still empty and which have no owner. The file travels with the prototype, so the next version starts from what this one said. Given at a tag, it is read as the tag holds it.
 - **Before moving to another release.** `rms-design-system-engine --prototype --against v2.4.0` holds every prototype to that release, read from git into a folder of its own, and lists what it would break in each page and what it would fix. Nothing in the system's folder or the prototypes' is changed.
 
-All of it goes on the handoff page (`--handoff`), written beside the prototypes, under Where it was checked, What the people who made it say, The copy of the system, Product and demonstration code and What it added to the project.
+### What the product can install today
+
+A prototype is drawn with the system as it is now, and the product that receives it may be several releases behind. So the handoff page says, for each component, option, token and icon the prototype uses, where the product can get it:
+
+- **In the release it has installed**, ready to build with.
+- **Only in a newer release**, with the first one that has it.
+- **In no release**, said apart when it is in the system and not released yet.
+
+Above them stands the release to move to: the first that has everything a release can give this page. When moving there would lose something the page uses, that is said too.
+
+**Which product it is.** The one the prototype already names: its folder (`prototypes/<Product>/`), or the product whose own folder holds it. A prototype that names none is handed over without this part.
+
+**What is read.** The files the installed release carries for agents, and the system's own repository at that version's tag. The page says which of the two it was. When neither can be read, it says so and lists nothing, rather than answer with today's system. A product that links to the system's folder has no release, and is told what that folder has.
+
+Something the reading cannot settle is listed as not told, such as an icon when only the release's files were read. Tokens are the custom properties the page writes (`var(--…)`). Nothing is written in the product. It works the same for Vue, React, Angular and Web Components.
+
+All of it goes on the handoff page (`--handoff`), written beside the prototypes, under Where it was checked, What the people who made it say, The copy of the system, What the product can install, Product and demonstration code and What it added to the project.
 
 The convention is yours. With none set, nothing is said about demonstration code:
 
