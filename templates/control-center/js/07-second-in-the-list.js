@@ -1219,6 +1219,48 @@
     // they use meanwhile.
     REQ_PAGE = { of: function (name) { return REQ.filter(function (x) { return x.closest === name || x.used === name; }); }, tableHTML: tableHTML, wire: wire, open: openKey };
   })();
+  // Voice: the words the team chose, read from the lists in its writing guide (words-page.mjs), a row a word, and the
+  // words its products say in two ways that no list has, each suggested as a row to add. With no list it is coming soon.
+  (function () {
+    hr(); foundationLink('voice');
+    var sec = section('voice', 'Brand', 'Voice', null), W = DATA.words;
+    if (!W) { sec.insertAdjacentHTML('beforeend', soonPage('voice', 'How your brand speaks', ['Copy read|Every text in ' + (DATA.noFigma ? 'the code' : 'Figma and the code'), 'Voice drawn|How it sounds, on the same scale', 'Drift shown|Where a text sounds like someone else'], 'The words your products use, read as your colours and type are, so your team sees if they all sound like one brand.')); return; }
+    var USE = { avoid: ['differs', 'Avoid'], care: ['figma', 'Take care'], prefer: ['match', 'Say'], offer: ['none', 'Suggested'] };
+    var CHECK = { held: 'A check looks for it in every prototype.', where: 'A check looks for it only in the cases its note gives.', note: 'No check can tell, so it is shown as a note for a person to decide.' };
+    var LIST = W.offers.map(function (o) { return { offer: o, stance: 'offer', words: o.ways.slice(1).map(function (w) { return w.text; }), use: o.ways[0].text, note: '', page: o.page, url: o.url }; }).concat(W.rows);
+    var times = function (n) { return n + (n === 1 ? ' time' : ' times'); };
+    var saidIn = function (w) { return times(w.n) + (w.products.length ? ' in ' + w.products.join(', ') : ''); };
+    var rowHTML = function (x, i) {
+      return '<tr class="cc-row-open" tabindex="0" data-word-row="' + i + '" data-chip="' + x.stance + '"><td><strong>' + esc(x.words.join(' · ')) + '</strong>' + (x.of ? '<span class="pg-par-val">' + esc(x.of) + ' only</span>' : '') + '</td><td>' + parDot(USE[x.stance][0], USE[x.stance][1]) + '</td><td>' + (x.use ? esc([x.use].concat(x.or || []).join(' · ')) : '<span class="pg-dim">—</span>') + '</td><td>' + (x.offer ? esc('Your products say both') : x.note ? esc(x.note) : x.stance === 'avoid' ? 'Everywhere' : '<span class="pg-dim">—</span>') + '</td><td class="cc-row-go">' + rowMark() + '</td></tr>';
+    };
+    var line = function (t) { return '<p class="cc-il-line">' + esc(t) + '</p>'; };
+    var toDo = function (o) {
+      var both = o.ways.map(function (w) { return '"' + w.text + '"'; }).join(' and ');
+      var add = ENGINE + ' on Page ' + o.page + ', add the row "' + o.row + '" to its list of words';
+      var no = ENGINE + ' on Page ' + o.page + ', keep ' + both + ' as both fine: ask me why';
+      return '<div class="cc-wtd"><span class="wtd-head">Choose one word</span><span class="wtd-part"><span class="wtd-text">' + esc('Your products say ' + both + ' and no list says which. ' + (o.ways[0].n === o.ways[1].n ? 'Both are said as often, so the suggestion is only a start.' : 'The one they say most is suggested.')) + '</span></span></div><div class="cc-il-group-actions" role="group" aria-label="Decision">' + copyAction('Add this row', add, 'approve', 'Sends the request to your agent') + copyAction('Not needed', no, 'drop', 'Sends the request to your agent, which asks you why') + SAID + '</div>';
+    };
+    var panel = function (i, from) {
+      var x = LIST[i]; if (!x) return;
+      var m = panelShell('cc-words-panel', 'Voice'); m._key = 'word:' + x.words[0];
+      var body = panelCard('What to do', x.offer ? toDo(x.offer) : '')
+        + panelCard('Use', '<p>' + parDot(USE[x.stance][0], USE[x.stance][1]) + '</p>' + (CHECK[x.check] ? line(CHECK[x.check]) : ''))
+        + panelCard('Say instead', x.use ? line([x.use].concat(x.or || []).join(' · ')) : '')
+        + panelCard('Note', x.note ? line(x.note) : '')
+        + panelCard('What it means', x.meaning ? line(x.meaning) : '')
+        + panelCard('Said in your products', x.offer ? x.offer.ways.map(function (w) { return line('"' + w.text + '" ' + saidIn(w) + ', as in "' + w.example + '"'); }).join('') : '')
+        + panelCard('Component', x.of ? '<p class="cc-il-line">' + namePills([x.of]) + '</p>' : '')
+        + panelCard(x.offer ? 'Where it goes' : 'Written on', x.url ? '<p><a class="cc-btn cc-btn--s" href="' + esc(x.url) + '" target="_blank" rel="noopener"><span class="cc-link-words">' + esc(x.page) + '</span>' + LINK_GO + '</a></p>' : x.page ? line(x.page) : '');
+      m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: ['Voice', USE[x.stance][1]], title: x.words.join(' · '), body: body });
+      panelShow(m, from);
+    };
+    sec.insertAdjacentHTML('beforeend', '<div class="pg-par-card"><div class="pg-par-scroll"><table class="pg-par-table cc-issues cc-words-table"><thead><tr><th>Word</th><th>Use</th><th>Say instead</th><th>Note</th><th class="cc-row-go"><span class="cc-hidden-text">Open</span></th></tr></thead><tbody>' + LIST.map(rowHTML).join('') + '</tbody></table></div></div>');
+    var open = function (tr) { if (tr) panel(+tr.getAttribute('data-word-row'), tr); };
+    sec.addEventListener('click', function (e) { if (e.target.closest('a, button')) return; open(e.target.closest('tr[data-word-row]')); });
+    sec.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr[data-word-row]'); if (tr && e.target === tr && e.key === 'Enter') { e.preventDefault(); open(tr); } });
+    sec._openKey = function (key) { var i = LIST.findIndex(function (x) { return 'word:' + x.words[0] === key; }); if (i >= 0) panel(i, null); return i >= 0; };
+    pageBar(sec, { said: 'words', chips: ['offer', 'avoid', 'care', 'prefer'].map(function (k) { return { key: k, label: USE[k][1], n: LIST.filter(function (x) { return x.stance === k; }).length, dot: USE[k][0] }; }).filter(function (c) { return c.n; }) });
+  })();
   // What the Usage page counts, from each component's usage (its Used in) and the prototypes from Figma: a row per
   // component, most used first, and a row per product, the one using the most first. A product's places count once a
   // page of it was read; a Figma-only use, or one whose code was not read, is a use with no number; one that draws its
@@ -1316,7 +1358,7 @@
   // day by day, then every component, product and token in one table, what nobody uses, and each value left to fix
   // (the owner's, 23 December 2026).
   (function () {
-    hr(); foundationLink('voice'); section('voice', 'Brand', 'Voice', null).insertAdjacentHTML('beforeend', soonPage('voice', 'How your brand speaks', ['Copy read|Every text in ' + (DATA.noFigma ? 'the code' : 'Figma and the code'), 'Voice drawn|How it sounds, on the same scale', 'Drift shown|Where a text sounds like someone else'], 'The words your products use, read as your colours and type are, so your team sees if they all sound like one brand.')); hr(); navLink('usage');
+    hr(); navLink('usage');
     var sec = section('usage', 'Adoption', 'Usage', '');
     var T = usageTables(COMPONENTS, DATA.showroom), COMP = T.comps;
     var NOW = DATA.usageNow || null, OVER = DATA.usageOverTime && (DATA.usageOverTime.days || []).length > 1 ? DATA.usageOverTime : null;
