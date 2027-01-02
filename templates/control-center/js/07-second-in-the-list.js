@@ -701,10 +701,11 @@
         // (the owner's, 10 December 2026: one field in front of everyone, the name seen before it is sent).
         + '<div class="cc-add-shows" hidden><span class="cc-add-mark">' + navMark('products') + '</span><span class="cc-hidden-text">Shows as </span><b class="cc-add-guess"></b><button type="button" class="cc-mx-clear cc-add-rename" aria-controls="cc-add-name-field">Rename</button></div>'   // the product as it will be: the Products page's own mark, its name, Rename
         + '<div class="cc-add-name" id="cc-add-name-field" hidden>' + field('cc-add-name', 'Name', '', 'Its name on the Products page.') + '</div>'
-        + '<div class="cc-add-end"><div class="cc-add-acts">' + sysButton('button', 'Cancel', ' data-panel-close') + sysButton('button', 'Send to agent', ' data-add-send', 'cc-btn--fill') + '</div>' + SAID + '</div>';
+        + '<div class="cc-add-end"><div class="cc-add-acts">' + sysButton('button', 'Cancel', ' data-panel-close') + (PROJECT_FOLDER ? sysButton('button', PROJECT_FOLDER.can() ? 'Save to project' : 'Download file', ' data-add-save') : '') + sysButton('button', 'Send to agent', ' data-add-send', 'cc-btn--fill') + '</div><p class="cc-add-say cc-add-kept" role="status"></p>' + SAID + '</div>';
       m.querySelector('.cc-row-detail').innerHTML = sidePanelPage({ crumbs: [], title: 'Add a product', purpose: '', body: body });
       var box = m.querySelector('.cc-row-detail'), repo = box.querySelector('#cc-add-repo'), name = box.querySelector('#cc-add-name'), send = box.querySelector('[data-add-send]'), say = box.querySelector('#cc-add-repo-say'), SAY0 = say.textContent;
-      var good = function () { return REPO.test(repo.value.trim()); };
+      var linkOf = function () { return repo.value.trim().replace(/[?#].*$/, ''); };   // without what a browser's address adds to it (?tab=readme)
+      var good = function () { return REPO.test(linkOf()); };
       // Send to agent always active: a click with no link, or a wrong one, says so on the field and puts the cursor
       // there (the owner's, 10 December 2026: a disabled button never says why). Until that first try, no complaints.
       var tried = false;
@@ -727,13 +728,30 @@
       box.querySelector('.cc-add-rename').addEventListener('click', function () {
         shows.hidden = true; nameBox.hidden = false; name.value = guess; name.focus(); name.select();
       });
-      var go = function (e) {
+      // What is asked, once the link is one: the repository, and the name it showed, or the one given: what was seen is what
+      // shows.
+      var asked = function () {
         tried = true;
-        if (!check()) { repo.focus(); return; }
-        var n = ((nameBox.hidden ? '' : name.value.trim()) || guess).replace(/"/g, '\'');   // the name it showed, or the one given: what was seen is what shows
-        toAgent(ENGINE + ' add a product from its repository: ' + repo.value.trim() + (n ? ', named "' + n + '"' : ''), send, box.querySelector('.cc-decide-said'), e);
+        if (!check()) { repo.focus(); return null; }
+        var n = ((nameBox.hidden ? '' : name.value.trim()) || guess).replace(/"/g, '\'');
+        return Object.assign({ repo: linkOf() }, n ? { name: n } : {});
+      };
+      var go = function (e) {
+        var a = asked(); if (!a) return;
+        toAgent(ENGINE + ' add a product from its repository: ' + a.repo + (a.name ? ', named "' + a.name + '"' : ''), send, box.querySelector('.cc-decide-said'), e);
+        writtenDraft('product', null);
       };
       send.addEventListener('click', go);
+      // Saved into the project instead, for whoever runs the engine next: nothing is asked of an agent now.
+      var save = box.querySelector('[data-add-save]'), said = box.querySelector('.cc-add-kept');
+      if (save) save.addEventListener('click', function () {
+        var a = asked(); if (!a) return;
+        said.textContent = '';
+        saveWritten('product', a.repo.toLowerCase().replace(/^(https?:\/\/)?(www\.)?|\.git$|\/+$/g, ''), a, save).then(function (r) { said.classList.toggle('cc-add-say--error', r.how === 'failed'); said.textContent = r.say; });
+      });
+      // One written before and never saved is back in its fields.
+      var left = writtenDraft('product');
+      if (left && typeof left.repo === 'string') { repo.value = left.repo; repo.dispatchEvent(new Event('input')); if (typeof left.name === 'string' && left.name !== guess) { shows.hidden = true; nameBox.hidden = false; name.value = left.name; } }
       [repo, name].forEach(function (f) { f.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(e); } }); });
       panelShow(m, from);   // its field left as every field rests, unfocused, so an empty one never reads as filled (the owner's, 10 December 2026)
     };
