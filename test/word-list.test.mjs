@@ -6,6 +6,7 @@ import { readDsds } from '../lib/doc-source-dsds.mjs';
 import { contentGuidance, copyCheck, copyFindings, copyNotes } from '../lib/content-guidance.mjs';
 import { conditionOf, heldOn, isWordList, offerRow, wordWays } from '../lib/word-list.mjs';
 import { tablesIn } from '../lib/doc-tables.mjs';
+import { wordsView } from '../lib/words-page.mjs';
 
 const layer = (table, { page = 'foundations/voice.md', title = 'Voice and tone', head = 'Vocabulary' } = {}) => ({ entities: readMarkdown(new Map([[page, `# ${title}\n\n## ${head}\n\nThe words Fjord uses.\n\n${table}\n`]]), { paths: [], root: '' }).entities });
 const on = (text, more = {}) => ({ text, component: 'Text', role: 'text', ...more });
@@ -34,6 +35,12 @@ test('a row of a word list is a rule, with what to say instead and its condition
     ['care', 'simply', null, null], ['avoid', 'whitelist', 'allowlist', 'unread']]);
   assert.equal(rules[2].when.said, 'On screens. Fine in documentation', 'the condition stays in the team\'s words');
   assert.deepEqual(unread.map((u) => u.text), ['The words Fjord uses.'], 'a row read as a rule is not said to be unread');
+});
+
+test('a word kept for some places is shown as one to take care with, and is held everywhere else', () => {
+  const { rows } = wordsView(layer(EN)), of = (w) => rows.find((r) => r.words.includes(w))?.stance;
+  assert.deepEqual(['fatal', 'utilise', 'setup', 'log in'].map(of), ['care', 'avoid', 'avoid', 'avoid']);
+  assert.equal(held(contentGuidance(layer(EN)).rules, on('A fatal mistake in chess')), 1);
 });
 
 test('a word is held where its condition says, and nowhere else', () => {

@@ -894,6 +894,7 @@ Copy is read in both languages, whichever one the rule is written in.
 
 - **The columns** can be in any order, under the names teams usually give them, in English or Portuguese (Palavra, Estado, Em vez disso, Notas). Two columns are enough: Avoid and Say instead.
 - **A condition a check can read** names a screen or documentation, a button, a link or an error, serious errors, or a verb or a noun. The word is held there and nowhere else: "Setup" on a button is found, "Your setup is ready" is not.
+- **A word kept for some places,** such as Only for serious errors, shows as Take care on the Voice page, and is still an error everywhere else.
 - **A condition no check can read,** such as When talking to partners, makes the row a note. So does a word to take care with. The check shows it with ℹ️ for a person to decide, never as an error.
 - **A word that could be either,** such as "setup" in "Setup guide", is a note too.
 - **A list on a component's page** holds for that component only.
