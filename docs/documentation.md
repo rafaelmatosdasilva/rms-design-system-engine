@@ -130,7 +130,7 @@ A file is not read when none of the imports it draws with could be followed, or 
 
 | Cause | What fixes it |
 | --- | --- |
-| A path alias the settings lack | Add it to `paths` in the product's `tsconfig.json`, or to `resolve.alias` in its Vite config |
+| A path alias the settings lack | Add it to `paths` in the settings file the line names, or to `resolve.alias` in the Vite config. When the settings extend a file or a package that is not here, the line says to put that in place |
 | A package not installed | Install the product's packages |
 | An import that leads to no file | Correct the import, or make the file |
 | A way of writing the engine does not read | Write it the way the line says: JSX in a `.jsx` file instead of `.js`, tags instead of `h()` or `createElement()` calls, HTML instead of Pug, markup in a template string instead of quotes |
@@ -138,6 +138,8 @@ A file is not read when none of the imports it draws with could be followed, or 
 | Past what one run reads | Raise `usage.depth` (folders deep, 8 by default) or `usage.files` (files of each product, 4000 by default) in `ds-config.json` |
 
 - **The same for React, Vue, Angular and Web Components**, Lit and plain custom elements alike.
+- **Aliases are read wherever the settings keep them.** That covers the product's own `tsconfig.json` or `jsconfig.json`, the files it extends (a path, a list or a package), the projects it references, its Vite config with the shared files that one imports, and `imports` in its `package.json`. An import written from `baseUrl`, with no alias, is followed too.
+- **Settings above a product** hold for it when it has none of its own and they take its folder in.
 - **One use, or a whole file.** A use that could not be followed in a file otherwise read stays under `livesIn.unfollowed`, and its file counts as read.
 - **For an agent.** `contracts/catalog.json` carries the same as `filesRead`, and `--query` says it under where a component lives.
 - **To make it stop a run.** `unreadFilesStrict: true` in `ds-config.json` fails a full run while any file goes unread. Off by default.
@@ -877,9 +879,30 @@ How a line is read, in both languages:
 - **The word to say is never flagged,** even when it holds the one to avoid: with Use "email address", not "email", the label "Email address" passes.
 - **The marks a rule can name** are exclamation marks, question marks, emoji, ampersands, semicolons, ellipses and full stops. A full stop is looked for at the end of a text.
 - **A rule about a mark** can be for buttons, links or errors. One for another part, such as headings, is not checked.
-- **A line with a condition,** such as Avoid "please" unless you ask for something hard, is not checked.
+- **A sentence with a condition,** such as Avoid "please" unless you ask for something hard, is not checked. In a list of words, below, a condition can be.
 
 Copy is read in both languages, whichever one the rule is written in.
+
+**A list of words, kept as a table,** is read too. Each row is a rule, with its condition:
+
+| Word | Use | Instead | Notes |
+|---|---|---|---|
+| log in | Avoid | sign in | |
+| utilise | Avoid | use | On screens. Fine in documentation |
+| setup | Avoid | set up | As a verb |
+| fatal | Avoid | | Only for serious errors |
+| whitelist | Avoid | allowlist | When talking to partners |
+| simply | Take care | | It can sound dismissive |
+
+- **The columns** can be in any order, under the names teams usually give them, in English or Portuguese (Palavra, Estado, Em vez disso, Notas). Two columns are enough: Avoid and Say instead.
+- **A condition a check can read** names a screen or documentation, a button, a link or an error, serious errors, or a verb or a noun. The word is held there and nowhere else: "Setup" on a button is found, "Your setup is ready" is not.
+- **A word kept for some places,** such as Only for serious errors, shows as Take care on the Voice page, and is still an error everywhere else.
+- **A condition no check can read,** such as When talking to partners, makes the row a note. So does a word to take care with. The check shows it with ℹ️ for a person to decide, never as an error.
+- **A word that could be either,** such as "setup" in "Setup guide", is a note too.
+- **A list on a component's page** holds for that component only.
+- **Any other table** is left alone: one about tokens, components or properties, a Do and Don't, or a glossary of meanings.
+
+The list is on the control center's **Voice** page, and Ask answers from it: "which word do we use for log in?", "dizemos sign in ou log in?". When your products say one thing in two ways, such as "email" and "e-mail", and the list has neither, Voice suggests a row to add, in your table's own columns. Add this row and Not needed each send a request to your agent. Not needed is kept as a decision, so it is not suggested again. Suggestions come from what your products write in labels, titles, placeholders, buttons and links.
 
 Each prototype check prints a ✍️ COPY section. Each finding names its rule and the page it comes from, for example: `"Log in" says "log in", which Content says to avoid: say "sign in"`. The findings go into the prototype's check, so the Prototypes page shows it as Fix, each one with a Copy fix. A line no check can hold (sound like a helpful colleague) is never guessed at, nor counted as held: the check says how many are not checked and shows the first ones, for whoever reviews the copy. When no line can be held, it says that nothing was checked.
 

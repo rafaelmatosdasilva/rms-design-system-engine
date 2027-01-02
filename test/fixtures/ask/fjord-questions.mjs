@@ -145,6 +145,22 @@ export function retiredQuestions() {
     ['Should I use tabStrip or summaryCard?', { lead: /side by side/ }],
     // In Portuguese
     ['O spinner está obsoleto?', { lead: /^spinner está descontinuado, segundo o código\. Usa noResults em vez dele\.$/ }],
+    // Which word the team uses, from its list, with the condition it has
+    ['Which word do we use for log in?', { lead: /^Say “sign in”, not “log in”\.$/, has: /Writing/ }],
+    ['Do we say sign in or log in?', { lead: /^Say “sign in”, not “log in”\.$/ }],
+    ['What do we say instead of "setup"?', { lead: /^Say “set up”, not “setup”, but only in some cases\.$/, has: /When: As a verb\./ }],
+    ['Can I say whitelist?', { lead: /only in some cases/, has: /When talking to partners.*a person decides/ }],
+    ['Can we say "simply"?', { lead: /^Take care with “simply”\.$/, has: /dismissive/ }],
+    ['What is the right word for the place a boat is kept?', { lead: /^Say “berth”\.$/ }],
+    ['Which word do we use for e-mail?', { lead: /does not say yet/, has: /“email” \(5×\) and “e-mail” \(2×\)/ }],
+    ['Which word do we use for lighthouse?', { lead: /^Your list does not have “lighthouse”\.$/ }],
+    ['Which word do we use for this?', { lead: /^Which word do you mean\?$/ }],
+    ['Which words should we avoid?', { lead: /^Your list has 4 words to avoid/ }],
+    ['Que palavra usamos para log in?', { lead: /^Dizemos “sign in”, não “log in”\.$/ }],
+    ['Dizemos sign in ou log in?', { lead: /^Dizemos “sign in”, não “log in”\.$/ }],
+    ['Posso dizer setup?', { lead: /^Dizemos “set up”, não “setup”, mas só em alguns casos\.$/, has: /Quando: As a verb\./ }],
+    ['O que dizemos em vez de whitelist?', { lead: /“allowlist”/, has: /decide uma pessoa/ }],
+    ['Que palavras devemos evitar?', { lead: /^A vossa lista tem 4 palavras/ }],
     ['O que substitui o spinner?', { lead: /^spinner é substituído por noResults\.$/ }],
     ['Que componentes estão descontinuados?', { lead: /^3 componentes estão descontinuados\.$/ }],
   ];
