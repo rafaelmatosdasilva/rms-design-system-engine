@@ -122,6 +122,27 @@ test('Figma: a mode of each collection and each brand, and a brand applies last'
   assert.match(variationLines(r).join('\n'), /edge is a colour, set to #bbbbbb \(in Figma\)/);
 });
 
+test('Figma: a number is a size only when its scopes or its name say so', () => {
+  const side = (token) => figmaSide({ figmaTokens: { collections: [{ name: 'Theme', modes: ['Light', 'Dark'] }], tokens: [token] } });
+  const number = (name, scopes) => ({ ...T(name, 'Theme', 'FLOAT', { Light: '12px', Dark: '90px' }), ...(scopes ? { scopes } : {}) });
+  assert.deepEqual(says(readVariations([side(number('pattern/appearance'))])), [], 'nothing says what it is');
+  assert.deepEqual(says(readVariations([side(number('pattern/appearance', ['ALL_SCOPES']))])), []);
+  assert.deepEqual(says(readVariations([side(number('pattern/appearance', ['OPACITY']))])), [], 'dark may change an opacity');
+  assert.deepEqual(says(readVariations([side(number('card/shadow/blur'))])), [], 'and a shadow');
+  assert.deepEqual(says(readVariations([side(number('pattern/appearance', ['GAP']))])), ['variation-outside dark mode: pattern/appearance']);
+  assert.deepEqual(says(readVariations([side(number('card/padding'))])), ['variation-outside dark mode: card/padding']);
+});
+
+test('a brand read from its stylesheet is not read a second time as one of Figma', async () => {
+  const dir = project(':root { --card-shadow-blur: 12px; }');
+  const at = (name, value) => writeFileSync(join(dir, 'src', name), JSON.stringify(value));
+  at('figma-vars.snapshot.json', { figmaTokens: { collections: [{ name: 'Theme', modes: ['Light', 'Dark'] }], tokens: [T('card/shadow/blur', 'Theme', 'FLOAT', { Light: '12px', Dark: '12px' })] } });
+  const brand = (root) => ({ collections: [{ name: 'Harbor', parent: null, root, modes: ['Light'], overrides: { '--card-shadow-blur': { Light: '4px' } } }] });
+  const asked = async (brands) => { at('figma-brands.snapshot.json', brands); return says(await variationsOf(dir, { paths: { themeCSS: 'src/theme.css' } })); };
+  assert.deepEqual(await asked(brand('stylesheet')), []);
+  assert.deepEqual(await asked({ ...brand(undefined), _source: 'stylesheets' }), []);
+});
+
 // The same fault in a system of each framework: a density that changes a colour, added to the theme as it is written.
 const fixture = (name) => { const dir = tempDir(`variations-${name}-`); cpSync(join(ENGINE, 'test', 'fixtures', name), dir, { recursive: true }); return dir; };
 const configOf = (dir) => JSON.parse(readFileSync(join(dir, 'ds-config.json'), 'utf8'));
