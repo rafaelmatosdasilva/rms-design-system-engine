@@ -3294,6 +3294,40 @@
    "merge request"
   ]
  },
+ "docs/documentation.md#carried-inside-each-release": {
+  "q": [
+   "How do agents read the version a product installed?",
+   "Can I ship the contracts inside our npm package?",
+   "What goes into the agent files folder?",
+   "How do I keep an internal component out of the package?",
+   "Does it publish the package for me?",
+   "Which set-ups can't carry the agent files?"
+  ],
+  "syn": [
+   "agent files",
+   "npm package",
+   "release",
+   "node_modules",
+   "internal",
+   "llms.txt"
+  ]
+ },
+ "docs/documentation.md#in-a-product": {
+  "q": [
+   "Which release do the checks read in a product?",
+   "What happens when the installed release has no agent files?",
+   "How do I point a product's agents at its release?",
+   "Does it work without the system's repository?",
+   "Does the edit check use the installed version?"
+  ],
+  "syn": [
+   "installed version",
+   "product",
+   "AGENTS.md",
+   "node_modules",
+   "older release"
+  ]
+ },
  "docs/documentation.md#code-connect-drafts": {
   "q": [
    "Can it create Code Connect files for me?",

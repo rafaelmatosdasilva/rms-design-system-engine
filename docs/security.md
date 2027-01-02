@@ -37,7 +37,7 @@ For whoever approves tools for a team: each line links to its detail below.
 |---|---|---|
 | Figma's API | Refreshing Figma with `FIGMA_TOKEN`, and the control center's Figma images | Reads the file. Writes only through the script you said yes to |
 | Your GitLab or GitHub | Reading code or documentation kept there | Reads. Writes only where the [write setting](setup.md#where-the-engine-may-write-and-where-it-must-never) says yes |
-| GitHub | Installing, and the daily self-update (`DESIGN_SYSTEM_ENGINE_NO_AUTO_UPDATE=1` turns it off) | A `git pull` of the engine |
+| GitHub | Installing, and the daily self-update (`DESIGN_SYSTEM_ENGINE_NO_AUTO_UPDATE=1` turns it off) | A `git pull` of the engine, without its own tests |
 | Notion's API | Only when guidelines are kept in Notion, with `NOTION_TOKEN` | Reads the pages shared with that integration |
 | cdnjs | Installing axe-core | A download |
 | Google Fonts and Fontsource | Building the control center, when the system uses their web fonts | The font names, so the fonts are embedded in the page |
@@ -124,9 +124,11 @@ Open the file yourself if you want to see what your install downloaded: it is `i
 Read the script first, or clone and run it:
 
 ```bash
-git clone https://github.com/rafaelmatosdasilva/rms-design-system-engine ~/.claude/skills/rms-design-system-engine
+git clone --depth 1 https://github.com/rafaelmatosdasilva/rms-design-system-engine ~/.claude/skills/rms-design-system-engine
 bash ~/.claude/skills/rms-design-system-engine/install.sh
 ```
+
+That clone brings the engine's own tests, and the installer then takes them out.
 
 ## Assurance case
 

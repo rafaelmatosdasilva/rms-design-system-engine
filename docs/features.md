@@ -297,6 +297,7 @@ Name a component the way your system does (button primary, Button Primary and pr
 - Writes the one file AI tools read, with what to use, what each token is for and what was already decided against.
 - Pairs each text colour with the surface it was made for, so nobody picks a different grey on every card.
 - Publishes the contracts to a shared repository.
+- Packs the contracts, `llms.txt`, the tokens and the rules into each release of your package, as a patch you apply. A product's agent then reads the version that product installed, never a newer one.
 - Writes the whole system in the DSDS format for teams that document their system that way: components, tokens and themes, the patterns and foundations of your pages, and the rules they share, in the DSDS version your pages use.
 - Writes the contracts in the open component specs format too: each component's parts, props, slots and the tokens each part uses.
 - Exports your tokens straight from a Figma file, with no project, as CSS, SCSS, DTCG JSON, Style Dictionary, Tokens Studio or a WordPress `theme.json`: every mode, and aliases kept as references.
@@ -315,6 +316,8 @@ Name a component the way your system does (button primary, Button Primary and pr
 |---|---|
 | `/rms-design-system-engine which props does the badge take?` | A component's props and where it is used, or a token's values |
 | `/rms-design-system-engine draft the Code Connect files` | A draft Code Connect file for each component that has none, from its contract, in the engine's own folder, with a TODO for what a person decides |
+| `/rms-design-system-engine pack the agent files into our releases` | A patch that adds one folder to what your package publishes, the list of every file that would ship and everything left out. You apply it with the release |
+| `/rms-design-system-engine point Shop's agents at the release it installed` | The short block for the product's own instruction file, as a patch for its team |
 | `/rms-design-system-engine export the tokens from Figma as SCSS` | `tokens/_tokens.scss` with every token and every mode, read from the Figma file as it is now. Nothing is set up, and only the link is asked |
 | `/rms-design-system-engine export the tokens from Figma in every format` | The same tokens as CSS, SCSS, DTCG JSON, Style Dictionary, Tokens Studio and a WordPress `theme.json`, in `tokens/` |
 | `/rms-design-system-engine export the Figma tokens to WordPress` | Figma's variables and components read again, then a `theme.json` with your components as its styles and a style variation per mode, with no control center built. In a folder with nothing set up, only the Figma link is asked |
