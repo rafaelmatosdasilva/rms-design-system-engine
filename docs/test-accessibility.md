@@ -110,11 +110,11 @@ The check is against WCAG 2.2 at level A and AA. axe-core's rules run in the sam
 
 - **Every state and colour mode.** Each control is measured again while hovered, focused and pressed, in every colour mode, its text and its edge.
 - **High contrast mode and reduced motion.** Each is tried as well, and reported apart from AA (see [beyond A and AA](#beyond-a-and-aa)).
-- **The keyboard.** The Tab key is followed through the page. It finds an element a mouse can click that Tab never reaches, a keyboard trap, focus that jumps back up the page and focus that lands where no one can see it. A modal dialog must keep the focus inside.
+- **The keyboard.** The Tab key is followed through the page. It finds an element a mouse can click that Tab never reaches, a keyboard trap, focus that jumps back up the page and focus that lands where no one can see it. A date field has a few stops of its own, so passing through it is no trap. A modal dialog must keep the focus inside.
 - **Reading order.** On each variant, the words, images and controls come in the code in the order they are seen, with one control or none as well as many (WCAG 1.3.2). Content hidden from screen readers is left out.
 - **A control by what it does.** A `<div>` that answers a click with no role and no tab stop is a control no keyboard reaches, on its component's page too, not a part that needs no focus.
-- **Screen readers.** Each press that shows something is heard as a screen reader hears it, so a toast or an error that appears with nothing said is found. A tag or a badge that names a state (`Ready`, `Draft`) is a label, not a message, so it is not asked to be announced. The report prints what a screen reader says for each component (`checkbox, Remember me, not checked`), so you can judge the words without opening VoiceOver or NVDA.
-- **Contrast.** Measured against what is really painted behind the text, see-through text and colours in `oklch()` included. An icon that carries meaning and a control's edge are held to 3:1 in every colour mode. Each colour mode is measured on its own page background: when a mode is switched by a class or an attribute (a dark theme), the system's page background token is painted behind the components, on the control center's stages and on a page that paints none, so a dark theme is never read on a white page. The page background is the variable the system's own CSS paints its page with (`html { background: var(--…) }`), whatever it is called, else the one named for the page (`--surface-page`, `--background`). The control center's own check in each component's page measures the same way: a text on a stage is read on that page colour in the mode being tried, never on the stage behind it, and a change to how it measures tries every component again.
+- **Screen readers.** Each press that shows something is heard as a screen reader hears it, so a toast or an error that appears with nothing said is found. A tag or a badge that names a state (`Ready`, `Draft`) is a label, not a message, so it is not asked to be announced. Nor is a banner that shows a picture, which is part of the page. The report prints what a screen reader says for each component (`checkbox, Remember me, not checked`), so you can judge the words without opening VoiceOver or NVDA.
+- **Contrast.** Measured against what is really painted behind the text, see-through text and colours in `oklch()` included. An icon that carries meaning and a control's edge are held to 3:1 in every colour mode. A line under a field counts as its edge, whatever draws it. A switch or a box nobody can change only has to show its state. Each colour mode is measured on its own page background: when a mode is switched by a class or an attribute (a dark theme), the system's page background token is painted behind the components, on the control center's stages and on a page that paints none, so a dark theme is never read on a white page. The page background is the variable the system's own CSS paints its page with (`html { background: var(--…) }`), whatever it is called, else the one named for the page (`--surface-page`, `--background`). The control center's own check in each component's page measures the same way: a text on a stage is read on that page colour in the mode being tried, never on the stage behind it, and a change to how it measures tries every component again.
 - **Touch and small screens.** Target size is measured in every mode, at the page's width and again on a 320 pixel screen. Each tip is tapped with a touch screen emulated. A control under the comfortable 44 pixels gets advice.
 - **Reading needs.** Wider text spacing, zoom, Windows high-contrast mode and colour blindness. Two variants told apart only by red and green are found.
 - **Roles from Figma.** Each component is held to the role in your Figma annotations, what it must expose (a toggle's pressed state, a field's label, a stepper's value) and what a person can do with it (Space flips a toggle, ArrowUp steps a stepper).
@@ -593,6 +593,16 @@ look at, **how to look at it**, and keeps the answer only while it is still true
 - **Live pages are always tried.** A page from a dev server or a link can change without the engine knowing, so it is never reused.
 - `--fresh` (or `a11y.reuse: false`) tries every page again.
 
+### What a score was read from
+
+A score can go up because a problem was fixed, or because the part with the problem was not checked. Each result now says which.
+
+- **With each score**, how many components, states, themes, pages and WCAG criteria it was read from. You see it in the report, in the summary for your merge request, in `--health`, and in the Info panel of the Status and Accessibility pages (the i beside the title).
+- **When a run read less than the one before**, it says so with the score. It names what was left out and why, and counts the blockers again on what both runs read.
+- **A component you removed is not left out.** The engine looks at your Figma file and your code. When neither has the component any more, it is said apart. When that list cannot be read, the component counts as left out.
+- **A run that stopped halfway never replaces a whole one.** Neither does a run of a few components (`--component`). The last whole result stays, with its date, and the Info panel says the later run is not counted.
+- **Results kept before this was recorded** say nothing of what they read. The next run says the two cannot be compared, and never assumes they match.
+
 ### Accessibility never gets worse
 
 A conformance claim holds only if the next release keeps it. So a merge request (GitLab) or pull request (GitHub) can fail when it adds an accessibility problem the last build did not have.
@@ -612,7 +622,10 @@ What you get:
 | No build kept a result yet | 0 | That there is nothing to compare, so it passes |
 | This run has no result of its own | 2 | That the check did not measure anything, so nothing can be compared |
 
-- **A component this run could not read** is listed as not checked, never as fixed.
+- **Anything this run did not read** (a component, a theme, a state) is listed as not checked, never as fixed.
+- **A component you removed** takes its blockers with it. They are listed as removed, never as fixed.
+- **A record kept before builds said what they read** cannot tell fixed from not checked, so its missing blockers are listed as not found.
+- **`--record` keeps the better record.** A build that stopped halfway, or checked a few components only, leaves the last one in place and says so.
 - **It only reports.** It never changes your code. Your pipeline decides what a failing exit stops.
 
 #### Set it up in CI

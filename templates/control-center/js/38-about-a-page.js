@@ -151,6 +151,16 @@
       // The cards' own words are not said again here: the cards say them (the owner's, 3 December 2026).
       // An empty page has nothing updated to date (the owner's, 1 December 2026)
       (built && !isComp && !sec.querySelector('.cc-page-none, .cc-soon-page') ? part('Updated', '<p class="cc-about-text">' + esc(built) + '</p>') : '') +
+      // What the page's scores were read from, and what the last check left out (read-from.mjs): here and never on the
+      // cards, which keep their number alone (the owner's, 1 January 2027).
+      (function () {
+        var R = D.readFrom || {}, said = function (x) { return x ? [x.line, x.less].filter(Boolean).join(' ') : ''; };
+        // The page tries every component itself, so its own count comes before the deeper check's.
+        var own = (D.components || []).filter(function (c) { return c.a11y; }), tried = own.filter(function (c) { return c.__a11y && (c.__a11y.live || c.__a11y.baked); }).length;
+        var a11y = [!own.length || !tried ? '' : tried === own.length ? 'This page tried all ' + own.length + ' components.' : 'This page has tried ' + tried + ' of ' + own.length + ' components so far.', said(R.a11y)].filter(Boolean).join(' ');
+        var rows = (id === 'status' ? [['Parity', said(R.parity)], ['Accessibility', R.a11y ? a11y : '']] : id === 'accessibility' ? [['', R.a11y ? a11y : '']] : []).filter(function (x) { return x[1]; });
+        return rows.length ? part('Last check', rows.map(function (x) { return '<p class="cc-about-text">' + (x[0] ? '<b>' + esc(x[0]) + '.</b> ' : '') + esc(x[1]) + '</p>'; }).join('')) : '';
+      })() +
       (learn || (!isComp && COUNTED[id]) ? part('Learn more', '<div class="cc-about-links">' + (learn ? btn('How it works', DOCS + learn) : '') + (!isComp && COUNTED[id] ? btn('How the numbers are counted', DOCS + 'collaboration.md#' + COUNTED[id]) : '') + '</div>') : '') + '</div>';
     // Its breadcrumb says where you are (the page's area, or the page a side panel was opened from, then this page), and
     // its title is Info, so the page's name is never said twice (the owner's, 1 December 2026).

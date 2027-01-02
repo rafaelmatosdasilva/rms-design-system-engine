@@ -75,11 +75,12 @@ test('releases on paper with no release to hold them to is evidence, not an answ
 });
 
 test('the next report says what got better and worse, and an unanswered side is not a change', () => {
-  const first = health({ a11y: { blockers: 1, warnings: 0 }, gates: [{ check: 'A', verdict: 'passes' }] });
+  const readFrom = { components: ['acmeCard'], has: {} };
+  const first = health({ a11y: { blockers: 1, warnings: 0, readFrom }, gates: [{ check: 'A', verdict: 'passes' }] });
   const rec = healthRecord(first, '2026-11-01T00:00:00Z');
-  const next = health({ a11y: { blockers: 0, warnings: 0 }, gates: [{ check: 'A', verdict: 'fails' }] });
+  const next = health({ a11y: { blockers: 0, warnings: 0, readFrom }, gates: [{ check: 'A', verdict: 'fails' }] });
   const since = healthSince(next, rec);
-  assert.deepEqual(since, { better: ['access'], worse: ['rules'], at: '2026-11-01T00:00:00Z' });
+  assert.deepEqual(since, { better: ['access'], worse: ['rules'], unsure: [], at: '2026-11-01T00:00:00Z' });
   assert.equal(healthSince(next, null), null);
   assert.match(healthLines(next, since)[1], /Since the last report \(2026-11-01\): 1 better, 1 worse/);
 });
@@ -156,4 +157,17 @@ test('what the accessibility check did not reach is named, never said as the che
   assert.deepEqual(unseen({ notRead: ['tile (drew nothing with the properties it was given, in 1 of its 8 cases) (not drawn from its code)'] }), ['1 part of it not checked: tile']);
   assert.deepEqual(unseen({ leftOut: ["axe-core's rules (--no-axe or a11y.axe: false)"] }), ["left out of the run: axe-core's rules"]);
   assert.deepEqual(unseen({}), ['part of it, which the check did not measure']);
+});
+
+test('an answer that went up because less was read, or since a report that never said what it read, is not called better', () => {
+  const from = (components) => ({ components, has: { components: ['acmeCard', 'acmeMenu'] } });
+  const first = health({ a11y: { blockers: 3, warnings: 0, readFrom: from(['acmeCard', 'acmeMenu']) } }), rec = healthRecord(first, '2026-12-28T00:00:00Z');
+  const less = health({ a11y: { blockers: 0, warnings: 0, readFrom: from(['acmeCard']) } }), since = healthSince(less, rec);
+  assert.deepEqual([since.better, since.unsure], [[], [{ id: 'access', why: 'less was read this time' }]]);
+  assert.match(healthLines(less, since).join('\n'), /went up, and cannot be called better: less was read this time\./);
+  assert.match(healthMarkdown(less, { since }), /cannot be called better/);
+  assert.match(at(less, 'access').evidence.join(' '), /read from 1 component/);
+  const same = health({ a11y: { blockers: 0, warnings: 0, readFrom: from(['acmeCard', 'acmeMenu']) } });
+  assert.deepEqual(healthSince(same, rec).better, ['access']);
+  assert.equal(healthSince(same, { at: rec.at, ratings: rec.ratings }).unsure[0].why, 'the last report did not keep what it was read from');
 });

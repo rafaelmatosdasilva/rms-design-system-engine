@@ -30,7 +30,8 @@ if (($Client -or $Profile) -and -not ($Client -and $Profile)) {
 }
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Write-Host '❌  git is required (https://git-scm.com/download/win).'; exit 1 }
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Write-Host '❌  Node.js 22 or newer is required (https://nodejs.org).'; exit 1 }
-$NodeMajor = [int](node -p 'process.versions.node.split(".")[0]')
+# Nothing with quotes inside is handed to node: the PowerShell every Windows comes with (5.1) takes them out on the way.
+$NodeMajor = [int]((node -p 'process.versions.node') -split '\.')[0]
 if ($NodeMajor -lt 22) {
   Write-Host "❌  Node.js 22 or newer is required: this is $(node -v). The engine talks to Chrome over Node's built-in WebSocket, which older versions do not have."
   Write-Host '    Install it from https://nodejs.org.'
@@ -43,7 +44,8 @@ $Notes = @()
 function Show-Summary {
   Write-Host ''
   Write-Host '  What this install did:'
-  Write-Host "    • The engine, in one folder: $CloneDir"
+  $Without = if (Test-Path (Join-Path $CloneDir 'test')) { '' } else { ', without its own tests' }
+  Write-Host "    • The engine, in one folder${Without}: $CloneDir"
   Write-Host '    • The /rms-design-system-engine command, and the rms-design-system-engine terminal command.'
   Write-Host '    • The accessibility scanner (axe-core) and browser support data, pinned, in ~\.cache\rms-design-system-engine.'
   Write-Host '    • No browser: the checks that draw components use the Chrome already on this computer.'
@@ -53,13 +55,48 @@ function Show-Summary {
   Write-Host '    • Nothing else. The control center is built only when you ask for it, and git hooks go only into a project'
   Write-Host '      people share (one with a remote or a second author).'
 }
+
+# The engine without its own tests, as install.sh does it: --filter=blob:none has git download only the files it writes
+# out, and the sparse checkout never writes test/ out. A git or a host with no such filter gets the plain clone, and its
+# tests still stay off the disk. Git's own lines go to the error stream, which is never a failure here: its exit code is.
+function Set-WithoutTests {
+  git -C $CloneDir config core.sparseCheckout true
+  git -C $CloneDir config core.sparseCheckoutCone false
+  git -C $CloneDir config merge.stat false
+  git -C $CloneDir config rmsDse.testsLeftOut true
+  $Info = Join-Path $CloneDir '.git\info'
+  New-Item -ItemType Directory -Force -Path $Info | Out-Null
+  [IO.File]::WriteAllText((Join-Path $Info 'sparse-checkout'), "/*`n!/test/`n")
+  git -C $CloneDir checkout --quiet
+}
+function Copy-Engine([string[]]$Filter) {
+  $What = @('clone', '--depth', '1', '--no-checkout') + $Filter
+  if ($Ref) { $What += @('--branch', $Ref) }
+  git @What $Repo $CloneDir
+  if ($LASTEXITCODE -eq 0) { Set-WithoutTests }
+}
+
 if (Test-Path (Join-Path $CloneDir '.git')) {
   Write-Host "↻  Updating existing install at $CloneDir"
-  git -C $CloneDir pull --ff-only
+  # An install stopped between the clone and its files has no index yet: it is finished rather than taken as whole.
+  if ((Test-Path (Join-Path $CloneDir '.git') -PathType Container) -and -not (Test-Path (Join-Path $CloneDir '.git\index'))) { Set-WithoutTests }
+  # An engine from before its tests were left out is pulled first. Its own update then drops them and, in every one
+  # after, downloads what changed before it writes any of it (lib/self-update.mjs).
+  $Update = Join-Path $CloneDir 'lib\self-update.mjs'
+  $Knows = (Test-Path $Update) -and (Select-String -Path $Update -SimpleMatch -Pattern '--bring-forward' -Quiet)
+  $global:LASTEXITCODE = 0
+  if (-not $Knows) { git -C $CloneDir pull --ff-only --no-stat }
+  if ($LASTEXITCODE -eq 0) { node $Update --bring-forward }
 } else {
   Write-Host "⬇  Installing to $CloneDir"
   New-Item -ItemType Directory -Force -Path (Split-Path $CloneDir) | Out-Null
-  if ($Ref) { git clone --depth 1 --branch $Ref $Repo $CloneDir } else { git clone --depth 1 $Repo $CloneDir }
+  $Fresh = -not (Get-ChildItem -Force $CloneDir -ErrorAction SilentlyContinue)
+  Copy-Engine @('--filter=blob:none')
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host 'ℹ  Trying once more with a plain clone.'
+    if ($Fresh -and (Test-Path $CloneDir)) { Remove-Item -Recurse -Force $CloneDir }
+    Copy-Engine @()
+  }
 }
 if ($LASTEXITCODE -ne 0) { Write-Host '❌  The engine could not be downloaded (the line above says why).'; exit 1 }
 

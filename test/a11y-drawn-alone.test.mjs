@@ -38,8 +38,15 @@ test('a component is given its autocomplete by who uses it in every framework, a
 const HIDDEN = 'position:absolute;width:1px;height:1px;padding:0;border:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0)';
 const TRACK = (c) => `<button role="switch" aria-checked="false" id="b${c.slice(1)}" aria-labelledby="l${c.slice(1)}" style="${HIDDEN}"></button><label for="b${c.slice(1)}"><span id="l${c.slice(1)}">Alerts</span><span style="display:block;width:48px;height:24px;background:${c}"></span></label>`;
 const DIALOG = (order) => `<div role="dialog" aria-label="Edit" style="width:300px"><div tabindex="0" role="region" aria-label="Fields" style="height:60px;overflow-y:auto"><button style="display:block;height:50px">One</button><button style="display:block;height:400px">Two</button><button style="display:block;height:50px">Three</button></div><div style="display:flex;flex-direction:${order}"><button>Cancel</button><button>Save</button></div></div>`;
+// A dialog whose body scrolls, with its buttons in a footer fixed at its foot: below the body, or over its end.
+const FIXED = (over, foot = '<button>Cancel</button><button>Save</button>') => `<div role="dialog" aria-label="Edit" style="position:relative;width:300px;height:${over ? 180 : 220}px"><button>Close</button><div tabindex="0" role="region" aria-label="Fields" style="height:120px;overflow-y:auto">${[1, 2, 3, 4, 5, 6].map((i) => `<label style="display:block;height:30px">Shelf ${i} <input style="border:1px solid #111"></label>`).join('')}</div><div style="position:absolute;bottom:0;left:0;right:0;height:${over ? 90 : 50}px;background:#fff">${foot}</div></div>`;
 const FIELD = (box, own) => `<label for="f${box.length}${own.length}">City</label><div style="width:200px;${box}"><input id="f${box.length}${own.length}" style="width:180px;height:30px;border:0;outline:0;background:#fff;${own}"><p style="margin:0">Say which city</p></div>`;
+// The looks a field's edge takes: one line under it, a list in a pager's bar, a switch nobody can turn.
+const LINE = (own, after = '') => `<div class="line" style="width:200px;background:#fff"><input aria-label="Shelf" style="box-sizing:border-box;display:block;width:200px;height:40px;outline:0;background:#fff;border:0;${own}">${after}</div>`;
+const PAGER = (own, cell) => `<div style="display:flex;width:500px;background:#f4f4f4"><div style="${cell}"><select aria-label="Page" style="appearance:none;width:60px;height:40px;${own}"><option>1</option></select><svg width="16" height="16" aria-hidden="true"><path d="M4 6h8l-4 5z"/></svg></div><span>of 9 pages</span></div>`;
+const SWITCH = (held, knob) => `<button role="switch" aria-checked="true" ${held} aria-label="Alerts" style="position:relative;width:48px;height:24px;padding:0;border:1px solid #ddd;border-radius:12px;background:#fff"><span style="position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:8px;background:${knob}"></span></button>`;
 const WCAG = `
+<style>.after .line { position: relative } .after .line::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: #767676 }</style>
 <div id="switchSeen">${TRACK('#8d8d8d')}</div><div id="switchFaint">${TRACK('#eeeeee')}</div>
 <div id="readOnly"><div role="textbox" tabindex="0" aria-readonly="true" style="border:1px solid #eee" aria-label="Command">npm run tile</div></div>
 <div id="typed"><div role="textbox" tabindex="0" contenteditable="true" style="border:1px solid #eee" aria-label="Command">npm run tile</div></div>
@@ -47,6 +54,14 @@ const WCAG = `
 <div id="below">${FIELD('outline:2px solid #da1e28;padding-top:200px', '')}</div>
 <div id="outlined">${FIELD('outline:2px solid #da1e28', '')}</div><div id="edgeless">${FIELD('', '')}</div>
 <div id="dialog">${DIALOG('row')}</div><div id="dialogBack">${DIALOG('row-reverse')}</div>
+<div id="fixedFoot">${FIXED(false)}</div><div id="fixedOver">${FIXED(true)}</div><div id="fixedBack">${FIXED(true, '<div style="display:flex;flex-direction:row-reverse"><button>Cancel</button><button>Save</button></div>')}</div>
+<div id="warnFaint">${LINE('border-bottom:2px solid #f1c21b')}</div><div id="warnClear">${LINE('border-bottom:2px solid #8a6d00')}</div>
+<div id="lineBeside">${LINE('', '<hr style="margin:0;border:0;height:1px;background:#767676">')}</div><div id="lineFaint">${LINE('', '<hr style="margin:0;border:0;height:1px;background:#ddd">')}</div>
+<div id="lineAfter" class="after">${LINE('')}</div>
+<div id="pager">${PAGER('border:0;background:transparent', 'border-right:1px solid #ddd')}</div><div id="pagerFilled">${PAGER('border:0;background:#f4f4f4', '')}</div><div id="pagerOwn">${PAGER('border:0;border-right:1px solid #ddd;background:transparent', '')}</div>
+<div id="pagerBare"><div style="display:flex;width:500px;background:#f4f4f4"><select aria-label="Page" style="appearance:none;border:0;background:transparent;width:60px;height:40px"><option>1</option></select><span>of 9 pages</span></div></div>
+<div id="pagerFaint">${PAGER('border:1px solid #ddd;background:transparent', '')}</div>
+<div id="heldClear">${SWITCH('aria-readonly="true"', '#161616')}</div><div id="heldFaint">${SWITCH('aria-readonly="true"', '#ddd')}</div><div id="turnable">${SWITCH('', '#161616')}</div>
 <div id="password"><label for="p">Password</label><input id="p" type="password" autocomplete=""></div>
 <ol id="steps" class="tile-progress"><li>One</li><li>Two</li></ol>
 <section><div data-dse-case="a" id="caseA"><label for="same">A</label><input id="same" style="border:1px solid #111"></div><div data-dse-case="b"><label for="same">B</label><input id="same"></div></section>
@@ -80,11 +95,29 @@ test('the checks on a drawn component tell what only looks wrong from what is', 
   assert.equal(await has('edgeless', 'boundary'), true);
   for (const k of ['readorder', 'focusorder']) assert.equal(await has('dialog', k), false, `${k}: scrolled out of the body is no place on the screen`);
   assert.ok((await kinds('dialogBack')).some((k) => /order/.test(k)), 'buttons shown the other way round are still said');
+  for (const id of ['fixedFoot', 'fixedOver']) assert.deepEqual((await kinds(id)).filter((k) => /order/.test(k)), [], `${id}: a fixed footer comes after what scrolls above it or under it`);
+  assert.ok((await kinds('fixedBack')).some((k) => /order/.test(k)), 'its own buttons the other way round are still said');
   assert.equal(await has('password', 'autocomplete'), true, 'a component that cannot be given one');
   assert.equal(await has('password', 'autocomplete', '{ example: true, takes: ["autocomplete"] }'), false, 'one that is given it by its page');
   assert.equal(await has('steps', 'status', '{ name: "Tile progress", example: true }'), false, 'a list of steps stands, itself the list');
   assert.equal(await has('caseA', 'dupid'), false, 'each case is a page of its own');
   assert.equal(await has('caseTwice', 'dupid'), true);
+}));
+
+test('a field known by one line, a list in a pager and a switch nobody can turn are held to the edge they really have', { skip: SKIP }, () => inChrome(WCAG, async (run) => {
+  await run(read('lib', 'wcag-page.js') + '; true');
+  const edge = async (id) => JSON.parse(await run(`JSON.stringify(window.__wcag21.check(document.getElementById('${id}'), { name: '${id}', example: true }).findings.filter(function (f) { return f.kind === 'boundary'; }).length)`));
+  const said = {};
+  for (const id of ['warnFaint', 'warnClear', 'lineBeside', 'lineAfter', 'lineFaint', 'pager', 'pagerFilled', 'pagerOwn', 'pagerBare', 'pagerFaint', 'heldClear', 'heldFaint', 'turnable']) said[id] = await edge(id);
+  assert.deepEqual(said, {
+    warnFaint: 1,   // its one line is a pale warning colour: a real fault
+    warnClear: 0, lineBeside: 0, lineAfter: 0,   // the line under it is clear, whoever draws it
+    lineFaint: 1,
+    pager: 0, pagerFilled: 0, pagerOwn: 0, pagerBare: 0,   // a line between two parts, or the bar's own colour, is no edge
+    pagerFaint: 1,
+    heldClear: 0,   // its knob says whether it is on, which is all there is to read
+    heldFaint: 1, turnable: 1,
+  });
 }));
 
 test('a component set as invalid whose own field never says so is reported, in a shadow root and beside it', { skip: SKIP }, () => inChrome(WCAG, async (run) => {

@@ -119,6 +119,13 @@
       return to == null ? { none: true } : { v: to, flag: /^(true|false)$/.test(String(to)) };
     };
     var gave = c.codeGiven || null;
+    // Two controls may set one prop: its name is written once, as the one a person moved says it.
+    var say = function (p, a) {
+      if (!a) return;
+      var nameOf = function (x) { return String(x || '').replace(/^[:.?[]/, '').split(/[=\s\]]/)[0]; }, n = nameOf(a), at = attrs.map(nameOf).indexOf(n);
+      if (at < 0) attrs.push(a);
+      else if (String(p.type === 'BOOLEAN' ? !!state[p.label] : state[p.label]) !== String(p.type === 'BOOLEAN' ? !!p.default : (p.default == null ? '' : p.default))) attrs[at] = a;
+    };
     var codeProp = function (n) { return (api.props || []).find(function (q) { return low(q.name) === low(n); }); };
     props.forEach(function (p) {
       if (p.within) return;   // set on the component inside it, below
@@ -144,7 +151,7 @@
       if (gave && !p.showsPart && String(p.type === 'BOOLEAN' ? !!v : v) === String(p.type === 'BOOLEAN' ? !!p.default : (p.default == null ? '' : p.default))) {
         var was = Object.keys(gave).filter(function (n) { return low(n) === low(name); })[0];
         if (was === undefined) return;
-        var is = gave[was]; attrs.push(is === true && syn !== 'angular' ? was : typeof is === 'string' ? was + '="' + attrText(is) + '"' : bind(was, written(is)) || was + '="' + is + '"');
+        var is = gave[was]; say(p, is === true && syn !== 'angular' ? was : typeof is === 'string' ? was + '="' + attrText(is) + '"' : bind(was, written(is)) || was + '="' + is + '"');
         return;
       }
       var said = inCode(p, name, v);
@@ -155,14 +162,14 @@
       if (p.type === 'BOOLEAN' || said.flag) {
         v = v === true || String(v) === 'true';
         // An Angular input takes the value written as it is: a bare name gives it an empty string, which is not true.
-        attrs.push(!v ? bind(name, 'false') : syn === 'angular' ? bind(name, 'true') : name);
+        say(p, !v ? bind(name, 'false') : syn === 'angular' ? bind(name, 'true') : name);
       } else if (p.type === 'VARIANT') {
         // A value of Figma's its code has no word for sets nothing there, so none is written.
         var val = q && (q.values || []).length ? q.values.find(function (x) { return low(x) === low(v); }) : v;
-        if (p.number && String(val) !== '') attrs.push(bind(name, String(val)) || name + '="' + val + '"');
-        else if (val != null && val !== '') attrs.push(name + '="' + attrText(val) + '"');
+        if (p.number && String(val) !== '') say(p, bind(name, String(val)) || name + '="' + val + '"');
+        else if (val != null && val !== '') say(p, name + '="' + attrText(val) + '"');
       } else if (p.type === 'TEXT' && v) {
-        attrs.push(name + '="' + attrText(v) + '"');
+        say(p, name + '="' + attrText(v) + '"');
       }
     });
     var holds = false, left = (c.codeLeft || []).filter(function (n) { return n !== 'children'; });

@@ -260,6 +260,7 @@ Nothing to set up in the product:
 - **It is found by where it is.** A folder next to your system whose `package.json` depends on its package (by its name or its repository) is read as one of its products or prototypes. `pluginDirs` and `products` in `ds-config.json` still name the ones that sit elsewhere.
 - **A prototype or a product, never guessed from its name.** Listed in `pluginDirs` or `products`, it is a product. Holding the pin (`design-system-pin.json`), it is a prototype. Named by a pattern in `prototype.beside` (`"beside": ["proto-*"]`), it is a prototype. Anything else is a product. A prototype's use of a component is said apart from the products' (`in prototypes:`), so what ships and what is only being tried are never counted together. The same holds for the prototypes in your system's own prototype folder.
 - **What a product makes stays the product's.** A component only a product or a prototype has gets no contract, no place in the catalog and no count as the system's, in Vue, React, Angular and Web Components alike. It holds whether the product was fetched, sits beside the system, or is named in `pluginDirs`, `products`, `codeRoots` or `paths.plugins`, in the same repository too. A file named in `componentFiles`, a folder in `componentSrcDirs` and the folder that holds your theme stay the system's.
+- **An app in the same repository is known by what it installs.** Nobody has to list it. It is a product's when its `package.json` depends on your system, it runs by itself (a page or a start script) and nothing in it is made to be imported. A package of yours that installs another of your packages, your docs site and your Storybook stay the system's. So does an app that installs only your tokens or your tools, until you name it in `pluginDirs`.
 - **The engine works from its folder.** Run there, any command works on your system and reads a file you name as the product's own (`--edit-check src/Page.vue`). Only setting up (`--init`) stays where it is run, since a new system may install another.
 - **The hooks follow.** The first time the engine runs in the product, or runs in your system, the product gets the same hooks your system has, so an agent working in the product's folder has each edit checked against your system. `--install-hooks` does it at once. The product's git hooks stay its own team's.
 - **What it finds stays with your system** (`edit-findings.json`, Requests), never in the product.
@@ -1383,6 +1384,17 @@ Give it a file instead of a component name, and it draws that page as a Figma fr
 - **Its texts.** Each one is set in the text style its class uses.
 - **Its spacing.** Each gap, padding, background and corner is bound to the variable it is written with.
 - **A frame, not a component.** It takes no variants. A component the page uses that Figma doesn't have is a question.
+
+### The system's tokens
+
+A system with no Figma at all starts from its tokens. `rms-design-system-engine --build-library` reads the custom properties your own stylesheets declare and shows what each becomes, before anything is written:
+
+- **Variables.** A collection for each kind (colour, spacing, corners, type, motion) and a mode for each theme your code sets. A token that points at another stays pointing at it. Each variable says where it applies and carries the code's own name, so Dev Mode shows `var(--color-primary)`.
+- **Text styles.** One for each class that sets only type, or for each step of your type scale when there are no such classes.
+- **Effect styles.** One for each shadow, its colour bound to the variable it is written with.
+- **What needs you.** A font your code leaves to the computer, or a value a theme never gives, is a question. A size that depends on where it is used (`%`, `em`, `vw`) or a gradient is listed, since a Figma variable holds neither.
+
+It is one script, or several when the system is large, run in an empty Figma file once you say yes. Run it again after a change and it writes only what your code changed. Each write has its way back. It never removes a variable your code no longer has.
 
 The full options are in [the reference](../reference/usage.md) (`--spec-from-code`).
 

@@ -2,7 +2,7 @@
 // the project wrote, then a documented alias, then its Code Connect file, then the same name; a near name only suggests.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bindingSources, bindFigmaProp, suggestionFor, readingsOf } from '../lib/prop-binding.mjs';
+import { bindingSources, bindFigmaProp, suggestionFor, besideFor, conventionFor, otherEnd, readingsOf } from '../lib/prop-binding.mjs';
 
 const codeProps = { tileSize: {}, label: {}, disabled: {}, icon: {} };
 
@@ -90,7 +90,6 @@ test('a Figma slot is the code\'s slot of its name, of the same word, or the onl
 });
 
 test('a property the code says in other words is suggested, when what each holds agrees', async () => {
-  const { besideFor } = await import('../lib/prop-binding.mjs');
   const text = { type: 'TEXT', defaultValue: 'Words' }, onOff = { type: 'BOOLEAN', defaultValue: true };
   const codeProps = { invalid: { type: 'boolean' }, invalidText: { type: 'ReactNode' }, warnText: { type: 'ReactNode' }, dialogHeading: { type: 'string' }, isPassword: { type: 'boolean' }, kind: { type: 'string', options: ['primary', 'ghost'] } };
   const may = (fp, def, component = 'Dialog') => suggestionFor(fp, Object.keys(codeProps), { def, codeProps, component });
@@ -105,4 +104,43 @@ test('a property the code says in other words is suggested, when what each holds
   const parts = [{ name: 'DialogField', named: true, props: { captionText: { type: 'string' }, disabled: { type: 'boolean' } } }];
   assert.deepEqual(besideFor('Caption text', text, parts, { component: 'Dialog' }), { component: 'DialogField', prop: 'captionText' });
   assert.equal(besideFor('Ornament', text, parts), null);
+});
+
+// A header menu's Open was once paired with isActive: one says its list is showing, the other that its page is the one
+// being read.
+test('an on/off is never paired with one that means something else: Open is not isActive, whatever is left over', () => {
+  const codeProps = { isActive: { type: 'boolean' }, label: { type: 'string' } };
+  const yesNo = (a, b) => ({ type: 'VARIANT', variantOptions: [a, b], defaultValue: a });
+  for (const def of [{ type: 'BOOLEAN', defaultValue: false }, yesNo('False', 'True'), yesNo('false', 'true')]) {
+    const said = JSON.stringify(def);
+    assert.equal(suggestionFor('Open', Object.keys(codeProps), { def, codeProps, component: 'shelfMenu' }), null, said);
+    assert.equal(bindFigmaProp('Open', def, { codeProps }), null, said);
+    assert.equal(conventionFor('Open', def, codeProps), null, said);
+    assert.equal(besideFor('Open', def, [{ name: 'ShelfMenuItem', named: true, props: codeProps }], { component: 'shelfMenu' }), null, said);
+  }
+  // The prop that does say it is still found, with the other one beside it.
+  const both = { ...codeProps, isExpanded: { type: 'boolean' } };
+  assert.equal(suggestionFor('Open', Object.keys(both), { def: { type: 'BOOLEAN' }, codeProps: both, component: 'shelfMenu' }), 'isExpanded');
+});
+
+// Figma's Position=Left puts the control on the left, and the code's labelPosition="right" puts its label on the right.
+// It is one drawing, and was said to be two different defaults.
+test('opposite sides of two different things are no different default, in the contract and on the parity table', async () => {
+  assert.equal(otherEnd('Position', 'labelPosition', 'Left', 'right', { component: 'pick' }), true);
+  assert.equal(otherEnd('Placement', 'captionAlign', 'Start', 'end'), true);
+  assert.equal(otherEnd('Label position', 'labelPosition', 'Left', 'right'), false, 'the same thing on both sides: another default');
+  assert.equal(otherEnd('Position', 'pickPosition', 'Left', 'right', { component: 'pick' }), false, 'its own name says nothing more');
+  assert.equal(otherEnd('Position', 'labelPosition', 'Left', 'top'), false, 'not the opposite side');
+  assert.equal(otherEnd('Position', 'labelPosition', 'Left', 'left'), false);
+  assert.equal(otherEnd('Size', 'labelSize', 'Left', 'right'), false, 'neither says where it stands');
+
+  const { parityRows } = await import('../lib/control-center-data.mjs'), { codeHalf } = await import('../lib/contract-code.mjs');
+  for (const [figma, prop, apart] of [['Position', 'labelPosition', true], ['Label position', 'labelPosition', false]]) {
+    const properties = { [figma]: { type: 'VARIANT', variantOptions: ['Left', 'Right'], defaultValue: 'Left' } };
+    const codeProps = { [prop]: { type: 'string', options: ['left', 'right'], default: 'right' } };
+    const row = parityRows({ name: 'pick', propsSnap: { pick: { properties } }, controls: [{ label: figma, prop }], codeProps }).find((r) => r.figma?.name === figma);
+    assert.deepEqual([row.defaultDiffers, row.otherPart], apart ? [undefined, { figma: 'Left', code: 'right' }] : [{ figma: 'Left', code: 'right' }, undefined], figma);
+    const half = codeHalf([{ name: figma, bindings: { figma: {} } }], properties, { props: codeProps, slots: { named: [], default: false } }, { aliases: { [figma]: prop }, component: 'pick' });
+    assert.equal((half.props[0].differences ?? []).some((d) => d.kind === 'default'), !apart, `${figma}: ${JSON.stringify(half.props[0].differences)}`);
+  }
 });
