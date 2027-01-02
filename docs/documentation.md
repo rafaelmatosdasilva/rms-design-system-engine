@@ -978,6 +978,17 @@ Agents copy an example as it is written. One example that writes a padding by ha
 - **Where you see it.** `--check-intent` lists each one as Off the system, with its page or file, its line and the fix. On the control center it is one of the page's findings on the Documentation page, under Fix.
 - **The usage line `--query` shows.** The line of real product code shown as a component's usage (`--query` and the MCP's `query` tool) is held to the same checks, with the props the component has and the values they take. The first line with nothing off the system is shown, and none at all rather than one written off it. A product's own classes are its own there, and are not judged.
 
+### Examples that follow your own rules
+
+Guidelines can say one thing and show another. Agents copy the example, so the wrong one spreads. `--check-intent` holds your good examples to your own rules, whatever page each is on.
+
+- **Words.** A good example that uses a word, a mark or a way of writing your content guidance rules out. It reads the words in code samples, in stories and quoted under a Do.
+- **Code.** A sample that does what a rule forbids: one component inside another, a prop value never to use, a prop or slot always needed, an import that was replaced or a token not to write. Samples in Vue, React, Angular and Web Components are read alike.
+- **Limits.** Two lines that give different limits for the same thing, such as a button label of at most 3 words on one page and 5 on another.
+- **Both sides, side by side.** You see the rule and the example, each with its page. Either one may be the old one, so a person settles it.
+- **Advice only.** It never fails the check, marks a page or changes a score.
+- **What is left alone.** An example shown as what not to do, a rule with a condition or an exception, a draft, and a rule whose check your team turned down. So is how many of a component fit on one screen, since a sample is not a screen.
+
 ### Evidence first
 
 When the engine proposes an answer to a decision (a page to write, a part to document in its parent's page, a name to keep, a page to review), it lists every answer it could take, each with what speaks for it:
@@ -1110,6 +1121,9 @@ Each of these is a finding that gives the same answer every time, and is tested 
 - A link on a page to a page of the layer, or to a heading on one, that is no longer there.
 - An example on a page that gives another system component a prop or value it does not take.
 - An example, on a page or in a story or example file, that writes a colour or a size by hand where a token holds it, an inline style, a class the system does not define, or a value in brackets.
+- A good example, on a page or in a story, that uses words or marks the content guidance rules out.
+- A code sample, on a page or in a story, that does what a rule on any page of the guidelines forbids.
+- Two lines of the guidelines that give different limits for the same thing.
 - A list of props, components or tokens copied into the layer that will go out of date.
 - Copy that uses a word the content guidance says to avoid.
 - Copy with a mark the content guidance rules out: an exclamation mark, an emoji, an ampersand, or a full stop at the end of a button.
