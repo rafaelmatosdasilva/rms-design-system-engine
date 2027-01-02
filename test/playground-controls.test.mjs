@@ -527,3 +527,11 @@ test('what a web component was given is said by the names its code declares, nev
   assert.equal(asDeclared(react, { props: [{ name: 'imgSrc' }] }), react);
   assert.equal(asDeclared(undefined, api), undefined);
 });
+
+test('an option that takes one value has a control: not set, or that value', () => {
+  const api = apiView({ file: 'acme-row.ts', props: { look: { options: ['compact'] }, fixed: { options: ['only'], default: 'only' } }, slots: {}, events: [] });
+  const controls = codeControls([], api, {}, [], null);
+  assert.deepEqual(controls.map((k) => [k.label, k.type, k.default, k.options.map((o) => o.label)]), [['look', 'VARIANT', '', ['', 'compact']]]);
+  const { noControl } = playgroundFills({ name: 'acmeRow', renders: [{}], markup: '<div></div>', controls, api }, {});
+  assert.deepEqual(noControl.map((n) => n.label), ['fixed'], 'one that always stands at its only value has nothing to choose, and says why');
+});

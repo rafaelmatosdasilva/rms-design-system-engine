@@ -704,6 +704,22 @@ test('components: a nested instance Figma fills in lazily reads alike whatever t
   assert.notEqual(once, after);
 });
 
+test('components: a nested piece with nothing in it until its page is loaded is read with how its words are written', async () => {
+  // Nobody opened the page: what its pieces hold comes only once the page is loaded, and after one look at each.
+  let loaded = false, asked = false;
+  const tag = standin.node({ type: 'INSTANCE', id: '3:9', name: 'tag', width: 40, height: 24 }, []);
+  const kids = [standin.label({ name: 'Tag words', characters: 'New this week', textStyleId: 'S:m' })];
+  for (const k of kids) k.parent = tag;
+  Object.defineProperty(tag, 'children', { get() { if (!loaded) return []; if (!asked) { asked = true; return []; } return kids; } });
+  const tile = standin.frame({ type: 'COMPONENT', id: '3:1', name: 'tile', componentPropertyDefinitions: {} }, [tag]);
+  const page = standin.node({ type: 'PAGE', id: '0:1', name: 'Components', loadAsync: async () => { loaded = true; } }, [tile]);
+  page.findAllWithCriteria = () => [tile];
+  const head = componentsScript('sums').split("if(CALL==='sums'){")[0];
+  const items = await new AsyncFunction('figma', `${head}return await itemsOf(all[0]);`)(standin.asComponentsFigma({ page, vars: { 'v-text': { id: 'v-text', name: 'text/color' } } }));
+  const facts = JSON.stringify(items.find((x) => x.k === 'component')?.v ?? null);
+  assert.match(facts, /"fontSizeVar":"m"/, facts);
+});
+
 test('a component Figma does not publish (a name starting with . or _, a status mark in front or not) is no component of the system', () => {
   assert.deepEqual(['🟡 .rowShade. (deprecated)', '.cell', '_base', '🟡  tableHeader', 'buttonPrimary', 'Layout/Header'].map(unpublished), [true, true, true, false, false, false]);
 });

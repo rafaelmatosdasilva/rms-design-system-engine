@@ -48,7 +48,8 @@ NOTES=""
 summary() {
   echo ""
   echo "  What this install did:"
-  echo "    • The engine, in one folder: $CLONE_DIR"
+  if [ -d "$CLONE_DIR/test" ]; then echo "    • The engine, in one folder: $CLONE_DIR"
+  else echo "    • The engine, in one folder, without its own tests: $CLONE_DIR"; fi
   echo "    • The /rms-design-system-engine command, and the rms-design-system-engine terminal command."
   echo "    • The accessibility scanner (axe-core) and browser support data, pinned, in ~/.cache/rms-design-system-engine."
   echo "    • No browser: the checks that draw components use the Chrome already on this computer."
@@ -59,14 +60,39 @@ summary() {
   echo "      people share (one with a remote or a second author)."
 }
 
+# The engine without its own tests: test/ is most of the repository and nothing a run reads. --filter=blob:none has git
+# download only the files it writes out, and the sparse checkout never writes test/ out, on this install and on every
+# update. A git or a host with no such filter gets the plain clone, and its tests still stay off the disk.
+clone_engine() {
+  git clone --depth 1 --no-checkout "$@" ${REF:+--branch "$REF"} "$REPO" "$CLONE_DIR" && without_tests && git -C "$CLONE_DIR" checkout --quiet
+}
+without_tests() {
+  git -C "$CLONE_DIR" config core.sparseCheckout true && git -C "$CLONE_DIR" config core.sparseCheckoutCone false \
+    && mkdir -p "$CLONE_DIR/.git/info" && printf '/*\n!/test/\n' > "$CLONE_DIR/.git/info/sparse-checkout" \
+    && git -C "$CLONE_DIR" config merge.stat false && git -C "$CLONE_DIR" config rmsDse.testsLeftOut true
+}
+# An install stopped between the clone and its files has no index yet: it is finished rather than taken as whole.
+finish_checkout() {
+  if [ ! -f "$CLONE_DIR/.git/index" ]; then without_tests && git -C "$CLONE_DIR" checkout --quiet; fi
+}
+
 # 1. Canonical clone (or fast-forward it if already there) - the single source of truth.
 if [ -d "$CLONE_DIR/.git" ]; then
   echo "↻  Updating existing install at $CLONE_DIR"
-  git -C "$CLONE_DIR" pull --ff-only
+  finish_checkout
+  # An engine from before its tests were left out is pulled first. Its own update then drops them and, in every one
+  # after, downloads what changed before it writes any of it (lib/self-update.mjs).
+  grep -q -- "--bring-forward" "$CLONE_DIR/lib/self-update.mjs" 2>/dev/null || git -C "$CLONE_DIR" pull --ff-only --no-stat
+  node "$CLONE_DIR/lib/self-update.mjs" --bring-forward
 else
   echo "⬇  Installing to $CLONE_DIR"
   mkdir -p "$(dirname "$CLONE_DIR")"
-  git clone --depth 1 ${REF:+--branch "$REF"} "$REPO" "$CLONE_DIR"
+  FRESH=""; if [ -z "$(ls -A "$CLONE_DIR" 2>/dev/null)" ]; then FRESH=1; fi
+  if ! clone_engine --filter=blob:none; then
+    echo "ℹ  Trying once more with a plain clone."
+    if [ -n "$FRESH" ]; then rm -rf "$CLONE_DIR"; fi
+    clone_engine
+  fi
 fi
 
 # 2. Symlink the /rms-design-system-engine command to the clone (NOT a copy) so it tracks updates.

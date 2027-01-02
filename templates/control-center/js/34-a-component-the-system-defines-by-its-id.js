@@ -757,6 +757,7 @@
     pages: MENU_PAGES, areas: MENU_AREAS,   // the control center's pages and areas (00-start.js), which the menu is laid out from
     attachShadows: attachShadows,   // what draws a web component written into a page of ours (00-start.js)
     engine: ENGINE,   // what every request starts with
+    savedFolder: savedFolder, localAuthor: localAuthor,   // files kept in a folder the person picked (27-what-a-person-writes.js)
     attachShadows: attachShadows,   // a component that draws in its own shadow root, drawn so wherever a script puts its markup (00-start.js)
     esc: esc, releaseTag: releaseTag, whenShort: whenShort, dayShort: dayShort, dayKey: dayKey, atOf: atOf, emptyHTML: emptyHTML, navMark: navMark, linkGo: LINK_GO, sysButton: sysButton, menuButton: menuButton, customSelect: customSelect, searchField: searchField, tabsHTML: tabsHTML, viewSwitchHTML: viewSwitchHTML, zoomHTML: zoomHTML, editorFrame: editorFrame, sidePanelPage: sidePanelPage, rowMark: rowMark, ask: askDialog, panelCard: panelCard, cgridItemHTML: cgridItemHTML, cgridHTML: cgridHTML, gridOrTable: gridOrTable, saveFile: saveFile, pageBar: pageBar, brandFilter: brandFilter, brandKey: brandKey, themeSaid: themeSaid,
     tokens: TOKENS, allVars: DATA.allVars || [], mixedAway: DATA.mixedAway || [], typeFromCode: DATA.typeFromCode || null, coloursFromPackage: DATA.coloursFromPackage || [], brands: BRANDS, title: DATA.title || '', components: COMPONENTS,

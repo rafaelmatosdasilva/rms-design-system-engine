@@ -59,3 +59,26 @@ test('a pair is inverted by the project\'s word, its Code Connect file, or names
   assert.equal(invertsValue('showCaption', 'hideCaption', { authored: { negated: false } }), false, 'the project\'s word wins');
   assert.equal(flipBoolean(true), 'false'); assert.equal(flipBoolean('False'), 'true'); assert.equal(flipBoolean('x'), 'x');
 });
+
+// Figma's Position=Left and the code's labelPosition="right" draw the same: something to look at, never a wrong default.
+// The same in the four frameworks. A property that names the label itself is still compared, and so is a value the Code
+// Connect file writes.
+test('opposite sides of two different things are not a wrong default, in React, Vue, Angular and Lit', () => {
+  const code = {
+    'src/Pick.tsx': `export function Pick({ labelPosition = 'right' }: { labelPosition?: 'left' | 'right' }) { return <div className="pick" data-side={labelPosition} />; }\n`,
+    'src/Pick.vue': `<script setup lang="ts">\nwithDefaults(defineProps<{ labelPosition?: 'left' | 'right' }>(), { labelPosition: 'right' })\n</script>\n<template><div class="pick"></div></template>\n`,
+    'src/pick.component.ts': `import { Component, Input } from '@angular/core';\n@Component({ selector: 'acme-pick', template: '<div class="pick"></div>' })\nexport class PickComponent { @Input() labelPosition: 'left' | 'right' = 'right'; }\n`,
+    'src/pick.ts': `import { LitElement, html } from 'lit';\nimport { customElement, property } from 'lit/decorators.js';\n@customElement('acme-pick')\nexport class Pick extends LitElement { @property() labelPosition: 'left' | 'right' = 'right'; render() { return html\`<div class="pick"></div>\`; } }\n`,
+  };
+  for (const [file, source] of Object.entries(code)) {
+    const run = (figma) => runGate(GATE, {
+      'ds-config.json': { paths: { snapshotVars: 'figma-vars.snapshot.json' }, componentFiles: { pick: file }, componentPropAliases: { pick: { [figma]: 'labelPosition' } } },
+      'figma-component-props.snapshot.json': { pick: { properties: { [figma]: { type: 'VARIANT', defaultValue: 'left', variantOptions: ['left', 'right'] } } } },
+      [file]: source,
+    });
+    const apart = run('Position');
+    assert.doesNotMatch(apart.out, /default differs/, `${file}\n${apart.out}`);
+    assert.match(apart.out, /pick\/Position: Figma "left" and code "labelPosition=right" may each place another part, and draw the same - not compared/, file);
+    assert.match(run('Label position').out, /pick\/Label position: default differs - Figma "left" vs code "labelPosition=right"/, file);
+  }
+});

@@ -3,6 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { READERS, codeCase, codeCases, literal, drawnLines, drawnLine } from '../lib/playground-drawn.mjs';
+import { drawnAgain } from '../lib/control-center-render.mjs';
+import { templateText } from '../lib/control-center-template.mjs';
 import { findChrome, launchChrome, connectCDP, openPage } from '../lib/cdp.mjs';
 import { budget } from './helpers.mjs';
 
@@ -90,4 +92,32 @@ test('what a tag leaves for the product is told apart: what the example gave, an
   const l = codeCase('<my-card size="l"><i slot="mark">a</i>…</my-card>', 'lit', ['children']);
   assert.deepEqual([l.holes, l.slots], [['children'], { mark: '<i>a</i>' }]);
   assert.equal(codeCase('<Card>{…}</Card>', 'jsx', []).holes, undefined, 'one drawn with nothing inside is drawn so');
+});
+
+test('a prop is written once in the code shown, in every framework, and a code that writes one twice is a fault', async () => {
+  const tpl = templateText(), src = tpl.slice(tpl.indexOf('var low = function'), tpl.indexOf('// The classes and data attributes the system'));
+  const callCode = new Function(src + 'return callCode;')();
+  const id = { label: 'id', prop: 'id', type: 'TEXT', default: 'tile' }, on = { label: 'on', prop: 'on', type: 'BOOLEAN', default: false };
+  for (const syntax of ['jsx', 'vue', 'angular', 'lit', 'html']) {
+    const api = { tag: 'acme-tile', syntax: syntax === 'lit' ? 'html' : syntax, framework: syntax, props: [{ name: 'id' }, { name: 'on' }] };
+    const ids = (c, props, state) => [...callCode({ api, ...c }, props, state).matchAll(/\s\.?id=(?:"|\$\{')([^"']*)/g)].map((m) => m[1]);
+    // One from its own control and one from its story.
+    assert.deepEqual(ids({ codeGiven: { id: 'tile' }, codeLists: { id: 'shelf' } }, [id], { id: 'tile' }), ['tile'], syntax);
+    assert.deepEqual(ids({ codeLists: { id: 'shelf' }, codeLeft: ['id'] }, [], {}), ['shelf'], syntax);
+    // One more from the case a choice was drawn with.
+    const renders = [{ label: 'default', props: { id: 'tile', on: false } }, { label: 'on=true', props: { id: 'tile', on: true }, code: { props: { id: 'wall' } } }];
+    assert.equal(ids({ renders, codeLists: { id: 'shelf' } }, [on], { on: true }).length, 1, syntax);
+    // Two controls of one prop: the one a person moved says it.
+    const also = { label: 'Tile id', prop: 'id', type: 'TEXT', default: 'tile' };
+    assert.deepEqual(ids({}, [id, also], { id: 'tile', 'Tile id': 'mine' }), ['mine'], syntax);
+    assert.deepEqual(ids({}, [id, also], { id: 'mine', 'Tile id': 'tile' }), ['mine'], syntax);
+  }
+  // The check names it, bound or not, and says it on the component's page whether its build is here or not.
+  for (const [code, syntax] of [['<Tile id="a" id="b" />', 'jsx'], ['<Tile id="a" :id="\'b\'" />', 'vue'], ['<acme-tile id="a" [id]="\'b\'"></acme-tile>', 'angular'], ['<acme-tile id="a" .id=${\'b\'}></acme-tile>', 'lit']]) {
+    assert.equal(codeCase(code, syntax).why, 'it writes id twice');
+    const out = [{ page: 'c-Tile', findings: [] }], res = await drawnAgain([{ page: 'c-Tile', name: 'Tile', syntax, needs: [], codes: [{ label: 'as it opens', code }, { label: 'on', code }] }], null, null, out);
+    assert.deepEqual(out[0].findings.map((f) => f.says), ['as it opens: the code beside the preview writes id twice on one element, and no product can use it as written'], syntax);
+    assert.doesNotMatch(drawnLines([{ name: 'Tile', by: 'build', options: 1, asked: 0, pairs: 0, syntax, findings: [] }], { drawn: res }).join('\n'), /leaves the product|did not draw it/, 'never said as left to the product');
+  }
+  assert.equal(codeCase('<Tile class="a" :class="{ b: 1 }" />', 'vue').twice, undefined, 'Vue joins a class of each kind');
 });

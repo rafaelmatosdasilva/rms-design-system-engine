@@ -40,3 +40,29 @@ test('the audit never deletes the last result before the check runs, and reports
   assert.match(src, /'--json-out', A11Y_RUN/, 'the check writes beside it');
   assert.doesNotMatch(src, /readFileSync\(A11Y_JSON, 'utf8'\)/, 'this run\'s report reads this run\'s result (A11Y_NOW), never the kept one');
 });
+
+const readFrom = (components, over = {}) => ({ components, has: { components: ['acmeCard', 'acmeMenu'] }, ...over });
+const keeping = (was, now) => {
+  const dir = tempDir('a11y-keep-'), run = join(dir, 'a11y.run.json'), kept = join(dir, 'a11y.json');
+  writeFileSync(kept, JSON.stringify({ ...last, ...was })); writeFileSync(run, JSON.stringify({ total: 40, ran: [], checkedAt: '2026-12-28T20:00:00.000Z', issues: [], ...now }));
+  const r = keepA11yResult(run, kept);
+  return { r, kept: JSON.parse(readFileSync(kept, 'utf8')), run: existsSync(run) ? JSON.parse(readFileSync(run, 'utf8')) : null };
+};
+
+test('a run that stopped halfway, or was for some components only, never takes a whole one\'s place', () => {
+  const both = { readFrom: readFrom(['acmeCard', 'acmeMenu']) };
+  const stopped = keeping(both, { readFrom: readFrom(['acmeCard'], { stopped: 'the browser closed' }) });
+  assert.deepEqual(stopped.r, { replaced: false, keptFrom: last.checkedAt, aside: 'stopped' });
+  assert.equal(stopped.kept.total, 172);
+  assert.equal(stopped.run.since.less, true, 'its own report still says what it left out');
+  assert.equal(keeping(both, { readFrom: readFrom(['acmeCard'], { scope: ['acmeCard'] }) }).r.aside, 'scoped');
+  assert.equal(keeping({}, { readFrom: readFrom(['acmeCard'], { stopped: 'x' }) }).r.aside, 'stopped', 'nor one kept before this was recorded');
+  assert.equal(keeping({ readFrom: readFrom(['acmeCard'], { stopped: 'x' }) }, both).r.replaced, true, 'a whole one takes the place of a stopped one');
+});
+
+test('a whole run keeps what it read less of than the one it replaces', () => {
+  const k = keeping({ readFrom: readFrom(['acmeCard', 'acmeMenu']) }, { readFrom: readFrom(['acmeCard'], { why: { components: { acmeMenu: 'it did not show' } } }) });
+  assert.equal(k.r.replaced, true);
+  assert.deepEqual(k.kept.since.left, [{ dim: 'components', names: ['acmeMenu'], why: 'it did not show' }]);
+  assert.equal(keeping({}, { readFrom: readFrom(['acmeCard']) }).kept.since.known, false, 'an older result: the comparison could not be made');
+});

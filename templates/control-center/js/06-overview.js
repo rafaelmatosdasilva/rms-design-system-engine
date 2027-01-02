@@ -188,7 +188,7 @@
     var other = 'grid', dflt = listOnly ? 'list' : 'grid';
     if (listOnly) {
       bar = document.createElement('div'); bar.className = 'cc-todo-head cc-cards-head';
-      bar.innerHTML = '<div class="cc-cards-filter">' + viewSwitchHTML([{ v: 'list', label: 'Table', mark: 'table' }, { v: 'grid', label: 'Grid', mark: 'bento' }], 'View')   // Grid, never bento (the owner's, 9 December 2026)
+      bar.innerHTML = '<div class="cc-cards-filter">' + viewSwitchHTML([{ v: 'list', label: 'Table', mark: 'table' }, { v: 'grid', label: 'Grid', mark: 'bento' }].concat(DATA.componentLinks ? [{ v: 'map', label: 'Map', mark: 'map' }] : []), 'View')   // Grid, never bento (the owner's, 9 December 2026)
         + '</div>';   // no search of its own in the grid (the owner's, 9 December 2026): the list finds in its Name column
       grid.classList.add('cc-bento');
     }
@@ -235,29 +235,32 @@
       box.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr[data-href]'); if (tr && e.target === tr && e.key === 'Enter') { e.preventDefault(); go(tr); } });
       return box;
     };
-    var KEY = 'cc-view-' + key, cur = null;
+    var KEY = 'cc-view-' + key, cur = null, mapOf = null, mapIn = false;   // mapOf: the Components page's Map view (12-c), made when first shown, once its part is in
     var set = function (v, kept) {
       Array.prototype.forEach.call(bar.querySelectorAll('[data-v]'), function (b) { var on = b.getAttribute('data-v') === v; sayChoice(b, on); b.classList.toggle('is-on', on); });
-      var list = v === 'list';
-      grid.classList.toggle('cc-card-grid--list', list);
+      var list = v === 'list', onMap = v === 'map';
+      grid.classList.toggle('cc-card-grid--list', list || onMap);   // the grid away, whichever of the two others is shown
       if (list || box) tableOf().hidden = !list;
+      if (onMap && mapIn && !mapOf) mapOf = compsMapHost(sec);
       if (list && box) requestAnimationFrame(function () { Array.prototype.forEach.call(box.querySelectorAll('.cc-row-thumb'), fitThumb); });
-      if (!kept) { var shown = list ? box : grid; if (shown) { shown.classList.remove('cc-view-in'); void shown.offsetWidth; shown.classList.add('cc-view-in'); } }   // the new view eases in, never a jump
+      if (!kept) { var shown = onMap ? null : list ? box : grid; if (shown) { shown.classList.remove('cc-view-in'); void shown.offsetWidth; shown.classList.add('cc-view-in'); } }   // the new view eases in, never a jump
       cur = v;
       // Components (the owner's, 6 December 2026): every view has its own link (#components?view=table, ?view=grid; an old ?view=list or ?view=bento link opens its view) and the page opens in the list unless a link names another, so nothing is remembered between visits
-      if (!kept) { try { if (listOnly || v === dflt) localStorage.removeItem(KEY); else localStorage.setItem(KEY, v); } catch (e) {} if (!sec.hidden) setHashQuery({ view: (listOnly || v !== dflt) ? (v === 'list' ? 'table' : v) : null }); }   // Table in its link as on its switch, the Tokens page's word for the same view (the owner's, 9 December 2026)
+      if (!kept) { try { if (listOnly || v === dflt) localStorage.removeItem(KEY); else localStorage.setItem(KEY, v); } catch (e) {} if (!sec.hidden) setHashQuery({ view: (listOnly || v !== dflt) ? (v === 'list' ? 'table' : v) : null }); if (mapOf && !onMap && !sec.hidden) mapOf.off(); }   // Table in its link as on its switch, the Tokens page's word for the same view (the owner's, 9 December 2026)
       if (!sec.hidden) Array.prototype.forEach.call(sec.querySelectorAll('.cc-thumb'), function (t) { if (t.querySelector('.cc-thumb-live')) fitThumb(t); });
+      if (mapOf) mapOf.show(onMap);
     };
     bar.addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b) set(b.getAttribute('data-v')); });
     var asked = (function () { try { return new URLSearchParams((location.hash.split('?')[1] || '')).get('view'); } catch (e) { return null; } })(), kept = null;
     if (asked === 'bento') asked = 'grid'; if (asked === 'table') asked = 'list';   // the link says table (an old one list or bento)
     if (!listOnly) { try { kept = localStorage.getItem(KEY); } catch (e) {} }
-    var ok = function (v) { return v === 'list' || v === other; };
+    var ok = function (v) { return v === 'list' || v === other || (v === 'map' && listOnly && !!DATA.componentLinks); };
+    sec._mapReady = function () { mapIn = true; if (cur === 'map') set('map', true); };
     set(ok(asked) ? asked : ok(kept) ? kept : dflt, true);
     if (listOnly) window.addEventListener('hashchange', function () {   // a link to a view opens it, even from the page itself; a bare link opens the list
       var h = location.hash.slice(1).split('?'); if (h[0] !== sec.id) return;
       var a = null; try { a = new URLSearchParams(h[1] || '').get('view'); } catch (e) {} if (a === 'bento') a = 'grid'; if (a === 'table') a = 'list';
-      var v = ok(a) ? a : dflt; if (v !== cur) set(v, true);
+      var v = ok(a) ? a : dflt; if (v !== cur || v === 'map') set(v, true);
     });
   }
   // A component's status, from everything it still has to do (the owner's, 3 December 2026): the Status table's own

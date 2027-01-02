@@ -160,17 +160,19 @@
   document.addEventListener('focusin', function (e) { if (e.target.matches && e.target.matches('input:is(.cc-input, .cc-ts-hex, .cc-wi-val)')) ownField(e.target); }, true);
   // A question of the page's, every one in this one dialog: a picture of what it is about (top), a title, a text, what it
   // needs to know (body), then its two buttons under them. ready(dialog) says whether it can go on (a field left empty
-  // says so and keeps it open). Its answer is given once it has closed as it opened, the other way round.
+  // says so and keeps it open). Its answer is given once it has closed as it opened, the other way round. html: the text
+  // where part of it stands out, escaped already. no and refused: a second answer in Cancel's place, and left: the dialog
+  // closed with no answer.
   function askDialog(o, from) {
-    var d = document.createElement('dialog'), id = 'cc-ask-' + Date.now().toString(36); d.className = 'cc-dialog'; d.setAttribute('aria-labelledby', id); if (o.text) d.setAttribute('aria-describedby', id + '-text');
-    d.innerHTML = (o.top ? '<div class="cc-dialog-top" aria-hidden="true">' + o.top + '</div>' : '') + '<div class="cc-dialog-body"><h2 class="cc-dialog-title" id="' + id + '">' + esc(o.title) + '</h2>' + (o.text ? '<p class="cc-dialog-text" id="' + id + '-text">' + esc(o.text) + '</p>' : '') + (o.body || '') +
-      '<div class="cc-dialog-acts">' + sysButton('button', 'Cancel', ' data-no') + sysButton('button', o.yes, ' data-yes data-tone="' + (o.danger ? 'danger' : 'primary') + '"', null, null, o.icon || null) + '</div></div>';
+    var d = document.createElement('dialog'), id = 'cc-ask-' + Date.now().toString(36); d.className = 'cc-dialog'; d.setAttribute('aria-labelledby', id); if (o.text || o.html) d.setAttribute('aria-describedby', id + '-text');
+    d.innerHTML = (o.top ? '<div class="cc-dialog-top" aria-hidden="true">' + o.top + '</div>' : '') + '<div class="cc-dialog-body"><h2 class="cc-dialog-title" id="' + id + '">' + esc(o.title) + '</h2>' + (o.text || o.html ? '<p class="cc-dialog-text" id="' + id + '-text">' + (o.html || esc(o.text)) + '</p>' : '') + (o.body || '') +
+      '<div class="cc-dialog-acts">' + sysButton('button', o.no || 'Cancel', ' data-no') + sysButton('button', o.yes, ' data-yes data-tone="' + (o.danger ? 'danger' : 'primary') + '"', null, null, o.icon || null) + '</div></div>';
     Array.prototype.forEach.call(d.querySelectorAll('input'), function (f) { ownField(f); f.setAttribute('enterkeyhint', 'done'); });   // Enter answers it, and the keyboard's key says so
     (document.querySelector('.cc-layout') || document.body).appendChild(d);
     var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var shut = function (then) { if (d.classList.contains('is-closing')) return; d.classList.add('is-closing'); setTimeout(function () { d.close(); d.remove(); document.documentElement.classList.remove('cc-asking'); if (then) then(); else if (from && from.isConnected) from.focus(); }, still ? 0 : 380); };
+    var shut = function (then) { if (d.classList.contains('is-closing')) return; d.classList.add('is-closing'); setTimeout(function () { d.close(); d.remove(); document.documentElement.classList.remove('cc-asking'); if (then) return then(); if (from && from.isConnected) from.focus(); if (o.left) o.left(); }, still ? 0 : 380); };
     var yes = function () { if (!o.ready || o.ready(d)) shut(function () { o.then(d); }); };
-    d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-no]')) shut(); else if (e.target.closest('[data-yes]')) yes(); });
+    d.addEventListener('click', function (e) { if (e.target.closest('[data-no]')) shut(o.refused); else if (e.target === d) shut(); else if (e.target.closest('[data-yes]')) yes(); });
     d.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); yes(); } });
     d.addEventListener('cancel', function (e) { e.preventDefault(); shut(); });
     document.documentElement.classList.add('cc-asking');   // the page behind it does not scroll

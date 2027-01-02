@@ -2,7 +2,8 @@
 // (its words, its icons, a list's items) in the control center's Playground.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { examplesSnapshot, bestExample, readExamplesWith } from '../lib/figma-examples.mjs';
+import { examplesCaptureScript, examplesSnapshot, bestExample, readExamplesWith } from '../lib/figma-examples.mjs';
+import { node, frame, label } from './figma-standin.mjs';
 import { harnessCases } from '../lib/component-harness.mjs';
 import { listSamples } from '../lib/vue-harness.mjs';
 
@@ -45,4 +46,37 @@ test('a component opens as its example: its words and icons in every case, a lis
     { selected: false, icon: 'm/bell-m', label: 'Alerts', id: 3 },
   ]);
   assert.deepEqual(listSamples(tpl, ['tabs'], {}, null, {}).tabs.map((t) => t.label), ['Label 1', 'Label 2', 'Label 3'], 'with no example, as before');
+});
+
+// Figma holds back what is inside a page nobody opened, and inside a nested piece until it has been asked for once. A
+// read that looks once finds those pieces empty, and their words were missing from the component's example.
+test('the words of a piece nobody has opened are read, however deep it sits', async () => {
+  const late = (inst, when, kids) => { let asked = false; for (const k of kids) k.parent = inst; Object.defineProperty(inst, 'children', { get() { if (when() && asked) return kids; if (when()) asked = true; return []; } }); return inst; };
+  let open = false;
+  const instance = (name, props = {}) => node({ type: 'INSTANCE', name, componentProperties: {}, getMainComponentAsync: async () => ({ name }), ...props });
+  const words = (s) => label({ name: 'Label', characters: s });
+  // A shelf holding its own title and two tiles, each tile's words one piece further in.
+  const tile = (s) => late(instance('tile'), () => open, [late(instance('tileWords'), () => open, [words(s)])]);
+  const shelf = late(instance('shelf'), () => open, [words('New this week'), tile('Maps'), tile('Atlases')]);
+  const main = frame({ type: 'COMPONENT', id: '1:1', name: 'shelf', componentPropertyDefinitions: {}, getInstancesAsync: async () => [shelf] }, []);
+  const parts = node({ type: 'PAGE', id: '0:1', name: 'Parts' }, [main]), screens = node({ type: 'PAGE', id: '0:2', name: 'Screens' }, [frame({ name: 'Home' }, [shelf])]);
+  const figma = { root: { name: 'Acme', children: [parts, screens] }, loadAllPagesAsync: async () => { open = true; }, getNodeByIdAsync: async () => null };
+  const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+  const snap = examplesSnapshot(await new AsyncFunction('figma', examplesCaptureScript())(figma));
+  assert.equal(snap.components.shelf?.length, 1, JSON.stringify(snap.components));
+  const [example] = snap.components.shelf;
+  assert.deepEqual(example.texts, ['New this week']);
+  assert.deepEqual(example.items.map((x) => [x.component, x.texts]), [['tile', ['Maps']], ['tile', ['Atlases']]]);
+});
+
+// Figma numbers the words it puts in by itself ("Label 1", "Title 2"): they say nothing more than the word alone, so an
+// example that holds only those comes after one somebody wrote.
+test('a placeholder with a number after it is still a placeholder: the example with words of its own comes first', async () => {
+  const use = (s) => node({ type: 'INSTANCE', name: 'tile', componentProperties: {}, getMainComponentAsync: async () => ({ name: 'tile' }) }, [label({ name: 'Label', characters: s })]);
+  const numbered = use('Label 1'), written = use('Pay');
+  const main = frame({ type: 'COMPONENT', id: '1:1', name: 'tile', componentPropertyDefinitions: {}, getInstancesAsync: async () => [numbered, written] }, []);
+  const figma = { root: { name: 'Acme', children: [node({ type: 'PAGE', id: '0:1', name: 'Parts' }, [main]), node({ type: 'PAGE', id: '0:2', name: 'Screens' }, [frame({ name: 'Home' }, [numbered, written])])] }, loadAllPagesAsync: async () => {}, getNodeByIdAsync: async () => null };
+  const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+  const snap = examplesSnapshot(await new AsyncFunction('figma', examplesCaptureScript())(figma));
+  assert.deepEqual(snap.components.tile.map((e) => e.texts), [['Pay'], ['Label 1']]);
 });

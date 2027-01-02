@@ -2430,58 +2430,25 @@
     if (moved) try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); } catch (e) { /* nothing kept */ }
   })();
   var fileOf = function (t) { return slugOf(t) + '.theme.json'; };
-  // The folder: Chrome writes into it once it is chosen (the choice kept in this browser); elsewhere each theme is
-  // downloaded, to be put there by hand.
-  var idb = function (put) {
-    return new Promise(function (ok, no) {
-      if (!window.indexedDB) return no();
-      var r = indexedDB.open('cc-ts-folder', 1);
-      r.onupgradeneeded = function () { r.result.createObjectStore('h'); };
-      r.onerror = no;
-      r.onsuccess = function () { var st = r.result.transaction('h', put ? 'readwrite' : 'readonly').objectStore('h'), q = put ? st.put(put, SYS) : st.get(SYS); q.onsuccess = function () { ok(q.result); }; q.onerror = no; };
-    });
-  };
-  var FOLDER = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12.5v-9h4l1.5 2H14v7z"/></svg>';
-  var askFolder = function () {
-    return new Promise(function (ok) {
-      var d = document.createElement('dialog'); d.className = 'cc-dialog'; d.setAttribute('aria-labelledby', 'cc-ts-folder-title');
-      d.innerHTML = '<h2 class="cc-dialog-title" id="cc-ts-folder-title">Where are themes kept?</h2><p class="cc-dialog-text">Choose the <b>' + esc(HOME ? HOME.replace(/\/+$/, '') + '/' + SYS : SYS) + '</b> folder (make it first if it is not there). Each theme is saved there as a file, and the next build puts it into the control center. (In the folder picker, Cmd+Shift+. shows hidden folders.)</p>' +
-        '<div class="cc-dialog-acts">' + CC.sysButton('button', 'Download instead', ' data-no') + CC.sysButton('button', 'Choose folder', ' data-yes data-tone="primary"', null, null, FOLDER) + '</div>';
-      (document.querySelector('.cc-layout') || document.body).appendChild(d);
-      var done = function (h) { d.close(); d.remove(); ok(h); };
-      d.addEventListener('click', function (e) {
-        if (e.target.closest('[data-no]')) return done('download');
-        if (e.target.closest('[data-yes]')) window.showDirectoryPicker({ id: 'cc-ts-themes', mode: 'readwrite' }).then(function (h) { idb(h).catch(function () {}); done(h); }, function () { done(null); });
-      });
-      d.addEventListener('cancel', function (e) { e.preventDefault(); done(null); });
-      d.showModal();
-    });
-  };
-  var folder = function (ask) {
-    if (!window.showDirectoryPicker) return Promise.resolve(null);
-    return idb().catch(function () { return null; }).then(function (h) {
-      if (!h) return ask ? askFolder() : null;
-      return h.queryPermission({ mode: 'readwrite' }).then(function (p) { return p === 'granted' ? p : ask ? h.requestPermission({ mode: 'readwrite' }) : p; }).then(function (p) { return p === 'granted' ? h : ask ? askFolder() : null; });
-    });
-  };
-  var download = function (t) { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(t, null, 2)], { type: 'application/json' })); a.download = fileOf(t); document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000); };
-  var writeTo = function (h, t) { return h.getFileHandle(fileOf(t), { create: true }).then(function (fh) { return fh.createWritable(); }).then(function (w) { return w.write(JSON.stringify(t, null, 2)).then(function () { return w.close(); }); }); };
+  // The folder: picked once, then written into, as all a person saves from the page is (27-what-a-person-writes.js);
+  // where the browser cannot, each theme is downloaded, to be put there by hand.
+  var KEPT_IN = CC.savedFolder({ key: SYS, pick: 'cc-ts-themes', title: 'Where are themes kept?',
+    html: 'Choose the <b>' + esc(HOME ? HOME.replace(/\/+$/, '') + '/' + SYS : SYS) + '</b> folder (make it first if it is not there). Each theme is saved there as a file, and the next build puts it into the control center. (In the folder picker, Cmd+Shift+. shows hidden folders.)' });
+  var textOf = function (t) { return JSON.stringify(t, null, 2); };
   // Kept: written to the folder (with every theme this browser holds that the folder lacks yet, the first time), else
   // downloaded. A theme renamed leaves its old file.
   var persist = function (t, was) {
     // Cancelled (the dialog closed, the picker dismissed): the theme stays in this browser and no file is written.
-    // Only Download instead downloads it.
-    folder(true).then(function (h) {
-      if (h === 'download') return download(t);
-      if (!h) return;
+    KEPT_IN.save(fileOf(t), textOf(t)).then(function (r) {
+      if (r.how !== 'saved') return;
       var first = !FILES.length ? savedThemes().filter(function (x) { return x.id !== t.id; }) : [];
-      return writeTo(h, t).then(function () { return Promise.all(first.map(function (x) { return writeTo(h, x); })); }).then(function () { if (was && fileOf(was) !== fileOf(t)) return h.removeEntry(fileOf(was)).catch(function () {}); });
-    }).catch(function () { /* not written: the theme is still kept in this browser */ });
+      return Promise.all(first.map(function (x) { return KEPT_IN.write(r.folder, fileOf(x), textOf(x)); })).then(function () { if (was && fileOf(was) !== fileOf(t)) return KEPT_IN.remove(r.folder, fileOf(was)).catch(function () {}); });
+    }).catch(function () { /* the theme is still kept in this browser */ });
   };
   var unpersist = function (t) {
     if (!t) return;
     var off = gone(); if (off.indexOf(t.id) < 0) off.push(t.id); try { localStorage.setItem(GONE_KEY, JSON.stringify(off)); } catch (e) { /* nothing kept */ }
-    folder(false).then(function (h) { if (h) return h.removeEntry(fileOf(t)); }).catch(function () {});
+    KEPT_IN.open(false).then(function (h) { if (h) return KEPT_IN.remove(h, fileOf(t)); }).catch(function () {});
   };
   var PAGE_SCOPES = ':is(.cc-layout, .pg-preview, .pg-frame, .pg-frame-stage, .pg-variants, .pg-offstage, .pg-anat-wrap, .cc-thumb, .cc-showroom, .type-list, .cc-type-family, .cc-overlay-host)';
   var oldScope = function (id, mode) {   // the scope themes were saved with before an element's own mode counted
@@ -2652,7 +2619,7 @@
   // Who did it is known only on the person's own computer, where the page was built: anywhere else nobody is named.
   // LOG_KEY holds the logs of the themes gone from here (deleted, their changes discarded, or the code caught up).
   var LOG_KEY = 'cc-ts-log' + PER, LOG_MAX = 100, ITEMS_MAX = 60;
-  var ME = EDITOR.me && (location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) ? EDITOR.me : null;
+  var ME = CC.localAuthor(EDITOR.me);
   var goneLogs = function () { try { return JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); } catch (e) { return []; } };
   var keepGone = function (list) { try { localStorage.setItem(LOG_KEY, JSON.stringify(list.slice(-LOG_MAX))); } catch (e) { /* nothing kept */ } };
   var happened = function (change, more) { return Object.assign({ at: new Date().toISOString() }, ME ? { by: ME } : {}, change ? { change: change } : {}, more || {}); };
@@ -2733,7 +2700,7 @@
       keepGone(goneLogs().filter(function (x) { return x.id !== t.id; }));   // undone: it was never gone
       var list = savedThemes(); list.splice(at, 0, t);
       try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); localStorage.setItem(GONE_KEY, JSON.stringify(gone().filter(function (x) { return x !== t.id; }))); } catch (e) { return; }
-      folder(false).then(function (h) { if (h) return writeTo(h, t); }).catch(function () { /* its file is written the next time it is saved */ });
+      KEPT_IN.open(false).then(function (h) { if (h) return KEPT_IN.write(h, fileOf(t), textOf(t)); }).catch(function () { /* its file is written the next time it is saved */ });
       paintSaved(); listSaved();
     }
   };  if (CC.fileTokens && CC.fileTokens.sent) CC.fileTokens.sent.catch(function () { return null; }).then(function (x) {
