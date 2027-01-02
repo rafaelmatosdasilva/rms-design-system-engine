@@ -700,6 +700,28 @@ test('annotations on the control center: read in the component\'s own section; p
   assert.ok((d.notRead ?? []).includes('ghost (the code has no markup for it: the control center draws a stand-in)'), out);
 });
 
+// The role the team wrote in its contract is asked of the component in its own section too. The page's own menu came first
+// and has the same class, so a chip that is a button was said to be a link.
+test('the contract\'s role on the control center: read in the component\'s own section, never on the page\'s own menu', { skip: HAS_CHROME ? false : 'no Chrome available' }, () => {
+  const page = `<!doctype html><html lang="en"><body><main><h1>Control center</h1>
+    <nav><a class="chip" href="#c-chip">chip</a><button class="shelf">Shelves</button><button class="tile">Tiles</button></nav>
+    <section id="c-chip"><div class="pg-preview"><button class="chip">Drafts</button></div></section>
+    <section id="c-shelf"><div class="pg-preview"><div class="shelf">Books</div></div></section>
+    <section id="c-tile"><div class="pg-preview"><span class="tile" data-cc-standin="">Tile</span></div></section>
+  </main></body></html>`;
+  const button = { semantics: { element: 'button' } };
+  const dir = makeFixture({ 'cc/index.html': page, 'contract.authored.json': { components: { chip: button, shelf: button, tile: button } },
+    'ds-config.json': { controlCenter: { out: 'cc/index.html' }, componentSelectors: { chip: '.chip', shelf: '.shelf', tile: '.tile' } } });
+  let out = '';
+  try { out = execFileSync(process.execPath, [join(ENGINE, 'lib', 'a11y-check.mjs'), '--json'], { cwd: dir, encoding: 'utf8', timeout: budget(300000), env: { ...process.env, CHROME_PATH: CHROME } }); }
+  catch (e) { out = e.stdout ?? ''; }
+  const d = pageResult(out);
+  assert.equal(d.usedControlCenter, true, out);
+  // The chip is the button it should be. The shelf is not, though the menu's button of the same class is. The tile is a stand-in.
+  assert.deepEqual(d.issues.filter((i) => i.issue === 'semantics').map((i) => [i.selector.split(' ')[0], i.rendered, i.contract]), [['shelf', 'generic', 'button']], out);
+  assert.deepEqual(d.heard, { chip: ['button, Drafts'], shelf: ['"Books"'] }, 'what a screen reader says is read there too');
+});
+
 // A composite widget has one Tab stop and the arrow keys for the rest (a radio group, a tab list, a menu): an option
 // left out of the Tab order there is reached, while one in no such group, or a group with no stop at all, is not.
 test('keyboard: an option a composite reaches by its arrow keys is reachable; a group with no Tab stop is not', { skip: HAS_CHROME ? false : 'no Chrome available' }, () => {

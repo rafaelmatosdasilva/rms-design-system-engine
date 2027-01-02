@@ -52,6 +52,7 @@
         // Its name, its default, what it may hold, or more than one, said in one task: make them the same, in Figma or
         // in the code.
         var said = (r.renamed ? 'Figma calls it ' + nm(r.figma.name) + ', and the code calls it ' + nm(r.code.name) + '. ' : '') + (r.defaultDiffers ? 'Figma says its default is ' + nm(r.defaultDiffers.figma) + ', and the code says ' + nm(r.defaultDiffers.code) + '. ' : '')
+          + (r.otherPart ? 'Its default is ' + nm(r.otherPart.figma) + ' in Figma and ' + nm(r.otherPart.code) + ' in the code, which draw the same when each one places another part. ' : '')
           + (r.holdsDiffers ? 'Figma says ' + nm(r.figma.name) + ' takes ' + nm(r.holdsDiffers.figma) + ', and the code says ' + nm(r.holdsDiffers.code) + '. ' : '');
         var same = [r.renamed ? 'one name' : '', r.defaultDiffers ? 'one default' : '', r.holdsDiffers ? 'one kind of content' : ''].filter(Boolean);
         row.st = 'todo'; row.who = WHO.both; row.todo = said + esc('Use ' + (same.length > 1 ? same.slice(0, -1).join(', ') + ' and ' + same[same.length - 1] : same[0]) + ' in both: change it in Figma or in the code.');

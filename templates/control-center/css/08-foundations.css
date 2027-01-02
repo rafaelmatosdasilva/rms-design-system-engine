@@ -25,7 +25,8 @@
 .cc-add-shows b { font-weight: var(--cc-heading-weight); }
 .cc-add-shows .cc-add-rename:not(#cc-none) { margin-left: var(--cc-space-xs); padding: 0; }
 .cc-add-name { padding-bottom: var(--cc-space-s); }
-.cc-add-acts { display: flex; gap: var(--cc-space-m); }
+.cc-add-acts { display: flex; flex-wrap: wrap; gap: var(--cc-space-m); }
+.cc-add-kept:empty { display: none; }   /* what became of a save, said under its button */
 .cc-token-pop .pg-updated { margin: var(--cc-space-s) 0; }
 .cc-token-pop .pg-updated > div { grid-template-columns: minmax(max-content, 30%) 1fr; }   /* the names as wide as their words, the values the rest */
 .cc-token-pop-actions { display: flex; gap: var(--cc-space-s); }
@@ -405,6 +406,29 @@
 /* Compare's and Highlight changes' switches one over the other (the owner's, 22 December 2026): the word before each
    as wide as the wider (Before), set against its switch. */
 #cc-whatif-panel .cc-wi-compare-field > span:first-child { min-width: 3em; text-align: end; }
+
+/* The components' map (12-c-components-map.js): more columns than the tokens', each narrower, a name on two lines rather
+   than cut, and the words an empty column says. */
+.cc-dep--comps .cc-dep-map:not(#cc-none) { --cc-dep-gap: var(--cc-space-xl); }
+.cc-dep--comps .cc-dep-heads > .cc-dep-col-head:not(#cc-none):not(#cc-none-2):not(#cc-none-3), .cc-dep--comps .cc-dep-cols > .cc-dep-col:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { min-width: calc(var(--cc-space-xxl) * 5 + var(--cc-space-l)); }
+.cc-dep--comps .cc-dep-go .cc-dep-words:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { flex-direction: column; align-items: flex-start; gap: 0; }
+.cc-dep--comps .cc-dep-go .cc-dep-name:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { white-space: normal; overflow-wrap: break-word; line-height: var(--cc-lh); }
+.cc-dep--comps .cc-dep-go .cc-dep-sub:not(#cc-none):not(#cc-none-2):not(#cc-none-3) { flex: none; }
+.cc-dep--comps .cc-dep-node:is(.is-at, .is-lit) .cc-dep-places { display: none; }   /* its arrow takes the count's place */
+.cc-dep-nothing:not(#cc-none) { margin: 0; padding: var(--cc-space-m); font-size: var(--cc-s); color: var(--cc-muted); }
+.cc-dep-col:has(> .cc-dep-nothing):not(#cc-none):not(#cc-none-2):not(#cc-none-3) { background: none; }
+.cc-main:has(> #components:not([hidden]).is-on-map) { padding-bottom: 0; }
+#components.is-on-map > .cc-overview-group { display: none; }
+#components.is-on-map { margin-bottom: 0; }   /* its lists run to the window's edge, as the tokens' map does */
+.cc-cards-filter > .cc-chips[hidden], .cc-comps-map[hidden] { display: none; }
+.cc-cards-filter:has(> .cc-chips):not(#cc-none):not(#cc-none-2) { justify-content: flex-start; }
+/* A component's Dependencies: its map, then what the map cannot draw, plain sections under a small label. */
+.cc-deps-more { padding-block: var(--cc-space-l) var(--cc-space-xxl); }
+.cc-deps-note, .cc-deps-sec > p { margin: 0; font-size: var(--cc-s); color: var(--cc-muted); }
+.cc-deps-note + .cc-deps-note { margin-top: var(--cc-space-xs); }
+.cc-deps-sec { padding-top: var(--cc-space-xl); }
+.cc-deps-sec > h3 { display: flex; align-items: center; gap: var(--cc-space-xs); margin: 0 0 var(--cc-space-xs); font-family: var(--cc-font-mono); font-size: var(--cc-xs); font-weight: var(--cc-heading-weight); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cc-muted); }
+.cc-deps-sec > .cc-il-codes { display: flex; flex-wrap: wrap; gap: var(--cc-space-xs); margin-top: var(--cc-space-s); }
 
 /* On a phone the map shows one column at a time as wide as the screen, the edge of the next one showing. Nothing chosen,
    its list has the whole width and what to do is a line over it, never a strip beside it: a name keeps its start. */

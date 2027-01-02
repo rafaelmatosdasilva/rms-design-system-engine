@@ -81,6 +81,8 @@ for (const [fw, { files, names }] of Object.entries(SYSTEMS)) {
     assert.equal(holding.pop(), 'toolbar > button');
     assert.deepEqual(holding, ['list > listRow'], 'and nothing else holds anything');
     assert.ok(out.gone.page.unread, 'what could not be read whole is said');
+    assert.deepEqual(catalog.button.livesIn.reach.steps, [['card', 'toolbar']], 'the catalog says how far a change reaches');
+    assert.ok(catalog.badge.livesIn.usedBy.some((l) => l.name === 'menu' && l.only === 'figma'));
     assert.equal(data.components.find((c) => c.name === 'listRow').partOf?.root, 'list', 'a part is found by its name and by what holds it');
     assert.deepEqual(catalog.badge.livesIn.insideInFigma, ['menu']);
     assert.deepEqual(catalog.card.livesIn.holds, ['badge', 'button']);

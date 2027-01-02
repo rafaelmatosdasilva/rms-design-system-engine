@@ -651,7 +651,7 @@ var pgSelN = 0;
     sec.innerHTML =
       '<div class="pg-header"><div class="cc-section-badge">Components</div>' +
         // Its name, and at its top right where else it lives (its Figma node, its code, the team's pages).
-        '<div class="pg-head"><h2>' + esc(c.name) + '</h2>' + headLinksHTML(c.links) + headCodeHTML(c) +
+        '<div class="pg-head"><h2>' + esc(c.name) + '</h2>' + headLinksHTML(c.links) + headCodeHTML(c) + depsSummaryHTML(c) +
         // A part: placed only inside its root, documented in the root's page.
         (parentOf(c.name) && COMPONENTS.some(function (x) { return x.name === parentOf(c.name); }) ? '<p class="pg-status"><span class="cc-status">Part</span><span>Of <a class="cc-uses-link" href="#' + esc(cid(parentOf(c.name))) + '/parts">' + esc(parentOf(c.name)) + '</a>, placed only inside it. Its documentation is in ' + esc(parentOf(c.name)) + '\'s page.</span></p>' : '') +
         // A component only the code has: said at its top, so nothing on its page reads as agreed with Figma.
@@ -670,7 +670,7 @@ var pgSelN = 0;
       '</div>' +
       // Each area says where it stands: Parity, Accessibility and Documentation in the Status row's own words and dots
       // (componentStates), Motion with the system's alert icon while something moves otherwise than Figma.
-      '<div class="pg-areas"><div class="pg-areas-scroll">' + tabsHTML(areaTabs(AREAS.filter(function (a) { return areaShown(a[0]) && (a[0] !== 'requests' || compReq.length) && (a[0] !== 'protos' || !!usedScreensHTML(c)) && (a[0] !== 'rules' || compRules.length) && (a[0] !== 'parts' || (c.parts || []).length || hasBuilt(c)) && (a[0] !== 'variants' || (!ALL && c.optionParts && c.optionParts.cells.length)) && (a[0] !== 'api' || !!apiHTML(c) || !!docRows || !!importHTML(c) || !!storybookHTML(c)); }).map(function (a) {
+      '<div class="pg-areas"><div class="pg-areas-scroll">' + tabsHTML(areaTabs(AREAS.filter(function (a) { return areaShown(a[0]) && (a[0] !== 'requests' || compReq.length) && (a[0] !== 'protos' || !!usedScreensHTML(c)) && (a[0] !== 'rules' || compRules.length) && (a[0] !== 'deps' || (!ALL && hasLinks(c.name))) && (a[0] !== 'parts' || (c.parts || []).length || hasBuilt(c)) && (a[0] !== 'variants' || (!ALL && c.optionParts && c.optionParts.cells.length)) && (a[0] !== 'api' || !!apiHTML(c) || !!docRows || !!importHTML(c) || !!storybookHTML(c)); }).map(function (a) {
         // Parity, Accessibility and Documentation carry their state, the Status row's word (componentStates); Motion,
         // which the Status page does not rate, its alert icon while something is to do.
         // Documentation counts what its table shows, the Documentation page's rows for it in their words, as Rules does
@@ -732,6 +732,9 @@ var pgSelN = 0;
       '<div class="pg-area" data-area="motion"><div class="pg-footer">' + motionHTML(c) + '</div></div>' +
       '<div class="pg-area" data-area="a11y"><div class="pg-footer">' + naInfo(states.acc) + a11yHTML(c) + '</div></div>' +
       (areaShown('parity') ? '<div class="pg-area" data-area="parity"><div class="pg-footer">' + parityHTML(c) + '</div></div>' : '') +
+      // Dependencies, the first of Build (the owner's, 12 December 2026): what it is built from, what uses it and how far a
+      // change reaches, drawn when first shown (12-c-components-map.js).
+      (!ALL && hasLinks(c.name) ? '<div class="pg-area" data-area="deps"></div>' : '') +
       // Parts: what is placed only inside it, then the system's other components it is made with, under Also uses (the
       // owner's, 12 December 2026: one area for what it is made of, Built with's tiles kept as they were).
       ((c.parts || []).length || hasBuilt(c) ? '<div class="pg-area" data-area="parts"><div class="pg-footer"><div class="pg-doc">' + ((c.parts || []).length ? partsHTML(c) : '') + (hasBuilt(c) ? '<h3 class="pg-usedin-title">Also uses</h3>' + builtWithHTML(c) : '') + '</div></div></div>' : '') +
@@ -1328,6 +1331,7 @@ var pgSelN = 0;
       if (v !== 'a11y' && tryStop) tryStop();
       if (v !== 'a11y' && wcagStop) wcagStop('left');
       if (v === 'a11y') checkLive();
+      if (v === 'deps') requestAnimationFrame(function () { depsShow(sec.querySelector('.pg-area[data-area="deps"]'), c); });
       if (v === 'parts') requestAnimationFrame(function () { builtThumbs(sec); });
       if (v === 'used') { var ua = sec.querySelector('.pg-area[data-area="used"]'); if (ua && !ua._filled && usedProducts(c).length) { ua._filled = true; productsView(ua, usedProducts(c), c.name); } }
       if (!kept) writeLink();   // the address names the area, to send someone straight to it
@@ -1695,7 +1699,7 @@ var pgSelN = 0;
     // { title, quiet, items: [{ name, sets, unbuilt }] }; the combinations' group quiet, its title said but not shown.
     function variantGroups() {
       var keep = {}; Object.keys(state).forEach(function (k) { keep[k] = state[k]; });
-      var groups = [];
+      var groups = [], x = preview.scrollLeft, y = preview.scrollTop;
       drawingVariants = true;
       try {
         var shows = (c.controls || []).filter(function (p) { return p.type === 'BOOLEAN' && !!(p.on || p.off || p.part || p.showsPart) && /^(show|has)/i.test(p.label); }).slice(0, 4);
@@ -1727,7 +1731,7 @@ var pgSelN = 0;
           state[p.label] = keep[p.label];
           groups.push({ title: p.label, items: items });
         });
-      } finally { Object.keys(keep).forEach(function (k) { state[k] = keep[k]; }); refresh(); drawingVariants = false; }
+      } finally { Object.keys(keep).forEach(function (k) { state[k] = keep[k]; }); refresh(); drawingVariants = false; preview.scrollLeft = x; preview.scrollTop = y; }   // drawn when the page is idle, never by the person: what they zoomed in on stays in view
       return groups;
     }
     // What each option changes, part by part (the contract's optionParts): a row a part, a column an option, each cell
@@ -2581,7 +2585,6 @@ var pgSelN = 0;
     });
     preview.addEventListener('animationend', entryEnd); preview.addEventListener('animationcancel', entryEnd);
     function refresh() {
-      if (anatZoom !== 1) zoomWidth();   // zoomed: its own width as this mode and these props draw it
       setTimeout(placeW, 0);   // the width handles follow what is drawn
       setTimeout(function () { sayBare(); }, 0);   // and whether anything shows
       // The stage takes the colour mode set here, its surface and checker light or dark with the component on it.
@@ -2707,6 +2710,7 @@ var pgSelN = 0;
         if (given && shown && /^(BUTTON|A)$/.test(k.tagName) && given.toLowerCase().indexOf(shown.toLowerCase()) < 0) k.removeAttribute('aria-label');
       });
       if (!(c.motion && c.motion.overlay)) { roomOfItsLayer(e); requestAnimationFrame(function () { if (cur === e && e.isConnected) roomOfItsLayer(e); }); }   // again once laid out: drawn while its page was still hidden, nothing has a size
+      if (anatZoom !== 1) zoomWidth();   // zoomed: its own width as this mode and these props draw it, once it is drawn: read before, it kept the width of what stood there until then
       inspect(e);
       drawSlots();
       drawnWidth = (preview.firstElementChild && preview.firstElementChild.getBoundingClientRect().width / anatZoom) || drawnWidth;
@@ -3374,6 +3378,7 @@ var pgSelN = 0;
           if (!field.value || !leaf || !cur || !cur.isConnected || !deepHolds(cur, leaf)) { refresh(); return; }
           if (leaf.tagName === 'INPUT') { if (/value/i.test(p.label)) { leaf.value = field.value; leaf.setAttribute('value', field.value); } else leaf.placeholder = field.value; }
           else setText(leaf, field.value);
+          if (anatZoom !== 1) { zoomWidth(); setTimeout(placeW, 0); }   // other words, another width
           inspect(cur);
         });
         syncs[p.label] = function () { field.value = state[p.label]; };
@@ -3428,7 +3433,7 @@ var pgSelN = 0;
       .sort(function (a, b) { return a.at - b.at; }).map(function (x) { return x.k; });
     showFirst(ordered, function (k) { return k._prop; }).forEach(function (k) { controlsEl.appendChild(k); });
     dependents();
-    if (!controlsEl.children.length) { var none = document.createElement('div'); none.className = 'cc-empty pg-empty--state'; none.setAttribute('role', 'status'); if (c.codeOnly) none.innerHTML = emptyHTML('props', 'No props to set', (c.codeOnly.props || []).length ? 'Its props are under Code, as its code declares them.' : 'Its code declares no props.');
+    if (!controlsEl.children.length) { var none = document.createElement('div'); none.className = 'cc-empty pg-empty--state'; none.setAttribute('role', 'status'); if (c.codeOnly) none.innerHTML = emptyHTML('props', 'No props to set', c.api && c.api.group && !c.api.group.draws ? 'Its parts take the props: ' + esc(c.api.group.parts.map(function (p) { return p.call; }).join(', ')) + '. Code shows them put together.' : (c.codeOnly.props || []).length ? 'Its props are under Code, as its code declares them.' : 'Its code declares no props.');
       else {
         // Why there is nothing to set: the panel draws a prop only once Figma and the code agree on it (Parity), so it says
         // whether Figma gives none, or how far apart the two are, and links to Parity (the owner's, 1 December 2026).

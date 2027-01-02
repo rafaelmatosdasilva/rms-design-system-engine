@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeFixture } from './helpers.mjs';
 import { generateContracts, descriptionOf } from '../lib/contract-gen.mjs';
-import { componentComment, commentWords } from '../lib/component-source.mjs';
+import { componentComment, commentWords, textComponentApi } from '../lib/component-source.mjs';
 import { syncIntentLayer } from '../lib/intent-layer.mjs';
 
 test('the code\'s own comment on a component: Vue, Svelte, React and TypeScript, never a licence or a lint switch', () => {
@@ -98,4 +98,23 @@ test('published into the intent layer, a contract never takes the page\'s words 
 test('a comment closed the other way HTML allows (--!>) is read the same', () => {
   assert.equal(componentComment('CardTile.vue', '<!-- A tile for one subject. --!>\n<template><div /></template>'), 'A tile for one subject.');
   assert.equal(componentComment('CardTile.svelte', '<!-- @component A tile for one subject. --!>\n<div></div>'), 'A tile for one subject.');
+});
+
+test('a list in a comment leaves no stray star in the description of a component or of a prop, in every framework', () => {
+  // The list as people write it: dashes, a star left on the line before it, all on one line, and stars of its own.
+  const ways = [' * How loud it is:\n * - quiet\n * - loud\n', ' * How loud it is: *\n * - quiet\n * - loud\n', ' * How loud it is: * - quiet * - loud\n', ' * How loud it is:\n * * quiet\n * * loud\n'];
+  for (const way of ways) {
+    const doc = `/**\n${way} */`, said = 'How loud it is: - quiet - loud';
+    const files = {
+      'AcmeTile.tsx': `interface Props {\n  ${doc}\n  tone?: 'quiet' | 'loud';\n}\n${doc}\nexport function AcmeTile({ tone }: Props) { return <p>{tone}</p>; }`,
+      'AcmeTile.vue': `<script>\n${doc}\nexport default { props: {\n  ${doc}\n  tone: { type: String },\n} };\n</script>\n<template><p /></template>`,
+      'acme-tile.ts': `import { LitElement, html } from 'lit';\n${doc}\n@customElement('acme-tile')\nexport class AcmeTile extends LitElement {\n  ${doc}\n  @property() tone?: 'quiet' | 'loud';\n  render() { return html\`<p></p>\`; }\n}`,
+      'acme-tile.component.ts': `import { Component, Input } from '@angular/core';\n${doc}\n@Component({ selector: 'acme-tile', template: '<p></p>' })\nexport class AcmeTileComponent {\n  ${doc}\n  @Input() tone: 'quiet' | 'loud' = 'quiet';\n}`,
+    };
+    for (const [file, text] of Object.entries(files)) {
+      const api = textComponentApi(file, text);
+      assert.deepEqual([api.description, api.props.tone.description], [said, said], `${file}: ${way}`);
+    }
+  }
+  assert.equal(commentWords('/** Takes *two* sizes, 2 * 4 and 2 * 8. */'), 'Takes *two* sizes, 2 * 4 and 2 * 8.', 'a star that is part of the words stays');
 });

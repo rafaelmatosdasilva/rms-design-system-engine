@@ -18,7 +18,7 @@
     requests: 'What your prototypes needed that the system does not have yet, such as a missing component, variant or token. The most asked come first, for your team to decide whether to build them.',
     history: 'Everything that was done and decided in the system, in one place: when it happened, what it affects and who did it. Open a change to read exactly what changed.\n\nThe table lists every change, newest first. The timeline puts the same changes on their dates, one row for each component, and shows what led to what. Filter both by source, by component or token, and by author.',
     personality: 'What your brand looks like it says, read from its own tokens: eight pairs of opposites, how far each one leans, and which tokens make it so.',
-    voice: 'How your brand speaks, read from its words. It is coming soon.',
+    voice: 'The words your team chose, read from the lists in its writing guide: what to say, what to avoid, what to say instead and when. A word your products say in two ways, and no list has, is suggested as a row to add. How your brand sounds, read from its texts, is coming soon.',
     identity: 'Your system\'s look in one place: its colours, type, corners, lines and motion, all drawn with the system\'s own tokens, so what you see here is what your products get.',
     tokens: 'The table lists every token with its value. Choose a modifier, such as theme or breakpoint, to see each context, narrow the list by group or type, and export the tokens for your tools.\n\nThe map shows what a change reaches. Start from a token or a component to see the tokens, components and products it touches, press a node to light up its links, and try a new value with Edit value.',
     typography: 'Every text style the system has, largest first, each drawn in its own tokens. Each part of a style (its family, size, weight, line height and letter spacing) has a column for every breakpoint, with the token it reads. The family it is set in is shown above.',
@@ -151,6 +151,16 @@
       // The cards' own words are not said again here: the cards say them (the owner's, 3 December 2026).
       // An empty page has nothing updated to date (the owner's, 1 December 2026)
       (built && !isComp && !sec.querySelector('.cc-page-none, .cc-soon-page') ? part('Updated', '<p class="cc-about-text">' + esc(built) + '</p>') : '') +
+      // What the page's scores were read from, and what the last check left out (read-from.mjs): here and never on the
+      // cards, which keep their number alone (the owner's, 1 January 2027).
+      (function () {
+        var R = D.readFrom || {}, said = function (x) { return x ? [x.line, x.less].filter(Boolean).join(' ') : ''; };
+        // The page tries every component itself, so its own count comes before the deeper check's.
+        var own = (D.components || []).filter(function (c) { return c.a11y; }), tried = own.filter(function (c) { return c.__a11y && (c.__a11y.live || c.__a11y.baked); }).length;
+        var a11y = [!own.length || !tried ? '' : tried === own.length ? 'This page tried all ' + own.length + ' components.' : 'This page has tried ' + tried + ' of ' + own.length + ' components so far.', said(R.a11y)].filter(Boolean).join(' ');
+        var rows = (id === 'status' ? [['Parity', said(R.parity)], ['Accessibility', R.a11y ? a11y : '']] : id === 'accessibility' ? [['', R.a11y ? a11y : '']] : []).filter(function (x) { return x[1]; });
+        return rows.length ? part('Last check', rows.map(function (x) { return '<p class="cc-about-text">' + (x[0] ? '<b>' + esc(x[0]) + '.</b> ' : '') + esc(x[1]) + '</p>'; }).join('')) : '';
+      })() +
       (learn || (!isComp && COUNTED[id]) ? part('Learn more', '<div class="cc-about-links">' + (learn ? btn('How it works', DOCS + learn) : '') + (!isComp && COUNTED[id] ? btn('How the numbers are counted', DOCS + 'collaboration.md#' + COUNTED[id]) : '') + '</div>') : '') + '</div>';
     // Its breadcrumb says where you are (the page's area, or the page a side panel was opened from, then this page), and
     // its title is Info, so the page's name is never said twice (the owner's, 1 December 2026).

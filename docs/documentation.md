@@ -104,6 +104,24 @@ A use is followed to the component it really is, never taken from the tag's name
 - **One answer everywhere.** The control center, the text it publishes, Ask, the contracts, the catalog, `--query` and the MCP server all give this one.
 - **The same reading** finds a product's own component built beside the system's, a wrapper that only changes a look, and the places a retired component is still used.
 
+#### How far a change reaches
+
+Each contract and the catalog also say how the components hang together, from links that were read and never guessed:
+
+| Field | What it says |
+| --- | --- |
+| `livesIn.builtFrom` | The components this one is built from, each with where the link was read (`in`): `code` (its own code places it), `drawn` (its drawn markup holds it), `figma` (Figma nests it), `slot` (a Figma slot holds it by default). `times` is how many tags its own file writes, left out when it is also handed on as a value or placed by a piece of its own |
+| `livesIn.usedBy` | The same links from the other end: the components built from this one |
+| `livesIn.reach` | Every component a change gets to, through all the ones in between, by how many steps away. Then the products that use it directly (`products`), the ones reached only through another component (`productsThrough`), the prototypes and the templates |
+| `livesIn.loop` | The shortest way round, when a component leads back to itself |
+| `livesIn.unused` | `true` when nothing read uses it. `not known` when something that could use it was not read |
+| `livesIn.beside` | What its own stories show with it. A story is never a link and never counts in the reach |
+
+- **What was not read is said.** `reach.notRead` is how many other components could not be read whole, so the reach may be longer.
+- **A link only one side has** carries `only: "figma"` or `only: "code"`. It is said only when the other side was read whole and does not have the link through another component either. One accepted in `knownCompositionExceptions` carries nothing. The Sub-components match Figma check reports the same differences.
+- **Where the reach is read.** The control center draws it: on each component's page (Build, Dependencies) and as the Map on the Components page. `--query` prints it. So do the report of a change made in Figma (`--figma-change`) and the comparison of the contracts (`--contract-changes`). Whether a change is local or shared counts the products reached through another component too.
+- **The same in React, Vue, Angular and Web Components**, Lit and plain custom elements alike.
+
 #### The files behind the count
 
 A count is only as good as the files behind it. Every full run says how many of each product's files were read and how many were not, in the terminal, in `summary.md` and on the product's panel in the control center. A file counts when it can use a component. Tests, stories, prototypes, builds and installed packages are left out on purpose.
@@ -112,7 +130,7 @@ A file is not read when none of the imports it draws with could be followed, or 
 
 | Cause | What fixes it |
 | --- | --- |
-| A path alias the settings lack | Add it to `paths` in the product's `tsconfig.json`, or to `resolve.alias` in its Vite config |
+| A path alias the settings lack | Add it to `paths` in the settings file the line names, or to `resolve.alias` in the Vite config. When the settings extend a file or a package that is not here, the line says to put that in place |
 | A package not installed | Install the product's packages |
 | An import that leads to no file | Correct the import, or make the file |
 | A way of writing the engine does not read | Write it the way the line says: JSX in a `.jsx` file instead of `.js`, tags instead of `h()` or `createElement()` calls, HTML instead of Pug, markup in a template string instead of quotes |
@@ -120,6 +138,8 @@ A file is not read when none of the imports it draws with could be followed, or 
 | Past what one run reads | Raise `usage.depth` (folders deep, 8 by default) or `usage.files` (files of each product, 4000 by default) in `ds-config.json` |
 
 - **The same for React, Vue, Angular and Web Components**, Lit and plain custom elements alike.
+- **Aliases are read wherever the settings keep them.** That covers the product's own `tsconfig.json` or `jsconfig.json`, the files it extends (a path, a list or a package), the projects it references, its Vite config with the shared files that one imports, and `imports` in its `package.json`. An import written from `baseUrl`, with no alias, is followed too.
+- **Settings above a product** hold for it when it has none of its own and they take its folder in.
 - **One use, or a whole file.** A use that could not be followed in a file otherwise read stays under `livesIn.unfollowed`, and its file counts as read.
 - **For an agent.** `contracts/catalog.json` carries the same as `filesRead`, and `--query` says it under where a component lives.
 - **To make it stop a run.** `unreadFilesStrict: true` in `ds-config.json` fails a full run while any file goes unread. Off by default.
@@ -383,6 +403,74 @@ A test holds every spec the demo builds to a schema written from the format's pu
 - **One per component.** Published, the contracts are one per code file. A system that keeps several components in one file sets `contracts.layout` to `"name"`, for one per component name.
 - **The default branch, unless you name one.** With no branch in the setup, they go to the repository's default branch, by the name the host gives it.
 - **What you may push is the host's to say.** On GitLab, a protected branch gets a merge request. On GitHub, it refuses as it would from your terminal, and the run says what it said.
+
+### Carried inside each release
+
+The contracts and `llms.txt` say what your system is today. A product on an older release needs what **that** release has. So the engine can put what an agent reads into the package you publish, and a product reads the copy it installed.
+
+```bash
+rms-design-system-engine --agent-files
+```
+
+**What goes in.** One folder, `agent-files/`, in each package that holds components:
+
+| File | What it is |
+|---|---|
+| `llms.txt` | The index: each component, when to use it and where its contract is |
+| `<name>.contract.json` | One contract per component |
+| `tokens.md`, `tokens.json`, `tokens.css` | Each token by the name the code writes, with its value in each mode |
+| `rules.md` | The rules to hold what was written to |
+| `catalog.json`, `checks.json` | What the checks read when they run in a product |
+| `release.json` | The version, and a fingerprint of every file |
+
+**It is a patch.** The engine writes nothing in your system and publishes nothing. It prints every file that would ship, everything it left out and the command that applies the patch. Set the release's version first, then apply the patch and commit it with the release. Run again with nothing changed, it says the folder is up to date.
+
+**How the folder gets into the package** depends on how your package says what it publishes:
+
+| Your package has | What the patch changes |
+|---|---|
+| `files` in `package.json` | The folder is added to the list |
+| No `files` | Nothing, every folder is published |
+| A map of paths in `exports` | The folder's path is added, so it can be imported |
+| `ng-package.json` (an Angular library) | The folder is added to `assets`, and to `files` when there is one |
+| Several packages in one repository | Each one gets the components its own folder holds |
+| A folder another build fills (`publishConfig.directory`, `npm publish ./dist`), or `ng-package.js` | Only the folder. What to add by hand is said |
+
+The result is then tried with `npm pack` in a scratch copy, so a file an ignore list would still leave out is found before you publish.
+
+**What never ships.** The team's notes, decisions and open questions, people, the products and their files, Figma links and node ids, and the differences between Figma and the code. A Figma link, an email address or a folder on somebody's computer written inside a description is taken out, and the run says where.
+
+To keep a component, a token or a page home too, do any of these:
+
+- Write `@internal` in its description in Figma, in its code or on its page.
+- Write `"internal": true` under the component in `contract.authored.json`.
+- Name it in `ds-config.json`: `"agentFiles": { "internal": ["lab/*", "betaCard"] }`. `*` stands for anything.
+- Start its name in Figma with `.` or `_`, Figma's own way to leave it out of a library.
+
+When somebody's words still name something kept home, the run says which files to read before they go out.
+
+**What changed between two versions.** `design-system-engine-releases.json` keeps each version's fingerprints, so the run says which contracts, tokens or rules changed since the version before. `--products` says the same for each product, from the release it has.
+
+#### In a product
+
+Run from a product, `--query`, `--edit-check` and `--check-ui` are answered by the release in its `node_modules`, and say which one: *Read against @acme/ui 1.4.0, the release this product has installed.* It works alike in Vue, React, Angular and Web Components, and for Claude Code, Codex and Cursor, with the system's repository beside the product or not on that computer at all. The check each edit gets and the one before a commit read it too when the system is beside the product.
+
+When the installed release carries no such files, that is said, with what was read instead:
+
+1. The system's own repository at that version, when it has the tag.
+2. The system as it is today, which may have names the product does not.
+
+A prototype that pinned a release keeps reading its pin. A product linked to the system's own folder has no release of its own, so it reads the system as it is, and says so.
+
+`--ask` and the prototype catalog answer from the system as it is today. Asked from a product on another version, they say so first.
+
+**The block in its instructions.** An agent told only that the files exist mostly never opens them. So the product's own instruction file gets a short block that names the work that calls for each one: building a screen, choosing a component, writing a colour.
+
+```bash
+rms-design-system-engine --agent-files --product Shop
+```
+
+It is a patch for the product's team, for `AGENTS.md`, `CLAUDE.md` or the Cursor rules the product already has. With none, it is a new `AGENTS.md` and a `CLAUDE.md` that points at it. Run in the product's own folder, `--product` is not needed. It is not offered while the installed release carries no files, since it would point at nothing.
 
 ### Code Connect drafts
 
@@ -791,9 +879,30 @@ How a line is read, in both languages:
 - **The word to say is never flagged,** even when it holds the one to avoid: with Use "email address", not "email", the label "Email address" passes.
 - **The marks a rule can name** are exclamation marks, question marks, emoji, ampersands, semicolons, ellipses and full stops. A full stop is looked for at the end of a text.
 - **A rule about a mark** can be for buttons, links or errors. One for another part, such as headings, is not checked.
-- **A line with a condition,** such as Avoid "please" unless you ask for something hard, is not checked.
+- **A sentence with a condition,** such as Avoid "please" unless you ask for something hard, is not checked. In a list of words, below, a condition can be.
 
 Copy is read in both languages, whichever one the rule is written in.
+
+**A list of words, kept as a table,** is read too. Each row is a rule, with its condition:
+
+| Word | Use | Instead | Notes |
+|---|---|---|---|
+| log in | Avoid | sign in | |
+| utilise | Avoid | use | On screens. Fine in documentation |
+| setup | Avoid | set up | As a verb |
+| fatal | Avoid | | Only for serious errors |
+| whitelist | Avoid | allowlist | When talking to partners |
+| simply | Take care | | It can sound dismissive |
+
+- **The columns** can be in any order, under the names teams usually give them, in English or Portuguese (Palavra, Estado, Em vez disso, Notas). Two columns are enough: Avoid and Say instead.
+- **A condition a check can read** names a screen or documentation, a button, a link or an error, serious errors, or a verb or a noun. The word is held there and nowhere else: "Setup" on a button is found, "Your setup is ready" is not.
+- **A word kept for some places,** such as Only for serious errors, shows as Take care on the Voice page, and is still an error everywhere else.
+- **A condition no check can read,** such as When talking to partners, makes the row a note. So does a word to take care with. The check shows it with ℹ️ for a person to decide, never as an error.
+- **A word that could be either,** such as "setup" in "Setup guide", is a note too.
+- **A list on a component's page** holds for that component only.
+- **Any other table** is left alone: one about tokens, components or properties, a Do and Don't, or a glossary of meanings.
+
+The list is on the control center's **Voice** page, and Ask answers from it: "which word do we use for log in?", "dizemos sign in ou log in?". When your products say one thing in two ways, such as "email" and "e-mail", and the list has neither, Voice suggests a row to add, in your table's own columns. Add this row and Not needed each send a request to your agent. Not needed is kept as a decision, so it is not suggested again. Suggestions come from what your products write in labels, titles, placeholders, buttons and links.
 
 Each prototype check prints a ✍️ COPY section. Each finding names its rule and the page it comes from, for example: `"Log in" says "log in", which Content says to avoid: say "sign in"`. The findings go into the prototype's check, so the Prototypes page shows it as Fix, each one with a Copy fix. A line no check can hold (sound like a helpful colleague) is never guessed at, nor counted as held: the check says how many are not checked and shows the first ones, for whoever reviews the copy. When no line can be held, it says that nothing was checked.
 

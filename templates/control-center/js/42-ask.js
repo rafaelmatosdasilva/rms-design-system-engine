@@ -160,7 +160,7 @@
     var saidOf = function (kind, n) { var w = ((api.says || {})[kind] || {})[n]; return w ? ': ' + one(w) : ''; };
     var each = function (kind, x) { return arr(x).map(function (n) { var w = one(typeof n === 'object' ? n.says || n.name || n.label || n.text : n); return w && '- ' + w + saidOf(kind, w); }); };
     var write = [];
-    if (c.import && c.import.line) write.push('```', one(c.import.line), api.tag ? '<' + one(api.tag) + ' />' : '', '```');
+    if (c.import && c.import.line) write.push('```', one(c.import.line), api.group && !api.group.draws ? api.group.written : api.tag ? '<' + one(api.tag) + ' />' : '', '```');
     if (api.tag) write.push('Its tag is `' + one(api.tag) + '`.');
     if (api.file) write.push('Its code is `' + one(api.file) + '`.');
     return '# ' + c.name + '\n\n' + one(c.description) + '\n' + part('Write it like this', write) + part('What it takes', rows) +
@@ -1717,6 +1717,7 @@
     if (ctx.meaning) return ruled(q0);
     var sum = reckoned(q0); if (sum) { ctx.guess = false; ctx.none = false; ctx.clarify = null; return stampWhen(sum); }
     var since = sinceAnswer(q0); if (since) return since;
+    var word = wordAnswer(); if (word) return word;
     return doubted(q0, described(q0, weighed(q0, ruled(q0))));
   }
   // What the rules know, by the kind of question
@@ -2024,6 +2025,54 @@
         : 'Since the check of ' + day + of + ': ' + n.added + ' new, ' + n.gone + ' no longer found and ' + n.changed + ' changed.';
     return stampWhen('<p class="cc-ask-lead">' + lead + '</p>' + part(PT ? 'Novos' : 'New', A, n.added) + part(PT ? 'Já não aparecem' : 'No longer found', G, n.gone) + part(PT ? 'Mudaram' : 'Changed', C, n.changed) +
       (log.length ? '<p class="cc-ask-sub">' + (PT ? 'Componentes alterados entretanto' : 'Components changed meanwhile') + '</p><div class="cc-ask-pills">' + log.slice(0, 8).map(pillLink).join('') + '</div>' : ''));
+  }
+  // ── Which word the team uses for something, from the lists in its writing guide (DATA.words, words-page.mjs) ──
+  var WORDQ = [
+    /\b(?:which|what) (?:words?|terms?|wording|label)\b.*?\b(?:use|say|write|prefer)\b (?:for|to (?:say|mean|describe)|instead of|when (?:we|i) (?:say|mean))\s+(.+)$/i,
+    /\b(?:which|what) (?:is|'s) (?:the|our) (?:right |preferred |approved )?(?:word|term) for\s+(.+)$/i, /\bwhat (?:do|should|can) (?:we|i|you) (?:say|write|call it) (?:for|instead of)\s+(.+)$/i,
+    /^\W*(?:do|should|can|may) (?:we|i|you) (?:say|write|use the (?:word|term)s?)\s+(.+)$/i, /^\W*(?:is|are) the (?:word|term)s? (.+?) (?:ok|okay|allowed|right|fine|banned)\b/i,
+    /(?:^|[^\wÀ-ÿ])(?:que|qual|quais) (?:é |são )?(?:a |as |o |os )?(?:palavras?|termos?|express\S+)(?![\wÀ-ÿ]).*?(?:para dizer|para|em vez de|quando dizemos)\s+(.+)$/i,
+    /(?:^|[^\wÀ-ÿ])(?:o )?que (?:é que )?(?:dizemos|devemos dizer|devo dizer|digo|escrevemos|usamos) (?:em vez de|para dizer)\s+(.+)$/i,
+    /^\W*(?:dizemos|escrevemos|digo|devemos dizer|devo dizer|podemos dizer|posso dizer|posso escrever|(?:usamos|podemos usar|posso usar) (?:a palavra|o termo|as palavras|os termos))\s+(.+)$/i
+  ], WORDSQ = /\b(?:which|what) (?:words|terms)\b.*\b(?:avoid|not (?:use|say)|never (?:use|say)|take care)|\bwords? to avoid\b|(?:que|quais) (?:são )?(?:as |os )?(?:palavras|termos)\b.*(?:evita|não (?:us|diz|dev|pod))|palavras a evitar/i;
+  function wordAnswer() {
+    var W = D.words, q = String(ctx.asked || '').trim(), PT = LANG === 'pt', T = function (en, pt) { return PT ? pt : en; }, all = WORDSQ.test(q), m = null;
+    if (!W || ctx.meaning) return '';
+    for (var i = 0; i < WORDQ.length && !m; i++) m = WORDQ[i].exec(q);
+    if (!m && !all) return '';
+    var clean = function (t) { return String(t).toLowerCase().replace(/["'“”‘’«»`]/g, '').replace(/[?.!,;:]+\s*$/, '').replace(/\s+/g, ' ').trim(); };
+    var quote = function (t) { return '“<span class="cc-ask-fact" lang="' + (PT ? 'pt' : 'en') + '">' + esc(t) + '</span>”'; };
+    var where = function (x) { return '<div class="cc-about-links cc-ask-key">' + (x && x.url ? '<a class="cc-btn" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.page) + '</a>' : '') + '<a class="cc-btn" href="#voice" data-ask-go-page>' + T('Open the Voice page', 'Abrir a página Voice') + '</a></div>'; };
+    var told = function (html) { ctx.none = false; ctx.guess = false; ctx.clarify = null; return stampWhen(html); };
+    var list = function (l) { return '<ul class="cc-ask-key">' + l.map(function (x) { return '<li>' + x.words.map(quote).join(', ') + (x.use ? T(': say ', ': dizer ') + quote(x.use) : '') + (x.note ? ' (' + '<span class="cc-ask-fact">' + inline(x.note) + '</span>)' : '') + '</li>'; }).join('') + '</ul>'; };
+    if (all && !m) {
+      var av = W.rows.filter(function (x) { return x.stance !== 'prefer'; }), some = av.slice(0, 8);
+      if (!av.length) return '';
+      return told('<p class="cc-ask-lead">' + T(av.length === 1 ? 'Your list has one word to avoid or take care with.' : 'Your list has ' + av.length + ' words to avoid or take care with.', av.length === 1 ? 'A vossa lista tem uma palavra a evitar ou a usar com cuidado.' : 'A vossa lista tem ' + av.length + ' palavras a evitar ou a usar com cuidado.') + '</p>' + list(some) + where(some[0]));
+    }
+    // What was asked about: one word, or two to choose from. "This" names none.
+    var said = clean(m[1]).replace(/^(?:the (?:word|term) |a palavra |o termo )/, '').replace(/ (?:here|on (?:a |the )?(?:screen|button)s?|aqui|num botão|no ecrã)$/, '');
+    if (/^(?:this|that|it|these|those|isto|isso|este|esta|aquilo)(?: (?:one|button|thing))?$/.test(said)) return told('<p class="cc-ask-lead">' + T('Which word do you mean?', 'De que palavra falas?') + '</p><p class="cc-ask-key">' + T('Ask with the word in it, such as: do we say ', 'Pergunta com a palavra, por exemplo: dizemos ') + quote(W.rows[0].words[0]) + '?</p>' + where(W.rows[0]));
+    var terms = said.split(/\s*(?:,|\/|\bor\b|\bou\b)\s*/).filter(Boolean);
+    var stem = function (t) { return clean(t).replace(/[-]/g, ' ').split(' ').map(function (w) { return w.length > 4 ? w.replace(/(?:ning|ting|ing|s)$/, '') : w; }).join(' '); };
+    var names = function (x, t) { return x.words.concat(x.use || [], x.or || []).some(function (w) { return stem(w) === stem(t); }); };
+    var hit = W.rows.filter(function (x) { return terms.some(function (t) { return names(x, t); }); });
+    if (!hit.length) hit = W.rows.filter(function (x) { return (' ' + stem(said) + ' ').indexOf(' ' + stem(x.words[0]) + ' ') >= 0 || (x.use && (' ' + stem(said) + ' ').indexOf(' ' + stem(x.use) + ' ') >= 0) || (x.meaning && clean(x.meaning).indexOf(said) >= 0); });
+    // The row about the word itself first, and a word to avoid before the one it is replaced by.
+    hit.sort(function (a, b) { var r = function (x) { return (terms.some(function (t) { return x.words.some(function (w) { return stem(w) === stem(t); }); }) ? 0 : 2) + (x.stance === 'prefer' ? 1 : 0); }; return r(a) - r(b); });
+    if (hit.length) {
+      var x = hit[0], w0 = x.words[0], note = x.note ? '<p class="cc-ask-key">' + T(x.check === 'where' || x.check === 'note' ? 'When: ' : 'Your guide adds: ', x.check === 'where' || x.check === 'note' ? 'Quando: ' : 'O vosso guia acrescenta: ') + '<span class="cc-ask-fact">' + inline(ended(x.note)) + '</span></p>' : '';
+      var lead = x.stance === 'care' ? T('Take care with ', 'Usa com cuidado ') + quote(w0) + '.'
+        : x.stance === 'prefer' ? T('Say ', 'Dizemos ') + quote(w0) + '.'
+          : x.use ? T('Say ', 'Dizemos ') + quote(x.use) + T(', not ', ', não ') + quote(w0) + (x.check === 'held' ? '.' : T(', but only in some cases.', ', mas só em alguns casos.'))
+            : T('Avoid ', 'Evita ') + quote(w0) + (x.check === 'held' ? '.' : T(', but only in some cases.', ', mas só em alguns casos.'));
+      var rest = hit.slice(1, 4).filter(function (y) { return !(y.stance === 'prefer' && y.words.indexOf(x.use) >= 0 && !y.note); });
+      return told('<p class="cc-ask-lead">' + lead + '</p>' + note + (x.of ? '<p class="cc-ask-key">' + T('This is for ', 'Isto é para ') + pillLink(x.of) + T(' only.', ' apenas.') + '</p>' : '') + (x.check === 'note' ? '<p class="cc-ask-key">' + T('No check can tell, so a person decides.', 'Nenhuma verificação o sabe dizer, por isso decide uma pessoa.') + '</p>' : '')
+        + (rest.length ? '<p class="cc-ask-sub">' + T('Also on your list', 'Também na vossa lista') + '</p>' + list(rest) : '') + where(x));
+    }
+    var off = W.offers.filter(function (o) { return terms.some(function (t) { return o.ways.some(function (w) { return stem(w.text) === stem(t); }); }); })[0];
+    if (off) return told('<p class="cc-ask-lead">' + T('Your list does not say yet.', 'A vossa lista ainda não o diz.') + '</p><p class="cc-ask-key">' + T('Your products say ', 'Os vossos produtos dizem ') + off.ways.map(function (w) { return quote(w.text) + ' (' + w.n + '×)'; }).join(T(' and ', ' e ')) + '. ' + T('The Voice page has the row to add.', 'A página Voice tem a linha a acrescentar.') + '</p>' + where(off));
+    return told('<p class="cc-ask-lead">' + T('Your list does not have ', 'A vossa lista não tem ') + quote(said) + '.</p><p class="cc-ask-key">' + T('Once your team decides, a row in the list answers this.', 'Quando a equipa decidir, uma linha na lista responde a isto.') + '</p>' + where(W.rows[0]));
   }
   // How much of what a question asks its answer speaks of, from 0 to 1, the component's own name left out. -1: nothing to weigh
   function coverOf(q, html) {
