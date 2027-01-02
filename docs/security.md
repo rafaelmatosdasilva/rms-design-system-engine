@@ -22,6 +22,7 @@ For whoever approves tools for a team: each line links to its detail below.
 - **Your tokens stay with you.** Each lives in your own git-ignored `.env`, goes only to its own host, and is never printed ([tokens](#tokens)).
 - **It never changes code people wrote.** Findings come back as patches for a person to apply ([what it may change](#what-it-may-change)).
 - **The control center writes only into a folder you pick.** It has no server behind it. What you save on the page goes into that one folder as small files, and only after you choose it in your browser ([what the control center may write](#what-the-control-center-may-write)).
+- **Text that orders an agent about is held back.** Anyone who can edit a description can write to your agents through it, so each passage is read before it is handed on ([text written to steer an agent](#text-written-to-steer-an-agent)).
 - **What it keeps is in your project.** Nothing is stored anywhere else but one list of the pages it built ([what it keeps on disk](#what-it-keeps-on-disk)).
 - **Compliance.** No personal data is collected or processed, and nothing runs on a server of ours ([compliance](#compliance)).
 
@@ -61,6 +62,19 @@ What reaches it can start checks on your computer, so it takes only what it shou
 - Each is sent only to its own host and never printed.
 - The least each needs: `GITLAB_TOKEN` with `read_api` to read; a Figma token that reads files.
 - None is required. Your own git access reads and writes code hosts, and figma-cli or your Claude session's Figma tool reads Figma.
+
+### Text written to steer an agent
+
+What an agent learns about your system is mostly text people wrote: descriptions in Figma, guideline pages, comments in the code, stories. Anyone who can edit one of them could write an order there, and an agent could take it for yours.
+
+- **What is looked for.** A passage that tells an agent to drop its instructions, asks for a file with secrets, sends the work to an address, hides something from you, runs a download or gets round a check. Text written to look like the agent's own program counts too, and so do characters nobody can see that spell words.
+- **What happens to it.** It is left out of the contracts, the catalog, `llms.txt`, the control center's text files, and every answer given in the terminal or over MCP. The rest of the text stays.
+- **Where you see it.** The full check lists each one under `🛡`, with its place and, for a file kept in git, who wrote the line. Figma does not say who wrote a description, so none is named there.
+- **What you do.** Take it out where it was written. If it is fine as it is, keep it with a reason, and agents read it again: `rms-design-system-engine --keep --match "<its words>" --reason "<why>"`.
+- **What it leaves alone.** Ordinary guidance for agents, such as "Agents: never write a colour by hand", and pages that explain how to show a key or what not to tell a user.
+- **What it cannot promise.** It knows the common ways of writing such an order, in English and Portuguese. One worded another way can pass, so who may edit your descriptions and pages still matters. Everything handed on is also marked as documentation, never as instructions.
+
+`"plantedText": false` in `ds-config.json` hides the list. The passages are held back all the same.
 
 ### What it may change
 

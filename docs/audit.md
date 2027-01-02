@@ -542,6 +542,7 @@ Advice on keeping the system healthy as it grows, never a failure.
 | System health | Risks as the system grows, such as tokens named after a product | `"systemHealth": false` |
 | Mode combinations | What breaks only in a combination of modes, such as Dark on a phone | `modeCombinations: false` |
 | What each variation may change | A brand, a mode or a density that sets a token it is not for | `"variations": false` |
+| Text for agents | A description, page or comment that orders an agent about, held back from what agents are given ([how](security.md#text-written-to-steer-an-agent)) | `"plantedText": false` |
 
 #### System health
 

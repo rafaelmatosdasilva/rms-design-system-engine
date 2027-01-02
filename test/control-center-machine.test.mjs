@@ -191,9 +191,9 @@ test('the build writes the twin for the page it built, and never for the code ca
   // what is checked here is that it calls this, and where.
   const gen = read(new URL('../lib/control-center-gen.mjs', import.meta.url), 'utf8');
   assert.match(gen, /import \{ writeControlCenter, writeMachine(, STORYBOOK_DIR)? \} from '\.\/control-center-files\.mjs';/);
-  assert.match(gen, /const machine = opts\.out \? \{ files: \[\] \} : writeMachine\(outPath, html\);/);
+  assert.match(gen, /const machine = opts\.out \? \{ files: \[\] \} : writeMachine\(outPath, html, \{ allow: .+allowedText\(ROOT\) \}\);/);
   // It is written after the page, from the same text the page was written from.
-  assert.ok(gen.indexOf('writeControlCenter(outPath, html') < gen.indexOf('writeMachine(outPath, html)'));
+  assert.ok(gen.indexOf('writeControlCenter(outPath, html') < gen.indexOf('writeMachine(outPath, html,'));
   // And the run says how many files it wrote.
   assert.match(gen, /machine: machine\.files\.length/);
 });
