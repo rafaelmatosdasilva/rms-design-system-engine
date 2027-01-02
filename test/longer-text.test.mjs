@@ -63,6 +63,8 @@ async function drawIt(body, css, roots, opts = {}) {
 const of = (got, sel) => got.found.filter((f) => f.desc.endsWith(` in ${sel}`));
 const say = (got) => JSON.stringify(got.found.map((f) => [f.fault, f.desc, f.fix]), null, 1);
 
+// .tight is well under its letters' height: each system draws the taller script in a font of its own, and Windows' is the
+// least tall, within the slack of a line as high as its letters.
 test('in a real browser: a calendar, words this engine filled in, a count on a bell and a bar the page scrolls under are no faults', { skip, timeout: budget(120000) }, async () => {
   const icon = '<svg class="bell" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11"/></svg>';
   const got = await drawIt(`
@@ -76,7 +78,7 @@ test('in a real browser: a calendar, words this engine filled in, a count on a b
     .day,.cell{width:90px}.day p{margin:0;overflow:hidden;white-space:nowrap}.cell{width:70px}.cell p{margin:0;overflow:hidden;white-space:nowrap}
     .bell-box,.bell-off{position:relative;width:200px;height:30px}.bell-box b{position:absolute;left:16px;top:0;font-size:10px;line-height:12px}.bell-off b{position:absolute;right:140px;top:0;font-size:12px}
     .sheet{height:70px;width:420px;overflow:auto}.foot{position:sticky;bottom:0;display:flex;background:#fff}.foot svg{flex-shrink:0}
-    .snug,.tight{overflow:hidden;font-size:20px;width:300px}.snug{line-height:30px}.tight{line-height:20px}`, ['.week', '.day', '.cell', '.bell-box', '.bell-off', '.sheet', '.snug', '.tight']);
+    .snug,.tight{overflow:hidden;font-size:20px;width:300px}.snug{line-height:30px}.tight{line-height:16px}`, ['.week', '.day', '.cell', '.bell-box', '.bell-off', '.sheet', '.snug', '.tight']);
   assert.deepEqual(got.faults.filter((f) => /^(?:Mon|Tue|Qua|16 Jan 2024)$/.test(f.text) && f.cond !== 'script'), [], 'short in every language: ' + say(got));
   assert.ok(of(got, '.week').some((f) => /"(?:Load|Save)"/.test(f.desc)), 'a short word that is no day is: ' + say(got));
   assert.ok(of(got, '.day').some((f) => /"Sign out now"/.test(f.desc)), say(got));
