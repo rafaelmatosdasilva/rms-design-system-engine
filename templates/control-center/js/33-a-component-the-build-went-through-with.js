@@ -649,7 +649,7 @@ var pgSelN = 0;
     sec.innerHTML =
       '<div class="pg-header"><div class="cc-section-badge">Components</div>' +
         // Its name, and at its top right where else it lives (its Figma node, its code, the team's pages).
-        '<div class="pg-head"><h2>' + esc(c.name) + '</h2>' + headLinksHTML(c.links) + headCodeHTML(c) +
+        '<div class="pg-head"><h2>' + esc(c.name) + '</h2>' + headLinksHTML(c.links) + headCodeHTML(c) + depsSummaryHTML(c) +
         // A part: placed only inside its root, documented in the root's page.
         (parentOf(c.name) && COMPONENTS.some(function (x) { return x.name === parentOf(c.name); }) ? '<p class="pg-status"><span class="cc-status">Part</span><span>Of <a class="cc-uses-link" href="#' + esc(cid(parentOf(c.name))) + '/parts">' + esc(parentOf(c.name)) + '</a>, placed only inside it. Its documentation is in ' + esc(parentOf(c.name)) + '\'s page.</span></p>' : '') +
         // A component only the code has: said at its top, so nothing on its page reads as agreed with Figma.
@@ -668,7 +668,7 @@ var pgSelN = 0;
       '</div>' +
       // Each area says where it stands: Parity, Accessibility and Documentation in the Status row's own words and dots
       // (componentStates), Motion with the system's alert icon while something moves otherwise than Figma.
-      '<div class="pg-areas"><div class="pg-areas-scroll">' + tabsHTML(areaTabs(AREAS.filter(function (a) { return areaShown(a[0]) && (a[0] !== 'requests' || compReq.length) && (a[0] !== 'protos' || !!usedScreensHTML(c)) && (a[0] !== 'rules' || compRules.length) && (a[0] !== 'parts' || (c.parts || []).length || hasBuilt(c)) && (a[0] !== 'variants' || (!ALL && c.optionParts && c.optionParts.cells.length)) && (a[0] !== 'api' || !!apiHTML(c) || !!docRows || !!importHTML(c) || !!storybookHTML(c)); }).map(function (a) {
+      '<div class="pg-areas"><div class="pg-areas-scroll">' + tabsHTML(areaTabs(AREAS.filter(function (a) { return areaShown(a[0]) && (a[0] !== 'requests' || compReq.length) && (a[0] !== 'protos' || !!usedScreensHTML(c)) && (a[0] !== 'rules' || compRules.length) && (a[0] !== 'deps' || (!ALL && hasLinks(c.name))) && (a[0] !== 'parts' || (c.parts || []).length || hasBuilt(c)) && (a[0] !== 'variants' || (!ALL && c.optionParts && c.optionParts.cells.length)) && (a[0] !== 'api' || !!apiHTML(c) || !!docRows || !!importHTML(c) || !!storybookHTML(c)); }).map(function (a) {
         // Parity, Accessibility and Documentation carry their state, the Status row's word (componentStates); Motion,
         // which the Status page does not rate, its alert icon while something is to do.
         // Documentation counts what its table shows, the Documentation page's rows for it in their words, as Rules does
@@ -730,6 +730,9 @@ var pgSelN = 0;
       '<div class="pg-area" data-area="motion"><div class="pg-footer">' + motionHTML(c) + '</div></div>' +
       '<div class="pg-area" data-area="a11y"><div class="pg-footer">' + naInfo(states.acc) + a11yHTML(c) + '</div></div>' +
       (areaShown('parity') ? '<div class="pg-area" data-area="parity"><div class="pg-footer">' + parityHTML(c) + '</div></div>' : '') +
+      // Dependencies, the first of Build (the owner's, 12 December 2026): what it is built from, what uses it and how far a
+      // change reaches, drawn when first shown (12-c-components-map.js).
+      (!ALL && hasLinks(c.name) ? '<div class="pg-area" data-area="deps"></div>' : '') +
       // Parts: what is placed only inside it, then the system's other components it is made with, under Also uses (the
       // owner's, 12 December 2026: one area for what it is made of, Built with's tiles kept as they were).
       ((c.parts || []).length || hasBuilt(c) ? '<div class="pg-area" data-area="parts"><div class="pg-footer"><div class="pg-doc">' + ((c.parts || []).length ? partsHTML(c) : '') + (hasBuilt(c) ? '<h3 class="pg-usedin-title">Also uses</h3>' + builtWithHTML(c) : '') + '</div></div></div>' : '') +
@@ -1326,6 +1329,7 @@ var pgSelN = 0;
       if (v !== 'a11y' && tryStop) tryStop();
       if (v !== 'a11y' && wcagStop) wcagStop('left');
       if (v === 'a11y') checkLive();
+      if (v === 'deps') requestAnimationFrame(function () { depsShow(sec.querySelector('.pg-area[data-area="deps"]'), c); });
       if (v === 'parts') requestAnimationFrame(function () { builtThumbs(sec); });
       if (v === 'used') { var ua = sec.querySelector('.pg-area[data-area="used"]'); if (ua && !ua._filled && usedProducts(c).length) { ua._filled = true; productsView(ua, usedProducts(c), c.name); } }
       if (!kept) writeLink();   // the address names the area, to send someone straight to it
