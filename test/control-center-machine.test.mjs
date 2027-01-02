@@ -296,3 +296,17 @@ test('guidance written in the contract alone reaches an agent\'s file, and a dra
   assert.match(componentPage(c(false), {}), /group moorings[\s\S]*whole page/);
   assert.doesNotMatch(componentPage(c(true), {}), /group moorings|whole page/);
 });
+
+test('an option whose code gives no default has none in its file, whatever its control opens on', () => {
+  // The Playground opens a choice on its first value and a switch on off: where it stands, never what the code says.
+  const tile = { name: 'tile', api: { tag: 'x-tile', syntax: 'html', props: [{ name: 'tone', type: 'string' }, { name: 'open', type: 'boolean' }, { name: 'size', type: 'string', default: 'm' }] },
+    controls: [{ label: 'tone', prop: 'tone', type: 'VARIANT', fromCode: true, default: 'calm', options: [{ label: 'calm' }, { label: 'loud' }] }, { label: 'open', prop: 'open', type: 'BOOLEAN', fromCode: true, default: false }, { label: 'size', prop: 'size', type: 'VARIANT', fromCode: true, default: 's', options: [{ label: 's' }, { label: 'm' }] }] };
+  // The same file, written by the page itself when it cannot read the one the build wrote.
+  const js = read(new URL('../templates/control-center/js/42-ask.js', import.meta.url), 'utf8'), from = js.indexOf('  function docFromData(c) {');
+  const fromPage = new Function('guideOf', `${js.slice(from, js.indexOf('\n  }\n', from) + 5)} return docFromData;`)(() => ({}));
+  for (const [by, text] of [['the build', componentPage(tile, {})], ['the page', fromPage(tile)]]) {
+    assert.match(text, /\| tone \| string \|  \| calm, loud \|/, by);
+    assert.match(text, /\| open \| boolean \|  \|/, by);
+    assert.match(text, /\| size \| string \| m \| s, m \|/, `${by}: a default the code does give is the code's`);
+  }
+});

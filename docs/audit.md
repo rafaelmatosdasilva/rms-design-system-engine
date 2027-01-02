@@ -644,6 +644,7 @@ Ask how healthy your design system is and the engine answers from what it alread
 - A published package leaves its tests and stories behind, so having none there is said as not seen and never rated poor. A Storybook already built beside it is read.
 - Each names what only the team can tell, such as who decides what goes into the system.
 - Each report is kept, so the next one says which answers got better or worse.
+- An answer that went up because less was read is never called better. The report says so, and says the same when the earlier report did not keep what it read.
 - The report is written to `.design-system-engine-out/system-health.md`. `--inspection` is the command's earlier name and still works.
 
 #### A product's own health report
@@ -1353,6 +1354,16 @@ found is never mistaken for all of them.
 
 **Severity is the verdict, not a new opinion.** A check that fails is an error, one that only advises is a warning.
 What blocks a merge stays your own CI rule.
+
+### Two runs compared only on what both read
+
+Each full check is kept in your project's history, with the components, themes and checks it read. `--trend` shows it.
+
+- **A check that did not run is not a pass.** It is counted apart, and never said to be fixed, in the history, in `--trend` and in the chat message.
+- **A run that read less says so.** It names what was left out and why, and counts again on the checks both runs ran.
+- **A run of a few components** is compared with the last run of the same ones, never with a whole one.
+- **A finding on a part this run did not read** is not listed as gone. It is kept for the next run that reads it.
+- **A component you removed** is said apart from one that was left out.
 
 ### The run's result in your team's chat
 

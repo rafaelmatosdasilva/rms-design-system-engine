@@ -162,3 +162,10 @@ test('an Angular component that measures its own place keeps none of the page it
   for (const c of r.cases['acme-mast'] ?? []) assert.ok(Math.abs(parseFloat(/--mast-top:\s*(-?[\d.]+)px/.exec(c.markup)?.[1])) < 60, c.markup.slice(0, 300));   // the first, near the top of the page, too
   assert.match(wide, /--mast-own-top:\s*40px/);
 });
+
+test('an object bound to an attribute is never written in the drawing as [object Object]', { skip: READY, timeout: budget(300000) }, async () => {
+  const dir = acme('ng-object-'), at = join(dir, 'src', 'components');
+  writeFileSync(join(at, 'acme-shelf.component.ts'), "import { Component } from '@angular/core';\n@Component({ selector: 'acme-shelf', standalone: true, template: '<p class=\"shelf\" [attr.baselook]=\"look\">Shelf</p>' })\nexport class AcmeShelfComponent { look = { gap: 1 }; }\n");
+  const r = await renderedAngular(dir, CFG, ['acme-shelf'], { locate: () => join(at, 'acme-shelf.component.ts'), max: 2 });
+  assert.match(r.markup?.['acme-shelf'] ?? '', /<p class="shelf">Shelf<\/p>/, JSON.stringify(r.failed ?? r.why));
+});

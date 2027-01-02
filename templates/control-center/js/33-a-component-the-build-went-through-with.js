@@ -1693,7 +1693,7 @@ var pgSelN = 0;
     // { title, quiet, items: [{ name, sets, unbuilt }] }; the combinations' group quiet, its title said but not shown.
     function variantGroups() {
       var keep = {}; Object.keys(state).forEach(function (k) { keep[k] = state[k]; });
-      var groups = [];
+      var groups = [], x = preview.scrollLeft, y = preview.scrollTop;
       drawingVariants = true;
       try {
         var shows = (c.controls || []).filter(function (p) { return p.type === 'BOOLEAN' && !!(p.on || p.off || p.part || p.showsPart) && /^(show|has)/i.test(p.label); }).slice(0, 4);
@@ -1725,7 +1725,7 @@ var pgSelN = 0;
           state[p.label] = keep[p.label];
           groups.push({ title: p.label, items: items });
         });
-      } finally { Object.keys(keep).forEach(function (k) { state[k] = keep[k]; }); refresh(); drawingVariants = false; }
+      } finally { Object.keys(keep).forEach(function (k) { state[k] = keep[k]; }); refresh(); drawingVariants = false; preview.scrollLeft = x; preview.scrollTop = y; }   // drawn when the page is idle, never by the person: what they zoomed in on stays in view
       return groups;
     }
     // What each option changes, part by part (the contract's optionParts): a row a part, a column an option, each cell
@@ -2579,7 +2579,6 @@ var pgSelN = 0;
     });
     preview.addEventListener('animationend', entryEnd); preview.addEventListener('animationcancel', entryEnd);
     function refresh() {
-      if (anatZoom !== 1) zoomWidth();   // zoomed: its own width as this mode and these props draw it
       setTimeout(placeW, 0);   // the width handles follow what is drawn
       setTimeout(function () { sayBare(); }, 0);   // and whether anything shows
       // The stage takes the colour mode set here, its surface and checker light or dark with the component on it.
@@ -2705,6 +2704,7 @@ var pgSelN = 0;
         if (given && shown && /^(BUTTON|A)$/.test(k.tagName) && given.toLowerCase().indexOf(shown.toLowerCase()) < 0) k.removeAttribute('aria-label');
       });
       if (!(c.motion && c.motion.overlay)) { roomOfItsLayer(e); requestAnimationFrame(function () { if (cur === e && e.isConnected) roomOfItsLayer(e); }); }   // again once laid out: drawn while its page was still hidden, nothing has a size
+      if (anatZoom !== 1) zoomWidth();   // zoomed: its own width as this mode and these props draw it, once it is drawn: read before, it kept the width of what stood there until then
       inspect(e);
       drawSlots();
       drawnWidth = (preview.firstElementChild && preview.firstElementChild.getBoundingClientRect().width / anatZoom) || drawnWidth;
@@ -3372,6 +3372,7 @@ var pgSelN = 0;
           if (!field.value || !leaf || !cur || !cur.isConnected || !deepHolds(cur, leaf)) { refresh(); return; }
           if (leaf.tagName === 'INPUT') { if (/value/i.test(p.label)) { leaf.value = field.value; leaf.setAttribute('value', field.value); } else leaf.placeholder = field.value; }
           else setText(leaf, field.value);
+          if (anatZoom !== 1) { zoomWidth(); setTimeout(placeW, 0); }   // other words, another width
           inspect(cur);
         });
         syncs[p.label] = function () { field.value = state[p.label]; };
