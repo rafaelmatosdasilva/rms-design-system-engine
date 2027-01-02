@@ -671,7 +671,7 @@
     { id: 'documentation', label: 'documentation', area: 'audit', when: 'always: empty until the documentation is read' },
     { id: 'history', label: 'activity', area: 'audit', when: 'always: empty until something changed' },
     { id: 'identity', label: 'visuals', area: 'brand', when: 'always: empty until the system has tokens' },
-    { id: 'personality', label: 'personality', area: 'brand', when: 'always' }, { id: 'voice', label: 'voice', area: 'brand', when: 'always: Coming soon' },
+    { id: 'personality', label: 'personality', area: 'brand', when: 'always' }, { id: 'voice', label: 'voice', area: 'brand', when: 'always: Coming soon until the team keeps a list of words' },
     { id: 'themes', label: 'themes', area: 'brand', when: 'always: empty until the system has tokens' },
     { id: 'tokens', label: 'tokens', area: 'foundations', when: 'always: empty until the system has tokens' },
     { id: 'components', label: 'components', area: 'foundations', when: 'the system has a component' },
