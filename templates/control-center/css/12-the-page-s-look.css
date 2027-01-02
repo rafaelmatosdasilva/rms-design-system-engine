@@ -276,6 +276,8 @@
    1 December 2026) */
 .cc-main .pg-header > .pg-head { margin-bottom: calc(var(--cc-space-xl) - var(--cc-space-xxl)); }
 .pg-head > .cc-comp-code { flex-basis: 100%; order: 3; display: flex; align-items: center; gap: var(--cc-space-s); margin: 0; font-size: var(--cc-s); color: var(--cc-text-2); }
+.pg-head > .cc-comp-reach { flex-basis: 100%; order: 3; display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-xs) var(--cc-space-s); margin: 0; font-size: var(--cc-s); color: var(--cc-muted); }   /* how far a change reaches, under its class: it opens Dependencies */
+.cc-comp-reach > .cc-btn { max-width: 100%; }
 .cc-comp-code > .cc-version { margin-left: 0; font-family: var(--cc-font-mono); }
 .cc-comp-code > code { font-family: var(--cc-font-mono); font-size: var(--cc-s); color: var(--cc-text-2); }
 .pg-head > .pg-status { flex-basis: 100%; order: 4; margin: var(--cc-space-s) 0 0; font-size: var(--cc-s); color: var(--cc-text-2); }   /* a part, or only in the code: a line of the head, under the class */
@@ -1116,7 +1118,7 @@ html.cc-panel-open:not(#cc-none) { scrollbar-gutter: auto; }
 .pg-tokens td .cc-tk-alias { max-width: 100%; }
 .cc-pg-tok-val { margin-left: var(--cc-space-s); font-family: var(--cc-font-mono); font-size: var(--cc-xs); color: var(--cc-muted); }
 /* A component's version and code name under its title go as the page scrolls, as the title's other extras do */
-.cc-scrolled .cc-main section[id^="c-"] :is(.cc-comp-code, .pg-head > .pg-status):not(#cc-none) { display: none; }
+.cc-scrolled .cc-main section[id^="c-"] :is(.cc-comp-code, .cc-comp-reach, .pg-head > .pg-status):not(#cc-none) { display: none; }
 /* The Playground's preview from the window's left edge, its checkered stage and its bars with it, the bars' buttons
    still on the page's left line; the props' lines to the right edge, their words on the page's right line (the
    owner's, 1 December 2026). */
